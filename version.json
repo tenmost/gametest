@@ -1,6 +1,16 @@
 {
-  "current": "1.24.0",
+  "current": "1.25.0",
   "releases": [
+    {
+      "v": "1.25.0",
+      "date": "2026-11-29",
+      "title": "PLAY is back",
+      "new": [
+        "A big PLAY button under your hero: press it and the game walks you through it — first Online or Offline, then the arena (offline) or how you want to play (online)",
+        "Your hero's level, wins and losses now show at the top, above your hero"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.24.0",
       "date": "2026-11-29",

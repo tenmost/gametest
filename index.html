@@ -6594,7 +6594,7 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const beepS=()=>{try{beep(620,.05,'triangle',.035)}catch(e){}};
 const W={mode:null,step:0,hero:null,map:null,how:null,open:false};
 const FLOW={cpu:[['mode','MODE'],['hero','HERO'],['arena','ARENA'],['go','START']],online:[['mode','MODE'],['hero','HERO'],['how','PLAY WITH']]};
-const flow=()=>FLOW[W.mode||'online'];
+const flow=()=>{const f=FLOW[W.mode||'online'];return W.noHero?f.filter(x=>x[0]!=='hero'):f};
 const el=document.createElement('div');el.id='wiz';el.setAttribute('role','dialog');el.setAttribute('aria-label','Start a game step by step');
 el.innerHTML='<div class="wzTop"><div class="wzBrand">RPS RIVALS</div><div class="wzSteps"></div><button type="button" class="wzX">✕ LOBBY</button></div>'+
  '<div class="wzHead"><small></small><h2></h2><p></p></div><div class="wzBody"></div>'+
@@ -6630,13 +6630,13 @@ function paint(){if(!W.open)return;const f=flow(),id=f[W.step][0],body=q('.wzBod
    if(a.lock){if(!signedIn()){msg.textContent='🔒 Log in (ACCOUNT) to unlock '+a.name+' with crystals.';return}a.btn.click();msg.textContent='🔒 '+a.name+' — unlock it in the window, or pick a free arena.';setTimeout(()=>{const x=arenaOf(a.k);if(x&&!x.lock){W.map=a.k;paint()}},1500);return}
    W.map=a.k;body.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b));next.disabled=false};b.ondblclick=()=>{if(!b.classList.contains('locked'))goNext()}});
   next.disabled=!W.map}
- else if(id==='go'){const h=heroes().find(x=>x.k===W.hero),a=arenaOf(W.map);head(stepTxt,'READY TO FIGHT?','Best of three fights. Pick rock, paper or scissors each round.');
+ else if(id==='go'){if(!W.hero)W.hero=(window.sdFavHero&&window.sdFavHero())||null;const h=heroes().find(x=>x.k===W.hero),a=arenaOf(W.map);head(stepTxt,'READY TO FIGHT?','Best of three fights. Pick rock, paper or scissors each round.');
   const pic=W.hero?heroPic(W.hero):'';
   body.innerHTML='<div class="wzSum"><button type="button" class="wzCard" data-j="1"><small class="k">YOUR HERO</small><span class="wzPic">'+(pic?'<img alt="" src="'+esc(pic)+'">':'🦸')+'</span><b>'+esc(h?h.name:'?')+'</b><small>tap to change</small></button>'+
    '<div class="wzCard" style="justify-content:center;cursor:default;width:auto;background:none;border:0;box-shadow:none"><b style="font:900 clamp(26px,3.4vw,46px)/1 Cinzel,serif;color:var(--gd,#ffb627)">VS</b><small>🤖 COMPUTER</small></div>'+
    '<button type="button" class="wzCard ar" data-j="2"><small class="k">ARENA</small><span class="wzPic">'+(a&&a.pic&&!/^data:image\/gif/.test(a.pic)?'<img alt="" src="'+esc(a.pic)+'">':'🏟')+'</span><b>'+esc(a?a.name:'?')+'</b><small>'+esc(a?a.rule:'')+'</small></button>'+
    '<div class="wzNote">'+(signedIn()?'💎 Win to earn crystals and hero XP.':'Playing as a guest — log in (ACCOUNT) to earn crystals, levels and rank.')+'</div></div>';
-  body.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{beepS();W.step=+b.dataset.j;paint()});next.textContent='▶ START MATCH';next.disabled=!(h&&a)}
+  body.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{beepS();const want=b.dataset.j==='1'?'hero':'arena',i=flow().findIndex(x=>x[0]===want);if(i<0){close();return}W.step=i;paint()});next.textContent='▶ START MATCH';next.disabled=!(h&&a)}
  else if(id==='how'){head(stepTxt,'WHO DO YOU WANT TO PLAY?','Pick how to find an opponent.');next.hidden=true;
   const O=[['ranked','🏆','RANKED','The game finds your opponent — win crystals, rank and hero XP'],['quick','⚔️','UNRANKED','Play anyone online just for fun — no rewards'],['invite','✉️','INVITE FRIEND','1 vs 1 with a friend — no rewards']];
   body.innerHTML='<div class="wzGrid four">'+O.map(([g,i,n,d])=>'<button type="button" class="wzCard" data-g="'+g+'"><span class="wzI">'+i+'</span><b>'+n+'</b><small>'+d+'</small></button>').join('')+'</div>'+
@@ -6648,7 +6648,7 @@ q('.wzNext').onclick=()=>{beepS();goNext()};
 q('.wzBack').onclick=()=>{beepS();if(W.step>0){W.step--;paint()}};
 q('.wzX').onclick=()=>{beepS();close()};
 /* ---- open / close ---- */
-function open(o){o=o||{};W.full=!!o.full;el.classList.toggle('wzSimple',!W.full);if(o.mode)W.mode=o.mode;W.step=o.step||0;if(W.step&&!W.mode)W.step=0;W.open=true;try{window.sdCloseXP&&window.sdCloseXP()}catch(e){}stage.classList.remove('playPick');stage.classList.add('wizOn');paint();el.tabIndex=-1;setTimeout(()=>{try{el.focus({preventScroll:true})}catch(e){}},50)}
+function open(o){o=o||{};W.full=!!o.full;W.noHero=!!o.noHero;if(W.noHero)W.hero=(window.sdFavHero&&window.sdFavHero())||W.hero;el.classList.toggle('wzSimple',!W.full);if(o.mode)W.mode=o.mode;W.step=o.step||0;if(W.step&&!W.mode)W.step=0;W.open=true;try{window.sdCloseXP&&window.sdCloseXP()}catch(e){}stage.classList.remove('playPick');stage.classList.add('wizOn');paint();el.tabIndex=-1;setTimeout(()=>{try{el.focus({preventScroll:true})}catch(e){}},50)}
 function close(){W.open=false;stage.classList.remove('wizOn')}
 window.sdWizard={open,close,state:W};
 /* ---- leave the wizard and press the game's own buttons ---- */
@@ -6663,7 +6663,7 @@ async function startOnline(g){const hero=W.hero;close();try{window.sdSetFav&&win
  const hub=$('hub');if(stage.dataset.mode==='online'&&hub&&hub.dataset.v&&hub.dataset.v!=='menu'&&hub.dataset.v!==g){hub.querySelector('.hv[data-v="'+hub.dataset.v+'"] .hBack')?.click();await wait(80)}
  await toMode('online');try{window.sdNavDrop&&window.sdNavDrop.close&&window.sdNavDrop.close()}catch(e){}window.sdHubGo&&window.sdHubGo(g);setTimeout(closeSide,400)}
 /* PLAY opens the steps instead of the old ONLINE / OFFLINE pop-up */
-document.addEventListener('click',e=>{const b=e.target.closest('#playBig');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open({full:true})},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#playBig');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open({full:true,noHero:document.documentElement.classList.contains('lb4')})},true);
 /* the OFFLINE tab in the top menu: straight to the hero step of the offline flow */
 /* (Nov 2026: the OFFLINE tab goes straight to the offline page again — no forced steps) */
 document.addEventListener('keydown',e=>{if(!W.open)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(W.step>0){W.step--;paint()}else close()}else if(e.key==='Enter'&&!e.target.closest('input,textarea')){const c=e.target.closest('.wzCard');if(c)return;e.preventDefault();goNext()}},true);
@@ -6909,7 +6909,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.24.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.25.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7482,7 +7482,7 @@ html.lb4 #topNav .tnTabs>[data-tab=heroes]::before{display:none!important}
 html.lb4 #topNav .tnTabs>button:not([data-tab=heroes])::before{content:''!important;display:block!important;position:absolute!important;left:0!important;top:28%!important;bottom:28%!important;width:1px!important;background:var(--ln2,#555)!important;opacity:.7!important}}
 #stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode{display:flex}
 #stage.selecting[data-mode=gate].sdSideOpen #lbMode,#stage.selecting[data-mode=gate].sdSideOpen #lobbyBoard{display:none!important}
-html.lb4 #stage.selecting[data-mode=gate] #playBig,html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
+html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
 #lbDaily{flex-direction:column;gap:6px;padding:10px 12px;overflow:hidden;cursor:pointer;min-height:0}
 #lbDaily .ldHead,#lbMode .lmHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
 #lbDaily .ldHead b,#lbMode .lmTitle{font:400 calc(13.6px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.04em;white-space:nowrap;color:var(--tx)}
@@ -7620,7 +7620,9 @@ html.smStage #topNav .sdBeta{font-size:8px!important;margin-left:.3em}
 #sdBoot .sdBeta{font-size:12px!important;margin:10px auto 0;display:table}
 #brandLogo .sdBeta{font-size:11px!important}
 /* v1.22.2 (Dainis): PLAY is gone from the lobby, so the hero plate sits at the bottom (it covered the hero's legs and left an empty gap under it) */
-@media not ((orientation:portrait) and (max-width:820px)){html.lb4 #stage.selecting[data-mode=gate] #heroPlate{bottom:2.5%!important;top:auto!important}}
+@media not ((orientation:portrait) and (max-width:820px)){html.lb4 #stage.selecting[data-mode=gate] #heroPlate{bottom:auto!important;top:var(--plTop,27%)!important}
+/* v1.25.0 (Dainis): hero stats at the TOP (under the logo), PLAY at the bottom under the hero */
+html.lb4 #stage.selecting[data-mode=gate] #playBig{display:flex!important;bottom:2.5%!important;top:auto!important}}
 </style>
 <script>(()=>{const mk=()=>{const b=document.createElement('span');b.className='sdBeta';b.textContent='BETA';b.title='The game is still in beta — things may change. Thanks for testing!';return b};
 const put=()=>{const t=document.querySelector('#topNav .tnBrand');if(t&&!t.querySelector('.sdBeta')){const sm=t.querySelector('small');t.insertBefore(mk(),sm||null);window.sdNavFit&&window.sdNavFit()}
@@ -7646,16 +7648,18 @@ const list=()=>{try{return (window.sdRoster?window.sdRoster():[]).filter(c=>c&&c
 const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!stage.classList.contains('sdSideOpen');
 const step=d=>{const r=list();if(r.length<2||!window.sdSetFav)return;const cur=window.sdFavHero&&window.sdFavHero();let i=r.findIndex(c=>c.key===cur);if(i<0)i=0;const k=r[(i+d+r.length)%r.length].key;try{window.sdSetFav(k)}catch(e){}try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}paint()};
 L.onclick=e=>{e.stopPropagation();step(-1)};R.onclick=e=>{e.stopPropagation();step(1)};
-function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show',on);R.classList.toggle('show',on);D.classList.toggle('show',on);if(!on)return;
+function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show',on);R.classList.toggle('show',on);D.classList.toggle('show',on);if(!on){const sr=stage.getBoundingClientRect(),nv=document.getElementById('topNav');if(sr.width&&nv&&nv.offsetParent)stage.style.setProperty('--plTop',Math.round(nv.getBoundingClientRect().bottom+sr.height*.018-sr.top)+'px');return}
  const cur=window.sdFavHero&&window.sdFavHero();if(D.children.length!==r.length)D.innerHTML=r.map(()=>'<i></i>').join('');[...D.children].forEach((x,i)=>x.classList.toggle('on',r[i].key===cur));
  const sr=stage.getBoundingClientRect();if(!sr.width)return;
+ {const nv=document.getElementById('topNav'),bl=document.getElementById('brandLogo');const nb=nv&&nv.offsetParent?nv.getBoundingClientRect().bottom:sr.top;const lb=bl&&bl.offsetParent&&getComputedStyle(bl).visibility!=='hidden'?bl.getBoundingClientRect().bottom:0;
+  stage.style.setProperty('--plTop',Math.round(Math.max(nb+sr.height*.018,lb+6)-sr.top)+'px')}
  const vis=q=>{const e=document.querySelector(q);if(!e||!e.offsetParent)return null;const b=e.getBoundingClientRect();return b.width?b:null};
  const lc=['#accountBar','#rankCard','#lbDaily'].map(vis).filter(Boolean),rc=['#lbMode','#lobbyBoard'].map(vis).filter(Boolean);
  const lx=lc.length?Math.max(...lc.map(b=>b.right)):sr.left+sr.width*.27,rx=rc.length?Math.min(...rc.map(b=>b.left)):sr.right-sr.width*.27;
  const mid=rx-lx,S=Math.round(Math.max(34,Math.min(64,mid*.11,sr.height*.1)));stage.style.setProperty('--haS',S+'px');
  const gap=Math.max(8,mid*.04),top=sr.height*.5-S/2;
  L.style.left=(lx-sr.left+gap)+'px';R.style.left=(rx-sr.left-gap-S)+'px';L.style.top=R.style.top=top+'px';
- const pl=vis('#heroPlate'),cx=(lx+rx)/2-sr.left;D.style.left=cx+'px';D.style.top=((pl?pl.top:sr.bottom-40)-sr.top-14)+'px'}
+ const pl=vis('#heroPlate'),cx=(lx+rx)/2-sr.left;D.style.left=cx+'px';D.style.top=((pl?pl.bottom:sr.top+sr.height*.35)-sr.top+8)+'px'}
 addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;if(!lobby()||e.altKey||e.ctrlKey||e.metaKey)return;const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.querySelector('dialog[open]')||document.querySelector('#heroPick.show,#tour.on,#wiz.on'))return;e.preventDefault();step(e.key==='ArrowLeft'?-1:1)});
 /* swipe on the hero (touch): only when the finger starts in the free middle area, not on a button or panel */
 let sx=null,sy=0;stage.addEventListener('touchstart',e=>{sx=null;if(!lobby()||e.touches.length!==1)return;const t=e.target;if(t.closest&&t.closest('button,a,input,dialog,.lbPanel,#accountBar,#lbMode,#lobbyBoard,#topNav,#rankCard,#lbDaily,#eventCard'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
