@@ -1,6 +1,15 @@
 {
-  "current": "1.31.1",
+  "current": "1.31.2",
   "releases": [
+    {
+      "v": "1.31.2",
+      "date": "2026-11-29",
+      "title": "Wider games page menu",
+      "new": [],
+      "fixed": [
+        "The menu at the top of the joyjoy.gg games page now stretches across the whole screen on big monitors"
+      ]
+    },
     {
       "v": "1.31.1",
       "date": "2026-11-29",
