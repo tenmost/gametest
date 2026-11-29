@@ -6151,7 +6151,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.22.3';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.22.4';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6719,6 +6719,9 @@ window.sdSelfBlock=function(){if(window.sdSelfBlock._t&&Date.now()-window.sdSelf
 /* v1.22.1 (Dainis): no GAME MODE tab in the top menu (the lobby mode card does it) and no WEEKLY TOP 3 on the lobby (RANK tab has the leaderboard) */
 html.lb4 #topNav .tnTabs>[data-tab=online]{display:none!important}
 html.lb4 #topNav .tnTabs>[data-tab=heroes]::before{display:none!important}
+/* v1.22.4 (Dainis): a thin line between EVERY top-menu tab (not only between groups) */
+@media not ((orientation:portrait) and (max-width:820px)){html.lb4 #topNav .tnTabs>button{position:relative;margin-left:0!important}
+html.lb4 #topNav .tnTabs>button:not([data-tab=heroes])::before{content:''!important;display:block!important;position:absolute!important;left:0!important;top:28%!important;bottom:28%!important;width:1px!important;background:var(--ln2,#555)!important;opacity:.7!important}}
 #stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode{display:flex}
 #stage.selecting[data-mode=gate].sdSideOpen #lbMode,#stage.selecting[data-mode=gate].sdSideOpen #lobbyBoard{display:none!important}
 html.lb4 #stage.selecting[data-mode=gate] #playBig,html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
