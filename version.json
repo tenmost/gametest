@@ -1,6 +1,16 @@
 {
-  "current": "1.22.0",
+  "current": "1.22.1",
   "releases": [
+    {
+      "v": "1.22.1",
+      "date": "2026-11-29",
+      "title": "Cleaner lobby",
+      "new": [],
+      "fixed": [
+        "The top menu no longer has a GAME MODE tab — pick Online or Offline on the play card in the lobby",
+        "The weekly top 3 moved off the lobby — open RANK in the top menu to see the leaderboard"
+      ]
+    },
     {
       "v": "1.22.0",
       "date": "2026-11-29",

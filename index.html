@@ -5637,7 +5637,7 @@ const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none';
 function cols(){const m=stage.dataset.mode,hubMenu=document.getElementById('hub')?.dataset.v==='menu',onL=document.getElementById('onLeft');
  const lb4=document.documentElement.classList.contains('lb4'),side=stage.classList.contains('sdSideOpen');
  const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:m==='gate'&&lb4?['#accountBar','#rankCard','*#lbDaily','#eventCard']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
- const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['#lobbyBoard','*#lbMode']):['*','#eventCard']):[];
+ const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['*#lbMode']):['*','#eventCard']):[];
  return [[L,'l'],[R,'r']]}
 function clear(){touched.forEach(e=>PROPS.forEach(p=>e.style.removeProperty(p)));touched.clear()}
 function set(e,o){for(const k in o)e.style.setProperty(k,o[k],'important');touched.add(e)}
@@ -6151,7 +6151,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.22.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.22.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6391,7 +6391,7 @@ function fit(){const nav=document.getElementById('topNav'),t=nav&&nav.querySelec
  H.classList.remove('navT1','navT2');
  /* stretch the tabs over the free bar and pick the biggest text that fits */
  H.classList.add('tnFill');t.style.setProperty('margin-left',Math.max(10,Math.min(40,(left-bR)*.03))+'px','important');
- const fits=()=>t.scrollWidth<=t.clientWidth+1&&ok();const sk=parseFloat(getComputedStyle(document.getElementById('stage')).getPropertyValue('--sk'))||1;
+ const fits=()=>t.scrollWidth<=t.clientWidth+1&&ok()&&[...t.querySelectorAll('button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect(),n=nav.getBoundingClientRect();return r.top>=n.top-1&&r.bottom<=n.bottom+1});const sk=parseFloat(getComputedStyle(document.getElementById('stage')).getPropertyValue('--sk'))||1;
  for(let f=Math.round(Math.min(20,16.5*sk));f>=11;f--){H.style.setProperty('--tnF',f+'px');if(fits())return}
  H.classList.remove('tnFill');H.style.removeProperty('--tnF');if(ok())return;H.classList.add('navT1');if(ok())return;H.classList.remove('navT1');H.classList.add('navT2')}
 window.sdNavFit=fit;addEventListener('resize',()=>setTimeout(fit,60));try{new ResizeObserver(()=>fit()).observe(document.getElementById('stage'))}catch(e){}setInterval(fit,2000);setTimeout(fit,300);addEventListener('sd-loaded',()=>setTimeout(fit,50));
@@ -6716,6 +6716,10 @@ window.sdSelfBlock=function(){if(window.sdSelfBlock._t&&Date.now()-window.sdSelf
    RIGHT = WEEKLY TOP 3 (#lobbyBoard in a compact form) + the ONLINE / OFFLINE mode card (#lbMode: RANKED · UNRANKED · INVITE FRIEND / VS COMPUTER).
    Columns are placed by sdColumns (EVEN COLUMNS block). When a side panel (heroes, arenas, rank, theme…) opens on the right, the right cards hide. ===== */
 #lbDaily,#lbMode{display:none}
+/* v1.22.1 (Dainis): no GAME MODE tab in the top menu (the lobby mode card does it) and no WEEKLY TOP 3 on the lobby (RANK tab has the leaderboard) */
+html.lb4 #topNav .tnTabs>[data-tab=online]{display:none!important}
+html.lb4 #topNav .tnTabs>[data-tab=heroes]::before{display:none!important}
+html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard{display:none!important}
 #stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode{display:flex}
 #stage.selecting[data-mode=gate].sdSideOpen #lbMode,#stage.selecting[data-mode=gate].sdSideOpen #lobbyBoard{display:none!important}
 html.lb4 #stage.selecting[data-mode=gate] #playBig,html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
@@ -6776,7 +6780,7 @@ html.lbShort #lbMode .lmTabs button{padding:.4em .3em;font-size:9.5px}
 html.lbShort #lbMode .lmBox{padding:5px 8px;gap:2px;border-radius:11px}
 html.lbShort #lbMode .lmBox h5{font-size:13px}
 html.lbShort #lbMode .lmBox p{font-size:8.5px}
-html.lbShort #lbMode .lmBox p{display:none}
+html.lbShort #lbMode .lmBox p+p{display:none}
 html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR{padding:1px 6px}
 html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbList{gap:3px!important}
 html.lbShort #lbMode .lmBtns{gap:4px;margin-top:1px}
