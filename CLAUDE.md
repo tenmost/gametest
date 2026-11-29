@@ -168,6 +168,12 @@ RPS Rivals (formerly "Space Duel") is a 3D rock-paper-scissors browser game. Nam
 
 - v1.29.1 (Dainis): `#lbMode .lmNote` only shows WARNINGS (`.warn`) — the plain 'only ranked gives rewards' / guest line is hidden. `.lmPanes` grid column is `minmax(0,1fr)` (the ranked search text had stretched the box past the card) and `sh()` also counts `.lmPanes` overflow before stepping to lbShort/lbTiny. Frog's Flame Scroll (`buildFox`): `show()` resets the rods' y (a lost paper drops them) and `unfold` blends into the wave from 80 % (it jumped at 90 %).
 
+## FOUR IN A ROW (v1.34.0, Dainis, Nov 2026)
+- `four-in-a-row/index.html` = the whole game in one file (plain HTML/CSS/JS, no libraries, no server yet). Menu: VS COMPUTER Easy / Normal / Hard + 2 PLAYERS on one device. 7×6 board, drop animation, win line pulses, confetti, Undo (vs computer it also takes back the computer's reply), Restart, sound toggle (localStorage `fiar_sound`), score per session, the other player starts the next game, keys ← → Enter / 1–7.
+- Computer = negamax + alpha-beta in the page (`aiMove`): Easy = takes wins, blocks only half the time, often random; Normal = depth 4 with 12 % slips; Hard = depth 7 (<50 ms).
+- Look = joyjoy.gg palette (navy board with gold rim, coral + gold discs like the catalog card) + the SAME site shell as RPS Rivals (`#siteHdr` logo/GAMES/LEADERBOARD, `#siteFtr`; footer hidden under 600 px high and on portrait phones, header under 520 px high). Works upright on phones (no rotate message — Dainis's landscape-only rule is for RPS Rivals).
+- Catalog card = PLAY + NEW pill; JSON-LD ItemList + sitemap list it. admin.html still shows it as SOON (no data yet). Not done yet: online play, accounts/stats (must get its OWN profile data, own DB prefix — never `sd_*`).
+
 ## LAYOUT RULE (Dainis, Nov 2026 — both brothers' Claudes MUST follow)
 - Nothing may stick out of its panel / frame, go outside the game, cover another button or text, or hide/cut text — on ANY screen: sideways phones (740–932 px wide), tablets, small and big computer windows, guest AND logged-in (🔔 / 📋 shown, long names, big crystal numbers).
 - Size things from their container (%, `--stw`, `--sk`, `--pcB`, container queries or a small JS fit), never with fixed pixel positions that only fit one screen (that is how 🔔 / 📋 fell out of the player card twice).
