@@ -1,6 +1,20 @@
 {
-  "current": "1.22.4",
+  "current": "1.23.0",
   "releases": [
+    {
+      "v": "1.23.0",
+      "date": "2026-11-29",
+      "title": "Battle Signatures for three new heroes",
+      "new": [
+        "Ironclad Warlord, Skyforge and Voidwalker now have their own rock, paper and scissors — ready for when they join the game",
+        "Ironclad Warlord: an iron-bound runestone, a Nordic war scroll with the world tree, and twin frost axes",
+        "Skyforge: a turbine reactor boulder, a flying aero blueprint, and golden turbo blades with wind and lightning",
+        "Voidwalker: a collapsing star that turns into a black hole, a sheet cut from space, and blades that crack reality"
+      ],
+      "fixed": [
+        "Long play sessions stay smooth: the hero rock/paper/scissors effects no longer pile up in memory when heroes change between matches"
+      ]
+    },
     {
       "v": "1.22.4",
       "date": "2026-11-29",
