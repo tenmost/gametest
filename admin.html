@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>RPS Rivals · Admin</title>
+<title>joyjoy.gg · Admin</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{--bg:#07071a;--panel:#11112b;--line:#24244a;--txt:#e8e8ff;--mut:#8f8fc0;--acc:#7c5cff;--ok:#2cd982;--bad:#ff4d6d;--warn:#ffb648;--rock:#ff8a3d;--paper:#3db8ff;--scissors:#c86bff}
@@ -97,6 +97,16 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .hidden{display:none!important}
 .bugN{display:none;margin-left:4px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;line-height:18px}
 .bugN.on{display:inline-block}
+/* GAMES BAR: every game on joyjoy.gg is managed on its own */
+#games{display:flex;flex-wrap:wrap;gap:8px;padding:10px 22px;border-bottom:1px solid var(--line);background:#09091ecc;position:sticky;top:57px;z-index:4;backdrop-filter:blur(8px)}
+#games .gl{color:var(--mut);font-size:12px;align-self:center;margin-right:4px;letter-spacing:.06em}
+#games button{background:#0f0f2a;border:1px solid var(--line);color:var(--mut);padding:7px 14px;border-radius:999px;display:flex;align-items:center;gap:6px}
+#games button.on{background:#1d1d42;border-color:var(--acc);color:var(--txt)}
+#games button .soon{font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:#24244a;color:var(--warn)}
+#games .gsep{width:1px;background:var(--line);margin:2px 4px}
+#gameHead{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+#gameHead h2{margin:0;font-size:20px}
+#gameHead .gid{font-size:11px;color:var(--mut);background:#0f0f2a;border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .bug{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .bug.new{border-color:var(--warn)}
 .bug .bh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
@@ -110,15 +120,18 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 </head>
 <body>
 <header>
-  <h1>RPS RIVALS <span>ADMIN</span></h1>
-  <nav id="tabs" class="hidden"><button data-t="chars" class="on">🧑‍🚀 Characters</button><button data-t="stats">📊 Statistics</button><button data-t="bugs">🐞 Bug reports <b id="bugN" class="bugN"></b></button><button data-t="admins" id="tabAdmins" class="hidden">🔑 Admins</button></nav>
+  <h1>JOYJOY.GG <span>ADMIN</span></h1>
+  <nav id="tabs" class="hidden"><button data-t="chars" data-g="rps" class="on">🧑‍🚀 Characters</button><button data-t="stats" data-g="rps">📊 Statistics</button><button data-t="bugs" data-g="rps">🐞 Bug reports <b id="bugN" class="bugN"></b></button><button data-t="admins" data-g="site" id="tabAdmins" class="hidden">🔑 Admins</button></nav>
   <div class="sp"></div>
   <span id="who"></span>
-  <a href="/rps-rivals/" target="_blank"><button class="ghost">▶ Game</button></a>
+  <a id="playLink" href="/rps-rivals/" target="_blank"><button class="ghost">▶ Game</button></a>
   <button class="ghost hidden" id="logout">Log out</button>
 </header>
+<div id="games" class="hidden"></div>
 
 <main>
+  <div id="gameHead" class="hidden"></div>
+  <section id="pSoon" class="hidden card"></section>
   <section id="login" class="card">
     <h2>Admin login</h2>
     <p class="muted">Sign in with your admin email and password.</p>
@@ -160,7 +173,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     <div id="bugs" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
   </section>
   <section id="pAdmins" class="hidden">
-    <div class="row"><h2 style="margin:0">Game admins</h2><span class="muted" style="font-size:12px">They can manage characters and see statistics — not tenmost.com admin.</span></div>
+    <div class="row"><h2 style="margin:0">Game admins</h2><span class="muted" style="font-size:12px">They can manage every joyjoy.gg game — not tenmost.com admin.</span></div>
     <div class="card" style="margin-top:14px">
       <div class="row" style="gap:8px;flex-wrap:nowrap"><input id="newAdmin" type="email" placeholder="email@example.com"><button id="addAdmin" style="white-space:nowrap">＋ Add admin</button></div>
       <div id="admMsg" style="min-height:18px;font-size:13px;margin-top:8px"></div>
@@ -219,11 +232,11 @@ async function checkAdmin(){
   const {data:isAdmin,error}=await SB.rpc('sd_is_admin');
   if(error||!isAdmin){showLogin('This account is not an admin.');await SB.auth.signOut({scope:'local'});return}
   $('who').textContent=session.user.email;
-  $('login').classList.add('hidden');$('tabs').classList.remove('hidden');$('logout').classList.remove('hidden');
+  $('login').classList.add('hidden');$('tabs').classList.remove('hidden');$('games').classList.remove('hidden');$('logout').classList.remove('hidden');
   const {data:owner}=await SB.rpc('sd_is_owner');IS_OWNER=!!owner;$('tabAdmins').classList.toggle('hidden',!IS_OWNER);
-  const h=location.hash.slice(1);showTab(h==='stats'||h==='bugs'||(h==='admins'&&IS_OWNER)?h:'chars');bugCount();setInterval(bugCount,60000);
+  renderGames();openFromHash();bugCount();setInterval(bugCount,60000);
 }
-function showLogin(msg){$('login').classList.remove('hidden');$('tabs').classList.add('hidden');$('logout').classList.add('hidden');$('pChars').classList.add('hidden');$('pStats').classList.add('hidden');$('pBugs').classList.add('hidden');$('pAdmins').classList.add('hidden');$('who').textContent='';$('loginMsg').textContent=msg||'';$('loginMsg').style.color='var(--bad)'}
+function showLogin(msg){$('login').classList.remove('hidden');$('tabs').classList.add('hidden');$('games').classList.add('hidden');$('gameHead').classList.add('hidden');$('pSoon').classList.add('hidden');$('logout').classList.add('hidden');$('pChars').classList.add('hidden');$('pStats').classList.add('hidden');$('pBugs').classList.add('hidden');$('pAdmins').classList.add('hidden');$('who').textContent='';$('loginMsg').textContent=msg||'';$('loginMsg').style.color='var(--bad)'}
 $('doLogin').onclick=async()=>{const b=$('doLogin');b.disabled=true;$('loginMsg').textContent='';
   const {error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});b.disabled=false;
   if(error){$('loginMsg').style.color='var(--bad)';$('loginMsg').textContent=/invalid login/i.test(error.message)?'Wrong email or password. New admin? Ask the owner to set your password in the Admins tab.':/not confirmed/i.test(error.message)?'Please open the confirmation email first, then sign in.':error.message;return}checkAdmin()};
@@ -243,13 +256,53 @@ $('doReset').onclick=async()=>{const em=$('em').value.trim();if(!em){$('loginMsg
 $('logout').onclick=async()=>{await SB.auth.signOut({scope:'local'});showLogin()};
 SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){const p=prompt('New password (min 8 characters):');if(p)SB.auth.updateUser({password:p}).then(({error})=>toast(error?error.message:'Password changed'))}});
 
-/* ---------------- tabs ---------------- */
-let statsTimer=null,IS_OWNER=false;
+/* ---------------- games + tabs ----------------
+   Every game on joyjoy.gg is managed separately: pick the game in the bar,
+   then its own tabs show. A game has its OWN characters, stats, bug reports,
+   crystals and shop (Dainis, v1.32.1) — only the login is shared.
+   ADD A NEW GAME: add it to GAMES (id = short key, prefix = its DB table prefix,
+   tabs = its tab ids with buttons data-g="<id>" in #tabs + a section each).
+   'site' = things for the whole joyjoy.gg (admins). */
+const GAMES=[
+  {id:'rps',name:'RPS Rivals',icon:'✊',url:'/rps-rivals/',prefix:'sd_',tabs:['chars','stats','bugs'],desc:'3D rock-paper-scissors duels'},
+  {id:'four',name:'Four in a Row',icon:'🔴',soon:true,desc:'Drop discs, get four in a row'},
+  {id:'sea',name:'Sea Battle',icon:'🚢',soon:true,desc:'Hide your ships, sink the enemy fleet'},
+  {id:'site',name:'Whole site',icon:'🌐',url:'/',tabs:['admins'],owner:true,desc:'Settings for all of joyjoy.gg'}
+];
+let statsTimer=null,IS_OWNER=false,GAME='rps';
+const gameOf=id=>GAMES.find(g=>g.id===id);
+function renderGames(){
+  const vis=GAMES.filter(g=>!g.owner||IS_OWNER);
+  $('games').innerHTML='<span class="gl">GAME</span>'+vis.map(g=>(g.id==='site'?'<span class="gsep"></span>':'')+`<button data-game="${g.id}">${g.icon} ${g.name}${g.soon?' <span class="soon">SOON</span>':''}${g.id==='rps'?' <b class="bugN" id="gBugN"></b>':''}</button>`).join('');
+  $('games').querySelectorAll('button').forEach(b=>b.onclick=()=>showGame(b.dataset.game));
+  const top=()=>$('games').style.top=document.querySelector('header').offsetHeight+'px';top();addEventListener('resize',top);
+}
+function openFromHash(){
+  let [g,t]=location.hash.slice(1).split('/');
+  if(!gameOf(g)){t=g;g=t==='admins'?'site':'rps'} // old links: #stats, #bugs, #admins
+  showGame(g,t);
+}
+function showGame(id,tab){
+  let g=gameOf(id);if(!g||(g.owner&&!IS_OWNER))g=gameOf('rps');GAME=g.id;
+  $('games').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.game===g.id));
+  $('gameHead').classList.remove('hidden');
+  $('gameHead').innerHTML=`<h2>${g.icon} ${g.name}</h2><span class="muted" style="font-size:13px">${g.desc||''}</span>${g.prefix?`<span class="gid">data: ${g.prefix}*</span>`:''}`;
+  $('playLink').href=g.url||'/';$('playLink').classList.toggle('hidden',!g.url);
+  document.querySelectorAll('#tabs button').forEach(b=>{const own=b.dataset.g===g.id;if(b.id==='tabAdmins')b.classList.toggle('hidden',!own||!IS_OWNER);else b.classList.toggle('hidden',!own)});
+  ['pChars','pStats','pBugs','pAdmins'].forEach(x=>$(x).classList.add('hidden'));clearInterval(statsTimer);
+  if(g.soon){
+    $('pSoon').classList.remove('hidden');history.replaceState(null,'','#'+g.id);
+    $('pSoon').innerHTML=`<h2 style="margin-top:0">${g.icon} ${g.name} is not built yet</h2><p class="muted">When this game is made it gets its own tabs here — its own statistics, bug reports, crystals, shop and settings, separate from the other games. Only the player login is shared.</p>`;
+    return}
+  $('pSoon').classList.add('hidden');
+  showTab(g.tabs.includes(tab)?tab:g.tabs[0]);
+}
 function showTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('pChars').classList.toggle('hidden',t!=='chars');$('pStats').classList.toggle('hidden',t!=='stats');$('pAdmins').classList.toggle('hidden',t!=='admins');$('pBugs').classList.toggle('hidden',t!=='bugs');history.replaceState(null,'','#'+t);
+  $('pChars').classList.toggle('hidden',t!=='chars');$('pStats').classList.toggle('hidden',t!=='stats');$('pAdmins').classList.toggle('hidden',t!=='admins');$('pBugs').classList.toggle('hidden',t!=='bugs');history.replaceState(null,'','#'+GAME+'/'+t);
   clearInterval(statsTimer);
   if(t==='chars')loadChars();else if(t==='admins')loadAdmins();else if(t==='bugs'){loadBugs();statsTimer=setInterval(loadBugs,60000)}else{loadStats();statsTimer=setInterval(loadStats,30000)}}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+$('tabs').querySelectorAll('button').forEach(b=>b.classList.add('hidden'));
 
 /* ---------------- 3D helpers ---------------- */
 const loader=new GLTFLoader();
@@ -472,7 +525,7 @@ checkAdmin();
 const BUG_K={bug:'🐞 Bug',broken:"⚠️ Doesn't work",idea:'💡 Idea',player:'🚩 Player report'};
 const BUG_S={new:'🆕 New',seen:'👀 Seen',fixed:'✅ Fixed',wontfix:'🚫 Not planned'};
 const escB=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-async function bugCount(){const {data,error}=await SB.rpc('sd_admin_bug_counts');if(error)return;const c=data||{};const n=c.new||0;const b=$('bugN');b.textContent=n;b.classList.toggle('on',n>0);
+async function bugCount(){const {data,error}=await SB.rpc('sd_admin_bug_counts');if(error)return;const c=data||{};const n=c.new||0;const b=$('bugN');b.textContent=n;b.classList.toggle('on',n>0);const gb=$('gBugN');if(gb){gb.textContent=n;gb.classList.toggle('on',n>0)}
   $('bugSum').textContent=['new','seen','fixed','wontfix'].map(k=>BUG_S[k]+' '+(c[k]||0)).join(' · ')}
 async function loadBugs(){bugCount();const f=$('bugF').value||null;const box=$('bugs');
   const {data,error}=await SB.rpc('sd_admin_bug_reports',{p_status:f,p_limit:200});
