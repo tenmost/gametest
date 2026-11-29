@@ -5928,9 +5928,14 @@ if(isOnlinePage())setTimeout(enterOnline,300);loadLevels();setTimeout(paintHeroC
 <script>/* ===== LOBBY v3 — see the style block above. Uses real data: sd_leaderboard (week / all time), the player profile, hero levels (sd_hero_levels). ===== */
 (()=>{const stage=$('stage'),sel=$('select');if(!stage||!sel)return;
 const signed=()=>!!window.sdAccount?.profile;
-/* COMPETITIVE RANKS — by all-time player-vs-player wins (the same wins the leaderboard counts) */
-const RANKS=[['BRONZE',0],['SILVER',5],['GOLD',15],['PLATINUM',30],['DIAMOND',60],['MASTER',100],['GRANDMASTER',200],['LEGEND',400]];
-const rankOf=w=>{let i=0;RANKS.forEach((r,k)=>{if((w||0)>=r[1])i=k});return i};
+/* COMPETITIVE RANKS — v1.36.0 (Dainis, Dota-style): from the RATING (mmr, starts at 1000, ±~25 per ranked match, server: supabase/rating.sql).
+   Each rank has 5 stars of 50 points (Bronze: ★1 under 800, then every 50); LEGEND = 2500+, no stars, a place number. Can go down again. */
+const RANKS=[['BRONZE',0],['SILVER',1000],['GOLD',1250],['PLATINUM',1500],['DIAMOND',1750],['MASTER',2000],['GRANDMASTER',2250],['LEGEND',2500]];
+const rankOf=w=>{let i=0;RANKS.forEach((r,k)=>{if((w==null?1000:w)>=r[1])i=k});return i};
+const starOf=m=>{m=m==null?1000:m;if(m>=2500)return 0;if(m<1000)return m<800?1:Math.min(5,Math.floor((m-800)/50)+2);return 1+Math.floor(((m-1000)%250)/50)};
+const starAt=m=>{/* rating where the current star starts and the next star begins */m=m==null?1000:m;if(m>=2500)return [2500,null];if(m<800)return [0,800];const lo=m<1000?800+50*Math.floor((m-800)/50):1000+50*Math.floor((m-1000)/50);return [lo,lo+50]};
+const rankName=m=>{const i=rankOf(m),st=starOf(m);return RANKS[i][0]+(st?' '+'★'.repeat(st):'')};
+window.sdRankName=rankName;window.sdRanks=RANKS;window.sdStarOf=starOf;
 const badge=(i,title)=>'<span class="rkB" data-t="'+i+'" title="'+(title||RANKS[i][0])+'">'+RANKS[i][0][0]+'</span>';
 window.sdRankOf=rankOf;window.sdRankBadge=badge;
 /* ---------- top navigation ---------- */
@@ -5970,7 +5975,7 @@ lb.querySelectorAll('.lbTabs button').forEach(b=>b.onclick=()=>{period=b.dataset
 const allWinsOf=name=>{const t=(LB.all&&LB.all.top||[]).find(x=>x.name===name);return t?t.wins:0};
 const avHtml=k=>{try{if(window.sdAvatarFill){const d=document.createElement('div');window.sdAvatarFill(d,k||'astronaut');return d.innerHTML}}catch(e){}return '🧑‍🚀'};
 const fmtLeft=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
-function row(r,cls){const i=rankOf(period==='all'?r.wins:allWinsOf(r.name));return '<div class="lbR'+(r.rank<=3?' p'+r.rank:'')+(r.me?' me':'')+(cls||'')+'"><span class="pos">'+r.rank+'</span><span class="av">'+avHtml(r.avatar)+'</span><span class="nm">'+badge(i)+'<span>'+esc(r.name||'?')+(r.me?' (you)':'')+'</span></span><span class="sc"><b>'+(r.wins||0)+'</b> W · '+(r.losses||0)+' L</span></div>'}
+function row(r,cls){const i=rankOf(r.mmr);return '<div class="lbR'+(r.rank<=3?' p'+r.rank:'')+(r.me?' me':'')+(cls||'')+'"><span class="pos">'+r.rank+'</span><span class="av">'+avHtml(r.avatar)+'</span><span class="nm">'+badge(i)+'<span>'+esc(r.name||'?')+(r.me?' (you)':'')+'</span></span><span class="sc"><b>'+(r.wins||0)+'</b> W · '+(r.losses||0)+' L</span></div>'}
 function paint(){const d=LB[period];const list=lb.querySelector('.lbList'),sub=lb.querySelector('.lbSub'),msg=lb.querySelector('.lbMsg');
  if(period==='week'){const pz=d&&d.prizes||[];sub.innerHTML='<span>🎁 Top 3 win '+(pz[0]?'<b>'+pz[0].blue+'💎</b>':'prizes')+' + more</span><span>resets in <b>'+(d?fmtLeft(d.ends_in):'–')+'</b></span>'}else sub.innerHTML='<span>All-time player-vs-player wins</span><span><b>'+(d?d.players:0)+'</b> ranked</span>';
  const top=d&&d.top||[];let html=top.map(r=>row(r)).join('');
@@ -5983,10 +5988,11 @@ function heroLv(){const LV=window.sdLV?window.sdLV():{};let tot=0;for(const k in
 function paintRank(){const p=window.sdAccount?.profile;
  if(!p){rc.innerHTML='<div class="rcTop">'+badge(0)+'<div class="rcName"><small>RANK</small><b>UNRANKED</b><span>Guest player</span></div></div><div class="rcRow"><span>Log in to get a rank, levels and rewards.</span></div><button type="button" class="rcLogin">LOG IN / REGISTER</button>';
   rc.querySelector('.rcLogin').onclick=()=>{const b=document.getElementById('accountLoginMenu');if(b)b.click();else document.getElementById('accountToggle')?.click()};return}
- const all=LB.all&&LB.all.me,wk=LB.week&&LB.week.me,w=all?all.wins:0,i=rankOf(w),next=RANKS[i+1];const L=heroLv(),lo=40*(L.lvl-1)**2,hi=40*L.lvl**2;
- rc.innerHTML='<div class="rcTop">'+badge(i)+'<div class="rcName"><small>YOUR RANK</small><b>'+RANKS[i][0]+'</b><span>'+(wk?'#'+wk.rank+' this week':'not ranked this week')+(all?' · #'+all.rank+' all time':'')+'</span></div></div>'+
-  '<div class="rcRow"><span>'+(next?'Next: <b>'+next[0]+'</b>':'Top rank reached!')+'</span><span><b>'+w+'</b>'+(next?' / '+next[1]:'')+' wins</span></div><div class="pBar"><i style="width:'+(next?Math.round((w-RANKS[i][1])*100/(next[1]-RANKS[i][1])):100)+'%"></i></div>'+
+ const all=LB.all&&LB.all.me,wk=LB.week&&LB.week.me;const RT=window.sdRT||null;if(!RT||Date.now()-(window.sdRTat||0)>30000)window.sdLoadRT?.();const m=RT?RT.mmr:(p.mmr!=null?p.mmr:1000),i=rankOf(m),st=starOf(m),[slo,shi]=starAt(m),nextName=shi!=null?rankName(shi):null;const L=heroLv(),lo=40*(L.lvl-1)**2,hi=40*L.lvl**2;
+ rc.innerHTML='<div class="rcTop">'+badge(i)+'<div class="rcName"><small>YOUR RANK <i class="rcInfo" aria-hidden="true">ⓘ</i></small><b>'+RANKS[i][0]+(st?' <em class="rcStars">'+'★'.repeat(st)+'<u>'+'★'.repeat(5-st)+'</u></em>':(RT&&RT.legend_place?' <em class="rcStars">#'+RT.legend_place+'</em>':''))+'</b><span>'+(RT&&RT.games?(RT.last?(RT.last>0?'▲ +':'▼ ')+RT.last+' last match · ':'')+(RT.games)+' ranked':(wk?'#'+wk.rank+' this week':'play RANKED to climb'))+'</span></div></div>'+
+  '<div class="rcRow"><span>'+(nextName?'Next: <b>'+nextName+'</b>':'<b>LEGEND</b> — the top rank!')+'</span><span><b>'+m.toLocaleString('en')+'</b>'+(shi!=null?' / '+shi.toLocaleString('en'):'')+' rating</span></div><div class="pBar"><i style="width:'+(shi!=null?Math.round((m-slo)*100/Math.max(1,shi-slo)):100)+'%"></i></div>'+
   '<div class="rcRow"><span>⭐ Player level <b>'+L.lvl+'</b></span><span><b>'+L.tot+'</b> / '+hi+' XP</span></div><div class="pBar lv"><i style="width:'+Math.round((L.tot-lo)*100/Math.max(1,hi-lo))+'%"></i></div>'}
+window.sdPaintRank=()=>{try{paintRank()}catch(e){}};
 function paintHero(){const k=window.sdFavHero&&window.sdFavHero();hp.querySelector('b').textContent=k?(window.sdHeroName?window.sdHeroName(k):k):'Pick a hero';const LV=window.sdLV?window.sdLV():{};const h=LV[k];
  hp.querySelector('.hpLv').textContent=signed()?'Lv '+(h?h.level:1)+' · '+(h?h.wins||0:0)+' wins':'Log in to level up';if(stage.dataset.mode==='gate'&&selecting&&k)Scene3D.selectHeroPreview?.(k)}
 /* show the selected hero in the lobby; offline starts with it already picked */
@@ -6872,7 +6878,7 @@ const STEPS=[
  [['#topNav [data-tab=heroes]'],'🦸 HEROES','Read about every hero, see its level and buy new ones. You choose your fighter after a match is found.'],
  [['#topNav [data-tab=arenas]'],'🗺️ ARENAS','Look at the arenas and their pick timers. 3 are free — unlock more with 💎. Before every match you pick one of yours.'],
  [['#playerCard'],'👤 YOUR PROFILE','Your name, avatar and crystals. 💎 blue crystals buy arenas, avatars, card skins and looks; pink 💎 are rare. Log in so they are saved.'],
- [['#rankCard'],'🏆 YOUR RANK','Win RANKED matches to climb: Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend.'],
+ [['#rankCard'],'🏆 YOUR RANK','Your rating goes up when you win RANKED matches and down when you lose. Climb Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend. Hover or tap the card to see every rank.'],
  [['#lbDaily','#dailyCardBtn'],'📋 DAILY TASKS','Finish tasks every day for crystals. Tap the panel for the daily reward calendar.'],
  [['#lobbyBoard'],'📊 WEEKLY TOP 3','The best RANKED players this week. The top 3 win crystals every Monday!'],
  [['#lbMode'],'🎮 FIND A MATCH','ONLINE: 🏆 RANKED (rewards) or ⚔️ UNRANKED (just for fun), or ✉️ INVITE FRIEND. OFFLINE: 🤖 VS COMPUTER. While you search, the timer and ✕ CANCEL SEARCH show right here — and you can keep looking around.'],
@@ -6952,7 +6958,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.35.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.36.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7157,6 +7163,7 @@ try{new ResizeObserver(set).observe(st)}catch(e){addEventListener('resize',set)}
 const QA=[
 ['🎮','What is RPS Rivals?','A 3D rock-paper-scissors battle game. Pick a hero, pick an arena and play your card: rock beats scissors, scissors beat paper, paper beats rock. Every lost round costs a piece of health — win two fights to win the match.'],
 ['👨‍👦','Who made it?','RPS Rivals is made by two brothers, for joyjoy.gg. It started on 23 November 2026 under the name "Space Duel" and later got its new name, RPS Rivals. We keep adding heroes, arenas and new features — see 📰 WHAT\'S NEW for every update.'],
+['🏆','How do ranks work?','Play RANKED online matches. Everyone starts with a rating of 1,000 (SILVER ★1). A win gives about +25, a loss about −25 — beating a stronger player gives more. Your rank follows your rating up AND down: Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster (5 stars each, one star every 50 rating) and LEGEND at 2,500 — Legends get a place number like Legend #1. Hover or tap your rank card to see the whole ladder.'],
 ['💰','Is it free?','Yes, the game is free to play. Everything you can unlock right now — arenas, avatars, card skins and themes — is unlocked with crystals that you earn by playing.'],
 ['👤','Do I need an account?','No. You can play straight away as a guest. With a free account your crystals, wins, hero levels and unlocks are saved, you can add friends, and you can get on the weekly leaderboard.'],
 ['💎','What are crystals?','Blue crystals 💎 are earned by playing matches (wins give more), daily missions and login rewards. Pink crystals are rare: you get them by inviting friends, from social missions and from special events.'],
@@ -8576,4 +8583,59 @@ const paint=()=>{const b=document.querySelector('#lbMode .lmTabs [data-t=online]
 async function poll(){const st=document.getElementById('stage');if(document.hidden||!st||!st.classList.contains('selecting')||st.dataset.mode!=='gate')return;
  try{const c=window.sdAccount?.client||(typeof sbClient==='function'?await sbClient():null);if(!c)return;const r=await c.rpc('sd_ranked_searching');RK=r.error?null:(r.data|0)}catch(e){RK=null}paint()}
 addEventListener('sd-online',paint);setTimeout(()=>{paint();poll()},1800);setInterval(paint,5000);setInterval(poll,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});})();</script>
+<!-- RANK RATING (v1.36.0, Dainis; supabase/rating.sql): the rank card shows rank + stars from the rating (sd_my_rating), a pop-up LADDER
+ with every rank (hover the rank card on a computer, tap it on a phone/tablet) and a toast with the rating change after a ranked match. -->
+<style>
+#rankCard{cursor:help}
+#rankCard .rcStars{font-style:normal;color:#ffd36b;font-size:.6em;letter-spacing:.02em;vertical-align:.18em;white-space:nowrap;text-shadow:0 0 6px rgba(255,182,39,.5)}
+#rankCard .rcStars u{text-decoration:none;opacity:.22;text-shadow:none}
+#rankCard .rcInfo{font-style:normal;margin-left:.3em;opacity:.8;color:var(--gd)}
+#rkLadder{position:absolute;z-index:70;display:none;box-sizing:border-box;padding:12px 14px;border-radius:16px;border:1.5px solid var(--gd,#c9a24a);
+ background:linear-gradient(180deg,var(--pnl,#151b27),var(--th0,#0e131c));color:var(--tx,#f3efe6);box-shadow:0 16px 40px rgba(0,0,0,.6);overflow:auto;pointer-events:auto}
+#rkLadder.show{display:block}
+#rkLadder h4{margin:0 0 6px;font:900 calc(14px * var(--sk,1))/1.1 Cinzel,'Lilita One',serif;letter-spacing:.06em;color:var(--gd2,#ffd36b)}
+#rkLadder p{margin:0 0 8px;font:600 calc(11px * var(--sk,1))/1.4 Arial,sans-serif;color:var(--mu,#a9a293)}
+#rkLadder p b{color:var(--tx,#f3efe6)}
+#rkLadder ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+#rkLadder li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.04);font:800 calc(11.5px * var(--sk,1))/1.2 Arial,sans-serif}
+#rkLadder li .rkB{font-size:calc(15px * var(--sk,1))}
+#rkLadder li small{color:var(--mu,#a9a293);font-weight:700;white-space:nowrap}
+#rkLadder li.me{background:rgba(255,182,39,.14);outline:1px solid var(--gd,#c9a24a)}
+#rkLadder li.me span::after{content:'  ◀ YOU';color:var(--gd2,#ffd36b);font-size:.85em}
+#rkLadder .you{margin:8px 0 0;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.06);font:800 calc(11.5px * var(--sk,1))/1.35 Arial,sans-serif;color:var(--tx,#f3efe6)}
+</style>
+<script>(()=>{const stage=document.getElementById('stage');if(!stage)return;
+const acc=()=>window.sdAccount;
+window.sdLoadRT=async()=>{const a=acc();if(!a||!a.profile){window.sdRT=null;return null}window.sdRTat=Date.now();
+ try{const r=await a.client.rpc('sd_my_rating');if(!r.error&&r.data){window.sdRT=r.data;window.sdPaintRank?.();paintLadder();return r.data}}catch(e){}return null};
+addEventListener('sd-profile',e=>{if(e.detail)setTimeout(window.sdLoadRT,700);else window.sdRT=null});
+/* rating change after a ranked match */
+addEventListener('sd-match-end',e=>{const d=e.detail||{};if(!d.online||!acc())return;const before=window.sdRT;let n=0;
+ const chk=async()=>{const R=await window.sdLoadRT();if(!R)return;if(!before||R.games<=before.games){if(++n<4)setTimeout(chk,3500);return}
+  const dm=R.mmr-before.mmr,up=dm>=0,nm=window.sdRankName?window.sdRankName(R.mmr):R.rank.name,old=window.sdRankName?window.sdRankName(before.mmr):'';
+  const t=document.createElement('div');t.className='sdToast';t.innerHTML='🏆 Rating <b>'+(up?'+':'')+dm+'</b> → '+R.mmr.toLocaleString('en')+' · '+nm+(old&&old!==nm?(up?' · <b>RANK UP!</b>':' · rank down'):'');
+  (document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),5200);setTimeout(()=>t.remove(),6000)};
+ setTimeout(chk,3000)});
+/* the ladder pop-up */
+const L=document.createElement('div');L.id='rkLadder';L.setAttribute('role','tooltip');stage.appendChild(L);
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function paintLadder(){const R=window.sdRanks;if(!R)return;const RT=window.sdRT,m=RT?RT.mmr:null,cur=m==null?-1:R.reduce((k,r,i)=>m>=r[1]?i:k,0);
+ const range=i=>i===R.length-1?R[i][1].toLocaleString('en')+'+':(i===0?'under ':R[i][1].toLocaleString('en')+'–')+(R[i+1][1]-(i===0?0:1)).toLocaleString('en');
+ L.innerHTML='<h4>🏆 RANKS</h4><p>Play <b>RANKED</b> online. A win gives about <b>+25 rating</b>, a loss about <b>−25</b>. Beat a stronger player for more. Your rank goes <b>up and down</b> with your rating.</p>'+
+  '<ol>'+R.map((r,i)=>'<li class="'+(i===cur?'me':'')+'">'+(window.sdRankBadge?window.sdRankBadge(i):'')+'<span>'+r[0]+(i<R.length-1?' ★1–★5':'')+'</span><small>'+range(i)+'</small></li>').reverse().join('')+'</ol>'+
+  '<p style="margin:8px 0 0">Every rank has <b>5 stars</b> — one star every 50 rating. <b>LEGEND</b> players get a place number: Legend #1, #2…</p>'+
+  (acc()?'<div class="you">'+(RT?'You: <b>'+esc(window.sdRankName(RT.mmr))+'</b> · '+RT.mmr.toLocaleString('en')+' rating'+(RT.place?' · #'+RT.place+' of '+RT.players+' ranked players':' · play your first ranked match!'):'Loading your rating…')+'</div>':'<div class="you">Log in to get a rating — everyone starts at 1,000 (SILVER ★1).</div>')}
+function place(){const rc=document.getElementById('rankCard');if(!rc)return;const S=stage.getBoundingClientRect(),C=rc.getBoundingClientRect();
+ const w=Math.min(330,Math.max(240,S.width*.3));L.style.width=w+'px';let left=C.right-S.left+8,top=C.top-S.top;
+ if(left+w>S.width-6)left=Math.max(6,(S.width-w)/2);L.style.left=left+'px';L.style.maxHeight=(S.height-12)+'px';const hh=Math.min(L.scrollHeight||0,S.height-12);top=Math.max(6,Math.min(top,S.height-hh-6));L.style.top=top+'px'}
+let hideT=null;const show=()=>{clearTimeout(hideT);if(stage.classList.contains('match-active'))return;paintLadder();L.classList.add('show');place();if(!window.sdRT)window.sdLoadRT()};
+const hide=()=>{hideT=setTimeout(()=>L.classList.remove('show'),120)};
+const hover=matchMedia('(hover:hover)').matches;
+document.addEventListener('mouseover',e=>{if(!hover)return;if(e.target.closest&&(e.target.closest('#rankCard')||e.target.closest('#rkLadder')))show()});
+document.addEventListener('mouseout',e=>{if(!hover)return;const to=e.relatedTarget;if(e.target.closest&&(e.target.closest('#rankCard')||e.target.closest('#rkLadder'))&&!(to&&to.closest&&(to.closest('#rankCard')||to.closest('#rkLadder'))))hide()});
+document.addEventListener('click',e=>{const t=e.target;if(t.closest&&t.closest('#rankCard')&&!t.closest('button')){if(L.classList.contains('show')&&!hover)L.classList.remove('show');else show();return}if(!(t.closest&&t.closest('#rkLadder')))L.classList.remove('show')},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')L.classList.remove('show')});
+new MutationObserver(()=>{if(stage.classList.contains('match-active')||!stage.classList.contains('selecting'))L.classList.remove('show')}).observe(stage,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',()=>{if(L.classList.contains('show'))place()});
+})();</script>
 </html>

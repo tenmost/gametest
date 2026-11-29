@@ -1,6 +1,18 @@
 {
-  "current": "1.35.2",
+  "current": "1.36.0",
   "releases": [
+    {
+      "v": "1.36.0",
+      "date": "2026-11-29",
+      "title": "New ranks with a rating",
+      "new": [
+        "Ranks now work like in the big online games: everyone has a RATING that starts at 1,000. Win a ranked match for about +25, lose one for about −25 — beat a stronger player for more",
+        "Your rank follows your rating up and down: Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster — 5 stars each — and LEGEND at 2,500 with your own place number",
+        "Hover or tap your rank card to see every rank and where you are",
+        "After a ranked match you see how much rating you won or lost"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.35.2",
       "date": "2026-11-29",
