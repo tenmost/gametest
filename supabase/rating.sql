@@ -117,3 +117,19 @@ do $$ declare x record; begin
    perform public.sd_mmr_apply(x.room);
  end loop;
 end $$;
+
+-- v1.37.0: another player's PUBLIC rank info for the match HUD (rating, ranked games, member since, Legend place). No crystals, no email.
+create or replace function public.sd_public_rating(p_uid uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare p public.sd_player_profiles%rowtype; v_leg int;
+begin
+ if auth.uid() is null then raise exception 'Sign in required'; end if;
+ select * into p from public.sd_player_profiles where id = p_uid;
+ if not found then return null; end if;
+ if p.mmr >= 2500 then
+   select 1 + count(*) into v_leg from public.sd_player_profiles where ranked_games > 0 and (mmr > p.mmr or (mmr = p.mmr and created_at < p.created_at));
+ end if;
+ return jsonb_build_object('mmr', p.mmr, 'games', p.ranked_games, 'since', p.created_at, 'legend_place', v_leg, 'rank', public.sd_rank_tier(p.mmr));
+end $$;
+revoke all on function public.sd_public_rating(uuid) from public, anon;
+grant execute on function public.sd_public_rating(uuid) to authenticated;

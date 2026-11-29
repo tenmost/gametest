@@ -1,6 +1,16 @@
 {
-  "current": "1.36.0",
+  "current": "1.37.0",
   "releases": [
+    {
+      "v": "1.37.0",
+      "date": "2026-11-29",
+      "title": "New rank emblems",
+      "new": [
+        "Every rank has its own emblem now — from the Bronze shield to the winged Grandmaster crest and the blazing Legend crown",
+        "In a match your rank emblem shows on your avatar, and on your rival's — tap or hover an avatar to see their rank, rating, ranked matches and how long they have been playing"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.36.0",
       "date": "2026-11-29",

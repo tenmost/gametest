@@ -813,11 +813,11 @@ function fillHudTip(side){const x=HUD[side]||{},tip=HUDAV[side].querySelector('.
  if(side==='p'){lines=prof?statLines({w:prof.wins,l:prof.losses,s:prof.current_streak||0,b:prof.best_streak||0}):'Guest — no stats are kept.\nLog in to save wins, streaks and crystals.'}
  else if(x.k==='cpu'){lines=prof?'Matches won against you: '+prof.losses+'\nMatches you won against it: '+prof.wins:'Guest game — not counted.'}
  else{const pc=x.pub||{},cup=pc.cup&&window.sdCups?window.sdCups(0).list[pc.cup-1]:null;lines=(cup?'🏅 '+cup.name+' cup\n':'')+(Array.isArray(pc.card)&&pc.card.length?pc.card.map(c=>c[0]+' '+c[1]+': '+c[2]).join('\n'):'Guest — no stats');}
- tip.replaceChildren();const h=document.createElement('b');h.textContent=x.name||'';tip.append(h,document.createTextNode(lines))}
+ tip.replaceChildren();const h=document.createElement('b');h.textContent=x.name||'';tip.append(h,document.createTextNode(lines));try{const rl=window.sdHudRankLine&&window.sdHudRankLine(side,x);if(rl)tip.append(document.createTextNode('\n'+rl))}catch(e){}}
 function statLines(st){const g=(st.w||0)+(st.l||0);return '🏆 Matches won: '+(st.w||0)+'   💥 Lost: '+(st.l||0)+'\n🎮 Matches: '+g+'   📈 Win %: '+(g?Math.round((st.w||0)*100/g)+'%':'–')+'\n🔥 Streak: '+(st.s||0)+'   ⭐ Best: '+(st.b||0)}
 function setHud(pl,op){HUD={p:pl,c:op};for(const [sel,x,side] of [['.label.p',pl,'p'],['.label.c',op,'c']]){const el=document.querySelector(sel);const a=document.createElement('span');a.className='lav';a.textContent=x.av;a.setAttribute('aria-hidden','true');const n=document.createElement('span');n.className='lname';n.textContent=x.name;el.replaceChildren(a,n);el.title=x.name;
   const box=HUDAV[side];if(window.sdAvatarFill&&x.k!=='cpu')window.sdAvatarFill(box,x.k,x.av);else{box.dataset.av=x.k||'';delete box.dataset.tier;let e=box.querySelector(':scope>.avE');if(!e){e=document.createElement('span');e.className='avE';box.prepend(e)}e.textContent=x.av}
-  box.setAttribute('aria-label',x.name+' — show stats');if(box.classList.contains('tipOpen'))fillHudTip(side)}}
+  box.setAttribute('aria-label',x.name+' — show stats');if(box.classList.contains('tipOpen'))fillHudTip(side)}try{window.dispatchEvent(new CustomEvent('sd-hud',{detail:{p:pl,c:op,boxes:HUDAV}}))}catch(e){}}
 const oppName=()=>HUD.c.name;
 window.addEventListener('sd-profile',()=>{if(!selecting&&!(NET&&NET.live))setHud({av:avEmoji(myAvKey()),k:myAvKey(),name:dispName()},HUD.c)});
 async function choosePlayer(key){if(window.sdHeroLocked&&window.sdHeroLocked(key)){window.sdHeroBuy(key);return}if(MODE==='online'){openOnline(key);return}
@@ -942,7 +942,7 @@ function leaveOnline(){if(NET&&NET.ranked&&NET.live&&!NET.srvOff&&!NET.srvEnded&
 async function startOnline(o){const net=NET;net.opp=o;$('onStatus').textContent='Friend joined! Starting…';
   if(o.char===onChar&&Scene3D.prepareTwin)await Scene3D.prepareTwin(onChar);if(NET!==net)return;
   const r=Scene3D.choose?Scene3D.choose(onChar,o.char):{g:{name:'YOU',voice:'f'},a:{name:'FRIEND',voice:'m'}};
-  SEL.g=r.g;SEL.a=r.a;setHud({av:avEmoji(myAvKey()),k:myAvKey(),name:dispName()},{av:avEmoji(o.av),k:o.av,name:o.name||'FRIEND',pub:{card:o.card,cup:o.cup}});
+  SEL.g=r.g;SEL.a=r.a;setHud({av:avEmoji(myAvKey()),k:myAvKey(),name:dispName()},{av:avEmoji(o.av),k:o.av,name:o.name||'FRIEND',uid:o.uid||null,pub:{card:o.card,cup:o.cup}});
   window.SD_ROT=Array.isArray(net.rot)&&net.rot.length===3?net.rot:null;net.live=true;net.round=0;lobbyTrack();onEl.classList.remove('show');sdSteps();selecting=false;selEl.classList.remove('show');stage.classList.remove('selecting');
   stats0();reset()/* v1.14.0: no automatic talking */}
 function stats0(){}
@@ -5925,6 +5925,58 @@ if(isOnlinePage())setTimeout(enterOnline,300);loadLevels();setTimeout(paintHeroC
  #stage[data-mode=cpu] #select #selectionBottom,#stage[data-mode=cpu] #select #selectionBottom:not(.xp){top:calc(var(--navH) + 1.4%)!important}
 }
 </style>
+<!-- RANK EMBLEMS (v1.37.0, Dainis): original SVG rank badges (Bronze chevron · Silver double chevron · Gold laurel + star · Platinum 3 stars · Diamond gem + wings · Master star + wings · Grandmaster crown + big wings · Legend crown, flame, wings + sun rays). window.SD_RANK_SVG(i) = badge, gradients once in #rkDefs. -->
+<style>.rkB{clip-path:none!important;background:none!important;box-shadow:none!important;text-shadow:none!important;width:2.1em!important;height:1.95em!important;display:inline-block!important;vertical-align:middle;line-height:0!important;overflow:visible}.rkB svg.rkSvg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}.rkB[data-t="7"] svg.rkSvg{filter:drop-shadow(0 0 4px rgba(255,182,39,.8))}</style>
+<script>/* RANK EMBLEMS (v1.37.0): original SVG badges, one per rank (0 Bronze … 7 Legend). Gradients live once in a hidden <svg> (#rkDefs). */
+(function(){
+const M=[ // metal: light, mid, dark, rim, accent
+ ['#f3b98a','#b8703f','#5e2f14','#ffd9b8','#ffcf9e'], // bronze
+ ['#ffffff','#b9c4d4','#5b6779','#f4f8ff','#dfe8f5'], // silver
+ ['#fff1a8','#f2b81e','#8a5a00','#fff6c8','#ffe27a'], // gold
+ ['#d9fff8','#3fd1bb','#0e5e55','#e9fffb','#9ff5e6'], // platinum
+ ['#e2f3ff','#4aa3ff','#123a91','#eef8ff','#9fd3ff'], // diamond
+ ['#f1e2ff','#a768ff','#3d1588','#f6eaff','#d6b4ff'], // master
+ ['#ffe0d8','#ff4f45','#7a0b18','#fff0ea','#ffb39e'], // grandmaster
+ ['#fffbe0','#ffb627','#a33a00','#fffbe8','#fff0a0']  // legend
+];
+const SH='M32 4 L56 12 L56 38 C56 54 44 64 32 70 C20 64 8 54 8 38 L8 12 Z';
+const IN='M32 9.5 L51 15.8 L51 38 C51 50.6 41.4 59 32 64 C22.6 59 13 50.6 13 38 L13 15.8 Z';
+const star=(cx,cy,R,r)=>{let p='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,q=k%2?r:R;p+=(k?' L':'M')+(cx+Math.cos(a)*q).toFixed(2)+' '+(cy+Math.sin(a)*q).toFixed(2)}return p+' Z'};
+const chev=(y)=>'M19 '+y+' L32 '+(y+8)+' L45 '+y+' L45 '+(y+6)+' L32 '+(y+14)+' L19 '+(y+6)+' Z';
+const wing=(n,big)=>{/* left wing, n feathers */let s='';for(let k=0;k<n;k++){const y=16+k*(big?6.2:6.8),len=(big?22:15)-k*(big?2.6:2.4);s+='<path d="M10 '+y+' C'+(10-len*.55)+' '+(y-3)+' '+(10-len)+' '+(y+1)+' '+(10-len)+' '+(y+4)+' C'+(10-len*.6)+' '+(y+4)+' '+(10-len*.3)+' '+(y+5.5)+' 10 '+(y+6.5)+' Z"/>'}return s};
+const laurel=side=>{let s='';for(let k=0;k<5;k++){const t=k/4,y=50-t*30,x=side<0?17+t*2.5:47-t*2.5,a=side<0?-35-t*20:35+t*20;s+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="2.4" ry="5" transform="rotate('+a.toFixed(0)+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>'}return s};
+const crown='M19 13 L22 3 L27 9 L32 0 L37 9 L42 3 L45 13 Z';
+window.SD_RANK_DEFS=function(){let d='';M.forEach((m,i)=>{d+='<linearGradient id="rkm'+i+'" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="'+m[0]+'"/><stop offset=".45" stop-color="'+m[1]+'"/><stop offset="1" stop-color="'+m[2]+'"/></linearGradient>'+
+ '<linearGradient id="rki'+i+'" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="'+m[2]+'"/><stop offset="1" stop-color="'+m[1]+'"/></linearGradient>'});
+ d+='<radialGradient id="rkGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffb627" stop-opacity=".45"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>'+
+  '<radialGradient id="rkRay" cx="32" cy="38" r="42" gradientUnits="userSpaceOnUse"><stop offset=".3" stop-color="#fff6c8" stop-opacity=".9"/><stop offset="1" stop-color="#ffb627" stop-opacity="0"/></radialGradient>'+
+  '<linearGradient id="rkShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>';
+ return '<svg id="rkDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>'+d+'</defs></svg>'};
+window.SD_RANK_SVG=function(i){i=Math.max(0,Math.min(7,i|0));const m=M[i],F='url(#rkm'+i+')',I='url(#rki'+i+')';let back='',front='',mid='';
+ const dark='rgba(0,0,0,.55)';
+ if(i===7){let r='';for(let k=0;k<12;k++){const a=k*Math.PI/6+Math.PI/12,L=k%2?34:42;r+='<path d="M32 38 L'+(32+Math.cos(a-.045)*L).toFixed(1)+' '+(38+Math.sin(a-.045)*L).toFixed(1)+' L'+(32+Math.cos(a+.045)*L).toFixed(1)+' '+(38+Math.sin(a+.045)*L).toFixed(1)+' Z"/>'}
+  back+='<circle cx="32" cy="38" r="36" fill="url(#rkGlow)"/><g fill="url(#rkRay)">'+r+'</g>'}
+ if(i>=4){const n=i>=6?5:i===5?4:3,big=i>=6;back+='<g fill="'+F+'" stroke="'+dark+'" stroke-width="1">'+wing(n,big)+'</g><g transform="translate(64 0) scale(-1 1)" fill="'+F+'" stroke="'+dark+'" stroke-width="1">'+wing(n,big)+'</g>'}
+ if(i===7)back+='<path d="M20 66 C14 58 18 52 22 50 C20 56 24 58 26 60 Z M44 66 C50 58 46 52 42 50 C44 56 40 58 38 60 Z" fill="#ff7a1a" stroke="#7a2600" stroke-width=".8"/>';
+ /* shield */
+ mid+='<path d="'+SH+'" fill="'+F+'" stroke="'+dark+'" stroke-width="1.6"/><path d="'+IN+'" fill="'+I+'" stroke="'+m[3]+'" stroke-opacity=".7" stroke-width="1"/>';
+ if(i===3){mid+='<path d="M8 20 L3 17 L8 26 Z M56 20 L61 17 L56 26 Z" fill="'+F+'" stroke="'+dark+'" stroke-width=".8"/>'}
+ /* emblem */
+ const E='fill="'+m[4]+'" stroke="'+dark+'" stroke-width=".9"';
+ if(i===0)front+='<path d="'+chev(30)+'" '+E+'/>';
+ if(i===1)front+='<path d="'+chev(25)+'" '+E+'/><path d="'+chev(36)+'" '+E+'/>';
+ if(i===2)front+='<g '+E+'>'+laurel(-1)+laurel(1)+'</g><path d="'+star(32,36,9.5,4.2)+'" '+E+'/>';
+ if(i===3)front+='<path d="'+star(32,30,6,2.6)+'" '+E+'/><path d="'+star(24,43,5,2.2)+'" '+E+'/><path d="'+star(40,43,5,2.2)+'" '+E+'/>';
+ if(i===4)front+='<path d="M32 22 L43 31 L32 52 L21 31 Z" '+E+'/><path d="M21 31 L43 31 M27 31 L32 52 L37 31 M27 31 L32 22 L37 31" fill="none" stroke="'+dark+'" stroke-width=".8"/>';
+ if(i===5)front+='<path d="'+star(32,37,11,4.6)+'" '+E+'/><circle cx="32" cy="37" r="3" fill="'+m[3]+'"/>';
+ if(i===6)front+='<path d="M32 24 L35 33 L44 33 L37 39 L40 48 L32 42 L24 48 L27 39 L20 33 L29 33 Z" '+E+'/>';
+ if(i===7)front+='<path d="M32 22 C38 30 42 36 38 44 C37 40 35 39 34 38 C35 44 33 48 32 52 C31 48 29 44 30 38 C29 39 27 40 26 44 C22 36 26 30 32 22 Z" fill="#fff3b0" stroke="#a33a00" stroke-width=".9"/><path d="M32 33 C34 37 35 40 33 45 C32 42 31 42 31 45 C29 40 30 37 32 33 Z" fill="#ff7a1a"/>';
+ if(i>=6)front+='<path d="'+crown+'" fill="url(#rkm7)" stroke="'+dark+'" stroke-width="1"/><circle cx="32" cy="2" r="1.6" fill="#ff4f45"/><circle cx="22" cy="5" r="1.2" fill="#4aa3ff"/><circle cx="42" cy="5" r="1.2" fill="#4aa3ff"/>';
+ front+='<path d="'+SH+'" fill="url(#rkShine)" pointer-events="none"/>';
+ return '<svg class="rkSvg" viewBox="-14 -8 92 86" aria-hidden="true">'+back+mid+front+'</svg>'};
+})();
+
+(function(){const put=()=>{if(!document.getElementById('rkDefs'))document.body.insertAdjacentHTML('afterbegin',window.SD_RANK_DEFS())};if(document.body)put();else document.addEventListener('DOMContentLoaded',put)})();</script>
 <script>/* ===== LOBBY v3 — see the style block above. Uses real data: sd_leaderboard (week / all time), the player profile, hero levels (sd_hero_levels). ===== */
 (()=>{const stage=$('stage'),sel=$('select');if(!stage||!sel)return;
 const signed=()=>!!window.sdAccount?.profile;
@@ -5936,7 +5988,7 @@ const starOf=m=>{m=m==null?1000:m;if(m>=2500)return 0;if(m<1000)return m<800?1:M
 const starAt=m=>{/* rating where the current star starts and the next star begins */m=m==null?1000:m;if(m>=2500)return [2500,null];if(m<800)return [0,800];const lo=m<1000?800+50*Math.floor((m-800)/50):1000+50*Math.floor((m-1000)/50);return [lo,lo+50]};
 const rankName=m=>{const i=rankOf(m),st=starOf(m);return RANKS[i][0]+(st?' '+'★'.repeat(st):'')};
 window.sdRankName=rankName;window.sdRanks=RANKS;window.sdStarOf=starOf;
-const badge=(i,title)=>'<span class="rkB" data-t="'+i+'" title="'+(title||RANKS[i][0])+'">'+RANKS[i][0][0]+'</span>';
+const badge=(i,title)=>'<span class="rkB" data-t="'+i+'" title="'+(title||RANKS[i][0])+'">'+(window.SD_RANK_SVG?window.SD_RANK_SVG(i):RANKS[i][0][0])+'</span>';
 window.sdRankOf=rankOf;window.sdRankBadge=badge;
 /* ---------- top navigation ---------- */
 const nav=document.createElement('nav');nav.id='topNav';nav.setAttribute('aria-label','Main menu');
@@ -6958,7 +7010,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.36.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.37.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8601,7 +8653,7 @@ addEventListener('sd-online',paint);setTimeout(()=>{paint();poll()},1800);setInt
 #rkLadder li .rkB{font-size:calc(15px * var(--sk,1))}
 #rkLadder li small{color:var(--mu,#a9a293);font-weight:700;white-space:nowrap}
 #rkLadder li.me{background:rgba(255,182,39,.14);outline:1px solid var(--gd,#c9a24a)}
-#rkLadder li.me span::after{content:'  ◀ YOU';color:var(--gd2,#ffd36b);font-size:.85em}
+#rkLadder li.me>span:not(.rkB)::after{content:'  ◀ YOU';color:var(--gd2,#ffd36b);font-size:.85em}
 #rkLadder .you{margin:8px 0 0;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.06);font:800 calc(11.5px * var(--sk,1))/1.35 Arial,sans-serif;color:var(--tx,#f3efe6)}
 </style>
 <script>(()=>{const stage=document.getElementById('stage');if(!stage)return;
@@ -8637,5 +8689,26 @@ document.addEventListener('click',e=>{const t=e.target;if(t.closest&&t.closest('
 document.addEventListener('keydown',e=>{if(e.key==='Escape')L.classList.remove('show')});
 new MutationObserver(()=>{if(stage.classList.contains('match-active')||!stage.classList.contains('selecting'))L.classList.remove('show')}).observe(stage,{attributes:true,attributeFilter:['class']});
 addEventListener('resize',()=>{if(L.classList.contains('show'))place()});
+})();</script>
+<!-- RANK ON THE MATCH HUD (v1.37.0, Dainis): each player's rank emblem sits on the bottom of their HUD avatar, and the avatar's hover/tap
+ info adds rank · rating · ranked matches · playing since. Your own from sd_my_rating; an online rival's from the SERVER (sd_public_rating(uid),
+ presence only carries the uid), so nobody can fake their rank. The computer and guests show no rank. -->
+<style>
+.hudAv .hudRk{position:absolute;left:50%;bottom:calc(var(--avs) * -.2);transform:translateX(-50%);width:calc(var(--avs) * .46);height:calc(var(--avs) * .43);font-size:0;pointer-events:none;z-index:2}
+.hudAv .hudRk .rkB{width:100%!important;height:100%!important;font-size:12px}
+</style>
+<script>(()=>{const PUB={},acc=()=>window.sdAccount;
+const since=d=>{try{return new Date(d).toLocaleDateString('en',{month:'short',year:'numeric'})}catch(e){return ''}};
+async function pub(uid){if(!uid||!acc())return null;if(PUB[uid]&&Date.now()-PUB[uid].t<120000)return PUB[uid].v;
+ try{const r=await acc().client.rpc('sd_public_rating',{p_uid:uid});const v=r.error?null:r.data;PUB[uid]={t:Date.now(),v};return v}catch(e){return null}}
+const own=()=>{const R=window.sdRT,p=acc()?.profile;return R&&p?{mmr:R.mmr,games:R.games,legend_place:R.legend_place,since:p.created_at}:null};
+function put(box,r){if(!box)return;let el=box.querySelector(':scope>.hudRk');if(!r){if(el)el.remove();return}
+ if(!el){el=document.createElement('span');el.className='hudRk';box.appendChild(el)}const i=window.sdRanks?window.sdRanks.reduce((k,x,j)=>r.mmr>=x[1]?j:k,0):0;
+ el.innerHTML='<span class="rkB" data-t="'+i+'">'+(window.SD_RANK_SVG?window.SD_RANK_SVG(i):'')+'</span>'}
+window.sdHudRankLine=(side,x)=>{const r=side==='p'?own():(x&&x.uid&&PUB[x.uid]?PUB[x.uid].v:null);if(!r)return '';
+ const nm=window.sdRankName?window.sdRankName(r.mmr):'';return '🏆 '+nm+(r.legend_place?' #'+r.legend_place:'')+' · '+Number(r.mmr).toLocaleString('en')+' rating\n⚔️ '+(r.games||0)+' ranked matches'+(r.since?'\n📅 Playing since '+since(r.since):'')};
+addEventListener('sd-hud',async e=>{const d=e.detail||{},B=d.boxes||{};if(window.SD_SPEC){put(B.p,null);put(B.c,null);return}
+ if(acc()&&!window.sdRT)await window.sdLoadRT?.();put(B.p,acc()?.profile?own():null);
+ const c=d.c||{};put(B.c,null);if(c.k!=='cpu'&&c.uid){const v=await pub(c.uid);if(c===d.c)put(B.c,v)}});
 })();</script>
 </html>
