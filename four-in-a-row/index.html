@@ -96,8 +96,8 @@
     .menu{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:6px;width:min(680px,94vw);align-items:start}
     .menu h2{margin-top:0;font-size:12px} .btn{padding:9px 12px;font-size:16px} .diffs .btn{padding:8px 4px;font-size:14px}
     .menu>h2:nth-of-type(1){grid-column:1;grid-row:1} .diffs{grid-column:1;grid-row:2}
-    .menu>h2:nth-of-type(2){grid-column:1;grid-row:3} #btn2p{grid-column:1;grid-row:4}
-    .menu>h2:nth-of-type(3){grid-column:2;grid-row:1} #btnPow{grid-column:2;grid-row:2} .powHelp{grid-column:2;grid-row:3/5;margin:0;font-size:12px}
+    .menu>h2:nth-of-type(2){grid-column:1;grid-row:3} #btn2p{grid-column:1;grid-row:4} #btnOnline{grid-column:2;grid-row:3/5;align-self:end}
+    .menu>h2:nth-of-type(3){grid-column:2;grid-row:1} #btnPow{grid-column:2;grid-row:2} .powHelp{display:none}
   }
   /* ---------- power-ups ---------- */
   .powT .pwI{font-size:22px;width:22px;text-align:center}
@@ -227,6 +227,44 @@
   }
   @media (max-height:520px){ .pickGrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px} .pk b{font-size:15px} .pk{padding:5px 4px 6px} .pickHead{margin-top:0} }
 
+  /* ---------- online ---------- */
+  .btn.onl .pwI{font-size:22px;width:22px;text-align:center}
+  #online{justify-content:flex-start;overflow-y:auto;gap:12px}
+  #online>*{width:min(640px,96vw)} #online>.pickHead{margin-top:auto}
+  #online>.olList{margin-bottom:auto}
+  .olDice{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1px 6px;font-size:14px;vertical-align:1px}
+  .olActs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .olActs .btn{font-size:16px} .olActs .pwI{font-size:22px}
+  .olBox{background:#12161f;border:1px dashed #5a4f34;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.4;text-align:center}
+  .olBox[hidden]{display:none}
+  .olSpin{display:inline-block;width:14px;height:14px;border:3px solid #3a3d46;border-top-color:#3ee6c5;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  .btn.olSm{display:inline-flex;padding:7px 12px;font-size:14px;border-radius:10px;margin:4px 2px 0}
+  .olHint{display:block;color:var(--muted);margin-top:6px}
+  .olLink b{display:block;margin-bottom:6px}
+  .olUrl{display:flex;gap:6px;align-items:center}
+  .olUrl input{flex:1;min-width:0;background:#0b0e15;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:9px 10px;font:600 14px Inter,system-ui,sans-serif;user-select:all}
+  .olUrl .btn{margin:0;flex:none}
+  .olWait{margin-top:8px;color:var(--muted);font-size:14px}
+  .olCode{display:inline-block;margin-left:6px;color:#3ee6c5;font-weight:800;letter-spacing:2px}
+  .olH{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:2px}
+  .olList{display:flex;flex-direction:column;gap:8px}
+  .olRow{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 10px 6px 6px}
+  .olAv{width:46px;flex:none;border-radius:10px;overflow:hidden;background:#1d2434}
+  .olAv svg{display:block;width:100%;height:auto}
+  .olNm{flex:1;min-width:0;display:flex;flex-direction:column}
+  .olNm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .olNm small{color:var(--muted);font-size:12px}
+  .btn.olInv{padding:9px 12px;font-size:14px;flex:none}
+  .btn.olInv:disabled{opacity:.4;cursor:default}
+  .olEmpty{color:var(--muted);text-align:center;padding:14px;line-height:1.5;border:1px dashed #3a3d46;border-radius:14px}
+  .invArt{width:110px;margin:0 auto;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2a3554,#12161f 72%)}
+  .invArt svg{display:block;width:100%;height:auto}
+  #invPop{z-index:7}
+  #invPop .card h3{font-size:24px}
+  @media (max-width:480px){ .olActs .btn{padding:10px;font-size:14px;gap:8px} .olActs small{font-size:11px} }
+  @media (max-height:520px){ .olList{display:grid;grid-template-columns:1fr 1fr} #online{gap:8px} #online>.pickHead{margin-top:0} .olActs .btn{padding:8px 12px} }
+  @media (min-height:521px) and (max-height:720px){ .powHelp{display:none} }
+
   /* ---------- result popup ---------- */
   .pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,6,10,.6);z-index:5;padding:16px}
   .pop.on{display:flex}
@@ -277,8 +315,9 @@
       <button class="btn" data-ai="2">🙂<br>Normal</button>
       <button class="btn" data-ai="3">😈<br>Hard</button>
     </div>
-    <h2>Play with a friend</h2>
+    <h2>Play with friends</h2>
     <button class="btn" id="btn2p"><span class="dot r"></span><span>2 players<small>Same device, take turns</small></span></button>
+    <button class="btn onl" id="btnOnline"><span class="pwI">🌍</span><span>Play online<small>See who's online · invite with a link</small></span></button>
     <h2>Rules</h2>
     <button class="btn powT" id="btnPow"><span class="pwI">⚡</span><span>Power-ups <b>ON</b><small>Turn off for classic Four in a Row</small></span></button>
     <p class="powHelp" id="powHelp">Get a power-up every 4 turns: 💣 <b>Bomb</b> blows up discs · 🪨 <b>Stone</b> blocks a spot · ⚡ <b>Double</b> drops 2 discs</p>
@@ -289,6 +328,17 @@
 <section class="screen" id="pick">
   <div class="pickHead"><button class="icon" id="pickBack" title="Back">⬅</button><div><h2 id="pickTitle">Choose your character</h2><p class="sub" id="pickSub"></p></div></div>
   <div class="pickGrid" id="pickGrid"></div>
+</section>
+
+<section class="screen" id="online">
+  <div class="pickHead"><button class="icon" id="olBack" title="Back">⬅</button><div><h2>Play online</h2><p class="sub" id="olMe"></p></div></div>
+  <div class="olActs">
+    <button class="btn" id="olLink"><span class="pwI">🔗</span><span>Invite with a link<small>Send it to a friend</small></span></button>
+    <button class="btn" id="olFind"><span class="pwI">🎲</span><span>Random player<small>Battle anyone online</small></span></button>
+  </div>
+  <div class="olBox" id="olBox" hidden></div>
+  <h3 class="olH">Players online <span id="olN"></span></h3>
+  <div class="olList" id="olList"></div>
 </section>
 
 <section class="screen" id="game">
@@ -324,6 +374,14 @@
     <button class="btn" id="btnMenu">🏠 Menu</button>
   </div>
 </div>
+<div class="pop" id="invPop">
+  <div class="card">
+    <div class="invArt" id="invArt"></div>
+    <h3 id="invTxt"></h3>
+    <button class="btn gold" id="invYes">⚔️ Let's battle!</button>
+    <button class="btn" id="invNo">No thanks</button>
+  </div>
+</div>
 <canvas class="confetti" id="confetti"></canvas>
 
 <script>
@@ -353,7 +411,8 @@ function newState(first){
            inv:{1:[],2:[]}, cnt:{1:0,2:0}, dbl:0 };
 }
 const clone = s => JSON.parse(JSON.stringify(s));
-const randPow = () => PW_KEYS[Math.floor(Math.random()*PW_KEYS.length)];
+let rnd = Math.random;            // seeded in online games so both screens draw the same power-ups
+const randPow = () => PW_KEYS[Math.floor(rnd()*PW_KEYS.length)];
 
 /* ================= board logic ================= */
 const height = (g,c) => { let h=0; for(let r=ROWS-1;r>=0&&g[r][c];r--) h++; return h; };
@@ -496,9 +555,10 @@ board.addEventListener("pointerleave",()=>{ ghost.classList.add("hide"); clearHl
 let hoverCol=3;
 function clearHl(){ colsEl.querySelectorAll(".col").forEach(e=>e.classList.remove("hl")); }
 const isAiTurn = () => mode==="ai" && S && S.turn===2;
+const notMine = () => isAiTurn() || (mode==="online" && S && S.turn!==NET.me);
 function hover(c){
   hoverCol=c; clearHl();
-  if(!S||S.over||busy||isAiTurn()) { ghost.classList.add("hide"); return; }
+  if(!S||S.over||busy||notMine()) { ghost.classList.add("hide"); return; }
   colsEl.children[c].classList.add("hl");
   ghost.className="ghost "+(armed?"pw "+armed:"p"+S.turn);
   ghost.textContent = armed ? PW[armed].i : "";
@@ -535,9 +595,9 @@ function renderInv(){
   bar.hidden=!pow;
   if(!pow) return;
   // whose buttons: vs computer always you; 2 players the one whose turn it is
-  const p = mode==="ai" ? 1 : S.turn;
+  const p = mode==="ai" ? 1 : mode==="online" ? NET.me : S.turn;
   const mine = S.inv[p], canUse = !S.over && !busy && S.turn===p && S.dbl===0;
-  let h = `<span class="pbLbl">${mode==="ai"?"Your":(p===1?"Red's":"Gold's")} power-ups</span>`;
+  let h = `<span class="pbLbl">${mode!=="2p"?"Your":(p===1?"Red's":"Gold's")} power-ups</span>`;
   for(let i=0;i<PW_MAX;i++){
     const k=mine[i];
     if(!k){ h+=`<span class="pwb empty" aria-hidden="true"></span>`; continue; }
@@ -560,10 +620,12 @@ function updateHud(){
     else if(S.dbl===2) t = (isAiTurn()?"Computer":"You")+" — ⚡ Double! Drop 2 discs";
     else if(S.dbl===1) t = "⚡ One more disc!";
     else t = mode==="ai" ? (S.turn===1?"Your turn":"Computer is thinking…") : (S.turn===1?"Red's turn":"Gold's turn");
+    if(mode==="online" && !armed) t = S.turn===NET.me ? (S.dbl ? (S.dbl===2?"⚡ Double! Drop 2 discs":"⚡ One more disc!") : "Your turn") : `${NET.oppName||"Friend"}'s turn…`;
     if(mode==="2p" && S.dbl) t = (S.turn===1?"Red":"Gold")+(S.dbl===2?" — ⚡ Double! Drop 2 discs":" — ⚡ one more disc!");
     setStatus(t);
   }
   $("btnUndo").disabled = !canUndo();
+  $("btnUndo").hidden = $("btnRestart").hidden = mode==="online";
   renderInv(); chBase();
 }
 function popGain(p,k){
@@ -582,24 +644,25 @@ function startGame(m,level){
 }
 function resetBoard(){
   gid++; S=newState(starter); snaps=[]; armed=null; busy=false; lastWinner=0;
+  $("btnAgain").textContent="▶ Play again"; $("btnAgain").hidden=false;
   if(pow){ S.inv[1].push(randPow()); S.inv[2].push(randPow()); }
   renderAll(); $("pop").classList.remove("on");
   $("game").classList.toggle("pow",pow); chSetup();
   updateHud(); hover(hoverCol);
-  if(isAiTurn()) aiTurn();
+  nextTurn();
 }
 
 function usePower(k){
-  if(busy||S.over||isAiTurn()||S.dbl) return;
-  if(k==="dbl"){ act({t:"dbl"}); return; }
+  if(busy||S.over||notMine()||S.dbl) return;
+  if(k==="dbl"){ play({t:"dbl"}); return; }
   armed = armed===k ? null : k;
   updateHud(); hover(hoverCol);
 }
 function humanCol(c){
-  if(isAiTurn()||busy||!S||S.over) return;
+  if(notMine()||busy||!S||S.over) return;
   if(topRow(S.g,c)<0) return;
   const a = armed ? {t:armed,c} : {t:"drop",c};
-  armed=null; act(a);
+  armed=null; play(a);
 }
 
 async function act(a){
@@ -607,6 +670,7 @@ async function act(a){
   const p=S.turn, my=gid;
   if(a.t!=="dbl" && topRow(S.g,a.c)<0) return;
   snaps.push({s:clone(S), lw:lastWinner});
+  if(mode==="online") NET.n++;
   const before=threats(S.g);
   busy=true; ghost.classList.add("hide"); clearHl(); updateHud();
   let winner=0, line=null;
@@ -614,7 +678,7 @@ async function act(a){
     S.inv[p].splice(S.inv[p].indexOf("dbl"),1); S.dbl=2; chDbl(p);
     flash("⚡"); beep(660,.08); setTimeout(()=>beep(990,.12),80);
     busy=false; updateHud(); hover(hoverCol);
-    if(isAiTurn()) aiTurn();
+    nextTurn();
     return;
   }
   if(a.t==="drop"){
@@ -650,7 +714,7 @@ async function act(a){
   if(S.dbl>0) S.dbl--;
   if(S.dbl===0) S.turn=3-p;
   busy=false; updateHud(); hover(hoverCol);
-  if(isAiTurn()) aiTurn();
+  nextTurn();
 }
 
 async function explode(r,c,gone){
@@ -706,16 +770,19 @@ function endGame(winner,line){
   else if(mode==="ai"){
     title = winner===1 ? "You win! 🎉" : "Computer wins!";
     sub = winner===1 ? "Great move!" : "Try again – you can beat it!";
+  } else if(mode==="online"){
+    title = winner===NET.me ? "You win! 🎉" : `${NET.oppName||"Friend"} wins!`;
+    sub = winner===NET.me ? "Awesome battle!" : "Ask for a rematch!";
   } else title=(winner===1?"Red":"Gold")+" wins! 🎉";
   setStatus(title); updateHud();
-  if(winner===1 || (mode==="2p"&&winner)) { confetti(winner===1?["#ff6b5b","#ffffff","#f0c44e"]:["#f0c44e","#ffffff","#ff6b5b"]); fanfare(); }
-  else if(winner===2) beep(160,.3);
+  if((mode!=="online"&&winner===1) || (mode==="2p"&&winner) || (mode==="online"&&winner===NET.me)) { confetti(winner===1?["#ff6b5b","#ffffff","#f0c44e"]:["#f0c44e","#ffffff","#ff6b5b"]); fanfare(); }
+  else if(winner) beep(160,.3);
   chEnd(winner);
   const my=gid; setTimeout(()=>{ if(my!==gid||!S.over) return; $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on"); }, 1300);
 }
 
 function canUndo(){
-  if(busy||!snaps.length) return false;
+  if(busy||!snaps.length||mode==="online") return false;
   if(mode==="ai") return snaps.some(x=>x.s.turn===1&&x.s.dbl===0);
   return true;
 }
@@ -726,7 +793,7 @@ function undo(){
   do { x=snaps.pop(); } while(mode==="ai" && snaps.length && !(x.s.turn===1 && x.s.dbl===0));
   S=x.s; lastWinner=x.lw; armed=null;
   renderAll(); for(const q of [1,2]){ CHR[q].temp=null; chSay(q,""); } updateHud(); hover(hoverCol);
-  if(isAiTurn()) aiTurn();
+  nextTurn();
 }
 
 /* ================= ANIME CHARACTERS =================
@@ -1075,7 +1142,8 @@ function chSetup(){
     // each level has its own rival; if you picked that one, the computer takes a stand-in
     const R2 = [["sora","kaito"],["momo","aiko"],["sora","kaito"],["raiden","ren"]][aiLevel];
     CHR[2].key = R2[0]===myChar[1] ? R2[1] : R2[0];
-  } else CHR[2].key = myChar[2];
+  } else if(mode==="online"){ CHR[1].key = NET.chars[1]; CHR[2].key = NET.chars[2]; }
+  else CHR[2].key = myChar[2];
   for(const p of [1,2]){ const C=CHR[p]; C.temp=null; C.base="idle"; clearTimeout(C.t); chSay(p,""); }
   chLayout(); chBase();
   setTimeout(()=>{ if(S && !S.over) emote(S.turn, "happy", line(S.turn,"go"), 1500, "hop"); }, 350);
@@ -1163,6 +1231,323 @@ $("pickBack").onclick=()=>show("menu");
 menuChars();
 
 
+/* ================= ONLINE (Supabase Realtime, broadcast + presence only — no database tables) =================
+   Lobby channel "fiar-lobby": who is on the online screen (presence), invites + random pairing (broadcast).
+   Game channel "fiar-g-<CODE>": the two players; the host (Red) starts the game, every move is broadcast.
+   Power-ups use a shared seeded random generator so both screens draw the same power-ups. */
+const SB_URL = "https://mrrqfrmgblbgrvkbrwvt.supabase.co";
+const SB_KEY = "sb_publishable_DBNsVK-qmr0ojTpgZEP9ZQ_0bYg_Omw";      // public by design
+let sbc = null;
+async function sb(){
+  if(sbc) return sbc;
+  const m = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  // no login here and nothing saved — so this page never touches the RPS Rivals login on the same site
+  sbc = m.createClient(SB_URL, SB_KEY, {auth:{persistSession:false, autoRefreshToken:false, detectSessionInUrl:false}});
+  return sbc;
+}
+const MYID = Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+/* nicknames are made from word lists (no typing → nothing rude for kids to see) */
+const NICK_A = ["Brave","Swift","Lucky","Happy","Mighty","Clever","Sunny","Cosmic","Turbo","Super","Fuzzy","Golden","Rapid","Jolly","Bright","Epic","Silver","Ninja"];
+const NICK_B = ["Tiger","Panda","Fox","Dragon","Rocket","Comet","Otter","Falcon","Wolf","Koala","Phoenix","Shark","Bunny","Robot","Star","Penguin","Lion","Owl"];
+const newNick = () => `${NICK_A[Math.floor(Math.random()*NICK_A.length)]} ${NICK_B[Math.floor(Math.random()*NICK_B.length)]} ${10+Math.floor(Math.random()*90)}`;
+let myNick = "";
+try{ myNick = localStorage.getItem("fiar_nick") || ""; }catch(e){}
+if(!/^[A-Za-z]+ [A-Za-z]+ \d{2}$/.test(myNick)){ myNick = newNick(); try{ localStorage.setItem("fiar_nick", myNick); }catch(e){} }
+
+/* seeded random (same power-ups on both screens) */
+function seeded(seed){ const r = { s: seed>>>0, next(){ let t = (r.s += 0x6D2B79F5)>>>0; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14)>>>0) / 4294967296; } }; return r; }
+
+const NET = { me:1, code:"", host:false, ch:null, oppId:null, oppName:"", oppCh:"sora", n:0, Q:[], started:false, again:{}, chars:{1:"hana",2:"sora"}, names:{1:"",2:""} };
+const LB = { ch:null, users:{}, st:"idle", t0:Date.now(), search:false, pend:null, invOut:null, invIn:null, linkCode:null };
+const code5 = () => Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+const linkFor = c => location.origin + location.pathname + "?join=" + c;
+
+/* ---------- lobby ---------- */
+async function lobbyJoin(){
+  if(LB.ch) return;
+  setOlBox(`<div class="olSpin"></div> Connecting…`);
+  try{
+    const c = await sb();
+    const ch = c.channel("fiar-lobby", {config:{presence:{key:MYID}, broadcast:{self:false}}});
+    ch.on("presence",{event:"sync"},()=>{ LB.users = ch.presenceState(); renderLobby(); searchTick(); })
+      .on("broadcast",{event:"inv"},   ({payload:m})=>{ if(m.to===MYID) onInvite(m); })
+      .on("broadcast",{event:"invr"},  ({payload:m})=>{ if(m.to===MYID) onInviteReply(m); })
+      .on("broadcast",{event:"invx"},  ({payload:m})=>{ if(m.to===MYID && LB.invIn && LB.invIn.code===m.code) closeInvite(); })
+      .on("broadcast",{event:"pair"},  ({payload:m})=>{ if(m.to===MYID) onPair(m); })
+      .on("broadcast",{event:"pairok"},({payload:m})=>{ if(m.to===MYID) onPairOk(m); })
+      .subscribe(s=>{ if(s==="SUBSCRIBED"){ lbTrack(); if(!LB.search && !LB.linkCode) setOlBox(""); }
+                      if(s==="CHANNEL_ERROR"||s==="TIMED_OUT") setOlBox(`⚠️ Can't connect right now. Check your internet and try again.`); });
+    LB.ch = ch;
+  }catch(e){ setOlBox(`⚠️ Can't connect right now. Check your internet and try again.`); }
+}
+function lbTrack(){
+  if(!LB.ch) return;
+  clearTimeout(LB.tt);
+  LB.tt = setTimeout(()=>{ try{ LB.ch.track({n:myNick, ch:myChar[1], st:LB.st, t:LB.t0}); }catch(e){} }, 250);
+}
+function lbSetState(st){ if(LB.st!==st){ LB.st=st; lbTrack(); } }
+function lobbyLeave(){ stopSearch(); cancelLink(); if(LB.ch && sbc){ sbc.removeChannel(LB.ch); } LB.ch=null; LB.users={}; }
+function lbSend(event, payload){ if(LB.ch) LB.ch.send({type:"broadcast", event, payload}); }
+function lbUsers(){
+  return Object.entries(LB.users).map(([id,a])=>Object.assign({id}, a[a.length-1]||{})).filter(u=>u.id!==MYID && u.n);
+}
+function renderLobby(){
+  const list=$("olList"); if(!list) return;
+  const us = lbUsers().sort((a,b)=>(a.st==="game")-(b.st==="game") || a.t-b.t);
+  $("olN").textContent = us.length ? `(${us.length})` : "";
+  if(!us.length){ list.innerHTML = `<p class="olEmpty">Nobody else is here right now.<br>Send a <b>link</b> to a friend — or wait, someone may come!</p>`; return; }
+  list.innerHTML = us.map(u=>{
+    const busy = u.st==="game", sea = u.st==="search";
+    const k = CH[u.ch] ? u.ch : "sora";
+    return `<div class="olRow"><span class="olAv">${charSVG(k,"idle",true)}</span>
+      <span class="olNm"><b>${esc(u.n)}</b><small>${busy?"🎮 In a battle":sea?"🎲 Looking for a battle":"🟢 Online"}</small></span>
+      <button class="btn olInv" data-id="${u.id}" ${busy||LB.invOut?"disabled":""}>⚔️ Invite</button></div>`;
+  }).join("");
+  list.querySelectorAll(".olInv").forEach(b=>b.onclick=()=>sendInvite(b.dataset.id));
+}
+const esc = t => String(t).replace(/[<>&"]/g, ch=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[ch]));
+function setOlBox(h){ const b=$("olBox"); if(b){ b.innerHTML=h; b.hidden=!h; } }
+function paintMe(){
+  const el=$("olMe"); if(!el) return;
+  el.innerHTML = `You are <b>${esc(myNick)}</b> <button class="olDice" id="olDice" title="New name">🎲</button>`;
+  $("olDice").onclick=()=>{ myNick=newNick(); try{localStorage.setItem("fiar_nick",myNick);}catch(e){} paintMe(); lbTrack(); };
+}
+
+/* ---- invite a player from the list ---- */
+function sendInvite(id){
+  if(LB.invOut) return;
+  stopSearch(); cancelLink();
+  const u = lbUsers().find(x=>x.id===id); if(!u) return;
+  const code = code5();
+  LB.invOut = {to:id, code, name:u.n, t:setTimeout(()=>{ if(LB.invOut&&LB.invOut.code===code){ lbSend("invx",{to:id,code}); LB.invOut=null; setOlBox(`😴 ${esc(u.n)} didn't answer.`); renderLobby(); } }, 20000)};
+  lbSend("inv", {to:id, from:MYID, n:myNick, ch:myChar[1], code});
+  setOlBox(`<div class="olSpin"></div> Waiting for <b>${esc(u.n)}</b> to answer… <button class="btn olSm" id="olCancelInv">✕ Cancel</button>`);
+  $("olCancelInv").onclick=()=>{ lbSend("invx",{to:id,code}); clearTimeout(LB.invOut.t); LB.invOut=null; setOlBox(""); renderLobby(); };
+  renderLobby();
+}
+function onInvite(m){
+  // busy → say no automatically
+  if(LB.invIn || LB.invOut || (NET.started && mode==="online")){ lbSend("invr",{to:m.from, code:m.code, ok:false, busy:true}); return; }
+  LB.invIn = m;
+  $("invArt").innerHTML = charSVG(CH[m.ch]?m.ch:"sora","excited",true);
+  $("invTxt").innerHTML = `<b>${esc(m.n)}</b><br>wants to battle you!`;
+  $("invPop").classList.add("on");
+  beep(660,.1); setTimeout(()=>beep(880,.1),120); setTimeout(()=>beep(1175,.14),240);
+  clearTimeout(LB.invT); LB.invT = setTimeout(()=>answerInvite(false), 18000);
+}
+function closeInvite(){ clearTimeout(LB.invT); LB.invIn=null; $("invPop").classList.remove("on"); }
+function answerInvite(ok){
+  const m = LB.invIn; if(!m) return;
+  closeInvite();
+  lbSend("invr", {to:m.from, code:m.code, ok});
+  if(ok){ stopSearch(); cancelLink(); joinGame(m.code, false); }
+}
+function onInviteReply(m){
+  const o = LB.invOut; if(!o || o.code!==m.code) return;
+  clearTimeout(o.t); LB.invOut=null;
+  if(m.ok) joinGame(o.code, true);
+  else { setOlBox(m.busy ? `⏳ ${esc(o.name)} is busy right now.` : `🙅 ${esc(o.name)} said no this time.`); renderLobby(); }
+}
+
+/* ---- invite with a link ---- */
+function makeLink(){
+  stopSearch();
+  if(LB.linkCode) return;
+  const code = code5(); LB.linkCode = code;
+  const url = linkFor(code);
+  setOlBox(`<div class="olLink"><b>Send this link to a friend:</b>
+      <div class="olUrl"><input readonly value="${url}" id="olUrl"><button class="btn olSm gold" id="olCopy">📋 Copy</button></div>
+      <div class="olBtns">${navigator.share?`<button class="btn olSm" id="olShare">📤 Share</button>`:""}<button class="btn olSm" id="olCancelLink">✕ Cancel</button></div>
+      <p class="olWait"><span class="olSpin"></span> Waiting for your friend to open it… <span class="olCode">Code: ${code}</span></p></div>`);
+  $("olCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(url); }catch(e){ const i=$("olUrl"); i.select(); document.execCommand&&document.execCommand("copy"); } $("olCopy").textContent="✓ Copied"; };
+  if($("olShare")) $("olShare").onclick=()=>navigator.share({title:"Four in a Row — battle me!", text:"Play Four in a Row with me on joyjoy.gg!", url}).catch(()=>{});
+  $("olCancelLink").onclick=()=>{ cancelLink(); setOlBox(""); };
+  joinGame(code, true, true);
+}
+function cancelLink(){ if(LB.linkCode){ LB.linkCode=null; if(!NET.started) gameLeave(true); } }
+
+/* ---- random player ---- */
+function startSearch(){
+  if(LB.search) return;
+  cancelLink();
+  LB.search=true; LB.pend=null; LB.t0=Date.now(); lbSetState("search");
+  setOlBox(`<div class="olSpin"></div> Looking for a player… <button class="btn olSm" id="olStop">✕ Stop</button>
+            <small class="olHint">Tip: no one around? Send a link to a friend.</small>`);
+  $("olStop").onclick=()=>{ stopSearch(); setOlBox(""); };
+  clearInterval(LB.si); LB.si=setInterval(searchTick,1500); searchTick();
+}
+function stopSearch(){ if(!LB.search) return; LB.search=false; LB.pend=null; clearInterval(LB.si); lbSetState("idle"); }
+function searchTick(){
+  if(!LB.search || LB.pend) return;
+  const others = lbUsers().filter(u=>u.st==="search").sort((a,b)=>a.t-b.t || (a.id<b.id?-1:1));
+  if(!others.length) return;
+  const o = others[0];
+  if(MYID < o.id){                       // the smaller id asks, the other one answers
+    const code = code5();
+    LB.pend = {to:o.id, code, t:setTimeout(()=>{ if(LB.pend&&LB.pend.code===code) LB.pend=null; }, 4000)};
+    lbSend("pair", {to:o.id, from:MYID, code});
+  }
+}
+function onPair(m){
+  if(!LB.search || LB.pend) return;
+  stopSearch(); lbSend("pairok", {to:m.from, code:m.code});
+  joinGame(m.code, false);
+}
+function onPairOk(m){
+  if(!LB.pend || LB.pend.code!==m.code) return;
+  clearTimeout(LB.pend.t); stopSearch();
+  joinGame(m.code, true);
+}
+
+/* ---------- game channel ---------- */
+async function joinGame(code, host, waitForFriend){
+  gameLeave(true);
+  Object.assign(NET, {code, host, me: host?1:2, oppId:null, n:0, Q:[], started:false, again:{}, joinedAt:Date.now()});
+  if(!waitForFriend){ setOlBox(`<div class="olSpin"></div> Joining the battle…`); lbSetState("game"); }
+  try{
+    const c = await sb();
+    const ch = c.channel("fiar-g-"+code, {config:{presence:{key:MYID}, broadcast:{self:false}}});
+    NET.ch = ch;
+    ch.on("presence",{event:"sync"},()=>gamePresence())
+      .on("presence",{event:"leave"},({key})=>{ if(key===NET.oppId) setTimeout(()=>{ if(NET.ch===ch && !ch.presenceState()[NET.oppId]) oppLeft(); }, 3500); })
+      .on("broadcast",{event:"start"},({payload:m})=>{ if(!NET.host) onStart(m); })
+      .on("broadcast",{event:"hello"},()=>{ if(NET.host && NET.startMsg) gSend("start", NET.startMsg); })
+      .on("broadcast",{event:"act"},  ({payload:m})=>onRemoteAct(m))
+      .on("broadcast",{event:"sync?"},()=>{ if(NET.started) gSend("state", {S, n:NET.n, r:rnd.s, st:starter}); })
+      .on("broadcast",{event:"state"},({payload:m})=>onState(m))
+      .on("broadcast",{event:"again"},()=>onAgain(3-NET.me))
+      .on("broadcast",{event:"bye"},  ()=>oppLeft())
+      .subscribe(s=>{ if(s==="SUBSCRIBED") ch.track({n:myNick, ch:myChar[1], h:host?1:0, t:Date.now()}); });
+    if(!host){
+      clearTimeout(NET.nf);
+      NET.nf = setTimeout(()=>{ if(NET.ch===ch && !NET.started){ gameLeave(true); show("online"); setOlBox(`😕 That battle was not found. Ask your friend for a new link.`); lbSetState("idle"); } }, 9000);
+      clearInterval(NET.hi); NET.hi = setInterval(()=>{ if(NET.started||NET.ch!==ch) return clearInterval(NET.hi); gSend("hello",{}); }, 2500);
+    }
+  }catch(e){ setOlBox(`⚠️ Can't connect right now. Try again.`); lbSetState("idle"); }
+}
+function gSend(event, payload){ if(NET.ch) NET.ch.send({type:"broadcast", event, payload}); }
+function gamePresence(){
+  if(!NET.ch) return;
+  const ps = NET.ch.presenceState();
+  const others = Object.entries(ps).filter(([k])=>k!==MYID).map(([k,a])=>Object.assign({id:k}, a[a.length-1]||{}));
+  if(NET.host){
+    if(!NET.started && !NET.oppId && others.length){
+      const o = others.sort((a,b)=>a.t-b.t)[0];
+      NET.oppId=o.id; NET.oppName=o.n||"Friend"; NET.oppCh=CH[o.ch]?o.ch:"sora";
+      LB.linkCode=null;
+      NET.firstNext = Math.random()<.5 ? 1 : 2;
+      hostStart();
+    }
+  } else if(!NET.started){
+    const h = others.find(o=>o.h);
+    if(h){ NET.oppId=h.id; NET.oppName=h.n||"Friend"; NET.oppCh=CH[h.ch]?h.ch:"sora"; }
+    // a third player opened the same link: the game is full
+    if(others.length>=2 && !NET.started){ const mine=(ps[MYID]||[])[0]; if(mine && others.every(o=>o.t<mine.t)){ gameLeave(true); show("online"); setOlBox(`🚫 That battle is already full.`); lbSetState("idle"); } }
+  }
+}
+function hostStart(){
+  const seed = (Math.random()*4294967296)>>>0;
+  NET.startMsg = {first:NET.firstNext, seed, pow, hc:myChar[1], gc:NET.oppCh, hn:myNick, gn:NET.oppName};
+  gSend("start", NET.startMsg);
+  onStart(NET.startMsg);
+}
+function onStart(m){
+  clearTimeout(NET.nf); clearInterval(NET.hi);
+  NET.started=true; NET.again={}; NET.n=0; NET.Q=[]; lbSetState("game");
+  NET.chars={1:m.hc, 2:m.gc}; NET.names={1:m.hn, 2:m.gn};
+  if(!NET.host){ NET.oppName=m.hn; NET.oppCh=m.hc; }
+  NET.powSaved = NET.powSaved ?? pow;
+  pow = !!m.pow;
+  const g = seeded(m.seed);
+  rnd = () => g.next();
+  Object.defineProperty(rnd, "s", {get:()=>g.s, set:v=>{ g.s=v; }});
+  mode="online"; starter=m.first; NET.firstNext = 3-m.first;
+  scoresKeep();
+  setOlBox(""); show("game"); resetBoard();
+  $("nm"+NET.me).textContent = "You"; $("nm"+(3-NET.me)).textContent = NET.oppName || "Friend";
+  $("pop").classList.remove("on");
+}
+let onlineScores = null;
+function scoresKeep(){ if(!onlineScores || onlineScores.code!==NET.code+NET.oppId){ onlineScores={code:NET.code+NET.oppId}; scores={1:0,2:0}; } }
+
+/* local move: send it, then play it */
+function play(a){
+  if(mode!=="online"){ act(a); return; }
+  if(!S || S.over || busy || S.turn!==NET.me) return;
+  if(a.t!=="dbl" && topRow(S.g,a.c)<0) return;
+  gSend("act", {n:NET.n, a});
+  act(a);
+}
+function onRemoteAct(m){
+  if(!NET.started || !S) return;
+  if(m.n !== NET.n + NET.Q.length){ gSend("sync?",{}); return; }
+  NET.Q.push(m.a); pumpRemote();
+}
+function pumpRemote(){
+  if(mode!=="online" || busy || !NET.Q.length || !S || S.over) return;
+  if(S.turn===NET.me){ NET.Q=[]; gSend("sync?",{}); return; }
+  act(NET.Q.shift());
+}
+function onState(m){
+  if(!m || !m.S || m.n < NET.n) return;
+  gid++; busy=false; S=m.S; NET.n=m.n; NET.Q=[]; rnd.s=m.r; starter=m.st;
+  renderAll(); updateHud(); hover(hoverCol);
+}
+function nextTurn(){
+  if(isAiTurn()) aiTurn();
+  else if(mode==="online") pumpRemote();
+}
+function onlineAgain(){
+  if(NET.again[NET.me]) return;
+  NET.again[NET.me]=true; gSend("again",{});
+  $("btnAgain").textContent="⏳ Waiting for "+(NET.oppName||"friend")+"…";
+  onAgain(0);
+}
+function onAgain(who){
+  if(who) { NET.again[who]=true; if(S && S.over && !NET.again[NET.me]) $("popSub").textContent = `${NET.oppName} wants a rematch!`; }
+  if(NET.host && NET.again[1] && NET.again[2]) hostStart();
+}
+function oppLeft(){
+  if(!NET.ch) return;
+  const was = NET.started;
+  gameLeave(true);
+  if(was){
+    $("popTitle").textContent = "Your friend left 👋"; $("popSub").textContent = "The battle is over.";
+    $("btnAgain").hidden = true; $("pop").classList.add("on");
+  }
+}
+function gameLeave(silent){
+  clearTimeout(NET.nf); clearInterval(NET.hi);
+  if(NET.ch){ try{ if(!silent) gSend("bye",{}); }catch(e){} const ch=NET.ch; NET.ch=null; setTimeout(()=>{ try{ sbc.removeChannel(ch); }catch(e){} }, silent?0:300); }
+  NET.started=false; NET.oppId=null; NET.Q=[];
+  if(NET.powSaved!==undefined){ pow=NET.powSaved; NET.powSaved=undefined; }
+  rnd = Math.random;
+  if(LB.ch) lbSetState(LB.search?"search":"idle");
+}
+function leaveOnlineGame(){
+  gameLeave(false); gid++; busy=false;
+  if(S) S.over=true;
+  $("pop").classList.remove("on"); $("btnAgain").hidden=false;
+  mode="menu"; openOnline();
+}
+function openOnline(){
+  paintMe(); show("online"); lobbyJoin(); renderLobby();
+}
+$("btnOnline").onclick=()=>{ unlockAudio(); openOnline(); };
+$("olBack").onclick=()=>{ lobbyLeave(); show("menu"); };
+$("olLink").onclick=()=>{ unlockAudio(); makeLink(); };
+$("olFind").onclick=()=>{ unlockAudio(); startSearch(); };
+$("invYes").onclick=()=>{ unlockAudio(); answerInvite(true); };
+$("invNo").onclick=()=>answerInvite(false);
+addEventListener("pagehide", ()=>{ try{ if(NET.ch) gSend("bye",{}); }catch(e){} });
+/* opened from an invite link: ?join=CODE */
+(function(){
+  const q = new URLSearchParams(location.search).get("join");
+  if(!q || !/^[A-Z2-9]{5}$/.test(q)) return;
+  history.replaceState(null, "", location.pathname);
+  paintMe(); show("online"); lobbyJoin(); joinGame(q, false);
+})();
+
 /* keyboard */
 document.addEventListener("keydown",e=>{
   if(!$("game").classList.contains("on")) return;
@@ -1180,9 +1565,9 @@ document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>{ unlockAudio();
 $("btn2p").onclick=()=>{ unlockAudio(); startGame("2p"); };
 $("btnPow").onclick=()=>{ pow=!pow; try{localStorage.setItem("fiar_pow",pow?"1":"0");}catch(e){} paintPow(); };
 paintPow();
-$("btnHome").onclick=$("btnMenu").onclick=()=>{ gid++; busy=false; $("pop").classList.remove("on"); if(S) S.over=true; show("menu"); };
+$("btnHome").onclick=$("btnMenu").onclick=()=>{ if(mode==="online"){ leaveOnlineGame(); return; } gid++; busy=false; $("pop").classList.remove("on"); if(S) S.over=true; show("menu"); };
 $("btnRestart").onclick=()=>resetBoard();
-$("btnAgain").onclick=resetBoard;
+$("btnAgain").onclick=()=>{ if(mode==="online") onlineAgain(); else resetBoard(); };
 $("btnUndo").onclick=undo;
 $("btnSound").textContent = sound?"🔊":"🔇";
 $("btnSound").onclick=()=>{ sound=!sound; $("btnSound").textContent=sound?"🔊":"🔇"; try{localStorage.setItem("fiar_sound",sound?"1":"0");}catch(e){} };
@@ -1231,7 +1616,7 @@ function confetti(colors){
 }
 
 /* test hook */
-window.__fiar={ charSVG, emote, get busy(){return busy}, get S(){return S}, set S(v){S=v;renderAll();updateHud();}, aiAction, bombResult, findLine, act };
+window.__fiar={ onInvite, charSVG, emote, get busy(){return busy}, get S(){return S}, set S(v){S=v;renderAll();updateHud();}, aiAction, bombResult, findLine, act };
 })();
 </script>
 </body>

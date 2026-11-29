@@ -1,6 +1,19 @@
 {
-  "current": "1.40.0",
+  "current": "1.41.0",
   "releases": [
+    {
+      "v": "1.41.0",
+      "date": "2026-11-29",
+      "title": "Four in a Row: play online!",
+      "new": [
+        "Four in a Row now has ONLINE battles — tap 🌍 Play online",
+        "See who is online right now and press ⚔️ Invite to challenge them",
+        "Or make a link 🔗 and send it to a friend, or let the game find a random player 🎲",
+        "Everyone gets a fun nickname like \"Brave Tiger 42\" — tap 🎲 for a new one",
+        "After a battle, both press Play again for a rematch"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.40.0",
       "date": "2026-11-29",
