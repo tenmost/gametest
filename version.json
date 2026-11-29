@@ -1,6 +1,17 @@
 {
- "current": "1.44.3",
+ "current": "1.44.4",
  "releases": [
+  {
+   "v": "1.44.4",
+   "date": "2026-11-29",
+   "title": "Jungle wall of plants",
+   "new": [
+    "Lost Jungle: a row of red jungle plants and two more carved pillars now stand along the back of the floor."
+   ],
+   "fixed": [
+    "Lost Jungle: the statues, pillars, fire bowls and plants show properly again, and the floor ends with a clean edge hidden behind the plants."
+   ]
+  },
   {
    "v": "1.44.3",
    "date": "2026-11-29",
