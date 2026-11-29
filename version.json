@@ -1,6 +1,17 @@
 {
-  "current": "1.38.0",
+  "current": "1.39.0",
   "releases": [
+    {
+      "v": "1.39.0",
+      "date": "2026-11-29",
+      "title": "Four in a Row: anime rivals!",
+      "new": [
+        "Four in a Row now has anime characters on both sides of the board: Hana plays for you, and every computer level has its own rival — Momo (Easy), Sora (Normal) and Raiden (Hard)",
+        "They react to every move: happy when they block you, smug when they set a trap, shocked by bombs, angry when you block them — with little speech bubbles",
+        "The winner gets sparkly eyes and a victory glow, the loser cries anime tears 😭"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.38.0",
       "date": "2026-11-29",
