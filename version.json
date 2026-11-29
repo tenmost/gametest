@@ -1,6 +1,16 @@
 {
-  "current": "1.31.2",
+  "current": "1.32.0",
   "releases": [
+    {
+      "v": "1.32.0",
+      "date": "2026-11-29",
+      "title": "joyjoy.gg menu in the game",
+      "new": [
+        "The joyjoy.gg menu now stays at the top while you play: jump back to all games, the leaderboard or About in one click",
+        "A small joyjoy.gg footer sits under the game"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.31.2",
       "date": "2026-11-29",
