@@ -2,7 +2,7 @@
   "name": "RPS Rivals — joyjoy.gg",
   "short_name": "RPS Rivals",
   "description": "Free 3D rock-paper-scissors duels in your browser.",
-  "start_url": "/",
+  "start_url": "/rps-rivals/",
   "scope": "/",
   "display": "fullscreen",
   "orientation": "any",

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Run before every push: python3 tools/check_version.py
-Checks that SD_VERSION in index.html, "current" in version.json and the newest release all match,
+Checks that SD_VERSION in rps-rivals/index.html, "current" in version.json and the newest release all match,
 and that release numbers go up (newest first, no duplicates)."""
 import json, re, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-html = (root / 'index.html').read_text(encoding='utf-8')
+html = (root / 'rps-rivals' / 'index.html').read_text(encoding='utf-8')
 m = re.search(r"const SD_VERSION='(\d+\.\d+\.\d+)'", html)
 data = json.loads((root / 'version.json').read_text(encoding='utf-8'))
 rel = data.get('releases', [])

@@ -1,6 +1,19 @@
 {
-  "current": "1.30.0",
+  "current": "1.31.0",
   "releases": [
+    {
+      "v": "1.31.0",
+      "date": "2026-11-29",
+      "title": "joyjoy.gg games page",
+      "new": [
+        "joyjoy.gg now opens a games page — RPS Rivals lives at joyjoy.gg/rps-rivals/ and more games are coming soon (Four in a Row, Sea Battle)",
+        "One account for all games: your name, avatar and crystals stay the same everywhere",
+        "The games page shows this week's top 3 players and your crystals when you are logged in"
+      ],
+      "fixed": [
+        "Old links still work: invite links, friend links and password reset emails take you straight into the game"
+      ]
+    },
     {
       "v": "1.30.0",
       "date": "2026-11-29",

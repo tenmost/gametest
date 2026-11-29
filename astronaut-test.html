@@ -598,8 +598,8 @@ function poseSkinned(R,h,dt){
 /* ---------- character roster: pick a player, the computer gets one of the others ---------- */
 // Test version: only the two newly uploaded animated fighters.
 const CHARS=[
- {key:'backflip',name:'BACKFLIP',url:'assets/Backflip.glb',voice:'f',anim:{idle:'Backflip',show:['Backflip'],win:'Backflip',hit:'Backflip',champ:'Backflip',dead:'Backflip',select:'Backflip'}},
- {key:'walk',name:'EXCITED WALK',url:'assets/Excited_Walk_M.glb',voice:'m',anim:{idle:'Excited_Walk_M',show:['Excited_Walk_M'],win:'Excited_Walk_M',hit:'Excited_Walk_M',champ:'Excited_Walk_M',dead:'Excited_Walk_M',select:'Excited_Walk_M'}}];
+ {key:'backflip',name:'BACKFLIP',url:'rps-rivals/assets/Backflip.glb',voice:'f',anim:{idle:'Backflip',show:['Backflip'],win:'Backflip',hit:'Backflip',champ:'Backflip',dead:'Backflip',select:'Backflip'}},
+ {key:'walk',name:'EXCITED WALK',url:'rps-rivals/assets/Excited_Walk_M.glb',voice:'m',anim:{idle:'Excited_Walk_M',show:['Excited_Walk_M'],win:'Excited_Walk_M',hit:'Excited_Walk_M',champ:'Excited_Walk_M',dead:'Excited_Walk_M',select:'Excited_Walk_M'}}];
 const LOADED={},SL={g:null,a:null},TALK={g:0,a:0};let HS=null;
 const POS={g:{p:[-2.27,FLOOR+1.05,.45],r:.35},a:{p:[2.27,FLOOR+1.05,.45],r:-.35}};
 const available=()=>CHARS.filter(c=>c.proc||LOADED[c.key]);

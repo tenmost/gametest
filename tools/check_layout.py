@@ -2,7 +2,7 @@
 """Layout check — run before every push that changes the look: python3 tools/check_layout.py
 (needs playwright + Chrome/Chromium; works offline: the 3D scene and the server are blocked, the HTML layout is still checked)
 
-Opens index.html at phone / tablet / computer sizes, on the lobby, OFFLINE and ONLINE pages, as a guest and as a
+Opens rps-rivals/index.html at phone / tablet / computer sizes, on the lobby, OFFLINE and ONLINE pages, as a guest and as a
 "logged-in" layout (🔔 / 📋 shown), and reports:
   OUT      something sticks out of its panel (player card, rank card, leaderboard, side panels, top menu, open windows)
   OFFGAME  something is outside the game frame
@@ -70,7 +70,7 @@ async def main():
                 pg = await b.new_page(viewport={'width': w, 'height': h}, has_touch=t, is_mobile=t)
                 await pg.add_init_script("for(const k of ['sd_tut_done','sd_wiz_seen','sd_a2hs'])localStorage.setItem(k,'1');localStorage.setItem('sd_seen_ver','9.9.9')")
                 await pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith('file') else r.abort())
-                await pg.goto((ROOT / 'index.html').as_uri(), wait_until='domcontentloaded'); await pg.wait_for_timeout(2500)
+                await pg.goto((ROOT / 'rps-rivals' / 'index.html').as_uri(), wait_until='domcontentloaded'); await pg.wait_for_timeout(2500)
                 for mode in MODES:
                     await pg.evaluate(PREP, [mode, logged]); await pg.wait_for_timeout(700)
                     res = await pg.evaluate(CHECK)
