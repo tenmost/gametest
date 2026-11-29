@@ -1603,17 +1603,17 @@ for(const kind of ['jungle','factory']){
  function mesh(geo,m,x,y,z){const b=new THREE.Mesh(geo,m);b.position.set(x,y,z);g.add(b);return b}
  function box(w,h,d,x,y,z,m){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
  box(16,.5,9,0,arenaY-.25,-1,floor);
- for(let x=-7.5;x<8;x+=1.5)for(let z=-4.5;z<3;z+=1.5){if(jungle&&Math.abs(x)<4.6)continue;box(1.46,.035,1.46,x,jungle?arenaY+.025:arenaY-.018,z,jungle?stone:floor);}
+ for(let x=-7.5;x<8;x+=1.5)for(let z=-4.5;z<3;z+=1.5){if(jungle)continue;box(1.46,.035,1.46,x,jungle?arenaY+.025:arenaY-.018,z,jungle?stone:floor);}
  if(jungle){/* JUNGLE FLOOR (v1.44.0, Dainis): his carved stone medallion picture on the fighting floor + a normal map made from it (relief), slightly wet-shiny. Not baked (textured). */
-  const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/jungle-floor.jpg?v=1'),fn=TL.load('assets/arenas/jungle-floor-n.jpg?v=1');ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;fn.anisotropy=8;
+  const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/jungle-floor.jpg?v=2'),fn=TL.load('assets/arenas/jungle-floor-n.jpg?v=2');ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;fn.anisotropy=8;
   const fm=new THREE.MeshStandardMaterial({map:ft,normalMap:fn,normalScale:new THREE.Vector2(1.1,1.1),roughness:.5,metalness:.05,color:0xd8d8d0});fm.userData.dynamic=true;
-  const fp=new THREE.Mesh(new THREE.PlaneGeometry(9.2,9.2),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);}
+  const fp=new THREE.Mesh(new THREE.PlaneGeometry(18.4,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);}
  if(jungle){
  box(25,.8,13,0,arenaY-.55,-7,mat(0x303b24));
  for(let i=0;i<14;i++){if(BD_MAPS.jungle){rand();rand();continue}const x=-10+i*1.5,z=-5.5-rand()*4,h=4+rand()*4;mesh(new THREE.CylinderGeometry(.18,.45,h,8),wood,x,arenaY+h/2-.08,z);for(let r=0;r<4;r++){const ang=r*Math.PI/2+i;const root=mesh(new THREE.CylinderGeometry(.08,.23,1.1,7),wood,x+Math.cos(ang)*.43,arenaY+.22,z+Math.sin(ang)*.43);root.rotation.z=-Math.cos(ang)*1.1;root.rotation.x=Math.sin(ang)*1.1;}for(let j=0;j<4;j++)mesh(new THREE.IcosahedronGeometry(1.2+rand(),1),leaf,x+(rand()-.5)*2,arenaY+h-.8+rand()*.5,z+(rand()-.5)*1.4);}
  for(const x of (BD_MAPS.jungle?[]:[-5,5])){for(let j=0;j<6;j++)box(1.25,.52,.95,x,arenaY+.26+j*.53,-3.5,stone);box(1.65,.35,1.2,x,arenaY+3.3,-3.5,stone);}
- for(let j=0;j<9;j++)box(1.1,.45,1,-4.4+j*1.1,arenaY+.23,-4.1,stone);
- for(let i=0;i<28;i++){const x=(rand()-.5)*15,z=-3.8-rand()*2;const b=mesh(new THREE.ConeGeometry(.12,.5+rand(),4),leaf,x,arenaY+.3,z);b.rotation.z=(rand()-.5)*1.2;}
+ /* v1.44.2: big open platform — no back stone blocks / grass spikes (the floor picture runs to the arch) */for(let j=0;j<9&&!BD_MAPS.jungle;j++)box(1.1,.45,1,-4.4+j*1.1,arenaY+.23,-4.1,stone);
+ for(let i=0;i<28;i++){if(BD_MAPS.jungle){rand();rand();rand();rand();continue}const x=(rand()-.5)*15,z=-3.8-rand()*2;const b=mesh(new THREE.ConeGeometry(.12,.5+rand(),4),leaf,x,arenaY+.3,z);b.rotation.z=(rand()-.5)*1.2;}
  }else{
  const earth=mat(0x34382e),grave=mat(0x777b80),edge=mat(0x41464b),iron=mat(0x24282c),bark=mat(0x392d28);
  box(26,.7,15,0,arenaY-.36,-5,earth);
@@ -2051,7 +2051,9 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
   put(arch,0,-5.2,3.3,0);
   for(const s of [-1,1]){put(pillar,s*5.25,-3.6,3.6,s*.15);put(guard,s*3.45,-3.7,1.9,-s*.35);
    const a=put(altar,s*1.55,-4.05,.95,0);const top=new THREE.Box3().setFromObject(a);fire(s*1.55,top.max.y-.12,-4.05,1);
-   const a2=put(altar,s*4.35,-1.2,1.0,0);const t2=new THREE.Box3().setFromObject(a2);fire(s*4.35,t2.max.y-.12,-1.2,1.05)}
+   const a2=put(altar,s*4.35,-1.2,1.0,0);const t2=new THREE.Box3().setFromObject(a2);fire(s*4.35,t2.max.y-.12,-1.2,1.05);
+   /* v1.44.2: two more fire bowls on the floor beside the doorway + extra plants on the sides */const a3=put(altar,s*2.45,-5.25,.95,0);const t3=new THREE.Box3().setFromObject(a3);fire(s*2.45,t3.max.y-.12,-5.25,1);
+   put(plant,s*5.6,.5,1.15,s*.7);put(plant,s*6.3,-2.3,1.35,-s*.4)}
  }).catch(e=>console.warn('jungle props',e))})();
 /* painted-backdrop arenas: drop the old far scenery behind the floor (the picture shows the distance now) */{const bb=new THREE.Box3();for(const k in BD_MAPS){const grp=k==='temple'?temple:alternate[k];if(!grp)continue;fightArena.updateMatrixWorld(true);const kill=[];grp.traverse(o=>{if(o===grp||!(o.isMesh||o.isPoints||o.isSprite||o.isLine))return;bb.setFromObject(o);if(isFinite(bb.max.z)&&bb.max.z<-5.2)kill.push(o)});kill.forEach(o=>o.parent&&o.parent.remove(o));console.log('[backdrop]',k,'removed far scenery:',kill.length)}}
 const bakeReport={};for(const [k,grp] of Object.entries({temple,...alternate}))bakeReport[k]=bakeStatic(grp);
@@ -7060,7 +7062,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.44.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.44.2';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};

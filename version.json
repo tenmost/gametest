@@ -1,6 +1,17 @@
 {
- "current": "1.44.1",
+ "current": "1.44.2",
  "releases": [
+  {
+   "v": "1.44.2",
+   "date": "2026-11-29",
+   "title": "Bigger jungle floor",
+   "new": [
+    "Lost Jungle: a much bigger carved stone floor that runs all the way back to the archway, two more fire bowls beside the doorway and more red jungle flowers on the sides."
+   ],
+   "fixed": [
+    "Removed the old grey stone blocks at the back of the Lost Jungle and the grey floor tiles at the sides."
+   ]
+  },
   {
    "v": "1.44.1",
    "date": "2026-11-29",
