@@ -10,6 +10,27 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="RPS Rivals — 3D Rock Paper Scissors | joyjoy.gg"><meta name="twitter:description" content="Free 3D rock-paper-scissors duels in your browser. Play the computer or challenge your friends online!"><meta name="twitter:image" content="https://joyjoy.gg/og-image.jpg">
 <meta name="application-name" content="joyjoy"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="RPS Rivals"><meta name="theme-color" content="#101b3d">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "RPS Rivals", "alternateName": "RPS Rivals 3D Rock Paper Scissors", "url": "https://joyjoy.gg/rps-rivals/", "image": "https://joyjoy.gg/og-image.jpg", "description": "A free 3D rock-paper-scissors battle game in the browser. Pick a hero and an arena, duel the computer or challenge friends online, earn crystals and level up your heroes.", "genre": ["Casual", "Strategy", "Multiplayer"], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "Game", "operatingSystem": "Any (web browser)", "playMode": ["SinglePlayer", "MultiPlayer"], "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "joyjoy", "url": "https://joyjoy.gg/"}}</script>
+<!-- MIN GAME SIZE (v1.35.1, Dainis): on a COMPUTER (mouse, no touch screen) the game never squeezes into the phone layouts. The page
+ behaves as if the window were at least 900 px wide and always sideways: every phone-only media rule (portrait, max-width under 900 px) is
+ switched off and every min-width rule up to 900 px is switched on, in the CSS (rewritten here, also for styles added later) and in
+ matchMedia(). The game stage is at least 880 px wide; a smaller window gets scroll bars instead of a broken layout. Phones/tablets untouched. -->
+<style>html.sdMin body{min-width:900px;min-height:515px;overflow:auto!important}html.sdMin main{min-width:880px!important}</style>
+<script>(function(){try{var mm=window.matchMedia&&window.matchMedia.bind(window);if(!mm)return;
+ if(!(mm('(pointer:fine) and (hover:hover)').matches&&!mm('(any-pointer:coarse)').matches&&!(navigator.maxTouchPoints>0)))return;
+ var MINW=900;document.documentElement.classList.add('sdMin');window.SD_MIN={w:MINW};
+ function fix(q){return String(q)
+  .replace(/\(\s*orientation\s*:\s*portrait\s*\)/g,'(orientation:portrait) and (pointer:coarse)')
+  .replace(/\(\s*orientation\s*:\s*landscape\s*\)/g,'((orientation:landscape) or (pointer:fine))')
+  .replace(/\(\s*max-width\s*:\s*(\d+)px\s*\)/g,function(m,n){return +n<MINW?'(max-width:'+n+'px) and (pointer:coarse)':m})
+  .replace(/\(\s*min-width\s*:\s*(\d+)px\s*\)/g,function(m,n){return +n<=MINW?'((min-width:'+n+'px) or (pointer:fine))':m})}
+ window.sdMinFix=fix;
+ window.matchMedia=function(q){return mm(fix(q))};
+ var done=new WeakSet();
+ function walk(rules){for(var i=0;i<rules.length;i++){var r=rules[i];if(r.type===4&&!done.has(r)){done.add(r);var t=r.media.mediaText,n=fix(t);if(n!==t){try{r.media.mediaText=n}catch(e){}}}if(r.cssRules)walk(r.cssRules)}}
+ function all(){var ss=document.styleSheets;for(var i=0;i<ss.length;i++){try{walk(ss[i].cssRules)}catch(e){}}}
+ new MutationObserver(all).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',all);addEventListener('load',all);
+}catch(e){}})();</script>
 <script>(function(){try{var t=localStorage.getItem("sd_theme");document.documentElement.dataset.theme=["moon","forge","arcane","sakura","frost","royal"].indexOf(t)>=0?t:"moon"}catch(e){document.documentElement.dataset.theme="moon"}})();</script>
 <script>(function(){try{var q=new URLSearchParams(location.search).get("xmas"),d=new Date(),m=d.getMonth(),day=d.getDate();window.SD_XMAS=q?q==="1":(m===10&&day>=20)||m===11||(m===0&&day<=6);if(window.SD_XMAS)document.documentElement.classList.add("xmas");}catch(e){}})();</script>
 <script>/* themes other than CLASSIC SPACE: no Christmas space extras (Santa, night Earth, logo hat) */if(window.SD_XMAS)document.documentElement.classList.add("xhat");if(document.documentElement.dataset.theme!=="classic"&&window.SD_XMAS){window.SD_XMAS=false;document.documentElement.classList.remove("xmas")}</script>
@@ -6931,7 +6952,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.35.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.35.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
