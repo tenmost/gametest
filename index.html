@@ -44,7 +44,7 @@ main{width:min(100vw,1100px,calc((100dvh - 16px) * 16 / 9));padding:8px;box-sizi
 #restart{right:1%}#mute{left:1%}#changeP{right:13%}
 #stage.selecting #mute{top:1.5%;bottom:auto;left:auto;right:1.5%;z-index:5}
 .flash{position:absolute;inset:0;pointer-events:none;opacity:0}.flash.go{animation:fl .5s}@keyframes fl{0%{opacity:.3}100%{opacity:0}}
-.announcer{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;text-align:center;font-weight:900;letter-spacing:.06em;line-height:1;color:#fff;white-space:nowrap;opacity:0;text-shadow:0 0 18px var(--ann,#5cf),0 0 4px var(--ann,#5cf),0 4px 10px #000}.announcer small{display:block;font-size:clamp(16px,2.6vw,30px);letter-spacing:.25em;margin-bottom:.25em;opacity:.9}.announcer b{display:block;font-size:clamp(44px,9vw,120px)}.announcer.go{animation:annIn 1.5s ease-out forwards}@keyframes annIn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}14%{opacity:1;transform:translate(-50%,-50%) scale(.94)}22%{transform:translate(-50%,-50%) scale(1.04)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}}@media (prefers-reduced-motion:reduce){.announcer.go{animation:annFade 1.5s forwards}@keyframes annFade{0%,80%{opacity:1}100%{opacity:0}}}
+/* v1.28.1 (Dainis): the announcer is a SMALL label on the RIGHT side under the player's HUD avatar — never over the heroes, the cards or the top-centre FIGHT / timer */.announcer{position:absolute;right:1.2%;left:auto;top:calc(1% + var(--avs,64px) + 12px);transform:none;flex-direction:column;align-items:flex-end;text-align:right!important;border-radius:12px!important;z-index:40;pointer-events:none;display:flex;gap:.2em;padding:.4em .8em;background:rgba(8,10,14,.72);border:1.5px solid var(--ann,#5cf);box-shadow:0 0 10px var(--ann,#5cf),0 3px 10px #0008;text-align:center;font-weight:900;letter-spacing:.06em;line-height:1;color:#fff;white-space:nowrap;opacity:0;text-shadow:0 0 6px var(--ann,#5cf)}.announcer small{font-size:clamp(9px,calc(var(--stw,1084px) * .011),14px);letter-spacing:.16em;opacity:.85}.announcer b{font-size:clamp(13px,calc(var(--stw,1084px) * .02),24px);color:var(--ann,#5cf)}.announcer.go{animation:annIn 1.4s ease-out forwards}@keyframes annIn{0%{opacity:0;transform:translateX(40%)}12%{opacity:1;transform:translateX(-4%)}22%{transform:none}80%{opacity:1}100%{opacity:0;transform:none}}@media (prefers-reduced-motion:reduce){.announcer.go{animation:annFade 1.4s forwards}@keyframes annFade{0%,80%{opacity:1}100%{opacity:0}}}
 .overlay{position:absolute;inset:0;background:#0e0f12bb;display:none;place-items:center;text-align:center;backdrop-filter:blur(3px)}
 .overlay.show{display:grid;animation:fade .4s}@keyframes fade{from{opacity:0}}
 .overlay h2{margin:0;font-size:clamp(24px,6vw,72px);text-shadow:0 0 20px #ff6cff}.overlay p{font-size:clamp(12px,1.8vw,22px);margin:.6em 0 1.2em}
@@ -6911,7 +6911,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.28.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.28.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6942,6 +6942,7 @@ function place(){const t=document.getElementById('tutBtn');if(!vis(t)){ub.style.
 const dot=(b,on)=>{let d=b.querySelector('.uDot');if(on&&!d){d=document.createElement('i');d.className='uDot';b.appendChild(d)}else if(!on&&d)d.remove()};
 function paint(){const lobby=stage.classList.contains('selecting');
  const tb=document.getElementById('tutBtn');if(tb){const on=lobby&&!LS('sd_tut_done');tb.classList.toggle('sdShine',on);tb.title=on?'Tutorial — not done yet!':'Tutorial — how to play'}
+ const lt=document.querySelector('#lbMode .lmTut');if(lt)lt.classList.toggle('sdShine',lobby&&!LS('sd_tut_done'));
  const upNew=LS('sd_seen_ver')!==SD_VERSION;ub.classList.toggle('sdShine',lobby&&upNew);dot(ub,lobby&&upNew);
  const db=document.getElementById('dailyBtn'),dt=document.querySelector('#topNav [data-tab="daily"]');
  const dOn=lobby&&!!db&&(db.classList.contains('has')||db.classList.contains('todo'));if(dt)dt.classList.toggle('sdShine',dOn);const dc=document.getElementById('dailyCardBtn');if(dc)dc.classList.toggle('sdShine',dOn)}
@@ -7522,7 +7523,26 @@ html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard .lbList{overflow:hidden!im
 #lbMode .lmBtns button{margin:0;border-radius:11px;padding:.6em .4em;font:900 calc(10.3px * var(--sk,1))/1.05 Arial,sans-serif;letter-spacing:.06em;white-space:normal;min-width:0}
 #lbMode .lmBtns button.gold{background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd))!important;color:#1c1405!important;border-color:var(--gd)!important}
 #lbMode .lmPane{display:flex;flex-direction:column;gap:8px}
-#lbMode .lmPane[hidden]{display:none}
+/* v1.28.1 (Dainis): ONLINE and OFFLINE panes sit in the SAME grid cell, the hidden one is only invisible — so the card, its text size and the shrink level never change when you switch tabs */
+#lbMode .lmPanes{display:grid;flex:none;min-height:0}
+#lbMode .lmPanes>.lmPane{grid-area:1/1}
+#lbMode .lmPane[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
+#lbMode .lmPane[data-p=offline] .lmBox{flex:1;justify-content:center}
+/* v1.28.1 TUTORIAL button: always at the bottom of the mode card (margin-top:auto), full width, sized from --sk */
+#lbMode .lmTut{margin:auto 0 0!important;flex:none;position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:.6em;width:100%;box-sizing:border-box;padding:.5em .9em!important;border-radius:999px!important;border:1.5px solid var(--gd)!important;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.25)),var(--th0,#10141c)!important;color:var(--tx)!important;box-shadow:0 0 12px var(--thGlow,rgba(255,182,39,.3)),inset 0 0 10px rgba(255,255,255,.04)!important;cursor:pointer;min-width:0}
+#lbMode .lmTut:hover{border-color:var(--gd2,#f0c968)!important;box-shadow:0 0 18px var(--thGlow,rgba(255,182,39,.5))!important}
+#lbMode .lmTut .ltI{font-size:calc(19px * var(--sk,1));line-height:1;flex:none}
+#lbMode .lmTut .ltT{flex:1;min-width:0;text-align:center;font:400 calc(16px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lbMode .lmTut .ltQ{flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid currentColor;font:900 calc(11px * var(--sk,1))/1 Arial,sans-serif}
+#lbMode .lmTut.sdShine{animation:sdShine 1.6s ease-in-out infinite}
+html.smStage #lbMode .lmTut,html.lbShort #lbMode .lmTut{padding:.35em .8em!important}
+html.smStage #lbMode .lmTut .ltT,html.lbShort #lbMode .lmTut .ltT{font-size:13px}
+html.smStage #lbMode .lmTut .ltI,html.lbShort #lbMode .lmTut .ltI{font-size:15px}
+html.lbTiny #lbMode .lmTut{padding:.25em .7em!important}
+html.lbTiny #lbMode .lmTut .ltT{font-size:11.5px}
+html.lbTiny #lbMode .lmTut .ltQ{width:1.4em;height:1.4em;font-size:9px}
+/* v1.28.1 (Dainis): no 📋 daily button on the player card — DAILY TASKS is always open in the left column; only 🔔 stays */
+html.lb5 #dailyCardBtn{display:none!important}
 #lbMode .lmNote{margin:0;text-align:center;font:700 calc(8.7px * var(--sk,1))/1.3 Arial,sans-serif;color:var(--mu)}
 html.smStage #lbMode{gap:5px;padding:7px}
 html.smStage #lbMode .lmBox{padding:6px 8px;gap:3px}
@@ -7591,14 +7611,17 @@ if(lb)lb.addEventListener('click',e=>{if(stage.dataset.mode!=='gate'||e.target.c
 /* ---- ONLINE / OFFLINE mode card ---- */
 const mc=document.createElement('div');mc.id='lbMode';mc.className='lbPanel';
 mc.innerHTML='<div class="lmTabs"><button type="button" data-t="online">🌐 ONLINE</button><button type="button" data-t="offline">🤖 OFFLINE</button></div>'+
- '<div class="lmPane" data-p="online">'+
+ '<div class="lmPanes"><div class="lmPane" data-p="online">'+
   '<div class="lmBox rk"><h5><i>🏆</i>RANKED</h5><p><b>Competitive 1 vs 1</b> · the game finds your opponent</p><p>💎 Crystals · 🏆 Rank · ⭐ Hero XP</p><div class="lmBtns"><button type="button" class="gold" data-g="ranked">FIND MATCH</button></div></div>'+
   '<div class="lmBox"><h5><i>⚔️</i>UNRANKED</h5><p><b>Casual 1 vs 1</b> · no rewards, just play</p><div class="lmBtns two"><button type="button" data-g="quick">FIND MATCH</button><button type="button" data-g="invite">✉️ INVITE FRIEND</button></div></div>'+
  '</div>'+
  '<div class="lmPane" data-p="offline" hidden>'+
   '<div class="lmBox rk"><h5><i>🤖</i>VS COMPUTER</h5><p><b>Practice</b> · test heroes · try strategies</p><p>💎 Crystals + ⭐ hero XP when logged in</p><div class="lmBtns"><button type="button" class="gold" data-g="cpu">▶ PLAY VS COMPUTER</button></div></div>'+
- '</div><p class="lmNote"></p>';
+ '</div></div><p class="lmNote"></p>'+
+ '<button type="button" class="lmTut" title="Tutorial — how to play"><span class="ltI">📖</span><span class="ltT">TUTORIAL</span><span class="ltQ">?</span></button>';
 sel.appendChild(mc);
+/* v1.28.1 (Dainis): big TUTORIAL button at the bottom of the right column (opens the guided tour, like the 🎓 icon) */
+mc.querySelector('.lmTut').onclick=e=>{e.stopPropagation();const t=document.getElementById('tutBtn');if(t)t.click();else if(window.sdTutorial)window.sdTutorial()};
 const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function setTab(t){mc.querySelectorAll('.lmTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));mc.querySelectorAll('.lmPane').forEach(p=>p.hidden=p.dataset.p!==t);LSs('sd_lb_tab',t);paintNote();setTimeout(()=>window.sdColumns&&window.sdColumns(),0)}
 function paintNote(){const n=mc.querySelector('.lmNote');const on=!mc.querySelector('[data-p=online]').hidden;n.textContent=on?(signed()?'Only RANKED matches give rewards.':'Guests can play UNRANKED — log in to play RANKED.'):''}
