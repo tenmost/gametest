@@ -6912,7 +6912,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.29.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.30.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8173,5 +8173,136 @@ go.onclick=async()=>{const a=acc();if(!a||busy||!st||st.left<=0)return;busy=true
 new MutationObserver(()=>{if(dlg.open)load()}).observe(dlg,{attributes:true,attributeFilter:['open']});
 addEventListener('sd-profile',()=>setTimeout(load,500));
 window.sdAdRefresh=load;
+})();</script>
+<!-- CRYSTAL WHEEL (v1.30.0, Dainis; supabase/crystal_wheel.sql): watch an ad → one spin → a prize. Round wheel button #wheelBtn
+ on the player card (under 🔔, the old 📋 slot) with a red "spins left" number; it opens #wheelDlg in the middle. The SERVER picks the
+ prize (sd_wheel_start → ad → sd_wheel_spin(view) → {slot,…}); the wheel only animates to that slot. Same switch as WATCH AD: until
+ sd_ad_enabled() is true only admins see it. WHEEL below must match the slot order in crystal_wheel.sql. The old 📺 box in DAILY is hidden. -->
+<style>
+#dailyDialog .adBox{display:none!important}
+#wheelBtn{position:absolute;top:46px;right:6px;z-index:3;width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid var(--gd2,#ffd36b)!important;cursor:pointer;
+ background:conic-gradient(#e8c46a 0 45deg,#2f6fb0 0 90deg,#e8c46a 0 135deg,#9b4dca 0 180deg,#e8c46a 0 225deg,#2fbf7a 0 270deg,#e8c46a 0 315deg,#2f6fb0 0)!important;box-shadow:0 0 10px var(--thGlow,rgba(255,182,39,.6));animation:whBtn 2.4s ease-in-out infinite}
+#wheelBtn[hidden]{display:none!important}
+#wheelBtn::before{content:'';position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6cf,#e8c46a 50%,#8a6d1a);box-shadow:0 0 0 1px #3a2b0e}
+#wheelBtn .ibN{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#e74c3c;color:#fff;font:900 10px/16px Arial,sans-serif;text-align:center}
+#wheelBtn.none{animation:none;filter:saturate(.35) brightness(.8)}#wheelBtn.none .ibN{display:none}
+@keyframes whBtn{0%,100%{box-shadow:0 0 6px var(--thGlow,rgba(255,182,39,.5))}50%{box-shadow:0 0 16px var(--thGlow,rgba(255,182,39,.9))}}
+#playerCard.pcFit #wheelBtn{width:var(--pcB)!important;height:var(--pcB)!important;right:var(--pcG)!important;top:calc(var(--pcG) * 2 + var(--pcB))!important}
+#playerCard.pcFit #wheelBtn .ibN{transform:scale(min(1,calc(var(--pcB) / 34px)));transform-origin:top right}
+#wheelDlg{width:min(560px,var(--v5cw,92vw),92vw);max-height:min(94vh,var(--v5H,94vh));box-sizing:border-box;padding:14px 18px 16px;border-radius:18px;border:1.5px solid var(--gd,#c9a24a);
+ background:linear-gradient(180deg,var(--pnl,#151b27),var(--th0,#0e131c));color:var(--tx,#f3efe6);box-shadow:0 0 34px var(--thGlow,rgba(255,182,39,.25));overflow:auto;text-align:center}
+#wheelDlg::backdrop{background:rgba(0,0,0,.55)}
+#wheelDlg .whHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#wheelDlg .whTitle{font:900 clamp(18px,3.4vh,26px)/1 Cinzel,'Lilita One',serif;letter-spacing:.08em;color:var(--gd2,#ffd36b);text-shadow:0 0 12px var(--thGlow,rgba(255,182,39,.4))}
+#wheelDlg .whX{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--gd,#8a6d2e);background:rgba(0,0,0,.3);color:var(--gd2,#ffd36b);font-weight:900;cursor:pointer;flex:none}
+#wheelDlg .whChips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px;font:700 12.5px/1.2 Arial,sans-serif}
+#wheelDlg .whChips span{padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+#wheelDlg .whChips b{color:var(--gd2,#ffd36b)}
+#wheelDlg .whTest{background:#e0503c!important;border-color:#e0503c!important;color:#fff}
+#wheelDlg .whWrap{position:relative;width:min(84%,44vh,360px);aspect-ratio:1;margin:10px auto 6px}
+#wheelDlg .whWrap>svg:not(.whPtr){display:block;width:100%;height:100%}
+#wheelDlg .whWrap svg.whPtr{position:absolute;left:50%;top:-6%;width:13%;height:auto;display:block;transform-origin:50% 22%;transform:translateX(-50%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.6));z-index:2}
+#wheelDlg .whPtr.kick{animation:whKick .12s ease-out}
+@keyframes whKick{0%{transform:translateX(-50%) rotate(0)}40%{transform:translateX(-50%) rotate(-22deg)}100%{transform:translateX(-50%) rotate(0)}}
+#wheelDlg .bulb{animation:whBulb 1s steps(1) infinite}#wheelDlg .bulb.b2{animation-delay:.5s}
+#wheelDlg.spinning .bulb{animation-duration:.25s}#wheelDlg.spinning .bulb.b2{animation-delay:.125s}
+@keyframes whBulb{0%{fill:#fff6cf;opacity:1}50%{fill:#b8862e;opacity:.55}}
+#wheelDlg .whWin{min-height:1.3em;margin:2px 0 6px;font:900 clamp(16px,3vh,22px)/1.2 Cinzel,'Lilita One',serif;color:#7dffb0;text-shadow:0 0 12px rgba(125,255,176,.5)}
+#wheelDlg .whWin.pop{animation:whPop .6s ease-out}
+@keyframes whPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+#wheelDlg .whGo{position:relative;overflow:hidden;width:min(340px,100%);min-height:48px;border-radius:999px;border:2px solid #fff0b8;background:linear-gradient(180deg,var(--gd2,#ffd36b),var(--gd,#c9922a));color:#2a1d05;
+ font:900 clamp(15px,2.6vh,19px)/1 Cinzel,'Lilita One',serif;letter-spacing:.06em;cursor:pointer;animation:lmPop 2.2s ease-in-out infinite}
+#wheelDlg .whGo::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%) no-repeat;background-size:250% 100%;background-position:150% 0;animation:lmSweep 3.2s ease-in-out infinite}
+#wheelDlg .whGo:disabled{animation:none;filter:grayscale(.7) brightness(.75);cursor:default}#wheelDlg .whGo:disabled::after{display:none}
+#wheelDlg .whInfo{margin:8px auto 0;max-width:440px;font:600 12px/1.45 Arial,sans-serif;color:var(--mu,#a9a293)}
+#wheelDlg .whMsg{min-height:1.2em;margin:6px 0 0;font:700 12.5px/1.3 Arial,sans-serif;color:#ffb4a8}
+#wheelDlg .whBoost{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:7px 13px;border-radius:12px;background:rgba(125,255,176,.08);border:1px solid #3f8a62;font:700 12.5px/1.3 Arial,sans-serif;color:#bff5d4}
+#wheelDlg .whBoost[hidden]{display:none}#wheelDlg .whBoost b{font-family:Cinzel,serif;color:#7dffb0}
+#wheelDlg .whSpark{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;pointer-events:none;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);animation:whSpark 1s ease-out forwards}
+@keyframes whSpark{to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.3);opacity:0}}
+@media (max-height:520px){#wheelDlg{padding:8px 14px 10px}#wheelDlg .whInfo{display:none}#wheelDlg .whWrap{width:min(84%,34vh)}#wheelDlg .whChips{font-size:10.5px;gap:5px}#wheelDlg .whChips span{padding:3px 8px}#wheelDlg .whTitle{font-size:17px}#wheelDlg .whX{width:28px;height:28px}#wheelDlg .whGo{min-height:38px}#wheelDlg .whChips{margin:4px 0 2px}#wheelDlg .whBoost{margin-top:4px}}
+@media (prefers-reduced-motion:reduce){#wheelBtn,#wheelDlg .bulb,#wheelDlg .whGo{animation:none}#wheelDlg .whGo::after{display:none}}
+</style>
+<script>(()=>{const card=document.getElementById('playerCard');if(!card)return;
+/* slot order = supabase/crystal_wheel.sql. g = gem colour, f = segment gradient */
+const WHEEL=[{big:'5',sm:'CRYSTALS',g:'blue',f:['#173a66','#2f6fb0']},{big:'10',sm:'CRYSTALS',g:'blue',f:['#123058','#24578f']},{big:'15',sm:'CRYSTALS',g:'blue',f:['#173a66','#2f6fb0']},
+ {big:'1',sm:'PINK',g:'pink',f:['#4a2070','#b04fd0']},{big:'25',sm:'CRYSTALS',g:'blue',f:['#123058','#24578f']},{big:'50',sm:'JACKPOT',g:'gold',f:['#7a5a12','#f2c94c']},
+ {big:'+50%',sm:'RANKED BOOST',g:'boost',f:['#0f4a32','#2fbf7a']},{big:'10',sm:'CRYSTALS',g:'blue',f:['#123058','#24578f']}];
+const GEM={blue:['#bfe6ff','#3d9bff','#1b4f9c'],pink:['#ffd1f1','#ff6fcf','#9b2a7c'],gold:['#fff6cf','#ffcf3d','#a8741a'],boost:['#d9ffe9','#3ee08f','#127a4a']};
+const NS='http://www.w3.org/2000/svg',C=200;
+const P=(a,r)=>[C+Math.sin(a*Math.PI/180)*r,C-Math.cos(a*Math.PI/180)*r];
+function svgWheel(){let d='<defs>';
+ WHEEL.forEach((w,i)=>{d+='<radialGradient id="whS'+i+'" cx="200" cy="200" r="182" gradientUnits="userSpaceOnUse"><stop offset=".25" stop-color="'+w.f[0]+'"/><stop offset="1" stop-color="'+w.f[1]+'"/></radialGradient>'});
+ for(const k in GEM)d+='<linearGradient id="whG'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+GEM[k][0]+'"/><stop offset=".55" stop-color="'+GEM[k][1]+'"/><stop offset="1" stop-color="'+GEM[k][2]+'"/></linearGradient>';
+ d+='<linearGradient id="whRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#d9a93a"/><stop offset=".7" stop-color="#8a6018"/><stop offset="1" stop-color="#f2cf6a"/></linearGradient>'+
+  '<radialGradient id="whHub" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff8d8"/><stop offset=".45" stop-color="#e8c46a"/><stop offset="1" stop-color="#6e4c10"/></radialGradient>'+
+  '<radialGradient id="whShine" cx=".5" cy=".18" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
+ let s='<g class="whRot">';
+ WHEEL.forEach((w,i)=>{const a0=i*45,a1=a0+45,[x0,y0]=P(a0,182),[x1,y1]=P(a1,182);
+  s+='<path d="M200 200 L'+x0.toFixed(2)+' '+y0.toFixed(2)+' A182 182 0 0 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+'Z" fill="url(#whS'+i+')"/>';
+  const am=a0+22.5;s+='<g transform="rotate('+am+' 200 200)">'+
+   '<path d="M200 106 l13 11 -13 22 -13 -22z M187 117 h26" fill="url(#whG'+w.g+')" stroke="rgba(0,0,0,.45)" stroke-width="1.2"/><path d="M193 111 l7 -5 7 5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>'+
+   '<text x="200" y="'+(w.big.length>2?62:66)+'" text-anchor="middle" font-family="Cinzel,Lilita One,serif" font-weight="900" font-size="'+(w.big.length>2?26:32)+'" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="3" paint-order="stroke">'+w.big+'</text>'+
+   '<text x="200" y="'+(w.sm.length>9?86:84)+'" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="'+(w.sm.length>9?8.5:10)+'" letter-spacing="1.2" fill="#fff" fill-opacity=".9">'+w.sm+'</text></g>'});
+ for(let i=0;i<8;i++){const [x,y]=P(i*45,182),[px,py]=P(i*45,170);s+='<line x1="200" y1="200" x2="'+x.toFixed(2)+'" y2="'+y.toFixed(2)+'" stroke="url(#whRim)" stroke-width="3.5"/><circle cx="'+px.toFixed(2)+'" cy="'+py.toFixed(2)+'" r="4.5" fill="url(#whHub)" stroke="#3a2b0e" stroke-width="1"/>'}
+ s+='<circle cx="200" cy="200" r="182" fill="url(#whShine)"/><circle cx="200" cy="200" r="150" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1.5"/></g>';
+ let rim='<circle cx="200" cy="200" r="194" fill="none" stroke="url(#whRim)" stroke-width="18"/><circle cx="200" cy="200" r="184" fill="none" stroke="#3a2b0e" stroke-width="3"/><circle cx="200" cy="200" r="203" fill="none" stroke="#3a2b0e" stroke-width="2"/>';
+ for(let i=0;i<24;i++){const [x,y]=P(i*15+7.5,194);rim+='<circle class="bulb'+(i%2?' b2':'')+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="4.2" fill="#fff6cf" stroke="#5a3e0c" stroke-width="1"/>'}
+ const hub='<circle cx="200" cy="200" r="40" fill="url(#whHub)" stroke="#3a2b0e" stroke-width="3"/><circle cx="200" cy="200" r="29" fill="#1a1408" stroke="#f2cf6a" stroke-width="2"/>'+
+  '<path d="M200 181 l13 11 -13 22 -13 -22z M187 192 h26" fill="url(#whGblue)" stroke="#000" stroke-opacity=".4"/><path d="M193 186 l7 -5 7 5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/>';
+ return '<svg viewBox="0 0 400 400" aria-hidden="true">'+d+'<circle cx="200" cy="200" r="200" fill="rgba(0,0,0,.45)"/>'+s+rim+hub+'</svg>'}
+const PTR='<svg class="whPtr" viewBox="0 0 60 84" aria-hidden="true"><defs><linearGradient id="whPt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset="1" stop-color="#c0392b"/></linearGradient></defs><path d="M30 82 L6 26 A26 26 0 1 1 54 26 Z" fill="url(#whPt)" stroke="#f2cf6a" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="22" r="9" fill="url(#whHub)" stroke="#3a2b0e" stroke-width="2"/></svg>';
+/* button on the player card */
+const btn=document.createElement('button');btn.type='button';btn.id='wheelBtn';btn.hidden=true;btn.title='Crystal Wheel — free spins';btn.setAttribute('aria-label','Crystal Wheel');btn.innerHTML='<span class="ibN"></span>';card.appendChild(btn);
+/* the window */
+const dlg=document.createElement('dialog');dlg.id='wheelDlg';
+dlg.innerHTML='<div class="whHead"><span style="width:34px"></span><div class="whTitle">CRYSTAL WHEEL</div><button type="button" class="whX" aria-label="Close">✕</button></div>'+
+ '<div class="whChips"><span>SPINS LEFT <b class="whLeft">–</b></span><span class="whNext"></span><span class="whTest" hidden>TEST · ADMINS ONLY</span></div>'+
+ '<div class="whWrap">'+PTR+svgWheel()+'</div><div class="whWin"></div>'+
+ '<button type="button" class="whGo">▶ WATCH AD · SPIN</button><p class="whMsg"></p>'+
+ '<div class="whBoost" hidden><b>BOOST ON</b><span class="whBoostT"></span></div>'+
+ '<p class="whInfo">One short ad = one spin. Watch it to the end and the wheel spins. <span class="whRule"></span><br>The <b style="color:#7dffb0">RANKED BOOST</b> gives +50% crystals from ranked matches while its timer runs.</p>';
+(document.querySelector('.stage')||document.body).appendChild(dlg);
+const $=q=>dlg.querySelector(q),rot=$('.whRot'),ptr=$('.whPtr'),go=$('.whGo'),msg=$('.whMsg'),win=$('.whWin');
+let st=null,busy=false,ang=0,tAt=0;
+const acc=()=>window.sdAccount;
+const hms=s=>{s=Math.max(0,s|0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+'h '+m+'m':m+':'+String(x).padStart(2,'0')};
+function paint(){const on=!!(st&&st.enabled&&acc());btn.hidden=!on;if(!on){if(dlg.open&&!busy)dlg.close();return}
+ const el=(Date.now()-tAt)/1000,left=st.left|0,nx=Math.max(0,(st.next_in|0)-el),bl=Math.max(0,(st.boost_left|0)-el);
+ btn.querySelector('.ibN').textContent=left;btn.classList.toggle('none',left<=0);
+ $('.whLeft').textContent=left+' / '+st.limit;$('.whNext').textContent=left<st.limit&&nx>0?'Next spin back in '+hms(nx):'Spins refill every '+st.hours+'h';
+ $('.whTest').hidden=!st.test;$('.whRule').textContent=st.limit+' spins every '+st.hours+' hours.';
+ $('.whBoost').hidden=bl<=0;$('.whBoostT').textContent='+'+st.boost_pct+'% crystals from RANKED matches · '+hms(bl)+' left';
+ go.disabled=busy||left<=0;if(!busy)go.textContent=left>0?'▶ WATCH AD · SPIN':'NO SPINS LEFT · BACK IN '+hms(nx)}
+async function load(){const a=acc();if(!a){st=null;paint();return}try{const r=await a.client.rpc('sd_wheel_state');st=r.error?null:r.data;tAt=Date.now()}catch(e){st=null}paint()}
+setInterval(()=>{if(st)paint();if(st&&(st.left<st.limit)&&(Date.now()-tAt)/1000>(st.next_in|0)&&(st.next_in|0)>0&&!busy)load()},1000);
+function tick(){ptr.classList.remove('kick');void ptr.offsetWidth;ptr.classList.add('kick');
+ if(document.getElementById('mute')?.textContent.includes('🔇'))return;
+ try{const ac=tick.ac=tick.ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=1500;g.gain.setValueAtTime(.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.05);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.06)}catch(e){}}
+function spinTo(slot){return new Promise(res=>{const jit=(Math.random()-.5)*28,target=-(slot*45+22.5)+jit,base=ang-((ang%360)+360)%360;
+ const end=base-360*6+((target%360)+360)%360,start=ang,D=5200,t0=performance.now();let lastSeg=Math.floor((start+22.5)/45);dlg.classList.add('spinning');
+ const step=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,4);ang=start+(end-start)*e;rot.setAttribute('transform','rotate('+ang.toFixed(2)+' 200 200)');
+  const seg=Math.floor((ang+22.5)/45);if(seg!==lastSeg){lastSeg=seg;tick()}
+  if(t<1)requestAnimationFrame(step);else{dlg.classList.remove('spinning');res()}};requestAnimationFrame(step)})}
+function sparks(col){const w=$('.whWrap');for(let i=0;i<26;i++){const s=document.createElement('i');s.className='whSpark';const a=Math.random()*Math.PI*2,r=90+Math.random()*120;
+ s.style.cssText='--dx:'+(Math.cos(a)*r).toFixed(0)+'px;--dy:'+(Math.sin(a)*r).toFixed(0)+'px;background:'+col+';animation-delay:'+(Math.random()*.15).toFixed(2)+'s';w.appendChild(s);setTimeout(()=>s.remove(),1300)}}
+const toast=html=>{const t=document.createElement('div');t.className='sdToast';t.innerHTML=html;(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000)};
+go.onclick=async()=>{const a=acc();if(!a||busy||!st||st.left<=0)return;busy=true;msg.textContent='';win.textContent='';win.classList.remove('pop');go.disabled=true;go.textContent='📺 AD PLAYING…';
+ try{const s=await a.client.rpc('sd_wheel_start');if(s.error)throw s.error;
+  const ok=await window.sdRewardedAd(st.seconds||15);
+  if(!ok){msg.textContent='The ad was closed early — no spin this time.';busy=false;load();return}
+  go.textContent='SPINNING…';const c=await a.client.rpc('sd_wheel_spin',{p_view:s.data});if(c.error)throw c.error;
+  await spinTo(c.data.slot|0);st=c.data;tAt=Date.now();const w=WHEEL[c.data.slot|0];
+  const txt=c.data.boost?'RANKED BOOST +'+c.data.boost_pct+'% · '+c.data.boost_min+' MIN':c.data.pink?'+'+c.data.pink+' PINK CRYSTAL':'+'+c.data.blue+' CRYSTALS'+(c.data.blue>=50?' · JACKPOT!':'');
+  win.textContent='YOU WON: '+txt;void win.offsetWidth;win.classList.add('pop');sparks(GEM[w.g][1]);
+  toast('🎡 Crystal Wheel: '+txt);window.demoProgress?.setServer?.({crystals:c.data.crystals});if(a.profile){a.profile.crystals=c.data.crystals;a.profile.pink_crystals=c.data.pink_crystals}
+  try{a.refresh&&a.refresh()}catch(e){}}
+ catch(e){msg.textContent=(e&&e.message)||'Something went wrong — try again.'}
+ busy=false;paint()};
+btn.onclick=e=>{e.stopPropagation();load();if(!dlg.open)dlg.showModal()};
+$('.whX').onclick=()=>{if(!busy)dlg.close()};dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+dlg.addEventListener('click',e=>{if(e.target===dlg&&!busy)dlg.close()});
+addEventListener('sd-profile',()=>setTimeout(load,600));setTimeout(load,1500);
+window.sdOpenWheel=()=>{load();if(!dlg.open)dlg.showModal()};
 })();</script>
 </html>
