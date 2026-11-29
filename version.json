@@ -1,6 +1,17 @@
 {
-  "current": "1.39.0",
+  "current": "1.40.0",
   "releases": [
+    {
+      "v": "1.40.0",
+      "date": "2026-11-29",
+      "title": "Four in a Row: pick your character!",
+      "new": [
+        "Choose your own anime character in Four in a Row — tap the face on the title screen",
+        "6 new characters: Kaito, Ren, Taro and Leo for the boys, Yuki and Aiko for the girls — 10 to choose from now",
+        "In 2-player games your friend picks a character too"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.39.0",
       "date": "2026-11-29",

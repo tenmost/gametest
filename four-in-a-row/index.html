@@ -190,12 +190,42 @@
   .menuChars .mc:first-child{transform:rotate(-6deg)} .menuChars .mc:last-child{transform:rotate(6deg)}
   #menu>.menuChars~h1{margin-top:0}
   @media (max-height:520px){
-    .menuChars{display:none} #menu>.menuChars~h1{margin-top:auto}
+    #menu{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;column-gap:18px}
+    #menu>h1,#menu>.menuChars{margin:0!important} #menu>.menuChars{order:2} #menu>h1{order:1} #menu>.menu{order:3;margin:0!important}
+    .menuChars .mc{width:52px} .menuChars .mc span{font-size:11px} .menuChars .mc small{display:none}
     #game:not(.cmp) .stage{width:min(640px,calc(96vw - 2*var(--chW) - 24px),calc(100dvh - var(--hdrH) - var(--ftrH) - 90px))}
     #game.pow:not(.cmp) .stage{width:min(640px,calc(96vw - 2*var(--chW) - 100px),calc(100dvh - var(--hdrH) - var(--ftrH) - 90px))}
     #game.pow:not(.cmp) .arena{padding-right:76px}
     #game{--chW:min(220px,17vw,calc((100dvh - 40px) / 1.4))}
   }
+
+  /* ---------- character picker ---------- */
+  .menuChars .mc{display:flex;flex-direction:column;align-items:center;background:none;padding:0;cursor:pointer;transition:transform .15s}
+  .menuChars .mc:hover{transform:translateY(-3px) rotate(0)!important}
+  .menuChars .mc svg{border-radius:18px;background:radial-gradient(circle at 50% 40%,#2a3554,#161a23 70%);border:2px solid #5a4f34}
+  .menuChars .mc.p1 svg{border-color:var(--red)} .menuChars .mc.p2 svg{border-color:var(--yel)}
+  .menuChars .mc span{margin-top:4px;font-weight:800;font-size:13px;white-space:nowrap}
+  .menuChars .mc small{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);text-align:center}
+  #pick{justify-content:flex-start;overflow-y:auto;gap:12px}
+  .pickHead{display:flex;align-items:center;gap:12px;width:min(820px,96vw);margin-top:auto}
+  .pickHead h2{font:400 clamp(24px,4vw,34px)/1.1 "Lilita One","Arial Black",sans-serif}
+  .pickHead .sub{text-align:left;font-size:14px}
+  .pickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;width:min(820px,96vw);margin-bottom:auto}
+  .pk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:16px;background:var(--panel);border:2px solid var(--line);transition:transform .12s,border-color .15s}
+  .pk:hover:not(:disabled){transform:translateY(-3px);border-color:#5a4f34}
+  .pk.on{border-color:#3ee6c5;box-shadow:0 0 0 3px rgba(62,230,197,.2)}
+  .pk:disabled{opacity:.4;cursor:default}
+  .pk.hop{animation:hop .45s cubic-bezier(.3,1.6,.5,1)}
+  .pkArt{width:100%;aspect-ratio:128/148;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2a3554,#12161f 72%)}
+  .pkArt svg{display:block;width:100%;height:100%}
+  .pk b{font:400 18px/1.1 "Lilita One","Arial Black",sans-serif;margin-top:4px}
+  .pk small{font-size:12px;color:var(--muted)}
+  .pickGrid{width:min(640px,96vw)} .pickHead{width:min(640px,96vw)}
+  @media (min-height:521px) and (max-height:720px){
+    #menu{gap:8px} #menu>.sub{display:none} .menuChars .mc{width:clamp(60px,10.5vh,90px)} h1{font-size:clamp(32px,7vw,46px)}
+    .menu{gap:7px} .menu .btn{padding:11px 14px} .diffs .btn{padding:9px 6px}
+  }
+  @media (max-height:520px){ .pickGrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px} .pk b{font-size:15px} .pk{padding:5px 4px 6px} .pickHead{margin-top:0} }
 
   /* ---------- result popup ---------- */
   .pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,6,10,.6);z-index:5;padding:16px}
@@ -237,7 +267,7 @@
 
 <!-- MENU -->
 <section class="screen on" id="menu">
-  <div class="menuChars" id="menuChars" aria-hidden="true"></div>
+  <div class="menuChars" id="menuChars"></div>
   <h1>Four <span class="r">in</span> a <span class="y">Row</span></h1>
   <p class="sub">Drop your discs. Connect four to win!</p>
   <div class="menu">
@@ -256,6 +286,11 @@
 </section>
 
 <!-- GAME -->
+<section class="screen" id="pick">
+  <div class="pickHead"><button class="icon" id="pickBack" title="Back">⬅</button><div><h2 id="pickTitle">Choose your character</h2><p class="sub" id="pickSub"></p></div></div>
+  <div class="pickGrid" id="pickGrid"></div>
+</section>
+
 <section class="screen" id="game">
   <div class="top">
     <div class="grp"><button class="icon" id="btnHome" title="Menu">🏠</button><button class="icon" id="btnUndo" title="Undo">↩</button></div>
@@ -705,8 +740,24 @@ const CH = {
   sora:  {name:"Sora",   style:"spiky", hair:"#f0c44e", hair2:"#a8791f", hairHi:"#fff3c4", eye:"#3a8fd8", eye2:"#123a66",
           outfit:"#2b3a66", outfit2:"#18213d", collar:"hood",   acc:"#ffffff", accKind:"band"},
   raiden:{name:"Raiden", style:"pony",  hair:"#2c2640", hair2:"#120f1c", hairHi:"#f0c44e", eye:"#f0c44e", eye2:"#7a5a08",
-          outfit:"#1c1c28", outfit2:"#0d0d14", collar:"coat",   acc:"#f0c44e", accKind:"ear"}
+          outfit:"#1c1c28", outfit2:"#0d0d14", collar:"coat",   acc:"#f0c44e", accKind:"ear"},
+  kaito: {name:"Kaito",  style:"messy", hair:"#2a3550", hair2:"#121a2e", hairHi:"#7d93d0", eye:"#e04848", eye2:"#5a0e14",
+          outfit:"#c0392b", outfit2:"#7d1f16", collar:"jacket", acc:"#ffffff", accKind:"none"},
+  ren:   {name:"Ren",    style:"neat",  hair:"#dfe3ee", hair2:"#7f889e", hairHi:"#ffffff", eye:"#3aa58a", eye2:"#0e4a3a",
+          outfit:"#1f2a44", outfit2:"#111829", collar:"blazer", acc:"#3ee6c5", accKind:"glasses"},
+  taro:  {name:"Taro",   style:"cap",   hair:"#6b4226", hair2:"#3a2210", hairHi:"#a9764e", eye:"#7a4a22", eye2:"#2e1606",
+          outfit:"#3fc1b0", outfit2:"#1f7f72", collar:"tee",    acc:"#ff6b5b", accKind:"cap"},
+  leo:   {name:"Leo",    style:"fluffy",hair:"#ff9a3c", hair2:"#b55a12", hairHi:"#ffd09a", eye:"#2f9a52", eye2:"#0c3e1e",
+          outfit:"#6a4fc9", outfit2:"#3d2a85", collar:"scarf",  acc:"#ff4d5d", accKind:"bandage"},
+  yuki:  {name:"Yuki",   style:"long",  hair:"#d7e9ff", hair2:"#6f8fb8", hairHi:"#ffffff", eye:"#4a7fd8", eye2:"#132e66",
+          outfit:"#2b3a66", outfit2:"#18213d", collar:"sailor", acc:"#9fd8ff", accKind:"snow"},
+  aiko:  {name:"Aiko",   style:"side",  hair:"#8c5ad8", hair2:"#4f2c8a", hairHi:"#d6b8ff", eye:"#b04ad8", eye2:"#45125a",
+          outfit:"#ff8fb1", outfit2:"#c25079", collar:"jacket", acc:"#ff4d8d", accKind:"ribbon"}
 };
+/* who is a boy (simpler eyelashes, thicker brows) + a one-word personality for the character picker */
+const BOYS = {sora:1, raiden:1, kaito:1, ren:1, taro:1, leo:1};
+const TRAIT = {hana:"Brave", momo:"Sweet", sora:"Cool", raiden:"Proud", kaito:"Fiery", ren:"Smart", taro:"Sporty", leo:"Funny", yuki:"Calm", aiko:"Cheerful"};
+const PICK_ORDER = ["hana","kaito","yuki","ren","aiko","taro","momo","leo","sora","raiden"];
 /* short lines per character and event (kids play this — keep them friendly) */
 const LINES = {
   hana:  {go:["Let's go!","My turn!"], threat:["Hehe, watch this!","One more…!"], block:["Blocked!","Nope~!"], scared:["Wait, what?!","Eek!"],
@@ -720,7 +771,25 @@ const LINES = {
           win:["As expected.","GG!"], lose:["…Rematch!"], draw:["Even, huh."], hurt:["Ugh!"], think:["Calculating…","…"]},
   raiden:{go:["Hah!","Is that all?"], threat:["You're finished!","Mwahaha!"], block:["Pathetic!","Denied!"], scared:["Impossible!","What?!"],
           mad:["You dare?!","Grrr!"], boom:["KA-BOOM! 💥"], stone:["A wall of stone!"], dbl:["Twice the power! ⚡"], gain:["MORE POWER!"],
-          win:["Bow before me!","Too strong!"], lose:["This can't be…!","Next time…!"], draw:["Hmph. A tie."], hurt:["My army!"], think:["I see all…","Heh…"]}
+          win:["Bow before me!","Too strong!"], lose:["This can't be…!","Next time…!"], draw:["Hmph. A tie."], hurt:["My army!"], think:["I see all…","Heh…"]},
+  kaito: {go:["Let's do this!","I'm fired up!"], threat:["Gotcha now!","Feel the heat!"], block:["No way through!","Blocked!"], scared:["Whoa!","Not good!"],
+          mad:["Argh!","You're on!"], boom:["BURN IT UP! 💥"], stone:["Rock solid!"], dbl:["Double fire! ⚡"], gain:["Power!! 🔥"],
+          win:["YEAH! I won!"], lose:["I'll train harder…"], draw:["Next round decides!"], hurt:["Hey, my discs!"], think:["Hmm…!"]},
+  ren:   {go:["Let me think.","Logical."], threat:["As calculated.","Four… almost."], block:["Predictable.","Blocked."], scared:["That's… unexpected.","Hm?!"],
+          mad:["Irritating.","Clever…"], boom:["Explosive logic 💥"], stone:["Strategic wall."], dbl:["Efficiency ⚡"], gain:["Useful."],
+          win:["Q.E.D. 📘"], lose:["I miscalculated…"], draw:["A perfect balance."], hurt:["My formation!"], think:["Calculating…","Analysing…"]},
+  taro:  {go:["Game on!","Let's play!"], threat:["Score incoming!","Hehe!"], block:["Saved it!","Nice defence!"], scared:["Uh oh!","Whoa there!"],
+          mad:["Foul!","Not fair!"], boom:["Slam dunk! 💥"], stone:["Defence!"], dbl:["Double play! ⚡"], gain:["Bonus!"],
+          win:["Champion! 🏆"], lose:["Good game!"], draw:["Overtime?!"], hurt:["My team!"], think:["Hmm…"]},
+  leo:   {go:["Rawr! My turn!","Heehee!"], threat:["Sneaky sneaky~","Ta-daa!"], block:["Nope-nope!","Ha! Blocked!"], scared:["Yikes!","Eep!"],
+          mad:["Hey, meanie!","Grrr!"], boom:["KABLAMMO! 💥"], stone:["Boulder buddy!"], dbl:["Zoom zoom! ⚡"], gain:["Ooh, shiny!"],
+          win:["I'm the king! 👑"], lose:["Aww, nooo…"], draw:["Everybody wins!"], hurt:["My discs went boom!"], think:["Hmmmmm…"]},
+  yuki:  {go:["Let's begin.","Gently…"], threat:["Snow falls softly…","Almost."], block:["Frozen.","Not this way."], scared:["Oh!","Brr…!"],
+          mad:["That was cold.","Hmph."], boom:["Avalanche! 💥"], stone:["Ice wall."], dbl:["Blizzard ⚡"], gain:["How pretty ✨"],
+          win:["A calm victory ❄️"], lose:["The snow melts…"], draw:["Peaceful."], hurt:["My snowmen!"], think:["Quiet…"]},
+  aiko:  {go:["Yay, my turn!","Here I go~"], threat:["Lucky me!","Teehee~"], block:["Blocked, hehe!","Not today~"], scared:["Kyaa!","Eek!"],
+          mad:["Mou~!","Hmph!"], boom:["Boom-boom! 💥"], stone:["Pebble power!"], dbl:["Double cute ⚡"], gain:["Sparkle! ✨"],
+          win:["Victory pose! ✌️"], lose:["Uwaa… 😢"], draw:["Friends forever!"], hurt:["My discs!!"], think:["Hmm hmm…"]}
 };
 const pick = a => a && a.length ? a[Math.floor(Math.random()*a.length)] : "";
 
@@ -729,11 +798,12 @@ let svgN = 0;
 function eyeSVG(cx, cy, side, emo, c, id){
   // side: -1 = character's right eye (left on screen), +1 = left eye. "in" = toward the nose.
   const inn = -side;                // x direction of the inner corner
-  const lash = `M${cx-14} ${cy-7} Q${cx} ${cy-21} ${cx+14} ${cy-7}`;
-  const flick = side<0 ? `M${cx-14} ${cy-7} l-5 -4` : `M${cx+14} ${cy-7} l5 -4`;
+  const boy = !!c.boy;
+  const lash = boy ? `M${cx-13} ${cy-6} Q${cx} ${cy-17} ${cx+13} ${cy-6}` : `M${cx-14} ${cy-7} Q${cx} ${cy-21} ${cx+14} ${cy-7}`;
+  const flick = boy ? "" : side<0 ? `M${cx-14} ${cy-7} l-5 -4` : `M${cx+14} ${cy-7} l5 -4`;
   const lashG = `<path d="${lash}" fill="none" stroke="#2a1618" stroke-width="4" stroke-linecap="round"/><path d="${flick}" stroke="#2a1618" stroke-width="3" stroke-linecap="round"/>`;
   const open = (dx=0, dy=0, star=false, small=false) => {
-    let s = `<ellipse cx="${cx}" cy="${cy+1}" rx="12" ry="14" fill="#fff"/>`;
+    let s = `<ellipse cx="${cx}" cy="${cy+1}" rx="12" ry="${boy?12.5:14}" fill="#fff"/>`;
     if(small) return s + `<circle cx="${cx+dx}" cy="${cy+2+dy}" r="3" fill="#1a1020"/>` + lashG;
     s += `<ellipse cx="${cx+dx}" cy="${cy+3+dy}" rx="9" ry="11.5" fill="url(#ir${id})"/>`;
     s += `<ellipse cx="${cx+dx}" cy="${cy+4+dy}" rx="4.2" ry="6" fill="${c.eye2}"/>`;
@@ -789,7 +859,7 @@ function browSVG(cx, side, emo, c){
   else if(emo==="happy"||emo==="victory"||emo==="excited"||emo==="victory2"){ yi = y-5; yo = y-5; mid = y-10; }
   else if(emo==="ready"){ yi = y+2; yo = y-2; mid = y-3; }
   const xi = cx+inn*11, xo = cx-inn*11;
-  return `<path d="M${xo} ${yo} Q${cx} ${mid} ${xi} ${yi}" fill="none" stroke="${c.hair2}" stroke-width="3.4" stroke-linecap="round"/>`;
+  return `<path d="M${xo} ${yo} Q${cx} ${mid} ${xi} ${yi}" fill="none" stroke="${c.hair2}" stroke-width="${c.boy?4.4:3.4}" stroke-linecap="round"/>`;
 }
 function mouthSVG(emo){
   const ln = d => `<path d="${d}" fill="none" stroke="#7a2b33" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -820,6 +890,14 @@ function hairBack(c){
     case "pony": return `<path d="M58 104 C52 58 74 38 100 38 C126 38 148 58 142 104 L142 136 L58 136Z" ${f}/>
       <path d="M126 58 C164 44 186 96 176 156 C170 192 178 224 188 250 L166 246 C152 210 156 166 152 126 C150 98 144 80 132 72Z" ${f}/>
       <path d="M150 88 C162 120 160 170 168 214" fill="none" stroke="${c.hairHi}" stroke-width="3" opacity=".7"/>`;
+    case "messy": return `<path d="M58 106 C48 62 70 32 100 32 C132 32 154 62 142 106 L150 96 L148 118 L138 120 L62 120 L52 118 L50 96Z" ${f}/>`;
+    case "neat": return `<path d="M60 102 C54 60 76 40 100 40 C124 40 146 60 140 102 L140 114 L60 114Z" ${f}/>`;
+    case "cap": return `<path d="M60 102 C56 66 76 46 100 46 C124 46 144 66 140 102 L140 112 L60 112Z" ${f}/>`;
+    case "fluffy": return `<path d="M50 102 C42 50 70 26 100 26 C132 26 160 50 150 102 C156 114 148 126 138 126 L62 126 C50 126 44 114 50 102Z" ${f}/>`;
+    case "long": return `<path d="M54 100 C48 52 74 34 100 34 C126 34 152 52 146 100 L156 262 L44 262Z" ${f}/>
+      <path d="M140 110 C146 160 150 210 152 250" fill="none" stroke="${c.hairHi}" stroke-width="3" opacity=".6"/>`;
+    case "side": return `<path d="M58 104 C52 58 74 38 100 38 C126 38 148 58 142 104 L142 124 L58 124Z" ${f}/>
+      <path d="M68 70 C36 62 20 102 26 152 C30 184 24 212 32 238 L50 228 C46 198 52 170 52 142 C52 112 58 92 74 84Z" ${f}/>`;
   }
   return "";
 }
@@ -841,6 +919,32 @@ function hairFront(c){
     case "pony":
       s = `<path d="M58 106 C56 60 76 40 100 40 C124 40 144 60 142 106 L136 90 L126 104 L120 70 L106 98 L92 66 L84 98 L74 80 L66 104Z" ${f}/>`;
       break;
+    case "messy":
+      s = `<path d="M58 108 C54 62 76 38 100 38 C126 38 146 62 142 108 L138 88 L132 104 L126 78 L118 102 L108 72 L98 100 L88 76 L80 100 L72 82 L66 102 L62 90Z" ${f}/>
+           <path d="M88 42 L80 22 L98 36Z M108 40 L120 20 L118 42Z M126 48 L144 38 L136 56Z" ${f}/>`;
+      break;
+    case "neat":
+      s = `<path d="M58 104 C56 62 78 44 100 44 C126 44 146 64 142 104 L138 92 C122 84 106 72 94 58 C90 74 80 88 64 96Z" ${f}/>
+           <path d="M62 96 C60 110 62 122 66 130 L68 104Z M138 96 C140 110 138 122 134 130 L132 104Z" ${f}/>`;
+      break;
+    case "cap":
+      s = `<path d="M62 96 L70 82 L76 98 L84 82 L90 98 L98 82 L104 98 L112 82 L118 98 L126 82 L132 98 L140 90 C122 82 80 82 62 96Z" ${f}/>
+           <path d="M56 90 C54 54 76 36 100 36 C124 36 146 54 144 90 C122 80 78 80 56 90Z" fill="${c.acc}" stroke="#a8322a" stroke-width="1.8"/>
+           <path d="M140 72 C156 70 168 76 172 84 C160 88 148 86 142 82Z" fill="${c.acc}" stroke="#a8322a" stroke-width="1.8"/>
+           <path d="M80 44 Q100 38 118 44" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/><circle cx="100" cy="38" r="3.5" fill="#a8322a"/>`;
+      return s;
+    case "fluffy":
+      s = `<path d="M56 106 C50 60 76 34 100 34 C126 34 152 60 144 106 Q140 90 132 100 Q128 82 118 96 Q112 78 100 94 Q90 78 82 96 Q72 82 68 100 Q60 90 56 106Z" ${f}/>
+           <path d="M98 36 C92 22 104 14 112 18 C104 22 106 30 106 36Z" ${f}/>`;
+      break;
+    case "long":
+      s = `<path d="M58 100 C56 60 78 42 100 42 C122 42 144 60 142 100 C120 92 80 92 58 100Z" ${f}/>
+           <path d="M60 94 C52 140 54 190 58 236 L72 230 C68 190 68 140 70 100Z" ${f}/><path d="M140 94 C148 140 146 190 142 236 L128 230 C132 190 132 140 130 100Z" ${f}/>`;
+      break;
+    case "side":
+      s = `<path d="M58 104 C56 62 76 42 100 42 C124 42 144 62 142 104 L136 86 L130 100 L122 76 L112 98 L100 72 L88 98 L78 76 L70 100 L64 86Z" ${f}/>
+           <path d="M140 94 C146 122 142 146 134 160 L130 134 L131 102Z" ${f}/>`;
+      break;
   }
   return s + hi;
 }
@@ -853,6 +957,14 @@ function accSVG(c){
                          <rect x="90" y="72" width="20" height="11" rx="2" fill="#f0c44e" stroke="#a8791f" stroke-width="1.4"/>
                          <path d="M140 86 C154 84 162 92 168 104 M140 90 C150 94 154 104 156 114" stroke="#e8ecf5" stroke-width="5" stroke-linecap="round" fill="none"/>`;
     case "ear":  return `<circle cx="138" cy="128" r="3.5" fill="${c.acc}"/><path d="M138 131 l0 7" stroke="${c.acc}" stroke-width="2"/>`;
+    case "glasses": return `<g fill="rgba(210,235,255,.18)" stroke="#2b3245" stroke-width="2.4"><rect x="67" y="101" width="30" height="24" rx="8"/><rect x="103" y="101" width="30" height="24" rx="8"/></g>
+                         <path d="M97 110 Q100 107 103 110 M67 108 L60 104 M133 108 L140 104" fill="none" stroke="#2b3245" stroke-width="2.4"/>
+                         <path d="M72 106 l6 -3 M108 106 l6 -3" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+    case "bandage": return `<g transform="rotate(-20 128 140)"><rect x="118" y="135" width="20" height="9" rx="3" fill="#ffe2c2" stroke="#c99a6e" stroke-width="1.2"/>
+                         <path d="M125 137 v5 M131 137 v5" stroke="#c99a6e" stroke-width="1"/></g>`;
+    case "snow": return `<g transform="translate(128 62)" stroke="${c.acc}" stroke-width="2.6" stroke-linecap="round"><path d="M0 -9 V9 M-8 -4.5 L8 4.5 M-8 4.5 L8 -4.5"/>
+                         <circle r="2.6" fill="#fff" stroke="none"/></g>`;
+    case "ribbon": return `<g transform="translate(66 74)"><path d="M0 0 L-16 -10 L-14 8Z M0 0 L14 -12 L16 6Z" fill="${c.acc}" stroke="#a3204f" stroke-width="1.4"/><circle r="4.5" fill="#ff7aa8" stroke="#a3204f" stroke-width="1.4"/></g>`;
   }
   return "";
 }
@@ -864,15 +976,25 @@ function bodySVG(c){
       <path d="M100 222 L86 214 L84 232Z M100 222 L114 214 L116 232Z" fill="${c.acc}" stroke="#7a3a3a" stroke-width="1"/><circle cx="100" cy="223" r="4" fill="${c.acc}"/>`;
   if(c.collar==="hood") s += `<path d="M70 192 C78 214 122 214 130 192" fill="none" stroke="${c.outfit2}" stroke-width="7"/>
       <path d="M100 206 L100 262" stroke="#f0c44e" stroke-width="2.5"/><path d="M92 210 l-3 22 M108 210 l3 22" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+  if(c.collar==="jacket") s += `<path d="M84 192 L100 214 L116 192 L116 262 L84 262Z" fill="#f4f1ea"/>
+      <path d="M84 192 L76 262 M116 192 L124 262" stroke="${c.outfit2}" stroke-width="3"/><path d="M80 192 L92 214 L84 262 M120 192 L108 214 L116 262" fill="none" stroke="${c.outfit2}" stroke-width="2"/>
+      <circle cx="100" cy="236" r="7" fill="${c.outfit}" opacity=".85"/>`;
+  if(c.collar==="blazer") s += `<path d="M86 190 L100 222 L114 190 Z" fill="#fff"/><path d="M100 198 L95 206 L100 240 L105 206Z" fill="${c.acc}" stroke="#1d7f6e" stroke-width="1"/>
+      <path d="M82 190 L96 230 L88 236 L76 198 M118 190 L104 230 L112 236 L124 198" fill="${c.outfit2}" stroke="#0b1020" stroke-width="1.4"/>
+      <rect x="128" y="214" width="16" height="10" rx="2" fill="#f0c44e" opacity=".9"/>`;
+  if(c.collar==="tee") s += `<path d="M82 190 Q100 204 118 190" fill="none" stroke="${c.outfit2}" stroke-width="5"/>
+      <circle cx="100" cy="232" r="14" fill="#fff" opacity=".9"/><text x="100" y="238" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="16" fill="${c.outfit2}">7</text>`;
+  if(c.collar==="scarf") s += `<path d="M72 186 C84 200 116 200 128 186 L132 198 C116 212 84 212 68 198Z" fill="${c.acc}" stroke="#a3222e" stroke-width="1.6"/>
+      <path d="M116 202 L124 246 L110 246 L106 206Z" fill="${c.acc}" stroke="#a3222e" stroke-width="1.6"/><path d="M110 236 h14 M108 226 h14" stroke="#a3222e" stroke-width="1.5"/>`;
   if(c.collar==="coat") s += `<path d="M80 184 L100 212 L120 184 L128 196 L100 228 L72 196Z" fill="${c.outfit2}" stroke="#f0c44e" stroke-width="2"/>
       <path d="M100 228 L100 262" stroke="#f0c44e" stroke-width="2"/><circle cx="100" cy="240" r="3" fill="#f0c44e"/>`;
   return s;
 }
-function extrasSVG(emo){
+function extrasSVG(emo, boy){
   let s = "";
   if(emo==="happy"||emo==="victory"||emo==="excited"||emo==="smug"||emo==="victory2")
-    s += `<ellipse cx="73" cy="133" rx="9" ry="4.5" fill="#ff7d93" opacity=".5"/><ellipse cx="127" cy="133" rx="9" ry="4.5" fill="#ff7d93" opacity=".5"/>`;
-  else s += `<ellipse cx="73" cy="134" rx="8" ry="3.5" fill="#ff9aa8" opacity=".28"/><ellipse cx="127" cy="134" rx="8" ry="3.5" fill="#ff9aa8" opacity=".28"/>`;
+    s += `<ellipse cx="73" cy="133" rx="9" ry="4.5" fill="#ff7d93" opacity="${boy?.32:.5}"/><ellipse cx="127" cy="133" rx="9" ry="4.5" fill="#ff7d93" opacity="${boy?.32:.5}"/>`;
+  else if(!boy) s += `<ellipse cx="73" cy="134" rx="8" ry="3.5" fill="#ff9aa8" opacity=".28"/><ellipse cx="127" cy="134" rx="8" ry="3.5" fill="#ff9aa8" opacity=".28"/>`;
   if(emo==="sweat"||emo==="worried"||emo==="shocked")
     s += `<path d="M146 70 Q154 86 146 92 Q138 86 146 70Z" fill="#9fd8ff" stroke="#fff" stroke-width="1.5"/>`;
   if(emo==="angry")
@@ -885,7 +1007,7 @@ function extrasSVG(emo){
   return s;
 }
 function charSVG(key, emo, compact){
-  const c = CH[key], id = ++svgN;
+  const c = Object.assign({boy:!!BOYS[key]}, CH[key]), id = ++svgN;
   const vb = compact ? "36 12 128 148" : "0 0 200 262";
   return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
@@ -895,7 +1017,7 @@ function charSVG(key, emo, compact){
   ${hairBack(c)}
   ${bodySVG(c)}
   <path d="M62 96 C60 128 72 152 90 163 Q100 169 110 163 C128 152 140 128 138 96 C138 66 122 50 100 50 C78 50 62 66 62 96Z" fill="url(#sk${id})" stroke="#d99d86" stroke-width="1.5"/>
-  ${extrasSVG(emo)}
+  ${extrasSVG(emo, c.boy)}
   ${eyeSVG(82,113,-1,emo,c,id)}${eyeSVG(118,113,1,emo,c,id)}
   ${browSVG(82,-1,emo,c)}${browSVG(118,1,emo,c)}
   <path d="M99 128 l2 5" stroke="#d99d86" stroke-width="1.6" stroke-linecap="round"/>
@@ -948,8 +1070,12 @@ function chBase(){
   }
 }
 function chSetup(){
-  CHR[1].key = "hana";
-  CHR[2].key = mode==="ai" ? ["sora","momo","sora","raiden"][aiLevel] : "sora";
+  CHR[1].key = myChar[1];
+  if(mode==="ai"){
+    // each level has its own rival; if you picked that one, the computer takes a stand-in
+    const R2 = [["sora","kaito"],["momo","aiko"],["sora","kaito"],["raiden","ren"]][aiLevel];
+    CHR[2].key = R2[0]===myChar[1] ? R2[1] : R2[0];
+  } else CHR[2].key = myChar[2];
   for(const p of [1,2]){ const C=CHR[p]; C.temp=null; C.base="idle"; clearTimeout(C.t); chSay(p,""); }
   chLayout(); chBase();
   setTimeout(()=>{ if(S && !S.over) emote(S.turn, "happy", line(S.turn,"go"), 1500, "hop"); }, 350);
@@ -997,10 +1123,43 @@ function chLayout(){
 }
 cmpMQ.addEventListener ? cmpMQ.addEventListener("change", chLayout) : cmpMQ.addListener(chLayout);
 /* title screen: the two heroes say hi */
+/* ---------- choose your character ---------- */
+const myChar = {1:"hana", 2:"sora"};
+try{ const a=localStorage.getItem("fiar_ch1"), b=localStorage.getItem("fiar_ch2");
+  if(CH[a]) myChar[1]=a; if(CH[b]) myChar[2]=b; if(myChar[1]===myChar[2]) myChar[2]=myChar[1]==="sora"?"kaito":"sora"; }catch(e){}
 function menuChars(){
   const m=$("menuChars"); if(!m) return;
-  m.innerHTML = `<div class="mc">${charSVG("hana","happy",true)}</div><div class="mc">${charSVG("sora","smug",true)}</div>`;
+  m.innerHTML = [1,2].map(p=>`<button class="mc p${p}" data-who="${p}" title="Choose ${p===1?"your":"player 2's"} character">
+      ${charSVG(myChar[p], p===1?"happy":"smug", true)}
+      <span><small>${p===1?"You":"Friend"}</small> ${CH[myChar[p]].name} ✎</span></button>`).join("");
+  m.querySelectorAll(".mc").forEach(b=>b.onclick=()=>{ unlockAudio(); openPick(+b.dataset.who); });
 }
+let pickWho = 1;
+function openPick(who){
+  pickWho = who;
+  $("pickTitle").textContent = who===1 ? "Choose your character" : "Choose player 2";
+  $("pickSub").textContent = who===1 ? "This is you on the board!" : "For 2-player games on one device";
+  const other = myChar[3-who];
+  $("pickGrid").innerHTML = PICK_ORDER.map(k=>{
+    const sel = myChar[who]===k, taken = false;
+    return `<button class="pk${sel?" on":""}" data-k="${k}" ${taken?"disabled":""}>
+      <span class="pkArt">${charSVG(k, sel?"happy":"idle", true)}</span>
+      <b>${CH[k].name}</b><small>${k===other?(who===1?"Player 2 now":"Player 1 now"):TRAIT[k]}</small></button>`;
+  }).join("");
+  $("pickGrid").querySelectorAll(".pk").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k, o=3-pickWho;
+    if(myChar[o]===k){ myChar[o]=myChar[pickWho]; try{ localStorage.setItem("fiar_ch"+o, myChar[o]); }catch(e){} }  // swap with player 2
+    myChar[pickWho]=k;
+    try{ localStorage.setItem("fiar_ch"+pickWho, b.dataset.k); }catch(e){}
+    beep(880,.07); setTimeout(()=>beep(1320,.09),70);
+    openPick(pickWho);
+    const card=$("pickGrid").querySelector(`[data-k="${b.dataset.k}"]`);
+    if(card){ card.classList.add("hop"); }
+    setTimeout(()=>{ menuChars(); show("menu"); }, 420);
+  });
+  show("pick");
+}
+$("pickBack").onclick=()=>show("menu");
 menuChars();
 
 
