@@ -6912,7 +6912,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.26.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.27.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7745,4 +7745,14 @@ addEventListener('sd-profile',()=>{req();if(dlg.open)paint();
  /* a favourite hero you no longer own (logged out / other account) falls back to a free one */
  try{const f=localStorage.getItem('sd_fav_hero');if(f&&locked(f)&&window.sdFavHero){const k=window.sdFavHero();if(k&&k!==f)window.sdSetFav(k)}}catch(e){}});
 addEventListener('sd-pink',()=>{if(dlg.open)paint()});setTimeout(req,1500);setInterval(req,3000)})();</script>
+<!-- VISIT COUNTRIES (v1.27.0, Dainis): one visit per browser per UTC day → admin Statistics shows which countries play. Server reads the country from the request (Cloudflare); no IP is stored. -->
+<script>(()=>{const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let vid=LS('sd_vid');if(!vid||!/^[A-Za-z0-9_-]{8,40}$/.test(vid)){vid=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,32);LS('sd_vid',vid)}
+const guess=()=>{const l=(navigator.languages&&navigator.languages[0])||navigator.language||'';const m=l.match(/[-_]([A-Za-z]{2})\b/);return m?m[1].toUpperCase():''};
+const day=()=>new Date().toISOString().slice(0,10);
+async function send(signed){const key=day()+(signed?':u':'');if(LS('sd_visit_day')===key||(!signed&&(LS('sd_visit_day')||'').startsWith(day())))return;
+ try{const c=window.__sb||(window.__sbP&&await window.__sbP);if(!c||!c.rpc)return;const r=await c.rpc('sd_visit',{p_vid:vid,p_guess:guess()});if(!r.error)LS('sd_visit_day',key)}catch(e){}}
+setTimeout(()=>send(!!(window.sdAccount&&window.sdAccount.profile)),6000);
+addEventListener('sd-profile',()=>{if(window.sdAccount&&window.sdAccount.profile)setTimeout(()=>send(true),1500)});
+})();</script>
 </html>

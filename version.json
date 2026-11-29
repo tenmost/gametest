@@ -1,6 +1,15 @@
 {
-  "current": "1.26.2",
+  "current": "1.27.0",
   "releases": [
+    {
+      "v": "1.27.0",
+      "date": "2026-11-29",
+      "title": "Behind the scenes",
+      "new": [
+        "The team can now see which countries RPS Rivals is played in, so we know where to grow the game (only the country is counted — nothing personal)"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.26.2",
       "date": "2026-11-29",

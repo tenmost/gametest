@@ -144,6 +144,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
       <select id="days" style="width:auto"><option value="1">Last 24 h</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="365">Last year</option><option value="3650">All time</option></select>
       <button class="ghost" id="reloadStats">↻ Refresh</button></div>
     <div class="kpis" id="kpis"></div>
+    <div class="card" style="margin-bottom:14px"><h2>🌍 Where players come from</h2><div id="countries"></div><p class="muted" style="font-size:12px;margin:10px 0 0">Visitors = different browsers that opened the game in this period (counted once per day). Logged in = player accounts. Country comes from the internet connection; * = guessed from the browser language because the connection didn't say.</p></div>
     <div class="two">
       <div class="card"><h2>Which move wins most</h2><div id="moves"></div><p class="muted" style="font-size:12px;margin:10px 0 0">Win rate = rounds won ÷ rounds played with that move, counting both sides of every round (draws count as played).</p></div>
       <div class="card"><h2>Which moves players pick</h2><div id="picks"></div></div>
@@ -409,7 +410,20 @@ $('edSave').onclick=async()=>{if(!ED)return;const b=$('edSave');const msg=t=>{$(
 /* ---------------- statistics ---------------- */
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const nameOf=k=>{const c=CH.find(c=>c.key===k);return c?c.name:k};
+const flagOf=c=>/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🏳️';
+let RN=null;try{RN=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+const countryName=c=>{if(c==='??')return 'Unknown';try{return (RN&&RN.of(c))||c}catch(e){return c}};
+async function loadCountries(){const box=$('countries');
+  const {data:d,error}=await SB.rpc('sd_admin_countries',{days:+$('days').value});
+  if(error||!d){box.innerHTML=`<div class="empty">${esc(error?error.message:'No access')}</div>`;return}
+  const L=d.countries||[];if(!L.length){box.innerHTML='<div class="empty">No visits counted in this period yet (counting started with v1.27.0).</div>';return}
+  const tot=Math.max(1,d.total||L.reduce((a,b)=>a+b.visitors,0)),max=Math.max(1,...L.map(x=>x.visitors));
+  box.innerHTML=`<table><tr><th>Country</th><th style="width:42%">Share of visitors</th><th class="num">Visitors</th><th class="num">Logged in</th><th class="num">Visits</th></tr>${L.map((x,i)=>`<tr>
+    <td><b>${flagOf(x.country)} ${esc(countryName(x.country))}</b>${x.guessed?' *':''}${i===0?' 🏆':''}</td>
+    <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar" style="flex:1"><div style="width:${x.visitors/max*100}%;background:var(--acc)"></div></div><b>${pct(x.visitors,tot)}%</b></div></td>
+    <td class="num">${x.visitors}</td><td class="num">${x.players}</td><td class="num">${x.visits}</td></tr>`).join('')}</table>`}
 async function loadStats(){
+  loadCountries();
   if(!CH.length){const {data}=await SB.from('sd_characters').select('key,name');if(data)CH=data}
   const {data:s,error}=await SB.rpc('sd_stats',{days:+$('days').value});
   if(error||!s){$('kpis').innerHTML=`<div class="empty">${esc(error?error.message:'No access')}</div>`;return}
