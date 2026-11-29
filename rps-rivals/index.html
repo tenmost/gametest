@@ -1578,8 +1578,8 @@ for(let i=0;i<18000;i++){ax.fillStyle=rand()>.5?'rgba(255,255,255,.055)':'rgba(0
 for(let i=0;i<130;i++){let x=rand()*1024,y=rand()*1024;ax.strokeStyle='rgba(185,205,220,.15)';ax.lineWidth=1;ax.beginPath();ax.moveTo(x,y);ax.lineTo(x+rand()*35,y+rand()*5);ax.stroke();}
 const arenaTex=new THREE.CanvasTexture(arenaCanvas);arenaTex.colorSpace=THREE.SRGBColorSpace;arenaTex.anisotropy=4;
 const deck=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.24,64),new THREE.MeshStandardMaterial({color:0xffffff,map:arenaTex,metalness:.35,roughness:.62}));deck.scale.set(4.8,1,2.1);deck.position.set(0,arenaY-.12,.35);fightArena.add(deck);
-for(const [rad,col] of [[1,0x45caff],[.92,0x9b65ff]]){const rim=new THREE.Mesh(new THREE.RingGeometry(rad-.012,rad,96),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));rim.rotation.x=-Math.PI/2;rim.scale.set(4.8,2.1,1);rim.position.set(0,arenaY+.006,.35);fightArena.add(rim);}
-const gridPts=[];for(let x=-4;x<=4;x+=.5){const z=1.85*Math.sqrt(1-x*x/22);gridPts.push(x,arenaY+.012,.35-z,x,arenaY+.012,.35+z)}for(let z=-1.5;z<=1.5;z+=.5){const x=4.5*Math.sqrt(1-z*z/4);gridPts.push(-x,arenaY+.012,.35+z,x,arenaY+.012,.35+z)}const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute('position',new THREE.Float32BufferAttribute(gridPts,3));fightArena.add(new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:0x5b91ba,transparent:true,opacity:.07})));
+for(const [rad,col] of [[1,0x45caff],[.92,0x9b65ff]]){const rim=new THREE.Mesh(new THREE.RingGeometry(rad-.012,rad,96),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));rim.rotation.x=-Math.PI/2;rim.scale.set(4.8,2.1,1);rim.position.set(0,arenaY+.006,.35);fightArena.add(rim);(window.SD_RIMS=window.SD_RIMS||[]).push(rim);}
+const gridPts=[];for(let x=-4;x<=4;x+=.5){const z=1.85*Math.sqrt(1-x*x/22);gridPts.push(x,arenaY+.012,.35-z,x,arenaY+.012,.35+z)}for(let z=-1.5;z<=1.5;z+=.5){const x=4.5*Math.sqrt(1-z*z/4);gridPts.push(-x,arenaY+.012,.35+z,x,arenaY+.012,.35+z)}const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute('position',new THREE.Float32BufferAttribute(gridPts,3));{const gl=new THREE.LineSegments(gridGeo,new THREE.LineBasicMaterial({color:0x5b91ba,transparent:true,opacity:.07}));fightArena.add(gl);(window.SD_RIMS=window.SD_RIMS||[]).push(gl)}
 // Original ruined orbital temple, layered fighting-stage scenery.
 const temple=new THREE.Group();fightArena.add(temple);
 const stone=new THREE.MeshStandardMaterial({color:0x45434b,roughness:.94,map:arenaTex});
@@ -1607,9 +1607,10 @@ for(const kind of ['jungle','factory']){
  if(jungle){/* JUNGLE FLOOR (v1.44.0, Dainis): his carved stone medallion picture on the fighting floor + a normal map made from it (relief), slightly wet-shiny. Not baked (textured). */
   const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/jungle-floor.jpg?v=2'),fn=TL.load('assets/arenas/jungle-floor-n.jpg?v=2');ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;fn.anisotropy=8;
   const fm=new THREE.MeshStandardMaterial({map:ft,normalMap:fn,normalScale:new THREE.Vector2(1.1,1.1),roughness:.5,metalness:.05,color:0xd8d8d0});fm.userData.dynamic=true;
+  /* v1.44.3: the back edge of the floor fades out into the painted backdrop (no hard line behind the cards) */{const ac=document.createElement('canvas');ac.width=4;ac.height=256;const ax=ac.getContext('2d'),gr=ax.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#000');gr.addColorStop(.05,'#000');gr.addColorStop(.3,'#fff');gr.addColorStop(1,'#fff');ax.fillStyle=gr;ax.fillRect(0,0,4,256);fm.alphaMap=new THREE.CanvasTexture(ac);fm.transparent=true}
   const fp=new THREE.Mesh(new THREE.PlaneGeometry(18.4,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);}
  if(jungle){
- box(25,.8,13,0,arenaY-.55,-7,mat(0x303b24));
+ if(!BD_MAPS.jungle)box(25,.8,13,0,arenaY-.55,-7,mat(0x303b24));
  for(let i=0;i<14;i++){if(BD_MAPS.jungle){rand();rand();continue}const x=-10+i*1.5,z=-5.5-rand()*4,h=4+rand()*4;mesh(new THREE.CylinderGeometry(.18,.45,h,8),wood,x,arenaY+h/2-.08,z);for(let r=0;r<4;r++){const ang=r*Math.PI/2+i;const root=mesh(new THREE.CylinderGeometry(.08,.23,1.1,7),wood,x+Math.cos(ang)*.43,arenaY+.22,z+Math.sin(ang)*.43);root.rotation.z=-Math.cos(ang)*1.1;root.rotation.x=Math.sin(ang)*1.1;}for(let j=0;j<4;j++)mesh(new THREE.IcosahedronGeometry(1.2+rand(),1),leaf,x+(rand()-.5)*2,arenaY+h-.8+rand()*.5,z+(rand()-.5)*1.4);}
  for(const x of (BD_MAPS.jungle?[]:[-5,5])){for(let j=0;j<6;j++)box(1.25,.52,.95,x,arenaY+.26+j*.53,-3.5,stone);box(1.65,.35,1.2,x,arenaY+3.3,-3.5,stone);}
  /* v1.44.2: big open platform — no back stone blocks / grass spikes (the floor picture runs to the arch) */for(let j=0;j<9&&!BD_MAPS.jungle;j++)box(1.1,.45,1,-4.4+j*1.1,arenaY+.23,-4.1,stone);
@@ -2167,7 +2168,7 @@ function updateBackground(dt){fightArena.visible=!st.select;const map=window.are
   MET.crater.material.opacity=Math.max(0,.9*(1-t/8))*(.8+.2*Math.sin(TIME*6));MET.crater.scale.set(2.2,1,1);
   if(t>8){MET.state='wait';MET.wait=randR(12,22);MET.flash.visible=MET.wave.visible=MET.crater.visible=false;MET.light.intensity=0}}
  else MET.light.intensity=0;
- {const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle')||TIME>4)){J.propsAsked=true;J.loadProps()}}
+ /* v1.44.3: the old oval fight-ring lines (cyan/purple rim + grid) are hidden on the Jungle's carved floor */for(const o of (window.SD_RIMS||[]))o.visible=map!=='jungle';{const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle')||TIME>4)){J.propsAsked=true;J.loadProps()}}
  if(map==='jungle'&&!st.select&&alternate.jungle.userData.fires)for(const f of alternate.jungle.userData.fires){const t=TIME+f.ph;f.li.intensity=2.6+Math.sin(t*9)*.5+Math.sin(t*23)*.35;f.glow.material.opacity=.45+Math.sin(t*7)*.1;f.fl.forEach((q,i)=>{const k=1+Math.sin(t*(11+i*3)+q.ph)*.18;q.sp.scale.set(q.h*.5*(2-k),q.h*k,1);q.sp.position.y=q.h*.45*k})}
  if(bdOn){/* painted backdrop: no UFOs, shooting stars, meteors or Santa in front of it */for(const u of UFOS)u.g.visible=false;for(const s2 of STARS)s2.m.visible=false;for(const k of['head','core','tail','rock','flash','wave','crater'])if(MET[k])MET[k].visible=false;MET.light.intensity=0;if(MET.state!=='wait'){MET.state='wait';MET.wait=randR(12,22)}if(SANTA)SANTA.g.visible=false;}
  updateArenaFX(dt,map);
@@ -7062,7 +7063,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.44.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.44.3';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
