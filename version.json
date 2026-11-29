@@ -1,6 +1,23 @@
 {
-  "current": "1.27.0",
+  "current": "1.28.0",
   "releases": [
+    {
+      "v": "1.28.0",
+      "date": "2026-11-29",
+      "title": "New lobby and pre-battle screen",
+      "new": [
+        "The lobby stays put: your profile, rank, daily tasks, top 3 and the match card are always on screen, and every page opens in the middle.",
+        "▶ PLAY in the top menu takes you back to your hero. The big PLAY button is gone.",
+        "FIND MATCH now searches right inside the match card, with a timer and CANCEL SEARCH — you can keep looking around while you wait.",
+        "When a match is found you get 15 seconds to pick your hero and one of your arenas, then press READY. The match starts as soon as both players are ready.",
+        "Arenas take turns: fight 1 is in one player's arena, fight 2 in the other's, and a deciding fight 3 in a random arena.",
+        "HEROES and ARENAS are now places to look around: tap a hero or arena to read about it, see its level or unlock it.",
+        "A new tutorial that shows the new lobby — with a try-it step and a practice match at the end."
+      ],
+      "fixed": [
+        "Every match is now best of 3 in every arena (Forgotten Graveyard and Crystal Nebula used to change that)."
+      ]
+    },
     {
       "v": "1.27.0",
       "date": "2026-11-29",

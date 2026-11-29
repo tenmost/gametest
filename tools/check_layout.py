@@ -21,10 +21,12 @@ SIZES = [  # name, w, h, touch
     ('tablet-1024x768', 1024, 768, True), ('tablet-1180x820', 1180, 820, True),
     ('desktop-1000x600', 1000, 600, False), ('desktop-1280x720', 1280, 720, False), ('desktop-1920x1080', 1920, 1080, False),
 ]
-MODES = ['gate', 'cpu', 'online']
+MODES = ['gate', 'cpu', 'online', 'pb', 'search', 'inv']  # pb = pre-battle screen, search = FIND MATCH running, inv = INVITE FRIEND page (LOBBY v5)
 CHROME = next((p for p in ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'] if pathlib.Path(p).exists()), None)
 
 PREP = r'''([mode,logged])=>{for(const id of ['sdBoot','sdNet','fsAsk','a2hs','rotateMsg'])document.getElementById(id)?.remove();
+ if(window.SD_PB)document.querySelector('#pb .pbBack')?.click();try{window.sdHubAPI?.stopSearch?.()}catch(e){}document.getElementById('v5Inv')?.classList.remove('show');const v5=mode;if(['pb','search','inv'].includes(mode))mode='gate';
+ setTimeout(()=>{if(v5==='pb')window.sdPreBattleCpu?.();if(v5==='search')window.sdHubAPI?.startSearch?.();if(v5==='inv')document.querySelector('#lbMode [data-g=invite]')?.click()},50);
  document.querySelectorAll('dialog[open]').forEach(x=>x.close());
  const st=document.getElementById('stage');st.classList.add('selecting');st.dataset.mode=mode;
  if(logged){document.getElementById('playerCard')?.classList.remove('guest');for(const id of ['inboxBtn','dailyCardBtn']){const e=document.getElementById(id);if(e){e.hidden=false;e.removeAttribute('hidden')}}
@@ -37,7 +39,7 @@ CHECK = r'''()=>{
  const path=e=>{const p=[];for(let x=e;x&&x!==document.body&&p.length<4;x=x.parentElement)p.unshift(name(x));return p.join(' > ')};
  const txt=e=>(e.innerText||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,40);
  const stage=document.getElementById('stage'),S=R(stage),out=[];
- const PANELS=[...document.querySelectorAll('#playerCard,#rankCard,#howMini,#lobbyBoard,#lbDaily,#lbMode,#heroPlate,#topNav,#eventCard,#cpuInfo,#selectionBottom,#onLeft,#online .onBox,#podium,#arenaSide.show,#heroPick.show,dialog[open]')].filter(vis);
+ const PANELS=[...document.querySelectorAll('#playerCard,#rankCard,#howMini,#lobbyBoard,#lbDaily,#lbMode,#heroPlate,#topNav,#eventCard,#cpuInfo,#selectionBottom,#onLeft,#online .onBox,#podium,#arenaSide.show,#heroPick.show,#pb.show,#v5Inv.show,dialog[open]')].filter(vis);
  const BADGE=/\bibN\b|\blvB\b|\bsdShine\b|\brkB\b/;
  const clipAnc=(e,stop)=>{for(let x=e.parentElement;x&&x!==stop;x=x.parentElement){const s=getComputedStyle(x);if(/(auto|scroll|hidden|clip)/.test(s.overflowX+s.overflowY))return x}return null};
  for(const P of PANELS){const B=R(P);

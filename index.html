@@ -542,7 +542,7 @@ const stage=$('stage'),count=$('count'),statusEl=$('status'),hp=$('hp'),hc=$('hc
 const buttons=[...document.querySelectorAll('[data-m]')];
 const MOVES=['rock','paper','scissors'],beats={rock:'scissors',paper:'rock',scissors:'paper'};
 let p=3,c=3,busy=false,token=0,muted=false;let playerFights=0,opponentFights=0,perfectMatch=true;
-/* arena rules: see ARENA RULES below */const MAP_RULES=window.MAP_RULES={temple:{t:10,fw:2},city:{t:6,fw:2},ice:{t:8,fw:2},lava:{t:7,fw:2},jungle:{t:8,fw:2},factory:{t:10,fw:1},nebula:{t:9,fw:3},atlantis:{t:9,fw:2},desert:{t:7,fw:2},pirate:{t:8,fw:2},dragon:{t:8,fw:2},celestial:{t:5,fw:2}};let matchFW=2;const FW=()=>matchFW;
+/* arena rules: see ARENA RULES below */const MAP_RULES=window.MAP_RULES={temple:{t:10,fw:2},city:{t:6,fw:2},ice:{t:8,fw:2},lava:{t:7,fw:2},jungle:{t:8,fw:2},factory:{t:10,fw:2},nebula:{t:9,fw:2},atlantis:{t:9,fw:2},desert:{t:7,fw:2},pirate:{t:8,fw:2},dragon:{t:8,fw:2},celestial:{t:5,fw:2}};let matchFW=2;const FW=()=>matchFW;
 let stats={wins:0,losses:0,streak:0,best:0};
 try{stats=Object.assign(stats,JSON.parse(localStorage.getItem('spaceRpsStats')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('spaceRpsStats',JSON.stringify(stats))}catch(e){}};
@@ -668,7 +668,7 @@ matchExit.onclick=()=>{if(!awaitingMatchReady)return;let d=document.getElementBy
  const signed=!!(window.sdAccount&&window.sdAccount.profile)&&!(NET&&NET.live);
  d.querySelector('[data-msg]').textContent=signed?'If you exit now, this match counts as a LOSS. You get no rewards (0 crystals), your losses go up and your win streak resets.':NET&&NET.live?'If you exit now, you lose this match and '+oppName()+' wins. You get no rewards.':'If you exit now, this match counts as a loss and you get no rewards.';
  if(!d.open)d.showModal();};
-/* ARENA RULES (shown on the arena cards): pick timer per arena; Forgotten Graveyard = SUDDEN DEATH, one fight decides the match; Crystal Nebula = BEST OF 5 (fw 3).
+/* ARENA RULES (shown on the arena cards): pick timer per arena. Since v1.28.0 every match is best of 3 (fw 2) — the old SUDDEN DEATH / BEST OF 5 rules were dropped when arenas started to rotate per fight.
    fw=1 needs the server too for signed-in players vs computer (sd_match_start2, supabase/map_rules.sql) — without it Graveyard stays best of 3. */
 const pickTime=()=>(MAP_RULES[window.arenaMap]||{t:10}).t;/* Neon City rule: only 6 seconds to pick */
 function startPick(){stopPick();pickLeft=pickTime();count.textContent=pickLeft;if(!started)return;stage.classList.add('match-active');
@@ -691,7 +691,7 @@ function startServerMatch(){srvLast=null;srvPending=false;const acc=window.sdAcc
   srvMatch=(acc&&acc.profile&&!(NET&&NET.live)&&!window.SD_SPEC)?acc.client.rpc('sd_match_start2',{p_map:window.arenaMap||'temple'}).then(r=>{if(r.error)throw r.error;matchFW=r.data.fw||2;render();return r.data.id})
    .catch(()=>{matchFW=2;render();return acc.client.rpc('sd_match_start').then(r=>{if(r.error)throw r.error;return r.data})}).catch(e=>{console.warn('sd_match_start',e);return null}):null;
   if(srvMatch)matchFW=2/* until the server answers */}
-function reset(){if(selecting)return;stopPick();hush();started=true;token++;startServerMatch();p=3;c=3;playerFights=0;opponentFights=0;perfectMatch=true;historyP=[];historyC=[];Scene3D.reset&&Scene3D.reset();over.classList.remove('show');idle(true);render()}
+function reset(){if(selecting)return;stopPick();hush();started=true;token++;if(window.SD_ROT&&maps.includes(window.SD_ROT[0]))window.arenaMap=window.SD_ROT[0];startServerMatch();p=3;c=3;playerFights=0;opponentFights=0;perfectMatch=true;historyP=[];historyC=[];Scene3D.reset&&Scene3D.reset();over.classList.remove('show');idle(true);render()}
 function shake(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
 
 function play(choice){
@@ -743,6 +743,7 @@ async function runRound(choice,other){
     if(playerFights<FW()&&opponentFights<FW()){
       statusEl.textContent=(youWon?'YOU WIN THE FIGHT!':oppName()+' WINS THE FIGHT!')+' · '+playerFights+'–'+opponentFights;try{window.dispatchEvent(new CustomEvent('sd-fight',{detail:{pf:playerFights,of:opponentFights}}))}catch(e){}
       count.textContent='★';await wait(3500);if(run!==token)return;
+      if(window.sdFightArena){await window.sdFightArena(playerFights+opponentFights);if(run!==token)return}/* LOBBY v5: arena rotation */
       p=3;c=3;Scene3D.reset&&Scene3D.reset();render();idle(true);
       statusEl.textContent='';return;
     }
@@ -890,8 +891,8 @@ async function joinRoom(code,host=false){leaveOnline();$('onStatus').textContent
       const others=ids.filter(k=>k!==myId).map(k=>({id:k,...ps[k][0]}));
       if(others.length&&!net.live&&!net.starting){if(ids.indexOf(myId)>1){$('onStatus').textContent='This room is full.';return}const o=others[0];if(o.uid&&window.sdAccount?.userId&&o.uid===window.sdAccount.userId){leaveOnline();window.sdSelfBlock&&window.sdSelfBlock();return}if(!net.opp)sfx.match?.();net.opp=o;showOppCard(o);const isHost=net.host!==!!o.host?net.host:myId<o.id;net.isHost=isHost;if(!maps.includes(net.map)){net.map=resolveMap($('arenaChoice').value);setTimeout(trackRoom,0)}/* both joined by link: the tie-break host had no arena yet */
         if(net.friendChar!==(o.char||null)){net.friendChar=o.char||null;Scene3D.setLobbyFriend?.(net.friendChar)}roomUI();
-        if(net.ready&&o.ready){if(isHost){net.starting=true;const a=maps.includes(net.map)?net.map:'temple',b=maps.includes(o.map)?o.map:a,fin=a===b?a:(Math.random()<.5?a:b);net.final=fin;net.flip=a!==b;window.arenaMap=fin;trackRoom();startOnline(o)}
-          else if(o.go&&maps.includes(o.final)){window.arenaMap=o.final;net.flip=o.flip;net.starting=true;startOnline(o)}}}
+        if(net.ready&&o.ready){if(isHost){net.starting=true;const a=maps.includes(net.map)?net.map:'temple',b=maps.includes(o.map)?o.map:a,fin=a===b?a:(Math.random()<.5?a:b);net.final=fin;net.flip=a!==b;window.arenaMap=fin;/* LOBBY v5 arena rotation: fight 1 = the coin-flip arena, fight 2 = the other player's, fight 3 = random from both collections */if(net.v5){const own=[...new Set([...(net.own||[a]),...(Array.isArray(o.own)?o.own:[b])])].filter(m=>maps.includes(m));net.rot=[fin,fin===a?b:a,own.length?own[Math.floor(Math.random()*own.length)]:fin]}trackRoom();startOnline(o)}
+          else if(o.go&&maps.includes(o.final)){window.arenaMap=o.final;net.flip=o.flip;net.rot=Array.isArray(o.rot)&&o.rot.length===3&&o.rot.every(m=>maps.includes(m))?o.rot:null;net.starting=true;startOnline(o)}}}
       else if(net.opp&&!others.some(o=>o.id===net.opp.id)){if(net.live||net.starting)oppLeft();else{net.opp=null;net.ready=false;showOppCard(null);Scene3D.setLobbyFriend?.(null);try{readyState()}catch(e){}trackRoom();roomUI();$('lobStatus').textContent='Your friend left the room — invite someone else.';renderLobby()}}};
     net.syncD=syncD;ch.on('presence',{event:'sync'},syncD);
     ch.on('broadcast',{event:'dst'},({payload:p})=>{if(NET!==net||!p||!p.id||p.id===myId||p.spec)return;const old=net.bc[p.id];net.bc[p.id]={...p,_t:Date.now()};if(!old||JSON.stringify({...old,_t:0})!==JSON.stringify({...net.bc[p.id],_t:0}))syncD()});
@@ -906,7 +907,7 @@ async function joinRoom(code,host=false){leaveOnline();$('onStatus').textContent
       else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')$('onStatus').textContent='Could not connect — check your internet and try again.'});
   }catch(e){console.warn(e);$('onStatus').textContent='Could not connect — check your internet and try again.'}}
 /* READY FIX: the duel state (ready, arena, the host's go) is broadcast at once + every 2 s (`dst`); presence is only a backup because it is rate-limited */
-function duelMe(n){return{char:onChar,name:dispName(),av:myAvKey(),...myStats(),host:n.host,ready:!!n.ready,map:n.map,go:!!n.final,final:n.final||null,flip:!!n.flip}}
+function duelMe(n){return{char:onChar,name:dispName(),av:myAvKey(),...myStats(),host:n.host,ready:!!n.ready,map:n.map,go:!!n.final,final:n.final||null,flip:!!n.flip,own:n.own||null,rot:n.rot||null}}
 function duelBeat(n){if(!n||!n.sub)return;try{n.ch.send({type:'broadcast',event:'dst',payload:{id:myId,...duelMe(n)}})}catch(e){}}
 function trackRoom(){if(NET){duelBeat(NET);NET.ch.track(duelMe(NET))}}
 window.addEventListener('sd-skins',()=>{try{trackRoom()}catch(e){}});
@@ -920,7 +921,7 @@ async function startOnline(o){const net=NET;net.opp=o;$('onStatus').textContent=
   if(o.char===onChar&&Scene3D.prepareTwin)await Scene3D.prepareTwin(onChar);if(NET!==net)return;
   const r=Scene3D.choose?Scene3D.choose(onChar,o.char):{g:{name:'YOU',voice:'f'},a:{name:'FRIEND',voice:'m'}};
   SEL.g=r.g;SEL.a=r.a;setHud({av:avEmoji(myAvKey()),k:myAvKey(),name:dispName()},{av:avEmoji(o.av),k:o.av,name:o.name||'FRIEND',pub:{card:o.card,cup:o.cup}});
-  net.live=true;net.round=0;lobbyTrack();onEl.classList.remove('show');sdSteps();selecting=false;selEl.classList.remove('show');stage.classList.remove('selecting');
+  window.SD_ROT=Array.isArray(net.rot)&&net.rot.length===3?net.rot:null;net.live=true;net.round=0;lobbyTrack();onEl.classList.remove('show');sdSteps();selecting=false;selEl.classList.remove('show');stage.classList.remove('selecting');
   stats0();reset()/* v1.14.0: no automatic talking */}
 function stats0(){}
 function oppReady(){if(!NET||!NET.live||busy)return;if(!NET.myPick){statusEl.textContent=oppName()+' HAS PICKED — YOUR TURN!';statusEl.className='win'}}
@@ -4566,7 +4567,7 @@ const UNLOCK_ALL_MAPS=false;const has=k=>UNLOCK_ALL_MAPS||prices[k]===0||state.o
 let state={guest:true,balance:0,owned:['temple'],wins:0,losses:0};
 /* ARENA COLLECTION: the start-screen arena buttons become cards (picture, name, rule, lock/price) */
 const RULE=k=>{const r=(window.MAP_RULES||{})[k];if(!r)return['',''];const t=r.t!==10?'⏱ '+r.t+'s':'⏱ 10s';return r.fw===1?['☠ SUDDEN DEATH','sd']:r.fw===3?['★ BEST OF 5 · '+r.t+'s','']:r.t<=5?['⚡ BLITZ · '+r.t+'s','sd']:[t,'']};
-const RULE_TIP={temple:'Classic arena: 10 seconds to pick, best of 3 fights.',city:'Neon City: only 6 seconds to pick your card!',ice:'Frozen Temple: 8 seconds to pick.',lava:'Volcanic Cavern: 7 seconds to pick.',jungle:'Lost Jungle: 8 seconds to pick.',factory:'Forgotten Graveyard — SUDDEN DEATH: one fight with 3 lives decides the whole match.',nebula:'Crystal Nebula — BEST OF 5: win 3 fights to win the match. 9 seconds to pick.',atlantis:'Sunken Atlantis: ruins on the sea floor. 9 seconds to pick.',desert:'Desert Mirage: sunset over the pyramids. 7 seconds to pick.',pirate:'Pirate Cove: duel on a pirate ship at night. 8 seconds to pick.',dragon:'Dragon Peak: floating sky islands with a dragon flying around. 8 seconds to pick.',celestial:'Celestial Palace — BLITZ: only 5 seconds to pick! A golden palace above the clouds. Unlocked with pink crystals.',random:'A random arena you own.'};
+const RULE_TIP={temple:'Classic arena: 10 seconds to pick, best of 3 fights.',city:'Neon City: only 6 seconds to pick your card!',ice:'Frozen Temple: 8 seconds to pick.',lava:'Volcanic Cavern: 7 seconds to pick.',jungle:'Lost Jungle: 8 seconds to pick.',factory:'Forgotten Graveyard: a haunted graveyard at night. 10 seconds to pick.',nebula:'Crystal Nebula: a floating crystal platform in space. 9 seconds to pick.',atlantis:'Sunken Atlantis: ruins on the sea floor. 9 seconds to pick.',desert:'Desert Mirage: sunset over the pyramids. 7 seconds to pick.',pirate:'Pirate Cove: duel on a pirate ship at night. 8 seconds to pick.',dragon:'Dragon Peak: floating sky islands with a dragon flying around. 8 seconds to pick.',celestial:'Celestial Palace — BLITZ: only 5 seconds to pick! A golden palace above the clouds. Unlocked with pink crystals.',random:'A random arena you own.'};
 window.SD_RULE_TIP=RULE_TIP;
 for(const b of document.querySelectorAll('#mapPick [data-map]')){const k=b.dataset.map,name=b.textContent.replace(/^🎲\s*/,'');b.dataset.originalLabel=name;b.classList.add('mpCard');b.removeAttribute('title');b.dataset.tip=RULE_TIP[k]||'';b.replaceChildren();
  const im=document.createElement(k==='random'?'span':'img');im.className='mpImg';if(k==='random')im.textContent='🎲';else{im.alt='';im.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}const n=document.createElement('b');n.className='mpName';n.textContent=name;
@@ -5399,7 +5400,7 @@ html body #stage#stage[data-mode=cpu] :is(#online,#podium){display:none!importan
    Rooms live on Realtime channel spaceduel-room-<CHAN> (CHAN = 5-char code, + 10 hex of SHA-256(code:password) for locked rooms);
    the host's lobby presence lists the room (`room` field); duels still run on the old spaceduel-<CODE> channel via joinRoom(). */
 (()=>{const stage=$('stage'),sel=$('select');if(!stage||!sel)return;
-urlRoomUsed=true;/* ?room= links now open a room (handled below), not the old direct duel */
+const LB5=()=>document.documentElement.classList.contains('lb5');urlRoomUsed=true;/* ?room= links now open a room (handled below), not the old direct duel */
 const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const signed=()=>!!window.sdAccount?.profile;
 const roster=()=>{const r=(Scene3D.roster?Scene3D.roster():[]).filter(c=>c.playable);return r.length?r:[...document.querySelectorAll('#selBtns button[data-character-key]')].map(b=>({key:b.dataset.characterKey,name:(b.querySelector('span')||b).textContent,playable:true}))};
@@ -5477,7 +5478,7 @@ $('myHero').onclick=openHeroPick;hp.querySelector('.hpClose').onclick=()=>hp.cla
 /* ---------- PRE-MATCH: 5 seconds to change your hero ---------- */
 const pm=document.createElement('div');pm.id='preMatch';pm.innerHTML='<div class="pmBox"><h3></h3><p class="pmVs"></p><p class="pmMap"></p><p class="pmHint">Change your hero now if you want — the duel starts when the timer ends.</p><div class="pmHeroes"></div><div class="pmCount"></div></div>';stage.appendChild(pm);
 let pmTimer=null;
-function preMatch(o){clearInterval(pmTimer);let hero=favHero();pm.querySelector('h3').textContent=o.title;pm.querySelector('.pmVs').textContent='⚔ YOU vs '+o.opp;pm.querySelector('.pmMap').textContent='🗺 '+mapLabel(o.map);
+function preMatch(o){if(o.duel&&window.sdPreBattle&&LB5()){window.sdPreBattle(o);return}clearInterval(pmTimer);let hero=favHero();pm.querySelector('h3').textContent=o.title;pm.querySelector('.pmVs').textContent='⚔ YOU vs '+o.opp;pm.querySelector('.pmMap').textContent='🗺 '+mapLabel(o.map);
  heroButtons(pm.querySelector('.pmHeroes'),hero,k=>{if(window.sdHeroLocked&&window.sdHeroLocked(k)){window.sdHeroBuy(k);return}hero=k;try{beep(660,.06,'triangle',.04)}catch(e){}});pm.classList.add('show');try{sfx.match?.()}catch(e){}
  const tick=()=>{const left=Math.ceil((o.until-Date.now())/1000);pm.querySelector('.pmCount').textContent=Math.max(0,left);if(left<=0){clearInterval(pmTimer);pm.classList.remove('show');if(hero!==favHero())setFav(hero);o.onGo(hero)}};tick();pmTimer=setInterval(tick,200)}
 async function duel(code,host,map,hero,kind){onChar=hero;await joinRoom(code,host);if(!NET||NET.code!==code)return;const net=NET;net.ready=true;net.map=map;net.roomMatch=!!kind.room;net.qm=!!kind.qm;net.ranked=!!kind.ranked;net.friend=!!kind.friend;
@@ -5601,7 +5602,7 @@ async function rankedTick(){const r=RQ;if(!r||r.busy)return;r.busy=true;let res=
  const s=Math.round((Date.now()-r.t)/1000);
  if(!res||res.error){$('qmTxt').textContent='Could not reach the server — trying again… '+s+' s';return}
  const d=res.data||{};if(d.room){RQ=null;view('menu');const room=String(d.room).toUpperCase(),map=maps.includes(d.map)?d.map:'temple';window.__sdRanked=window.__sdRanked||new Set();window.__sdRanked.add(room);
-  preMatch({title:'🏆 RANKED MATCH FOUND!',opp:d.opp_name||'Player',map,until:Date.now()+5200,onGo:hero=>duel(room,!!d.host,map,hero,{qm:true,ranked:true})});return}
+  preMatch({title:'🏆 RANKED MATCH FOUND!',opp:d.opp_name||'Player',map,until:Date.now()+5200,duel:{code:room,host:!!d.host,kind:{qm:true,ranked:true}},onGo:hero=>duel(room,!!d.host,map,hero,{qm:true,ranked:true})});return}
  $('qmTxt').textContent=(d.n?d.n+' player'+(d.n>1?'s':'')+' searching… ':'Waiting for another ranked player… ')+s+' s'+(s>45?' — tip: invite a friend for an unranked game while you wait.':'')}
 setInterval(()=>{if(RQ)rankedTick()},2000);
 addEventListener('pagehide',()=>{if(RQ)rankedStop()});
@@ -5614,28 +5615,28 @@ function qmTick(){if(!QM)return;const s=Math.round((Date.now()-QM.t)/1000);const
  if(!QM.pairing&&others.length){const c=others.slice().sort((a,b)=>(a.q||0)-(b.q||0))[0];if(myId<c.id){const code=newCode(),map=maps[Math.floor(Math.random()*maps.length)];QM.pairing={to:c.id,code,map,name:c.name,until:Date.now()+4000};
    LOBBY.ch.send({type:'broadcast',event:'qm',payload:{to:c.id,from:myId,code,map,name:dispName()}})}}}
 setInterval(qmTick,1000);
-function qmStart(code,map,host,opp){QM=null;lobbyTrack();view('menu');preMatch({title:'MATCH FOUND!',opp,map,until:Date.now()+5200,onGo:hero=>duel(code,host,map,hero,{qm:true})})}
+function qmStart(code,map,host,opp){QM=null;lobbyTrack();view('menu');preMatch({title:'⚔️ MATCH FOUND!',opp,map,until:Date.now()+5200,duel:{code,host,kind:{qm:true}},onGo:hero=>duel(code,host,map,hero,{qm:true})})}
 function hookLobby(){if(!LOBBY||!LOBBY.ch||LOBBY.ch.__qm)return;LOBBY.ch.__qm=1;
  LOBBY.ch.on('broadcast',{event:'qm'},({payload:p})=>{if(!p||p.to!==myId)return;{const _ak=(window.sdAK?window.sdAK():''),su=lobbyUsers.find(u=>u.id===p.from);if(_ak&&su&&su.ak===_ak)return}if(!QM||(QM.pairing&&QM.pairing.to!==p.from&&myId<p.from))return;LOBBY.ch.send({type:'broadcast',event:'qmok',payload:{to:p.from,code:p.code}});qmStart(p.code,p.map,false,p.name||'Player')});
  LOBBY.ch.on('broadcast',{event:'qmok'},({payload:p})=>{if(!p||p.to!==myId||!QM||!QM.pairing||QM.pairing.code!==p.code)return;const pr=QM.pairing;qmStart(pr.code,pr.map,true,pr.name||'Player')})}
 /* Realtime lets us add broadcast listeners to the lobby channel after joinLobby() subscribed it */
 {const w=setInterval(()=>{if(LOBBY&&LOBBY.ch){clearInterval(w);hookLobby()}},100)}
 /* ---------- INVITE FRIEND = direct 1 vs 1 duel (unranked, no rewards) ---------- */
-sendInvite=async function(id){const u=lobbyUsers.find(x=>x.id===id);if(!u||!LOBBY||pendingInvite||(NET&&NET.live))return;if(!isOnlinePage())goOnline();
+sendInvite=async function(id){const u=lobbyUsers.find(x=>x.id===id);if(!u||!LOBBY||pendingInvite||(NET&&NET.live))return;if(!isOnlinePage()&&!LB5())goOnline();
  if(RQ)rankedStop();if(QM)stopSearch();const own=ownedMaps(),map=own.length?own[Math.floor(Math.random()*own.length)]:'temple',code=newCode();
  pendingInvite={to:id,code,map,name:u.name,t:setTimeout(()=>{if(pendingInvite&&pendingInvite.code===code&&pendingInvite.to===id){LOBBY.ch.send({type:'broadcast',event:'cancel',payload:{to:id,code}});pendingInvite=null;$('lobStatus').textContent=u.name+" didn't answer.";hubMsg(u.name+" didn't answer.");renderLobby()}},20000)};
  LOBBY.ch.send({type:'broadcast',event:'invite',payload:{to:id,from:myId,name:dispName(),av:myAvKey(),char:onChar,code,map,duel:1}});$('lobStatus').textContent='Invite sent to '+u.name+'…';hubMsg('✉️ Invite sent to '+u.name+' — waiting for an answer…');renderLobby()};
 answerInvite=function(ok){const p=incoming;if(!p)return;closeInvite();LOBBY.ch.send({type:'broadcast',event:'answer',payload:{to:p.from,ok,code:p.code}});if(!ok)return;
  if(!p.duel){hubMsg('That invite is from an older version of the game — ask your friend to reload.');return}
- if(NET&&!NET.live)leaveOnline();if(RQ)rankedStop();if(QM)stopSearch();goOnline();const map=maps.includes(p.map)?p.map:'temple';
- preMatch({title:'✉️ FRIEND DUEL · NO REWARDS',opp:p.name||'Player',map,until:Date.now()+5200,onGo:hero=>duel(p.code,false,map,hero,{qm:true,friend:true})})};
+ if(NET&&!NET.live)leaveOnline();if(RQ)rankedStop();if(QM)stopSearch();if(!LB5())goOnline();const map=maps.includes(p.map)?p.map:'temple';
+ preMatch({title:'✉️ FRIEND DUEL · NO REWARDS',opp:p.name||'Player',map,until:Date.now()+5200,duel:{code:p.code,host:false,kind:{qm:true,friend:true}},onGo:hero=>duel(p.code,false,map,hero,{qm:true,friend:true})})};
 gotAnswer=function(p){const pi=pendingInvite;if(!pi||pi.code!==p.code)return;clearTimeout(pi.t);pendingInvite=null;renderLobby();
  if(!p.ok){$('lobStatus').textContent=p.busy?pi.name+' is in another match.':pi.name+' declined.';hubMsg($('lobStatus').textContent);return}
- hubMsg('');preMatch({title:'✉️ FRIEND DUEL · NO REWARDS',opp:pi.name,map:pi.map,until:Date.now()+5200,onGo:hero=>duel(pi.code,true,pi.map,hero,{qm:true,friend:true})})};
+ hubMsg('');preMatch({title:'✉️ FRIEND DUEL · NO REWARDS',opp:pi.name,map:pi.map,until:Date.now()+5200,duel:{code:pi.code,host:true,kind:{qm:true,friend:true}},onGo:hero=>duel(pi.code,true,pi.map,hero,{qm:true,friend:true})})};
 function goOnline(){if(!selecting&&!(NET&&NET.live)){try{stopPick();hush();token++;busy=false;over.classList.remove('show')}catch(e){}openSelect()}
  if(!isOnlinePage()){const b=document.querySelector('#modeGate [data-go=online]');if(b)b.click();else stage.dataset.mode='online'}}
 /* invite text */
-{const _gi=gotInvite;gotInvite=function(p){if(RQ||(NET&&NET.live)){LOBBY.ch.send({type:'broadcast',event:'answer',payload:{to:p.from,ok:false,busy:true,code:p.code}});return}_gi.apply(this,arguments);$('invText').innerHTML='<b>'+esc(p.name)+'</b> invites you to a friendly 1 vs 1 duel! <small>(no rewards)</small>'}}
+{const _gi=gotInvite;gotInvite=function(p){if(RQ||QM||window.SD_PB||(NET&&NET.live)){LOBBY.ch.send({type:'broadcast',event:'answer',payload:{to:p.from,ok:false,busy:true,code:p.code}});return}_gi.apply(this,arguments);$('invText').innerHTML='<b>'+esc(p.name)+'</b> invites you to a friendly 1 vs 1 duel! <small>(no rewards)</small>'}}
 /* friends panel: "+" only, and the list refreshes the rooms too */
 {const _rl=renderLobby;renderLobby=function(){_rl.apply(this,arguments);document.querySelectorAll('#online .addFr').forEach(b=>{b.textContent='➕'});renderRooms();if(QM)qmTick()}}
 /* steps glow: not used on the online page */
@@ -5706,7 +5707,7 @@ function paintEvent(){if(!EV){evCard.hidden=true;return}const end=new Date(EV.en
  evDlg.querySelectorAll('.evTiers button[data-t]').forEach(b=>b.onclick=async()=>{b.disabled=true;const m=evDlg.querySelector('.evMsg');m.textContent='Claiming…';try{const r=await window.sdAccount.client.rpc('sd_event_claim',{p_event:'xmas2026',p_tier:+b.dataset.t});if(r.error){m.textContent=r.error.message;b.disabled=false;return}EV=r.data;const t=EV.tiers.find(x=>x.tier===+b.dataset.t);m.textContent='🎉 '+EV_TXT(t)+(t.avatar?' unlocked — pick it in your profile!':' added!');toast('🎄 '+EV_TXT(t)+(t.avatar?' unlocked!':''));try{await window.sdAccount.refresh()}catch(e){}paintEvent()}catch(e){m.textContent='Could not claim — try again.';b.disabled=false}})}
 window.sdOpenEvents=()=>{paintEvent();evDlg.classList.add('show');loadEvent()};
 /* used by the LOBBY block */
-window.sdRoster=roster;window.sdFavHero=favHero;window.sdSetFav=setFav;window.sdOpenHeroPick=openHeroPick;window.sdHeroName=heroName;window.sdHeroPic=heroPic;window.sdLV=()=>LV;window.sdLoadLevels=loadLevels;window.sdHubGo=g=>{const b=hub.querySelector('.hv[data-v=menu]>button[data-go="'+g+'"]');if(b)b.click()};
+window.sdHubAPI={rankedStart,rankedStop,startSearch,stopSearch,ownedMaps,favHero,setFav,lvOf,signed,state:()=>({kind:RQ?'ranked':QM?'quick':null,t:RQ?RQ.t:QM?QM.t:0,txt:(document.getElementById('qmTxt')||{}).textContent||''})};window.sdRoster=roster;window.sdFavHero=favHero;window.sdSetFav=setFav;window.sdOpenHeroPick=openHeroPick;window.sdHeroName=heroName;window.sdHeroPic=heroPic;window.sdLV=()=>LV;window.sdLoadLevels=loadLevels;window.sdHubGo=g=>{const b=hub.querySelector('.hv[data-v=menu]>button[data-go="'+g+'"]');if(b)b.click()};
 evCard.onclick=window.sdOpenEvents;evDlg.querySelector('.evClose').onclick=()=>evDlg.classList.remove('show');evDlg.onclick=e=>{if(e.target===evDlg)evDlg.classList.remove('show')};
 window.addEventListener('sd-profile',()=>setTimeout(loadEvent,500));window.addEventListener('sd-match-end',()=>setTimeout(loadEvent,4000));setInterval(()=>{if(selecting)loadEvent()},90000);setTimeout(loadEvent,1500);
 if(isOnlinePage())setTimeout(enterOnline,300);loadLevels();setTimeout(paintHeroCard,1500);
@@ -6314,14 +6315,14 @@ let page=null;
 const DESK=matchMedia('(min-width:701px) and (orientation:landscape),(min-width:821px)');const SIDE=new Set(['heroes','arenas','rank','daily','theme','inbox']);
 /* the right column is 25 % of the game: on small games (sideways phones) it is too narrow for these windows, so they open as full pages there */
 const WIDE_DLG=new Set(['rank','daily','theme','inbox']);
-const isSide=k=>DESK.matches&&SIDE.has(k)&&!(WIDE_DLG.has(k)&&stage.getBoundingClientRect().width*.25<230);
-function area(side){const s=stage.getBoundingClientRect(),n=nav.getBoundingClientRect(),vis=n.height>0&&getComputedStyle(nav).display!=='none';
+const isSide=k=>!lb5()&&DESK.matches&&SIDE.has(k)&&!(WIDE_DLG.has(k)&&stage.getBoundingClientRect().width*.25<230);const lb5=()=>document.documentElement.classList.contains('lb5')&&!!window.sdCentre;
+function area(side){if(lb5()){const c=window.sdCentre();if(c)return c}const s=stage.getBoundingClientRect(),n=nav.getBoundingClientRect(),vis=n.height>0&&getComputedStyle(nav).display!=='none';
  let top=s.top,bot=s.bottom;if(vis){if(n.top<s.top+s.height/2)top=n.bottom;else bot=n.top}
  if(side){const gap=Math.round(s.height*.016),W=Math.round(s.width*.25),pad=Math.round(s.width*.016),sb=stage.dataset.mode==='gate'?parseFloat(getComputedStyle(stage).getPropertyValue('--sideBotPx'))||0:0;if(sb)bot=s.bottom-sb+gap;return {left:s.right-pad-W,top:top+gap,width:W,height:Math.max(100,bot-top-2*gap),s}}
  return {left:s.left,top,width:s.width,height:Math.max(100,bot-top),s}}
 function place(d){const side=isSide(PAGE_DLG[d.id]);d.classList.toggle('sdSide',side);const a=area(side);const fit=side&&d.id==='dailyDialog';Object.assign(d.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:fit?'auto':a.height+'px',maxWidth:'none'});d.style.setProperty('max-height',fit?a.height+'px':'none','important')}
 function paint(){paint0();clearTimeout(paint._t);paint._t=setTimeout(paint0,40)}
-function paint0(){const m=stage.dataset.mode;tabs.querySelectorAll('[data-tab]').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',page?t===page:(t===m||(t==='online'&&m==='cpu'&&window.sdGM&&window.sdGM())))})}
+function paint0(){const m=stage.dataset.mode;tabs.querySelectorAll('[data-tab]').forEach(b=>{const t=b.dataset.tab;b.classList.toggle('on',page?t===page:(t===m||(t==='play'&&m==='gate'&&document.documentElement.classList.contains('lb5'))||(t==='online'&&m==='cpu'&&window.sdGM&&window.sdGM())))})}
 function closePages(except){const as=document.getElementById('arenaSide');if(as&&except!==as)as.classList.remove('show');document.querySelectorAll('dialog.sdPage[open]').forEach(d=>{if(d!==except)d.close()});const hp=document.getElementById('heroPick');if(hp&&except!==hp&&hp.classList.contains('show')){hp.classList.remove('show')}}
 /* any of these windows opened on the start screen becomes a page under the menu */
 new MutationObserver(ms=>ms.forEach(m=>{const d=m.target;if(d.tagName!=='DIALOG')return;const k=PAGE_DLG[d.id];if(!k)return;
@@ -6674,7 +6675,7 @@ document.addEventListener('keydown',e=>{if(!W.open)return;if(e.key==='Escape'){e
 let first=(()=>{try{return !localStorage.getItem('sd_wiz_seen')}catch(e){return true}})();const t0=Date.now();
 const iv=setInterval(()=>{if(!first){clearInterval(iv);return}if(Date.now()-t0>20000){first=false;return}if(stage.dataset.mode!=='gate'){first=false;return}
  const room=new URLSearchParams(location.search).get('room');if(room){first=false;return}
- if(stage.dataset.mode==='gate'&&stage.classList.contains('selecting')&&!document.querySelector('dialog[open]')){first=false;window.sdWelcome?window.sdWelcome(()=>open()):open()}},300);
+ if(stage.dataset.mode==='gate'&&stage.classList.contains('selecting')&&!document.querySelector('dialog[open]')){first=false;document.documentElement.classList.contains('lb5')?(window.sdWelcome&&window.sdWelcome(()=>{})):window.sdWelcome?window.sdWelcome(()=>open()):open()}},300);
 /* a match starting (or the game leaving the start screen) always hides the steps */
 setInterval(()=>{if(W.open&&!stage.classList.contains('selecting'))close()},500);
 })();
@@ -6823,24 +6824,22 @@ const beepS=()=>{try{beep(660,.05,'triangle',.035)}catch(e){}};
 const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return false;const cs=getComputedStyle(e);return cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>0.05&&r.bottom>0&&r.top<innerHeight};
 const pick=list=>{for(const q of list){const e=document.querySelector(q);if(vis(e))return e}return null};
 /* the steps: [where (first visible one wins), title, text]. No "where" = a bubble in the middle. */
+/* LOBBY v5 tour (v1.28.0): [where, title, text, {act: event that moves on by itself — "try it" steps}] */
 const STEPS=[
  [[],'👋 WELCOME, RIVAL!','RPS Rivals is rock · paper · scissors with heroes.<br>🪨 Rock beats ✂️ scissors · ✂️ scissors beat 📄 paper · 📄 paper beats 🪨 rock.<br>This short tour shows you around — tap NEXT.'],
- [['#topNav .tnTabs'],'THE MENU','Everything starts here. Tap a tab to open it, tap it again to go back.'],
- [['#topNav [data-tab=online]'],'🎮 GAME MODE','Choose how to play: ONLINE against real players — RANKED (the game finds your opponent; wins give crystals and move you up the leaderboard), UNRANKED just for fun, or INVITE FRIEND — or OFFLINE against the computer.'],
- [['#topNav [data-tab=cpu]'],'🤖 OFFLINE','Practice against the computer. When you are logged in, every win gives 💎 crystals.'],
- [['#topNav [data-tab=heroes]','#heroPlate'],'🦸 HEROES','Pick your fighter. Every match gives your hero XP — heroes level up the more you play with them.'],
- [['#heroPlate'],'YOUR HERO','Your hero\'s level, XP bar, wins and losses are always shown here.'],
- [['#topNav [data-tab=arenas]'],'🗺️ ARENAS','Each arena has its own rule: a faster timer, SUDDEN DEATH (one fight decides) or BEST OF 5. 3 arenas are free — unlock the others with 💎.'],
+ [['#topNav .tnTabs'],'THE MENU','Every page opens here in the middle — your panels on the left and right always stay. ▶ PLAY brings you back to your hero.'],
+ [['#hNext','#hPrev'],'👀 LOOK AT THE HEROES','Tap ‹ › (or swipe) to see another hero in the lobby. <b>Try it now!</b>',{act:'sd-fav'}],
+ [['#topNav [data-tab=heroes]'],'🦸 HEROES','Read about every hero, see its level and buy new ones. You choose your fighter after a match is found.'],
+ [['#topNav [data-tab=arenas]'],'🗺️ ARENAS','Look at the arenas and their pick timers. 3 are free — unlock more with 💎. Before every match you pick one of yours.'],
  [['#playerCard'],'👤 YOUR PROFILE','Your name, avatar and crystals. 💎 blue crystals buy arenas, avatars, card skins and looks; pink 💎 are rare. Log in so they are saved.'],
- [['#inboxBtn'],'🔔 INBOX','A red number means a friend request or a message from a friend. Tap it to answer and to chat.'],
  [['#rankCard'],'🏆 YOUR RANK','Win RANKED matches to climb: Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend.'],
- [['#lobbyBoard','#topNav [data-tab=rank]'],'📊 LEADERBOARD','The best players this week. The top 3 win crystals every Monday!'],
- [['#dailyCardBtn','#topNav [data-tab=daily]','#dailyBtn'],'📋 DAILY','Collect a free reward every day and finish missions for more crystals. Don\'t miss a day — day 7 is the big one.'],
- [['#topNav [data-tab=shop]','#shopBtn'],'🛒 SHOP','Card skins and avatars to show off.'],
- [['#topNav [data-tab=theme]'],'🎨 THEME','Change the look of the menus. Two looks are free, more are in the theme shop.'],
- [['#topNav [data-tab=account]','#accountToggle'],'🔑 ACCOUNT','Log in or register to keep your crystals, levels, rank and friends on every device. Guests can play, but nothing is saved. Found a bug? 🐞 REPORT A BUG is in this menu too.'],
- [['#lbMode','#playBig'],'▶ PLAY','Pick ONLINE or OFFLINE here. RANKED finds you an opponent and gives crystals, rank and hero XP. UNRANKED and INVITE FRIEND are just for fun. OFFLINE = VS COMPUTER.'],
- [[],'⚔ HOW A MATCH WORKS','Each round you pick a card — 🪨, 📄 or ✂️ — before the timer runs out (too slow = a random card).<br>Lose a round = lose a health bar. 3 bars = one fight. Win 2 fights to win the match!<br>Only RANKED online matches give rewards.']];
+ [['#lbDaily','#dailyCardBtn'],'📋 DAILY TASKS','Finish tasks every day for crystals. Tap the panel for the daily reward calendar.'],
+ [['#lobbyBoard'],'📊 WEEKLY TOP 3','The best RANKED players this week. The top 3 win crystals every Monday!'],
+ [['#lbMode'],'🎮 FIND A MATCH','ONLINE: 🏆 RANKED (rewards) or ⚔️ UNRANKED (just for fun), or ✉️ INVITE FRIEND. OFFLINE: 🤖 VS COMPUTER. While you search, the timer and ✕ CANCEL SEARCH show right here — and you can keep looking around.'],
+ [[],'✓ GET READY','When a match is found, the middle turns into the pre-battle screen. You have <b>15 seconds</b> to pick your hero and one of your arenas, then press <b>READY</b>. The match starts as soon as both players are ready.'],
+ [[],'🗺️ ARENAS TAKE TURNS','Fight 1 is played in one player\'s arena (picked at random), fight 2 in the other player\'s arena. If it is 1–1, the deciding fight 3 is in a random arena.'],
+ [[],'⚔ HOW A MATCH WORKS','Each round you pick a card — 🪨, 📄 or ✂️ — before the timer runs out (too slow = a random card).<br>Lose a round = lose a health bar. 3 bars = one fight. Win 2 fights to win the match!<br>Only RANKED online matches give rewards.'],
+ [['#lbMode'],'▶ YOUR TURN!','Press LET\'S PLAY for a practice match against the computer — you will see the pre-battle screen right away.']];
 const tour=document.createElement('div');tour.id='tour';tour.innerHTML='<div class="tHole none"></div><div class="tBub" role="dialog" aria-live="polite"><small></small><h4></h4><p></p><div class="tRow"><button type="button" class="tSkip">SKIP TOUR</button><button type="button" class="tBack">‹ BACK</button><button type="button" class="tNext">NEXT ›</button></div></div>';document.body.appendChild(tour);
 const hole=tour.querySelector('.tHole'),bub=tour.querySelector('.tBub');let list=[],i=0,onEnd=null;
 function place(){const st=list[i];if(!st)return;const el=st.el&&vis(st.el)?st.el:null;const W=innerWidth,H=innerHeight,pad=6;
@@ -6848,14 +6847,14 @@ function place(){const st=list[i];if(!st)return;const el=st.el&&vis(st.el)?st.el
   const bw=bub.offsetWidth,bh=bub.offsetHeight;let x=r.left+r.width/2-bw/2,y=r.bottom+14;if(y+bh>H-10)y=r.top-bh-14;if(y<10){y=Math.min(H-bh-10,Math.max(10,r.top+r.height/2-bh/2));x=r.right+14;if(x+bw>W-10)x=r.left-bw-14}
   x=Math.max(10,Math.min(W-bw-10,x));y=Math.max(10,Math.min(H-bh-10,y));bub.style.left=x+'px';bub.style.top=y+'px'}
  else{hole.classList.add('none');bub.style.left=Math.max(10,(W-bub.offsetWidth)/2)+'px';bub.style.top=Math.max(10,(H-bub.offsetHeight)/2)+'px'}}
-function show(){const st=list[i];bub.querySelector('small').textContent='STEP '+(i+1)+' OF '+list.length;bub.querySelector('h4').textContent=st.t;bub.querySelector('p').innerHTML=st.x;
+let actOff=null;function show(){if(actOff){actOff();actOff=null}const st=list[i];if(st.act){const me=i,f=()=>{if(i===me&&tour.classList.contains('show'))setTimeout(()=>{if(i===me){i++;show()}},500)};addEventListener(st.act,f);actOff=()=>removeEventListener(st.act,f)}tour.classList.toggle('tAct',!!st.act);bub.querySelector('small').textContent='STEP '+(i+1)+' OF '+list.length;bub.querySelector('h4').textContent=st.t;bub.querySelector('p').innerHTML=st.x;
  tour.querySelector('.tBack').style.visibility=i?'visible':'hidden';const last=i===list.length-1;tour.querySelector('.tNext').textContent=last?'▶ LET\'S PLAY!':'NEXT ›';tour.querySelector('.tSkip').style.display=last?'none':'';
  requestAnimationFrame(place);setTimeout(place,60)}
 function start(cb){onEnd=cb||null;try{window.sdNavDrop&&window.sdNavDrop.close()}catch(e){}document.querySelectorAll('dialog.sdPage[open],dialog[open]').forEach(d=>{try{d.close()}catch(e){}});try{window.sdWizard&&window.sdWizard.close()}catch(e){}
  if(stage.dataset.mode&&stage.dataset.mode!=='gate')document.querySelector('#modeBack button')?.click();
- setTimeout(()=>{list=STEPS.map(([q,t,x])=>({el:q.length?pick(q):null,t,x,need:q.length})).filter(s=>!s.need||s.el);i=0;tour.classList.add('show');show()},q0());}
+ setTimeout(()=>{list=STEPS.map(([q,t,x,o])=>({el:q.length?pick(q):null,t,x,need:q.length,act:o&&o.act})).filter(s=>!s.need||s.el);i=0;tour.classList.add('show');show()},q0());}
 const q0=()=>stage.dataset.mode==='gate'?50:450;
-function end(play){tour.classList.remove('show');setDone();const cb=onEnd;onEnd=null;if(play){try{window.sdWizard&&window.sdWizard.open({full:true})}catch(e){}}else if(cb)cb()}
+function end(play){if(actOff){actOff();actOff=null}tour.classList.remove('show');setDone();const cb=onEnd;onEnd=null;if(play){try{if(window.sdPreBattleCpu&&document.documentElement.classList.contains('lb5'))window.sdPreBattleCpu();else window.sdWizard&&window.sdWizard.open({full:true})}catch(e){}}else if(cb)cb()}
 tour.querySelector('.tNext').onclick=()=>{beepS();if(i<list.length-1){i++;show()}else end(true)};
 tour.querySelector('.tBack').onclick=()=>{beepS();if(i>0){i--;show()}};
 tour.querySelector('.tSkip').onclick=()=>{beepS();end(false)};
@@ -6912,7 +6911,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.27.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.28.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7120,7 +7119,7 @@ const QA=[
 ['👤','Do I need an account?','No. You can play straight away as a guest. With a free account your crystals, wins, hero levels and unlocks are saved, you can add friends, and you can get on the weekly leaderboard.'],
 ['💎','What are crystals?','Blue crystals 💎 are earned by playing matches (wins give more), daily missions and login rewards. Pink crystals are rare: you get them by inviting friends, from social missions and from special events.'],
 ['⭐','How do heroes level up?','Every match you finish with a hero (logged in) gives that hero XP. Wins give more XP than losses.'],
-['🗺️','Why do arenas have different rules?','Each arena changes the match a little: some give you less time to pick your card, Forgotten Graveyard is sudden death (one fight decides it) and Crystal Nebula is best of five.'],
+['🗺️','Why do arenas have different rules?','Each arena has its own pick timer: some give you less time to pick your card (Neon City 6 s, Celestial Palace only 5 s). Every match is best of 3, and the arenas take turns: fight 1 in one player\'s arena, fight 2 in the other\'s, a deciding fight 3 in a random one.'],
 ['🌐','How do I play with my friends?','Open ONLINE, press INVITE FRIEND and pick your friend in the list. Friend matches are just for fun. Rewards (crystals, rank, hero XP) only come from RANKED matches, where the game picks your opponent.'],
 ['🛡️','Is chatting safe?','In a match you can only send ready-made quick chat lines. Private messages only work between players who both accepted each other as friends, and links are removed from them. Never share your password or where you live. If a player is mean or cheats, report them with 🐞 REPORT A BUG (choose "player").'],
 ['🐞','Something is broken. What do I do?','Log in and use 🐞 REPORT A BUG in the ACCOUNT menu or in the ? window. You can see when the game team has read or fixed your report.'],
@@ -7609,7 +7608,7 @@ setTab(LSg('sd_lb_tab')==='offline'?'offline':'online');window.addEventListener(
 /* ---- the right column belongs to the mode card now: no hero panel opened by default ---- */
 try{lobbyDefault=function(){}}catch(e){}window.sdLobbyDefault=function(){};
 function sideOpen(){return !!(document.querySelector('dialog.sdSide[open]')||document.querySelector('#heroPick.sdSide.show')||document.querySelector('#arenaSide.show'))}
-function tick(){const o=sideOpen();if(stage.classList.contains('sdSideOpen')!==o){stage.classList.toggle('sdSideOpen',o);window.sdColumns&&window.sdColumns()}}
+function tick(){const o=sideOpen()&&!document.documentElement.classList.contains('lb5');if(stage.classList.contains('sdSideOpen')!==o){stage.classList.toggle('sdSideOpen',o);window.sdColumns&&window.sdColumns()}}
 setInterval(tick,300);
 {/* v1.25.1: pick the most roomy look where the WEEKLY TOP 3 + the mode card both fit with no scrolling (height first, then measure) */
 const H=document.documentElement,over=e=>!!e&&e.offsetParent&&e.scrollHeight>e.clientHeight+2;
@@ -7655,7 +7654,7 @@ L.type=R.type='button';L.className=R.className='hArw';L.id='hPrev';R.id='hNext';
 stage.append(L,R,D);
 const list=()=>{try{return (window.sdRoster?window.sdRoster():[]).filter(c=>c&&c.key)}catch(e){return[]}};
 /* v1.25.1: the arrows stay while a side panel (HEROES, ARENAS, RANK, THEME…) is open in the right column — only a full page that covers the game hides them */
-const fullPage=()=>!!(document.querySelector('dialog.sdPage:not(.sdSide)[open]')||document.querySelector('#heroPick.show:not(.sdSide)')||document.querySelector('#wiz.on')||stage.classList.contains('wizOn'));
+const fullPage=()=>!!((document.documentElement.classList.contains('lb5')&&(document.querySelector('dialog.sdPage[open],#heroPick.show,#arenaSide.show,#v5Inv.show')||document.documentElement.classList.contains('pbOn')))||document.querySelector('dialog.sdPage:not(.sdSide)[open]')||document.querySelector('#heroPick.show:not(.sdSide)')||document.querySelector('#wiz.on')||stage.classList.contains('wizOn'));
 const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!fullPage();
 const step=d=>{/* v1.26.0: the arrows skip heroes you haven't bought (HERO SHOP) */const r=list().filter(c=>!(window.sdHeroLocked&&window.sdHeroLocked(c.key)));if(r.length<2||!window.sdSetFav)return;const cur=window.sdFavHero&&window.sdFavHero();let i=r.findIndex(c=>c.key===cur);if(i<0)i=0;const k=r[(i+d+r.length)%r.length].key;try{window.sdSetFav(k)}catch(e){}try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}paint()};
 L.onclick=e=>{e.stopPropagation();step(-1)};R.onclick=e=>{e.stopPropagation();step(1)};
@@ -7755,4 +7754,325 @@ async function send(signed){const key=day()+(signed?':u':'');if(LS('sd_visit_day
 setTimeout(()=>send(!!(window.sdAccount&&window.sdAccount.profile)),6000);
 addEventListener('sd-profile',()=>{if(window.sdAccount&&window.sdAccount.profile)setTimeout(()=>send(true),1500)});
 })();</script>
+<!-- ===== LOBBY v5 (v1.28.0, Dainis): the lobby side panels never move; every page opens in the MIDDLE; PLAY tab = back to the hero;
+     FIND MATCH searches inside the right mode card; a found match turns the middle into the PRE-BATTLE screen (15 s: hero + arena + READY);
+     arenas rotate per fight (fight 1 = a random player's arena, fight 2 = the other one, fight 3 = random from both collections); always best of 3. ===== -->
+<style>
+html.lb5 #stage.selecting[data-mode=gate] #playBig,html.lb5 #topNav .tnTabs button[data-tab=online],html.lb5 #topNav .tnTabs button[data-tab=cpu]{display:none!important}
+html.lb5 #topNav .tnTabs button[data-tab=play]{display:inline-flex!important}
+html.lb5 #tutPill{display:none!important}
+/* pages open in the middle (between the side columns) */
+html.lb5 dialog.sdPage{border-radius:3px!important;box-shadow:inset 0 0 0 3px var(--th0,#111),inset 0 0 0 4px var(--ln,#333),0 14px 34px rgba(0,0,0,.6)!important;border:1px solid var(--ln2,#555)!important}
+html.lb5 #stage.selecting[data-mode=gate] #heroPick.sdPageHero{border:1px solid var(--ln2,#555);border-radius:3px;box-shadow:inset 0 0 0 3px var(--th0,#111),inset 0 0 0 4px var(--ln,#333),0 14px 34px rgba(0,0,0,.6)}
+html.lb5 #stage.selecting[data-mode=gate] #heroPick .hpGrid{grid-template-columns:repeat(auto-fill,minmax(min(30%,120px),1fr))!important}
+html.lb5 dialog:modal{max-width:min(var(--v5cw,92vw),92vw)!important;box-sizing:border-box}
+html.lb5.pbOn #topNav .tnTabs,html.lb5.pbOn #topNav .tnBrand,html.lb5.pbOn #accountBar,html.lb5.pbOn #rankCard,html.lb5.pbOn #lbDaily,html.lb5.pbOn #eventCard,html.lb5.pbOn #lobbyBoard,html.lb5.pbOn #lbMode,html.lb5.pbOn #tutBtn,html.lb5.pbOn #updBtn,html.lb5.pbOn .hArw,html.lb5.pbOn #hDots{pointer-events:none!important;filter:saturate(.55) brightness(.7);transition:filter .2s}
+html.lb5.pbOn #heroPlate,html.lb5.pbOn #brandLogo{visibility:hidden!important}
+html.lb5 #stage.selecting[data-mode=gate]:has(#heroPick.show,#arenaSide.show,#v5Inv.show,dialog.sdPage[open]) #heroPlate{visibility:hidden!important}
+/* ---- searching, inside the mode card ---- */
+#lbMode .lmSrch{display:none;flex-direction:column;gap:6px}
+#lbMode .lmBox.srch>p,#lbMode .lmBox.srch .lmBtns{display:none!important}
+#lbMode .lmBox.srch .lmSrch{display:flex}
+#lbMode .lmBox.srch{border-color:var(--gd);box-shadow:0 0 16px var(--thGlow,rgba(255,182,39,.35))}
+#lbMode .lsRow{display:flex;align-items:center;gap:8px}
+#lbMode .lsSpin{flex:none;width:calc(20px * var(--sk,1));height:calc(20px * var(--sk,1));border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--gd);animation:v5spin .8s linear infinite}
+@keyframes v5spin{to{transform:rotate(360deg)}}
+#lbMode .lsTime{font:900 calc(15px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;color:var(--gd);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#lbMode .lsLbl{flex:1;min-width:0;font:900 calc(9.5px * var(--sk,1))/1.2 Arial,sans-serif;letter-spacing:.08em;color:var(--tx)}
+#lbMode .lsTxt{margin:0;font:700 calc(8.8px * var(--sk,1))/1.3 Arial,sans-serif;color:var(--mu);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html.lbShort #lbMode .lsTxt,html.smStage #lbMode .lsTxt{display:none}#lbMode.busy .lmNote:not(.warn){display:none}#lbMode .lmSrch{gap:4px}
+#lbMode .lsCancel{margin:0;border-radius:11px;padding:.55em .4em;font:900 calc(10px * var(--sk,1))/1.05 Arial,sans-serif;letter-spacing:.06em;border:1px solid var(--cr,#ff6b5b)!important;color:#ffd1cb!important;background:rgba(255,107,91,.12)!important}
+#lbMode.busy .lmBox:not(.srch) .lmBtns button,#lbMode.busy .lmPane[data-p=offline] .lmBtns button{opacity:.4;pointer-events:none}
+#lbMode .lmNote.warn{color:#ffb4a8!important;animation:v5warn .5s ease-out 2}
+@keyframes v5warn{50%{transform:scale(1.06)}}
+/* ---- middle panels: pre-battle, invite ---- */
+.v5Mid{position:absolute;left:var(--v5L,25%);top:var(--v5T,10%);width:var(--v5W,50%);height:var(--v5H,80%);z-index:35;display:none;flex-direction:column;box-sizing:border-box;padding:clamp(8px,2.4cqmin,14px);gap:clamp(5px,1.6cqh,10px);container-type:size;
+ background:linear-gradient(180deg,var(--pnl2,#1c2029),var(--th0,#111)),var(--th0,#111);border:1px solid var(--ln2,#555);border-radius:3px;box-shadow:inset 0 0 0 3px var(--th0,#111),inset 0 0 0 4px var(--ln,#333),0 14px 34px rgba(0,0,0,.6);color:var(--tx,#fff);font-family:Arial,sans-serif;animation:sdPageIn .16s ease-out;overflow:hidden}
+.v5Mid.show{display:flex}
+#pb{z-index:36}
+#pb .pbHead{display:flex;align-items:center;gap:10px;flex:none}
+#pb .pbTitle{flex:1;min-width:0;font:400 clamp(15px,6cqh,28px)/1.05 'Lilita One','Arial Black',sans-serif;letter-spacing:.04em;color:var(--gd,#ffb627);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pb .pbSub{display:block;font:800 clamp(9px,2.6cqh,12px)/1.2 Arial,sans-serif;letter-spacing:.06em;color:var(--mu,#aaa);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pb .pbTimer{position:relative;flex:none;width:clamp(36px,13cqh,64px);aspect-ratio:1;display:grid;place-items:center}
+#pb .pbTimer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#pb .pbTimer circle{fill:none;stroke-width:3.4}
+#pb .pbTimer .bg{stroke:rgba(255,255,255,.12)}#pb .pbTimer .fg{stroke:var(--gd,#ffb627);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+#pb .pbTimer span{font:400 clamp(15px,6cqh,28px)/1 'Lilita One','Arial Black',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#pb.urgent .pbTimer .fg{stroke:#ff5a5a}#pb.urgent .pbTimer span{color:#ff8a8a;animation:v5warn .5s}
+#pb .pbVs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;flex:none}
+#pb .pbVs>i{font:400 clamp(13px,5cqh,22px)/1 'Lilita One','Arial Black',sans-serif;font-style:normal;color:var(--cr,#ff6b5b)}
+#pb .pbP{display:flex;align-items:center;gap:7px;min-width:0;padding:5px 8px;border-radius:10px;border:1px solid var(--ln,#333);background:rgba(255,255,255,.04)}
+#pb .pbP.op{flex-direction:row-reverse;text-align:right}
+#pb .pbAv{flex:none;width:clamp(22px,8cqh,36px);aspect-ratio:1;border-radius:8px;display:grid;place-items:center;overflow:hidden;background:rgba(0,0,0,.35);font-size:clamp(14px,5cqh,22px)}
+#pb .pbAv img{width:100%;height:100%;object-fit:cover}
+#pb .pbP>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+#pb .pbP b{font:900 clamp(10px,3cqh,13px)/1.1 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pb .pbP small{font:900 clamp(8px,2.4cqh,11px)/1.1 Arial,sans-serif;letter-spacing:.06em;color:var(--mu,#aaa);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pb .pbP.rdy{border-color:#46d98a;box-shadow:0 0 12px rgba(70,217,138,.3)}#pb .pbP.rdy small{color:#7dffb3}
+#pb .pbSec{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px}
+#pb .pbSec h6{margin:0;flex:none;display:flex;justify-content:space-between;gap:8px;font:900 clamp(9px,2.6cqh,12px)/1.1 Arial,sans-serif;letter-spacing:.1em;color:var(--tx,#fff)}
+#pb .pbSec h6 small{font-weight:800;letter-spacing:.04em;color:var(--mu,#aaa);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pb .pbRow{flex:1;min-height:0;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scrollbar-width:thin}
+#pb .pbRow button{position:relative;flex:none;height:100%;margin:0;padding:0;border-radius:8px;border:1px solid var(--ln2,#555);background:var(--th0,#111);color:#fff;cursor:pointer;overflow:hidden;display:block}
+#pb .pbHeroes button{aspect-ratio:.82}#pb .pbArenas button{aspect-ratio:1.5}
+#pb .pbRow button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#pb .pbRow button span{position:absolute;left:0;right:0;bottom:0;padding:10px 3px 3px;background:linear-gradient(transparent,rgba(0,0,0,.85) 55%);font:900 clamp(8px,2.3cqh,11px)/1.1 Arial,sans-serif;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#pb .pbRow button em{position:absolute;top:3px;right:3px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.75);font:900 clamp(8px,2.2cqh,10px)/1.3 Arial,sans-serif;font-style:normal;color:#ffe5a3}
+#pb .pbRow button.on{border:2px solid var(--gd,#ffb627);box-shadow:0 0 14px var(--thGlow,rgba(255,182,39,.45))}
+#pb .pbRow button.lk img{filter:saturate(.5) brightness(.6)}
+#pb.done .pbRow button:not(.on){opacity:.35;pointer-events:none}#pb.done .pbRow button.on{pointer-events:none}
+#pb .pbRot{margin:0;flex:none;text-align:center;font:800 clamp(8px,2.4cqh,11px)/1.3 Arial,sans-serif;color:var(--mu,#aaa)}
+#pb .pbBtns{display:flex;gap:8px;flex:none}
+#pb .pbBtns button{margin:0;flex:1;min-width:0;padding:.7em .4em;border-radius:12px;font:900 clamp(11px,3.6cqh,16px)/1 Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+#pb .pbReady{flex:2!important;background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd,#ffb627))!important;color:#1c1405!important;border:1px solid var(--gd,#ffb627)!important;box-shadow:0 0 16px var(--thGlow,rgba(255,182,39,.4))}
+#pb .pbReady:disabled{filter:grayscale(.5);opacity:.75;cursor:default}
+#pb .pbBack{background:transparent!important;border:1px solid var(--ln2,#555)!important;color:var(--mu,#aaa)!important}
+#pb .pbBack[hidden]{display:none}
+@container (max-height:330px){#pb .pbRot{display:none}#pb .pbVs{gap:5px}}
+@container (max-height:250px){#pb .pbSec h6 small{display:none}}
+/* invite page */
+#v5Inv h3{margin:0;flex:none;display:flex;align-items:center;gap:8px;font:400 clamp(15px,5.5cqh,24px)/1.1 'Lilita One','Arial Black',sans-serif;letter-spacing:.04em;color:var(--gd,#ffb627)}
+#v5Inv h3 span{flex:1}
+#v5Inv .ivX{margin:0;padding:.3em .6em;border-radius:8px;font:900 12px/1 Arial,sans-serif;background:transparent!important;border:1px solid var(--ln2,#555)!important;color:var(--mu,#aaa)!important}
+#v5Inv p{margin:0;flex:none;font:700 clamp(9px,2.6cqh,12px)/1.3 Arial,sans-serif;color:var(--mu,#aaa)}
+#v5Inv input{flex:none;box-sizing:border-box;width:100%;padding:.55em .7em;border-radius:9px;border:1px solid var(--ln2,#555);background:rgba(0,0,0,.35);color:#fff;font:700 13px Arial,sans-serif;caret-color:auto;user-select:text}
+#v5Inv .ivList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:2px}
+#v5Inv .ivRow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid var(--ln,#333);background:rgba(255,255,255,.035)}
+#v5Inv .ivRow .pbAv{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;overflow:hidden;background:rgba(0,0,0,.35);font-size:18px}
+#v5Inv .ivRow .pbAv img{width:100%;height:100%;object-fit:cover}
+#v5Inv .ivRow b{flex:1;min-width:0;font:900 13px/1.2 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v5Inv .ivRow small{font:800 10px/1 Arial,sans-serif;color:var(--mu,#aaa);white-space:nowrap}
+#v5Inv .ivRow button{margin:0;flex:none;padding:.5em .8em;border-radius:9px;font:900 11px/1 Arial,sans-serif;letter-spacing:.05em}
+#v5Inv .ivRow button:not(:disabled){background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd,#ffb627))!important;color:#1c1405!important;border-color:var(--gd)!important}
+#v5Inv .ivEmpty{margin:auto;text-align:center;font:800 12px/1.4 Arial,sans-serif;color:var(--mu,#aaa);padding:12px}
+#v5Inv .ivMsg{flex:none;min-height:1.2em;font:800 12px/1.3 Arial,sans-serif;color:#ffd98a;text-align:center}
+/* hero + arena details (HEROES / ARENAS pages are for looking, buying and reading) */
+.v5Det{display:none;flex-direction:column;gap:8px;min-height:0}
+.v5Det.show{display:flex}
+.v5Det .vdBack{align-self:flex-start;margin:0;padding:.4em .8em;border-radius:9px;font:900 11px/1 Arial,sans-serif;letter-spacing:.06em;background:transparent!important;border:1px solid var(--ln2,#555)!important;color:var(--mu,#aaa)!important}
+.v5Det .vdTop{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.v5Det .vdPic{flex:none;width:min(42%,220px);border-radius:10px;overflow:hidden;border:1px solid var(--ln2,#555);background:#0c0e13}
+.v5Det .vdPic img{width:100%;display:block;object-fit:cover}
+.v5Det.hero .vdPic img{aspect-ratio:1}.v5Det.arena .vdPic img{aspect-ratio:16/9}
+.v5Det .vdInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.v5Det h4{margin:0;font:400 clamp(17px,2.2vw,28px)/1.05 'Lilita One','Arial Black',sans-serif;letter-spacing:.04em;color:var(--gd,#ffb627)}
+.v5Det .vdTag{margin:0;font:900 12px/1.25 Arial,sans-serif;color:var(--tx,#fff)}
+.v5Det .vdTxt{margin:0;font:700 12px/1.45 Arial,sans-serif;color:var(--mu,#bbb)}
+.v5Det .vdChips{display:flex;flex-wrap:wrap;gap:5px}
+.v5Det .vdChips span{padding:3px 8px;border-radius:999px;border:1px solid var(--ln2,#555);background:rgba(0,0,0,.3);font:900 10.5px/1.3 Arial,sans-serif;white-space:nowrap}
+.v5Det .vdChips span.own{border-color:#46d98a;color:#7dffb3}.v5Det .vdChips span.lk{border-color:var(--gd,#ffb627);color:#ffe5a3}
+.v5Det .vdBtns{display:flex;flex-wrap:wrap;gap:8px}
+.v5Det .vdBtns button{margin:0;padding:.65em 1em;border-radius:11px;font:900 12px/1 Arial,sans-serif;letter-spacing:.06em}
+.v5Det .vdBtns button.gold{background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd,#ffb627))!important;color:#1c1405!important;border-color:var(--gd)!important}
+.v5Det .vdNote{margin:0;font:800 11px/1.3 Arial,sans-serif;color:var(--mu,#aaa)}
+#heroPick.v5d .hpGrid,#heroPick.v5d>.hpBox>h3,#arenaSide.v5d .asGrid,#arenaSide.v5d .asT{display:none!important}
+@container (max-width:430px){.v5Det .vdPic{width:36%}.v5Det .vdTxt{font-size:11px}.v5Det .vdBtns button{padding:.55em .7em;font-size:11px}}
+#heroPick .hpBox,#arenaSide{container-type:inline-size}
+#heroPick .v5Hint,#arenaSide .v5Hint{margin:-4px 0 8px;font:800 11px/1.3 Arial,sans-serif;color:var(--mu,#aaa)}
+/* arena change between fights */
+#v5Fx{position:absolute;inset:0;z-index:80;pointer-events:none;display:grid;place-items:center;background:#000;opacity:0;transition:opacity .26s ease}
+#v5Fx.black{opacity:1}
+#v5Ban{position:absolute;left:50%;top:38%;z-index:81;transform:translate(-50%,-50%) scale(.9);pointer-events:none;opacity:0;text-align:center;transition:opacity .3s,transform .3s;padding:12px 26px;border-radius:14px;background:rgba(8,10,14,.82);border:1px solid var(--gd,#ffb627);box-shadow:0 0 30px rgba(0,0,0,.6),0 0 18px var(--thGlow,rgba(255,182,39,.35));white-space:nowrap}
+#v5Ban.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#tour.tAct{pointer-events:none}#tour.tAct .tBub{pointer-events:auto}
+#v5Ban b{display:block;font:400 clamp(18px,3.4vw,40px)/1.05 'Lilita One','Arial Black',sans-serif;letter-spacing:.05em;color:var(--gd,#ffb627)}
+#v5Ban small{display:block;margin-top:4px;font:900 clamp(10px,1.4vw,16px)/1.2 Arial,sans-serif;letter-spacing:.08em;color:#fff}
+</style>
+<script>/* ===== LOBBY v5 — see the style block above ===== */
+(()=>{const stage=document.getElementById('stage'),nav=document.getElementById('topNav'),H=document.documentElement;if(!stage||!nav)return;
+H.classList.add('lb5');
+const DESK=matchMedia('(min-width:701px) and (orientation:landscape),(min-width:821px)');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const beepS=()=>{try{beep(660,.05,'triangle',.035)}catch(e){}};
+const api=()=>window.sdHubAPI||{};
+const signedIn=()=>!!(window.sdAccount&&window.sdAccount.profile);
+const MAPS=()=>(typeof maps!=='undefined'?maps:Object.keys(window.MAP_RULES||{temple:1}));
+const mapName=k=>{try{return mapLabel(k)}catch(e){return k}};
+const mapPic=k=>{const im=document.querySelector('#mapPick [data-map="'+k+'"] img.mpImg');return im&&im.src&&!/^data:image\/gif/.test(im.src)?im.src:''};
+const pickT=k=>((window.MAP_RULES||{})[k]||{t:10}).t;
+const owned=()=>{try{const o=api().ownedMaps?api().ownedMaps():[];return o.length?o:['temple']}catch(e){return['temple']}};
+const heroList=()=>{try{return (window.sdRoster?window.sdRoster():[]).filter(c=>c&&c.key)}catch(e){return[]}};
+const heroName=k=>{const c=heroList().find(x=>x.key===k);return c?c.name:k};
+const heroImg=k=>{try{return (window.sdHeroPic&&window.sdHeroPic(k))||''}catch(e){return''}};
+const locked=k=>!!(window.sdHeroLocked&&window.sdHeroLocked(k));
+const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const avFill=(el,k)=>{try{if(window.sdAvatarFill)window.sdAvatarFill(el,k||'astronaut');else el.textContent=avEmoji(k)}catch(e){el.textContent='🧑‍🚀'}};
+const onLobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate';
+
+/* ---------- the middle area: between the left and the right column, under the menu ---------- */
+const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0;
+function centre(){if(!H.classList.contains('lb5')||!DESK.matches||!stage.classList.contains('selecting')||stage.dataset.mode!=='gate')return null;
+ const S=stage.getBoundingClientRect();if(!S.width)return null;const n=nav.getBoundingClientRect(),gap=Math.round(S.height*.016),W=Math.round(S.width*.25),pad=Math.round(S.width*.016);
+ const L=['#accountBar','#rankCard','#lbDaily','#eventCard'].map(q=>document.querySelector(q)).filter(vis).map(e=>e.getBoundingClientRect());
+ const R=['#lobbyBoard','#lbMode'].map(q=>document.querySelector(q)).filter(vis).map(e=>e.getBoundingClientRect());
+ const lx=(L.length?Math.max(...L.map(b=>b.right)):S.left+pad+W)+gap,rx=(R.length?Math.min(...R.map(b=>b.left)):S.right-pad-W)-gap;
+ const top=(n.height&&getComputedStyle(nav).display!=='none'?n.bottom:S.top)+gap,bot=S.bottom-gap;
+ return {left:lx,top,width:Math.max(160,rx-lx),height:Math.max(120,bot-top),s:S}}
+window.sdCentre=centre;
+function placeMid(){const c=centre();if(!c)return;stage.style.setProperty('--v5L',(c.left-c.s.left)+'px');stage.style.setProperty('--v5T',(c.top-c.s.top)+'px');stage.style.setProperty('--v5W',c.width+'px');stage.style.setProperty('--v5H',c.height+'px');H.style.setProperty('--v5cw',Math.round(c.width)+'px')}
+let lastC='';function layoutTick(){const c=centre();const key=c?[c.left,c.top,c.width,c.height].map(Math.round).join(','):'';if(key!==lastC){lastC=key;placeMid();try{window.sdPlacePages&&window.sdPlacePages()}catch(e){}}}
+setInterval(layoutTick,400);addEventListener('resize',()=>setTimeout(layoutTick,80));new MutationObserver(()=>setTimeout(layoutTick,60)).observe(stage,{attributes:true,attributeFilter:['class','data-mode']});
+
+/* ---------- PLAY tab = back to the hero ---------- */
+const brand=nav.querySelector('.tnBrand');
+function home(){closeMid();if(brand)brand.click()}
+{const pt=nav.querySelector('.tnTabs [data-tab=play]');if(pt){pt.onclick=e=>{e.stopPropagation();beepS();window.sdNavDrop?.close?.();home()};pt.title='Back to your hero'}}
+if(brand)brand.addEventListener('click',()=>closeMid(),true);
+/* the lobby is the only start page now: old paths that switch to the ONLINE / OFFLINE pages come back here */
+new MutationObserver(()=>{if(!stage.classList.contains('selecting'))return;const m=stage.dataset.mode;if(m==='online'||m==='cpu'){if(window.SD_PB)return;setTimeout(()=>{if(stage.dataset.mode===m&&!window.SD_PB){const b=document.querySelector('#modeBack button');if(b)b.click();setTab(m==='cpu'?'offline':'online')}},30)}}).observe(stage,{attributes:true,attributeFilter:['data-mode']});
+setTimeout(()=>{if(onLobby())return;const m=stage.dataset.mode;if(stage.classList.contains('selecting')&&(m==='online'||m==='cpu'))document.querySelector('#modeBack button')?.click()},1500);
+
+/* ---------- middle panels ---------- */
+const inv=document.createElement('div');inv.id='v5Inv';inv.className='v5Mid';inv.innerHTML='<h3><span>✉️ INVITE A FRIEND</span><button type="button" class="ivX">✕</button></h3><p>Pick a player who is online and press INVITE. Friend duels are just for fun — no rewards.</p><input type="search" placeholder="Search a name…" aria-label="Search a player"><div class="ivList"></div><div class="ivMsg"></div>';stage.appendChild(inv);
+const pb=document.createElement('div');pb.id='pb';pb.className='v5Mid';pb.setAttribute('role','dialog');pb.setAttribute('aria-label','Get ready');
+pb.innerHTML='<div class="pbHead"><div style="flex:1;min-width:0"><b class="pbTitle"></b><small class="pbSub"></small></div><div class="pbTimer"><svg viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="17"/><circle class="fg" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="0"/></svg><span>15</span></div></div>'+
+ '<div class="pbVs"><div class="pbP me"><span class="pbAv"></span><div><b></b><small></small></div></div><i>VS</i><div class="pbP op"><span class="pbAv"></span><div><b></b><small></small></div></div></div>'+
+ '<div class="pbSec"><h6>1 · YOUR HERO <small>stays for the whole match</small></h6><div class="pbRow pbHeroes"></div></div>'+
+ '<div class="pbSec"><h6>2 · YOUR ARENA <small>one of the arenas you own</small></h6><div class="pbRow pbArenas"></div></div>'+
+ '<p class="pbRot">🎲 Fight 1 = one player\'s arena (random) · Fight 2 = the other player\'s · Fight 3 = a random arena</p>'+
+ '<div class="pbBtns"><button type="button" class="pbBack">✕ BACK</button><button type="button" class="pbReady">✓ READY</button></div>';
+stage.appendChild(pb);
+function closeMid(){inv.classList.remove('show');detClose()}
+inv.querySelector('.ivX').onclick=()=>{beepS();inv.classList.remove('show')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&inv.classList.contains('show')&&!document.querySelector('dialog:modal')){inv.classList.remove('show')}});
+function closePagesNow(){try{window.sdNavDrop?.close?.()}catch(e){}document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(e){}});document.getElementById('heroPick')?.classList.remove('show');document.getElementById('arenaSide')?.classList.remove('show');inv.classList.remove('show');try{window.sdWizard&&window.sdWizard.close&&window.sdWizard.close()}catch(e){}document.getElementById('tour')?.classList.remove('show');document.getElementById('tutWel')?.classList.remove('show')}
+
+/* ---------- the mode card: searching happens right here ---------- */
+const mc=document.getElementById('lbMode');
+function setTab(t){const b=mc&&mc.querySelector('.lmTabs [data-t="'+t+'"]');if(b&&!b.classList.contains('on'))b.click()}
+function note(t,warn){const n=mc&&mc.querySelector('.lmNote');if(!n)return;n.textContent=t;n.classList.toggle('warn',!!warn);if(warn){clearTimeout(note._t);note._t=setTimeout(()=>{n.classList.remove('warn');n.textContent=signedIn()?'Only RANKED matches give rewards.':'Guests can play UNRANKED — log in to play RANKED.'},6000)}}
+if(mc){
+ const box=g=>mc.querySelector('[data-g="'+g+'"]')?.closest('.lmBox');
+ for(const g of ['ranked','quick']){const b=box(g);if(!b||b.querySelector('.lmSrch'))continue;const s=document.createElement('div');s.className='lmSrch';s.innerHTML='<div class="lsRow"><span class="lsSpin"></span><span class="lsLbl">SEARCHING…</span><span class="lsTime">0:00</span></div><p class="lsTxt"></p><button type="button" class="lsCancel">✕ CANCEL SEARCH</button>';b.appendChild(s);s.querySelector('.lsCancel').onclick=e=>{e.stopPropagation();beepS();const a=api();try{a.state().kind==='ranked'?a.rankedStop():a.stopSearch()}catch(x){}paintSearch()}}
+ mc.querySelectorAll('[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();beepS();const g=b.dataset.g,a=api(),st=a.state?a.state():{};if(window.SD_PB)return;
+  if(st.kind&&g!=='invite'){note('You are already searching — cancel it first.',true);return}
+  if(g==='cpu'){if(st.kind){note('Cancel your search first.',true);return}openPB({online:false});return}
+  if(g==='invite'){openInvite();return}
+  if(g==='ranked'){if(!signedIn()){note('🏆 RANKED needs an account — log in or register (ACCOUNT).',true);return}a.rankedStart&&a.rankedStart()}
+  else if(g==='quick'){a.startSearch&&a.startSearch()}
+  paintSearch()});
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function paintSearch(){if(!mc)return;let st={};try{st=api().state?api().state():{}}catch(e){}const k=st.kind;mc.classList.toggle('busy',!!k);
+ for(const [g,kind] of [['ranked','ranked'],['quick','quick']]){const b=mc.querySelector('[data-g="'+g+'"]')?.closest('.lmBox');if(!b)continue;const on=k===kind;b.classList.toggle('srch',on);if(!on)continue;
+  const s=Math.max(0,Math.round((Date.now()-(st.t||Date.now()))/1000));b.querySelector('.lsTime').textContent=fmt(s);b.querySelector('.lsLbl').textContent=kind==='ranked'?'🏆 FINDING A RANKED MATCH…':'⚔️ FINDING A MATCH…';
+  b.querySelector('.lsTxt').textContent=(st.txt||'').replace(/\s*\d+ s\b/,'').replace(/…\s*$/,'…')||'Looking for an opponent…'}
+ if(k&&!mc.querySelector('.lmPane[data-p=online]:not([hidden])'))setTab('online')}
+setInterval(paintSearch,500);
+
+/* ---------- INVITE FRIEND (middle page) ---------- */
+function openInvite(){closePagesNow();inv.classList.add('show');layoutTick();inv.querySelector('input').value='';renderInv();try{loadFr()}catch(e){}}
+let FR=new Set();async function loadFr(){if(!signedIn())return;try{const r=await window.sdAccount.client.rpc('sd_friends_list');if(r&&Array.isArray(r.data))FR=new Set(r.data.filter(f=>f.status==='accepted'||f.accepted).map(f=>(f.username||f.name||'').toLowerCase()).filter(Boolean));renderInv()}catch(e){}}
+function renderInv(){if(!inv.classList.contains('show'))return;const list=inv.querySelector('.ivList'),q=inv.querySelector('input').value.trim().toLowerCase();let users=[];try{users=(typeof lobbyUsers!=='undefined'?lobbyUsers:[])}catch(e){}
+ const ak=window.sdAK?window.sdAK():'';users=users.filter(u=>u&&u.id&&!(ak&&u.ak===ak)&&(!q||String(u.name||'').toLowerCase().includes(q)));
+ users.sort((a,b)=>(FR.has(String(b.name||'').toLowerCase())?1:0)-(FR.has(String(a.name||'').toLowerCase())?1:0)||String(a.name).localeCompare(String(b.name)));
+ let pi=null;try{pi=pendingInvite}catch(e){}
+ const sig=JSON.stringify([users.map(u=>[u.id,u.name,u.status,u.av]),pi&&pi.to,q,[...FR]]);if(list._sig===sig)return;list._sig=sig;list.replaceChildren();
+ if(!users.length){const d=document.createElement('div');d.className='ivEmpty';d.textContent=q?'Nobody online with that name.':'Nobody else is online right now. Send your friends the game link — when they are online they show up here.';list.appendChild(d)}
+ for(const u of users){const row=document.createElement('div');row.className='ivRow';const av=document.createElement('span');av.className='pbAv';avFill(av,u.av);const n=document.createElement('b');n.textContent=(FR.has(String(u.name||'').toLowerCase())?'⭐ ':'')+(u.name||'Player');const st=document.createElement('small');const busy=u.status==='playing';st.textContent=busy?'in a match':'online';
+  const b=document.createElement('button');b.type='button';const mine=pi&&pi.to===u.id;b.textContent=mine?'⏳ INVITED':'✉ INVITE';b.disabled=busy||!!pi;b.onclick=()=>{beepS();try{sendInvite(u.id)}catch(e){}setTimeout(renderInv,100)};row.append(av,n,st,b);list.appendChild(row)}
+ }
+inv.querySelector('input').addEventListener('input',renderInv);inv.querySelector('input').addEventListener('keydown',e=>e.stopPropagation());
+setInterval(()=>{if(!inv.classList.contains('show'))return;renderInv();let t='';try{t=pendingInvite?'✉️ Invite sent to '+pendingInvite.name+' — waiting for an answer…':(document.getElementById('lobStatus')||{}).textContent||''}catch(e){}inv.querySelector('.ivMsg').textContent=t},600);
+
+/* ---------- PRE-BATTLE: 15 seconds to pick a hero + an arena and press READY ---------- */
+const PB_TIME=15000;let PB=null;window.SD_PB=null;
+function cardBtn(img,label,badge){const b=document.createElement('button');b.type='button';b.innerHTML=(img?'<img alt="" src="'+esc(img)+'">':'')+'<span>'+esc(label)+'</span>'+(badge?'<em>'+esc(badge)+'</em>':'');return b}
+function fillPB(P){const hr=pb.querySelector('.pbHeroes'),ar=pb.querySelector('.pbArenas');hr.replaceChildren();ar.replaceChildren();
+ for(const c of heroList()){const lk=locked(c.key);let lv='';try{lv=signedIn()?'Lv '+api().lvOf(c.key):''}catch(e){}const b=cardBtn(heroImg(c.key),c.name,lk?'🔒':lv);b.dataset.k=c.key;b.classList.toggle('lk',lk);b.classList.toggle('on',c.key===P.hero);
+  b.onclick=()=>{if(P.ready)return;if(lk){window.sdHeroBuy&&window.sdHeroBuy(c.key);return}beepS();P.hero=c.key;paintPicks(P);P.onHero&&P.onHero(c.key)};hr.appendChild(b)}
+ for(const k of P.own){const b=cardBtn(mapPic(k),mapName(k),'⏱ '+pickT(k)+'s');b.dataset.k=k;b.classList.toggle('on',k===P.map);b.onclick=()=>{if(P.ready)return;beepS();P.map=k;paintPicks(P);P.onMap&&P.onMap(k)};ar.appendChild(b)}
+ requestAnimationFrame(()=>{for(const r of [hr,ar]){const c=r.querySelector('.on');if(c)r.scrollLeft=Math.max(0,c.offsetLeft-r.clientWidth/2+c.offsetWidth/2)}})}
+function paintPicks(P){pb.querySelectorAll('.pbHeroes button').forEach(b=>b.classList.toggle('on',b.dataset.k===P.hero));pb.querySelectorAll('.pbArenas button').forEach(b=>b.classList.toggle('on',b.dataset.k===P.map))}
+function side(cls,o){const el=pb.querySelector('.pbP.'+cls),av=el.querySelector('.pbAv');if(av.dataset.av!==String(o.av)){av.dataset.av=String(o.av);av.replaceChildren();if(o.av==='cpu')av.textContent='🤖';else avFill(av,o.av)}el.querySelector('b').textContent=o.name;el.querySelector('small').textContent=o.st;el.classList.toggle('rdy',!!o.ready)}
+function myName(){try{return dispName()}catch(e){return'YOU'}}
+function myAv(){try{return myAvKey()}catch(e){return'astronaut'}}
+function openPB(o){if(PB)closePB();closePagesNow();const own=owned();const last=LSg('sd_v5_map');
+ const P={online:!!o.online,title:o.title||'🤖 VS COMPUTER',opp:o.opp||'COMPUTER',duel:o.duel||null,own,hero:(api().favHero&&api().favHero())||own&&heroList()[0]?.key,map:own.includes(last)?last:(own.includes(o.map)?o.map:own[0]),ready:false,until:Date.now()+PB_TIME,seen:false,t0:Date.now()};
+ if(locked(P.hero)){const f=heroList().find(c=>!locked(c.key));if(f)P.hero=f.key}
+ if(!P.online){const all=MAPS();P.cpuMap=all[Math.floor(Math.random()*all.length)];P.cpuHero=null}
+ PB=P;window.SD_PB=P;H.classList.add('pbOn');layoutTick();
+ pb.querySelector('.pbTitle').textContent=P.title;pb.querySelector('.pbSub').textContent=P.online?'Pick your hero and arena, then press READY':'Practice match · pick your hero and arena';
+ pb.querySelector('.pbBack').hidden=P.online;pb.classList.remove('done','urgent');const rb=pb.querySelector('.pbReady');rb.disabled=false;rb.textContent='✓ READY';
+ fillPB(P);pb.classList.add('show');paintPB();try{sfx.match?.()}catch(e){}
+ if(P.online){P.onHero=k=>{try{onChar=k;if(P.net&&NET===P.net)trackRoom()}catch(e){}};P.onMap=k=>{if(P.net&&NET===P.net){P.net.map=k;try{trackRoom()}catch(e){}}};joinDuel(P)}
+ P.iv=setInterval(()=>tickPB(P),200)}
+async function joinDuel(P){const D=P.duel;try{onChar=P.hero;await joinRoom(D.code,!!D.host)}catch(e){console.warn('v5 join',e)}if(PB!==P)return;if(!NET||NET.code!==D.code){P.fail='Could not connect — check your internet.';return}
+ const net=NET;P.net=net;net.v5=true;net.own=P.own.slice();net.map=P.map;net.roomMatch=false;net.qm=!!D.kind.qm;net.ranked=!!D.kind.ranked;net.friend=!!D.kind.friend;net.ready=!!P.ready;try{trackRoom()}catch(e){}}
+function setReady(P,auto){if(P.ready)return;P.ready=true;LSs('sd_v5_map',P.map);if(P.hero&&window.sdSetFav&&!locked(P.hero)&&P.hero!==(api().favHero&&api().favHero()))try{window.sdSetFav(P.hero)}catch(e){}
+ pb.classList.add('done');const rb=pb.querySelector('.pbReady');rb.disabled=true;rb.textContent=P.online?'✓ READY — WAITING…':'✓ READY';try{beep(880,.08,'triangle',.05)}catch(e){}
+ if(!P.online){startCpu(P);return}
+ if(P.net&&NET===P.net){try{onChar=P.hero;P.net.map=P.map;P.net.ready=true;trackRoom();P.net.syncD&&P.net.syncD()}catch(e){}}paintPB()}
+pb.querySelector('.pbReady').onclick=()=>{if(PB&&!PB.ready)setReady(PB,false)};
+pb.querySelector('.pbBack').onclick=()=>{beepS();if(PB&&!PB.online)closePB()};
+function cancelPB(msg){const P=PB;if(!P)return;closePB();try{if(P.net&&NET===P.net&&!P.net.live)leaveOnline()}catch(e){}if(msg)note(msg,true)}
+function closePB(){const P=PB;if(P)clearInterval(P.iv);PB=null;window.SD_PB=null;pb.classList.remove('show','done','urgent');H.classList.remove('pbOn')}
+function paintPB(){const P=PB;if(!P)return;const left=Math.max(0,P.until-Date.now()),sec=Math.ceil(left/1000);
+ pb.querySelector('.pbTimer span').textContent=sec;pb.querySelector('.pbTimer .fg').setAttribute('stroke-dashoffset',String(106.8*(1-left/PB_TIME)));pb.classList.toggle('urgent',sec<=5&&!P.ready);
+ side('me',{av:myAv(),name:myName()+' · '+heroName(P.hero),st:P.ready?'✓ READY':'CHOOSING…',ready:P.ready});
+ if(!P.online){side('op',{av:'cpu',name:'🤖 COMPUTER',st:'✓ READY · '+mapName(P.cpuMap),ready:true});return}
+ let o=null;try{o=P.net&&NET===P.net?P.net.opp:null}catch(e){}if(o)P.seen=true;
+ side('op',{av:o?o.av:'astronaut',name:(o&&o.name)||P.opp,st:P.fail?'CONNECTION PROBLEM':o?(o.ready?'✓ READY':'CHOOSING…'):(P.seen?'LEFT':'CONNECTING…'),ready:!!(o&&o.ready)})}
+function tickPB(P){if(PB!==P)return;paintPB();const now=Date.now();
+ if(!P.ready&&now>=P.until){setReady(P,true);return}
+ if(!P.online)return;
+ let o=null;try{o=P.net&&NET===P.net?P.net.opp:null}catch(e){}
+ if(P.seen&&!o&&now-P.t0>2000){if(!P.goneAt)P.goneAt=now;else if(now-P.goneAt>2500){cancelPB('Your opponent left before the match started.');return}}else P.goneAt=0;
+ if(P.fail&&now-P.t0>4000){cancelPB(P.fail);return}
+ if(now>P.until+20000){cancelPB('Your opponent did not get ready — try again.');return}}
+/* the match started (or we went somewhere else): the pre-battle screen goes away */
+new MutationObserver(()=>{if(PB&&!stage.classList.contains('selecting'))closePB()}).observe(stage,{attributes:true,attributeFilter:['class']});
+window.sdPreBattle=o=>{try{api().stopSearch&&api().stopSearch()}catch(e){}setTab('online');openPB({online:true,title:o.title,opp:o.opp,map:o.map,duel:o.duel})};
+window.sdPreBattleCpu=()=>{if(!window.SD_PB&&onLobby())openPB({online:false})};
+function startCpu(P){const all=MAPS(),mine=P.map,cpu=P.cpuMap,first=Math.random()<.5?mine:cpu;
+ const rot=[first,first===mine?cpu:mine,all[Math.floor(Math.random()*all.length)]];
+ setTimeout(()=>{if(PB!==P)return;try{MODE='cpu'}catch(e){}window.SD_ROT=rot;window.arenaMap=rot[0];try{const ac=document.getElementById('arenaChoice');if(ac)ac.value=mine}catch(e){}
+  try{selectedKey=P.hero}catch(e){}closePB();choosePlayer(P.hero)},450)}
+/* back on the menu after a match: the arena rotation is forgotten */
+try{const _os=openSelect;openSelect=function(){window.SD_ROT=null;return _os.apply(this,arguments)}}catch(e){}
+
+/* ---------- arena rotation between fights ---------- */
+const fx=document.createElement('div');fx.id='v5Fx';const ban=document.createElement('div');ban.id='v5Ban';ban.innerHTML='<b></b><small></small>';stage.append(fx,ban);
+const W=ms=>new Promise(r=>setTimeout(r,ms));
+window.sdFightArena=async n=>{const rot=window.SD_ROT;if(!rot||!rot[n]||!MAPS().includes(rot[n]))return;const m=rot[n];
+ ban.querySelector('b').textContent=n>=2?'⚔ DECIDING FIGHT':'FIGHT '+(n+1);ban.querySelector('small').textContent='🗺 '+mapName(m).toUpperCase()+' · ⏱ '+pickT(m)+'s TO PICK';
+ if(m!==window.arenaMap){fx.classList.add('black');await W(280);window.arenaMap=m;await W(160);fx.classList.remove('black')}
+ ban.classList.add('on');clearTimeout(ban._t);ban._t=setTimeout(()=>ban.classList.remove('on'),1900);await W(500)};
+
+/* ---------- HEROES and ARENAS pages: look, read, buy (you choose after a match is found) ---------- */
+const HERO_INFO={
+ gearfox:['Clever fox inventor','A tinkering fox with goggles, gadgets and a toolbelt. His battle cards are a clockwork core, a glowing blueprint and hydraulic gear shears.'],
+ verdant:['Living forest guardian','An old protector of the woods. Roots, leaves and emerald magic grow from his battle cards.'],
+ stone:['Ancient stone golem','A giant of living rock with glowing runes. His rock is a stone fist, his paper a rune tablet and his scissors are crushing stone jaws.'],
+ frost:['Warrior of the ice','He comes from the frozen north. Everything he touches turns to ice — even his rock, paper and scissors.'],
+ frog:['Mystic frog samurai','A calm ronin with a straw hat and fire magic: an ember rock, a flame scroll and burning blades.'],
+ oni:['Neon demon samurai','A cursed warlord in a huge hat and neon armour. His cards are an oni mask, a sealing charm and two phantom katanas.'],
+ ironclad:['Nordic iron warrior','A northern warlord in forged iron. Runes glow on his stone, his war scroll freezes and his axes cut like frost.'],
+ skyforge:['Sky pilot and engineer','A brave aviator from the clouds. Wind, gold gears and jet power drive his reactor core, blueprint and turbo blades.'],
+ voidwalker:['Traveller between the stars','A cosmic wanderer from deep space. Collapsing stars, cosmic fabric and blades that split reality.']};
+const ARENA_INFO={temple:'A floating temple high above a planet — the classic arena.',city:'Rooftops of a neon city at night. Only 6 seconds to pick — be quick!',ice:'An icy temple with penguins and a polar bear watching the duel.',lava:'A volcanic cave with rivers of lava and flying embers.',jungle:'An old jungle temple with a snake and tropical birds.',factory:'A haunted graveyard with mist, owls and a hand that grabs from the ground.',nebula:'A floating pink crystal platform in a glowing space nebula.',atlantis:'Sunken ruins on the sea floor with coral, fish and jellyfish.',desert:'Pyramids and an oasis at sunset, with drifting sand.',pirate:'The deck of a pirate ship at night, with cannons and gold.',dragon:'Floating sky islands with waterfalls — and a big dragon flying around.',celestial:'A marble and gold palace in the sky. ⚡ BLITZ: only 5 seconds to pick!'};
+let det=null;function detClose(){document.querySelectorAll('.v5Det.show').forEach(d=>d.classList.remove('show'));document.getElementById('heroPick')?.classList.remove('v5d');document.getElementById('arenaSide')?.classList.remove('v5d')}
+function detBox(host,cls){let d=host.querySelector('.v5Det');if(!d){d=document.createElement('div');d.className='v5Det';host.appendChild(d)}d.className='v5Det '+cls+' show';return d}
+function heroDet(k){const hp=document.getElementById('heroPick');if(!hp)return;const box=hp.querySelector('.hpBox')||hp;const d=detBox(box,'hero');hp.classList.add('v5d');const c=heroList().find(x=>x.key===k)||{name:k};const info=HERO_INFO[k]||(window.SD_HERO_SHOP&&window.SD_HERO_SHOP[k]?['New hero',window.SD_HERO_SHOP[k][2]]:['Hero','A fighter of the RPS Rivals arena.']);
+ const lk=locked(k),shop=window.SD_HERO_SHOP&&window.SD_HERO_SHOP[k];let lv='';try{lv=signedIn()?'⭐ LEVEL '+api().lvOf(k):''}catch(e){}const fav=api().favHero&&api().favHero()===k;
+ d.innerHTML='<button type="button" class="vdBack">‹ ALL HEROES</button><div class="vdTop"><div class="vdPic">'+(heroImg(k)?'<img alt="" src="'+esc(heroImg(k))+'">':'')+'</div><div class="vdInfo"><h4>'+esc(c.name)+'</h4><p class="vdTag">'+esc(info[0])+'</p><p class="vdTxt">'+esc(info[1])+'</p><div class="vdChips">'+(lk?'<span class="lk">🔒 '+(shop?shop[0]+' 💎 or '+shop[1]+' pink':'LOCKED')+'</span>':'<span class="own">✓ YOU HAVE THIS HERO</span>')+(lv?'<span>'+esc(lv)+'</span>':'')+(fav?'<span>👁 IN THE LOBBY</span>':'')+'</div>'+
+  '<div class="vdBtns">'+(lk?'<button type="button" class="gold vdBuy">🛒 BUY HERO</button>':'')+(!lk&&!fav?'<button type="button" class="'+(lk?'':'gold ')+'vdShow">👁 SHOW IN THE LOBBY</button>':'')+'</div><p class="vdNote">You choose your fighter after a match is found.</p></div></div>';
+ d.querySelector('.vdBack').onclick=()=>{beepS();detClose()};d.querySelector('.vdBuy')?.addEventListener('click',()=>{window.sdHeroBuy&&window.sdHeroBuy(k)});d.querySelector('.vdShow')?.addEventListener('click',()=>{beepS();try{window.sdSetFav(k);window.dispatchEvent(new Event('sd-fav'))}catch(e){}home()});hp.scrollTop=0}
+function arenaDet(k){const as=document.getElementById('arenaSide');if(!as)return;const d=detBox(as,'arena');as.classList.add('v5d');const own=owned().includes(k);const lockTxt=(document.querySelector('#mapPick [data-map="'+k+'"] .mpLock')||{}).textContent||'';
+ d.innerHTML='<button type="button" class="vdBack">‹ ALL ARENAS</button><div class="vdTop"><div class="vdPic">'+(mapPic(k)?'<img alt="" src="'+esc(mapPic(k))+'">':'')+'</div><div class="vdInfo"><h4>'+esc(mapName(k))+'</h4><p class="vdTxt">'+esc(ARENA_INFO[k]||'')+'</p><div class="vdChips"><span>⏱ '+pickT(k)+' s TO PICK</span><span>BEST OF 3</span>'+(own?'<span class="own">✓ UNLOCKED</span>':'<span class="lk">'+esc(lockTxt||'🔒 LOCKED')+'</span>')+'</div>'+
+  '<div class="vdBtns">'+(own?'':'<button type="button" class="gold vdUnl">🔓 UNLOCK ARENA</button>')+'</div><p class="vdNote">Before every match you pick one of your unlocked arenas. Fight 1 and 2 use each player\'s arena, a deciding fight 3 a random one.</p></div></div>';
+ d.querySelector('.vdBack').onclick=()=>{beepS();detClose()};d.querySelector('.vdUnl')?.addEventListener('click',()=>{document.querySelector('#mapPick [data-map="'+k+'"]')?.click();setTimeout(()=>{if(document.querySelector('.v5Det.arena.show'))arenaDet(k)},1500)});as.scrollTop=0}
+/* HEROES page: tapping a hero shows its details instead of choosing it */
+{const _o=window.sdOpenHeroPick;if(_o)window.sdOpenHeroPick=function(){const r=_o.apply(this,arguments);try{decorHeroes()}catch(e){}return r}}
+function decorHeroes(){const hp=document.getElementById('heroPick');if(!hp)return;detClose();const h3=hp.querySelector('h3');if(h3)h3.textContent='🦸 HEROES';let hint=hp.querySelector('.v5Hint');if(!hint){hint=document.createElement('p');hint.className='v5Hint';h3&&h3.after(hint)}hint.textContent='Tap a hero to read about it. You pick your fighter after a match is found.';
+ hp.querySelectorAll('.hpGrid button[data-hk]').forEach(b=>{b.onclick=e=>{e.stopPropagation();beepS();heroDet(b.dataset.hk)}});const cl=hp.querySelector('.hpClose');if(cl)cl.textContent='CLOSE'}
+/* ARENAS page: tapping an arena shows it (and how to unlock it) */
+{const as=document.getElementById('arenaSide');if(as){const dec=()=>{if(!as.classList.contains('show')){detClose();return}const sm=as.querySelector('.asT small');if(sm)sm.textContent='Tap an arena to look at it. Before every match you pick one of your unlocked arenas.';as.querySelectorAll('.asGrid>button').forEach((b,i)=>{const k=b.dataset.map||document.querySelectorAll('#mapPick .mapButtons>button')[i]?.dataset.map;if(!k||k==='random'){b.style.display='none';return}b.classList.remove('chosen');b.onclick=e=>{e.stopPropagation();beepS();arenaDet(k)}})};new MutationObserver(()=>setTimeout(dec,0)).observe(as,{attributes:true,attributeFilter:['class']})}}
+
+/* ---------- small things ---------- */
+/* while searching or getting ready, other invites are answered "busy" by the hub; the old PLAY button is gone */
+window.addEventListener('sd-profile',()=>setTimeout(()=>{if(mc&&!mc.classList.contains('busy'))note(signedIn()?'Only RANKED matches give rewards.':'Guests can play UNRANKED — log in to play RANKED.')},50));
+layoutTick();
+})();
+</script>
 </html>
