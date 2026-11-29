@@ -1,6 +1,15 @@
 {
-  "current": "1.28.2",
+  "current": "1.29.0",
   "releases": [
+    {
+      "v": "1.29.0",
+      "date": "2026-11-29",
+      "title": "Getting ready for free crystals",
+      "new": [
+        "Behind the scenes: a new way to earn free crystals is being prepared — it will appear in the DAILY window soon"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.28.2",
       "date": "2026-11-29",

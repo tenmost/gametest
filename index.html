@@ -6912,7 +6912,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.28.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.29.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8113,4 +8113,55 @@ window.addEventListener('sd-profile',()=>setTimeout(()=>{if(mc&&!mc.classList.co
 layoutTick();
 })();
 </script>
+<!-- WATCH AD → CRYSTALS (v1.29.0, Dainis; supabase/ad_rewards.sql): a box in the DAILY window. The server decides everything
+ (switch sd_ad_enabled(), 10 💎, 5 a day, ≥15 s per ad). While the switch is off only admins see it — the "ad" is then a
+ placeholder countdown. To connect a real ad network, replace window.sdRewardedAd(seconds) → Promise<true if watched to the end>. -->
+<style>
+#dailyDialog .adBox{margin:0 0 10px;padding:9px 10px;border-radius:12px;border:1px solid var(--ln,#4a4f5c);background:rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#dailyDialog .adBox[hidden]{display:none}
+#dailyDialog .adBox .adTxt{flex:1 1 160px;min-width:0;font-size:12px;line-height:1.35}
+#dailyDialog .adBox .adTxt b{display:block;font-size:13px;letter-spacing:.04em}
+#dailyDialog .adBox .adTest{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#e0503c;color:#fff;font-size:10px;vertical-align:middle}
+#dailyDialog .adBox button{flex:0 0 auto;white-space:nowrap}
+#adDlg{max-width:min(440px,92%);text-align:center;padding:18px}
+#adDlg .adScreen{aspect-ratio:16/9;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#1c2230,#2a2140);border:1px solid var(--ln,#4a4f5c);font-weight:bold}
+#adDlg .adScreen .big{font-size:clamp(28px,7vw,44px)}
+#adDlg .adBar{height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px 0 8px}
+#adDlg .adBar i{display:block;height:100%;width:0;background:var(--gd,#d8b25a);transition:width .25s linear}
+#adDlg .adBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#dailyDialog .adBox .adGo,#adDlg .adClose{padding:7px 14px;border-radius:10px;border:1px solid var(--gd,#d8b25a);background:linear-gradient(180deg,var(--gd,#e8c46a),var(--gd2,#b8862e));color:#1a1408;font-weight:900;letter-spacing:.04em;cursor:pointer}
+#dailyDialog .adBox .adGo:disabled{opacity:.5;cursor:default;filter:grayscale(.6)}
+</style>
+<script>(()=>{const dlg=document.getElementById('dailyDialog');if(!dlg)return;
+const box=document.createElement('div');box.className='adBox';box.hidden=true;
+box.innerHTML='<div class="adTxt"><b>📺 FREE CRYSTALS</b><span class="adInfo"></span></div><button type="button" class="adGo"></button>';
+const wk=dlg.querySelector('.wkBox');(wk?wk.after(box):dlg.prepend(box));
+const info=box.querySelector('.adInfo'),go=box.querySelector('.adGo');
+let st=null,busy=false;
+const acc=()=>window.sdAccount;
+function paint(){if(!st||!st.enabled||!acc()){box.hidden=true;return}box.hidden=false;
+ info.innerHTML='Watch a short ad and get <b style="display:inline">+'+st.reward+' 💎</b> — '+st.left+' of '+st.limit+' left today'+(st.test?'<span class="adTest">TEST · ADMINS ONLY</span>':'');
+ go.disabled=busy||st.left<=0;go.textContent=st.left>0?'▶ WATCH +'+st.reward+' 💎':'✓ DONE FOR TODAY'}
+async function load(){const a=acc();if(!a){st=null;paint();return}try{const r=await a.client.rpc('sd_ad_state');st=r.error?null:r.data}catch(e){st=null}paint()}
+/* placeholder "ad": a countdown that can be closed (closing early = no reward). A real ad SDK replaces this function. */
+const ad=document.createElement('dialog');ad.id='adDlg';ad.innerHTML='<div class="adScreen"><div class="big">📺</div><div class="adLbl">YOUR AD HERE</div><small class="adSub" style="opacity:.75;font-weight:normal">Test ad — no real ad network yet</small></div><div class="adBar"><i></i></div><p class="adLeft" style="margin:0 0 10px"></p><div class="adBtns"><button type="button" class="adClose">✕ CLOSE</button></div>';
+(document.querySelector('.stage')||document.body).appendChild(ad);
+window.sdRewardedAd=window.sdRewardedAd||(sec=>new Promise(res=>{const bar=ad.querySelector('.adBar i'),left=ad.querySelector('.adLeft'),cl=ad.querySelector('.adClose');
+ let t=0,done=false;const n=Math.max(1,sec|0)+1;bar.style.width='0';left.textContent='Reward in '+n+' s';cl.textContent='✕ CLOSE (no reward)';
+ const iv=setInterval(()=>{t++;bar.style.width=Math.min(100,t/n*100)+'%';if(t>=n){clearInterval(iv);done=true;left.textContent='Done! Your reward is ready.';cl.textContent='🎁 COLLECT';}else left.textContent='Reward in '+(n-t)+' s'},1000);
+ cl.onclick=()=>{clearInterval(iv);ad.close();res(done)};ad.oncancel=e=>{e.preventDefault()};if(!ad.open)ad.showModal()}));
+const toast=html=>{const t=document.createElement('div');t.className='sdToast';t.innerHTML=html;(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000)};
+go.onclick=async()=>{const a=acc();if(!a||busy||!st||st.left<=0)return;busy=true;paint();const msg=dlg.querySelector('.dMsg');if(msg)msg.textContent='';
+ try{const s=await a.client.rpc('sd_ad_start');if(s.error)throw s.error;
+  const ok=await window.sdRewardedAd(st.seconds||15);
+  if(!ok){if(msg)msg.textContent='The ad was closed early — no reward this time.';busy=false;load();return}
+  const c=await a.client.rpc('sd_ad_claim',{p_view:s.data});if(c.error)throw c.error;st=c.data;
+  window.demoProgress?.setServer?.({crystals:c.data.crystals});if(a.profile)a.profile.crystals=c.data.crystals;
+  toast('📺 Thanks for watching! +'+c.data.blue+' 💎');if(msg)msg.textContent='+'+c.data.blue+' 💎 blue crystals!'}
+ catch(e){if(msg)msg.textContent=(e&&e.message)||'Something went wrong — try again.'}
+ busy=false;paint()};
+new MutationObserver(()=>{if(dlg.open)load()}).observe(dlg,{attributes:true,attributeFilter:['open']});
+addEventListener('sd-profile',()=>setTimeout(load,500));
+window.sdAdRefresh=load;
+})();</script>
 </html>
