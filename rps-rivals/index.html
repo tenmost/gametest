@@ -6952,7 +6952,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.35.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.35.2';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8227,7 +8227,11 @@ window.sdAdRefresh=load;
 #wheelBtn .ibN{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#e74c3c;color:#fff;font:900 10px/16px Arial,sans-serif;text-align:center}
 #wheelBtn.none{animation:none;filter:saturate(.35) brightness(.8)}#wheelBtn.none .ibN{display:none}
 @keyframes whBtn{0%,100%{box-shadow:0 0 6px var(--thGlow,rgba(255,182,39,.5))}50%{box-shadow:0 0 16px var(--thGlow,rgba(255,182,39,.9))}}
-#playerCard.pcFit #wheelBtn{width:var(--pcB)!important;height:var(--pcB)!important;right:var(--pcG)!important;top:calc(var(--pcG) * 2 + var(--pcB))!important}
+/* v1.35.2 (Dainis): the wheel sits LEFT of the 🔔 in the top row (under it, it covered the STREAK tile on smaller game sizes) */
+#playerCard.pcFit #wheelBtn{width:var(--pcB)!important;height:var(--pcB)!important;top:var(--pcG)!important;right:calc(var(--pcG) * 2 + var(--pcB))!important}
+#playerCard.pcFit:not(:has(#inboxBtn:not([hidden]):not(.inl))) #wheelBtn{right:var(--pcG)!important}
+#playerCard.pcFit:has(#wheelBtn:not([hidden])) .pcInfo{padding-right:calc(var(--pcB) * 2 + var(--pcG) * 2 + 2px)!important;min-width:0}
+#playerCard.pcFit:has(#wheelBtn:not([hidden])):not(:has(#inboxBtn:not([hidden]):not(.inl))) .pcInfo{padding-right:calc(var(--pcB) + var(--pcG) + 2px)!important}
 #playerCard.pcFit #wheelBtn .ibN{transform:scale(min(1,calc(var(--pcB) / 34px)));transform-origin:top right}
 #wheelDlg{width:min(560px,var(--v5cw,92vw),92vw);max-height:min(94vh,var(--v5H,94vh));box-sizing:border-box;padding:14px 18px 16px;border-radius:18px;border:1.5px solid var(--gd,#c9a24a);
  background:linear-gradient(180deg,var(--pnl,#151b27),var(--th0,#0e131c));color:var(--tx,#f3efe6);box-shadow:0 0 34px var(--thGlow,rgba(255,182,39,.25));overflow:auto;text-align:center}
