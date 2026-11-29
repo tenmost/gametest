@@ -1,6 +1,21 @@
 {
-  "current": "1.25.0",
+  "current": "1.26.0",
   "releases": [
+    {
+      "v": "1.26.0",
+      "date": "2026-11-29",
+      "title": "Three new heroes: Ironclad Warlord, Skyforge and Voidwalker",
+      "new": [
+        "New hero IRONCLAD WARLORD — a Nordic iron warrior with frost runes and twin axes (600 💎 blue or 10 pink crystals)",
+        "New hero SKYFORGE — a sky engineer with wind and lightning (650 💎 blue or 12 pink crystals)",
+        "New hero VOIDWALKER — a cosmic wanderer with black holes and stars (750 💎 blue or 15 pink crystals)",
+        "Tap a locked hero to buy it — pay with blue OR pink crystals, whichever you like",
+        "Each new hero has its own moves and its own magic rock, paper and scissors"
+      ],
+      "fixed": [
+        "Hero pictures now show every hero in a natural pose"
+      ]
+    },
     {
       "v": "1.25.0",
       "date": "2026-11-29",
