@@ -1,6 +1,21 @@
 {
-  "current": "1.21.3",
+  "current": "1.22.0",
   "releases": [
+    {
+      "v": "1.22.0",
+      "date": "2026-11-29",
+      "title": "Ranked & Unranked + new lobby",
+      "new": [
+        "New lobby: your daily tasks and events on the left, this week's top 3 and the play card on the right",
+        "RANKED: the game finds you an opponent — ranked wins give crystals, rank, hero XP and count for the leaderboard (log in to play)",
+        "UNRANKED: find a player just for fun, no rewards",
+        "INVITE FRIEND: challenge a friend to a 1 vs 1 duel (just for fun)",
+        "The daily online task is now \"Play 3 ranked online matches\""
+      ],
+      "fixed": [
+        "Rooms are gone — online is now simply Ranked, Unranked or Invite a friend"
+      ]
+    },
     {
       "v": "1.21.3",
       "date": "2026-11-28",

@@ -748,7 +748,7 @@ async function runRound(choice,other){
     }
     if(window.SD_SPEC){window.SD_SPEC.end&&window.SD_SPEC.end(youWon);return}
     const srvWin=srvLast&&srvLast.match_over;if(srvWin)window.demoProgress?.setServer?.({crystals:srvLast.crystals});else window.demoProgress?.reward(youWon, perfectMatch);logStat('sd_matches',{winner:youWon?'player':'opp'});
-    if(NET&&NET.opp&&NET.opp.uid&&window.sdAccount){const g0=window.sdAccount.profile?.crystals??0;window.sdAccount.client.rpc('sd_online_report',{p_room:NET.code,p_opp:NET.opp.uid,p_won:youWon}).then(r=>{if(r.error)return;const chk=async()=>{const a=window.sdAccount;if(!a)return false;await a.refresh();const d=(window.sdAccount?.profile?.crystals??g0)-g0;if(d>0){const t=document.createElement('div');t.className='sdToast';t.innerHTML='💎 <b>+'+d+'</b> online '+(youWon?'win':'match')+' reward';(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000);return true}return false};setTimeout(async()=>{window.sdDailyRefresh?.();if(!await chk())setTimeout(chk,4000)},2500)},()=>{})}
+    if(NET&&NET.ranked&&NET.opp&&NET.opp.uid&&window.sdAccount){const g0=window.sdAccount.profile?.crystals??0;window.sdAccount.client.rpc('sd_online_report',{p_room:NET.code,p_opp:NET.opp.uid,p_won:youWon}).then(r=>{if(r.error)return;const chk=async()=>{const a=window.sdAccount;if(!a)return false;await a.refresh();const d=(window.sdAccount?.profile?.crystals??g0)-g0;if(d>0){const t=document.createElement('div');t.className='sdToast';t.innerHTML='💎 <b>+'+d+'</b> online '+(youWon?'win':'match')+' reward';(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000);return true}return false};setTimeout(async()=>{window.sdDailyRefresh?.();if(!await chk())setTimeout(chk,4000)},2500)},()=>{})}
     const guest=!window.sdAccount?.profile;/* guests: no stats and no crystals — every match stands on its own */
     if(!guest){if(youWon){stats.wins++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else{stats.losses++;stats.streak=0}}
     save();render();count.textContent='★';Scene3D.matchEnd&&Scene3D.matchEnd(youWon);
@@ -4065,9 +4065,9 @@ window.sdShareGame=async()=>{const url=window.sdInviteLink(),text='Play RPS Riva
   pod.appendChild(el('div','pdMe',!data?'Loading…':me?(me.rank<=3?'You are #'+me.rank+' this week! 🔥':'You: #'+me.rank+' · '+me.wins+' wins'):window.sdAccount?'Beat a player online to get ranked':top.length?'Tap to see the top 10':'Beat a player online to be first!'))}
  function paintList(){const list=dlg.querySelector('.rkList');list.replaceChildren();const data=tab==='week'?window.__rkWeek:all,top=data?data.top:[];
   const sub=dlg.querySelector('.rkSub');sub.replaceChildren();
-  if(tab==='week'){const d=window.__rkWeek;const h=d&&d.ends_in?Math.floor(d.ends_in/3600):0;sub.textContent='Online wins vs other players this week · resets Monday'+(d&&d.ends_in?' (in '+(h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h')+')':'');
+  if(tab==='week'){const d=window.__rkWeek;const h=d&&d.ends_in?Math.floor(d.ends_in/3600):0;sub.textContent='RANKED wins this week · resets Monday'+(d&&d.ends_in?' (in '+(h>=24?Math.floor(h/24)+'d '+(h%24)+'h':h+'h')+')':'');
    if(d&&d.prizes){const pz=el('div','rkPz');for(const z of d.prizes){const s=el('span');s.innerHTML=['🥇','🥈','🥉'][z.rank-1]+' +'+z.blue+' 💎 +'+z.pink+' <span class="pinkGem">💎</span>';pz.appendChild(s)}list.appendChild(pz)}}
-  else sub.textContent='Online wins vs other players, all time · just for glory, no prizes';
+  else sub.textContent='RANKED wins, all time · just for glory, no prizes';
   const pb=dlg.querySelector('.rkPrize');pb.hidden=!prize;if(prize){pb.innerHTML='🏆 You finished <b>#'+prize.rank+'</b> last week!<br>Prize: +'+prize.blue+' 💎 +'+prize.pink+' <span class="pinkGem">💎</span><br>';const cb=el('button',null,'🎁 CLAIM PRIZE');cb.onclick=claimPrize;pb.appendChild(cb)}
   if(!data){list.appendChild(el('p','rkSub','Loading…'));return}
   if(!top.length){list.appendChild(el('p','rkSub','Nobody is ranked yet — beat a player online to be first!'));}
@@ -4662,7 +4662,7 @@ window.addEventListener('sd-match-end',async e=>{const d=e.detail||{};
   if(net.roomMatch&&ROOM&&net.opp){const p={code:net.code,winner:d.won?myId:net.opp.id,loser:d.won?net.opp.id:myId};try{ROOM.ch.send({type:'broadcast',event:'result',payload:p})}catch(err){}if(ROOM.host)applyResult(p)}
   setTimeout(()=>{if(NET===net&&over.classList.contains('show'))openSelect()},6500)}
  if(!signed()||!d.hero)return;let src,ref;
- if(d.online){if(!d.code)return;src='online';ref=d.code;await new Promise(r=>setTimeout(r,2500))}
+ if(d.online){if(!d.code||!(window.__sdRanked&&window.__sdRanked.has(String(d.code).toUpperCase())))return;src='online';ref=d.code;await new Promise(r=>setTimeout(r,2500))}
  else{if(!d.cpu)return;const id=await Promise.resolve(d.cpu).catch(()=>null);if(!id)return;src='cpu';ref=String(id)}
  try{let r=await window.sdAccount.client.rpc('sd_hero_xp_award',{p_source:src,p_ref:ref,p_hero:d.hero});
   /* online XP needs the match confirmed by BOTH players — wait for the other report a little */
@@ -4680,11 +4680,10 @@ const left=document.createElement('div');left.id='onLeft';
 left.innerHTML='<div id="myHero" class="glass" title="Change your hero"><div class="mhPic"></div><div class="mhInfo"><small>YOUR HERO</small><b>–</b><span class="mhLv"></span><div class="mhBar"><i></i></div></div><button type="button">CHANGE</button></div>'+
  '<div id="hub" class="glass" data-v="menu">'+
  '<div class="hv" data-v="menu"><h4>🌐 PLAY ONLINE</h4>'+
-  '<button type="button" data-go="friends"><i>👥</i><b>PLAY WITH FRIENDS</b><small>private room · invite your friends</small></button>'+
-  '<button type="button" data-go="host"><i>🏠</i><b>HOST A ROOM</b><small>your arenas, up to 5 players, password</small></button>'+
-  '<button type="button" data-go="rooms"><i>🚪</i><b>JOIN A ROOM</b><small><span class="roomsN">no</span> open rooms</small></button>'+
-  '<button type="button" data-go="quick"><i>⚡</i><b>RANDOM PLAYER</b><small>quick match · random arena</small></button>'+
-  '<p class="msg" id="hubMsg"></p></div>'+
+  '<button type="button" data-go="ranked" class="hRanked"><i>🏆</i><b>RANKED · FIND MATCH</b><small>crystals · rank · hero XP — log in to play</small></button>'+
+ '<button type="button" data-go="quick"><i>⚔️</i><b>UNRANKED · FIND MATCH</b><small>just for fun · no rewards</small></button>'+
+ '<button type="button" data-go="invite"><i>✉️</i><b>INVITE FRIEND</b><small>1 vs 1 with a friend · no rewards</small></button>'+
+ '<p class="msg" id="hubMsg"></p></div>'+
  '<div class="hv" data-v="rooms"><div class="hvHead"><button type="button" class="hBack ghost">‹</button><h4>🚪 OPEN ROOMS</h4><button type="button" id="roomsRefresh" class="ghost" title="Refresh the list">⟳ REFRESH</button></div><div id="roomList"></div><p class="msg" id="roomsMsg"></p></div>'+
  '<div class="hv" data-v="host"><div class="hvHead"><button type="button" class="hBack ghost">‹</button><h4>🏠 HOST A ROOM</h4></div>'+
   '<label>Room name<input id="hName" maxlength="24" autocomplete="off"></label>'+
@@ -4700,7 +4699,7 @@ left.innerHTML='<div id="myHero" class="glass" title="Change your hero"><div cla
   '<div id="rmLive"></div><div id="rmMembers"></div>'+
   '<div class="rmBtns"><button type="button" id="rmReady">✓ READY</button><button type="button" class="ghost" id="rmInvite">✉ INVITE</button><button type="button" class="ghost" id="rmLink" title="Copy the room link">🔗</button></div>'+
   '<p class="msg" id="rmMsg"></p><div id="rmEmotes"></div><div id="rmLog"></div><div class="rmChat"><input id="rmChatIn" maxlength="80" placeholder="💬 say something…" autocomplete="off"><button type="button" id="rmChatGo">➤</button></div></div>'+
- '<div class="hv" data-v="search"><h4>⚡ FINDING A PLAYER…</h4><div class="spin"></div><p class="small" id="qmTxt" style="font-size:12px"></p><button type="button" class="ghost" id="qmCancel">CANCEL</button></div>'+
+ '<div class="hv" data-v="search"><h4 id="qmHead">⚡ FINDING A PLAYER…</h4><div class="spin"></div><p class="small" id="qmTxt" style="font-size:12px"></p><button type="button" class="ghost" id="qmCancel">CANCEL</button></div>'+
  '</div>';
 sel.appendChild(left);
 const hub=$('hub');const view=v=>{hub.dataset.v=v;if(v==='rooms')renderRooms();if(v==='room')renderRoom()};
@@ -4720,7 +4719,7 @@ let pmTimer=null;
 function preMatch(o){clearInterval(pmTimer);let hero=favHero();pm.querySelector('h3').textContent=o.title;pm.querySelector('.pmVs').textContent='⚔ YOU vs '+o.opp;pm.querySelector('.pmMap').textContent='🗺 '+mapLabel(o.map);
  heroButtons(pm.querySelector('.pmHeroes'),hero,k=>{hero=k;try{beep(660,.06,'triangle',.04)}catch(e){}});pm.classList.add('show');try{sfx.match?.()}catch(e){}
  const tick=()=>{const left=Math.ceil((o.until-Date.now())/1000);pm.querySelector('.pmCount').textContent=Math.max(0,left);if(left<=0){clearInterval(pmTimer);pm.classList.remove('show');if(hero!==favHero())setFav(hero);o.onGo(hero)}};tick();pmTimer=setInterval(tick,200)}
-async function duel(code,host,map,hero,kind){onChar=hero;await joinRoom(code,host);if(!NET||NET.code!==code)return;const net=NET;net.ready=true;net.map=map;net.roomMatch=!!kind.room;net.qm=!!kind.qm;
+async function duel(code,host,map,hero,kind){onChar=hero;await joinRoom(code,host);if(!NET||NET.code!==code)return;const net=NET;net.ready=true;net.map=map;net.roomMatch=!!kind.room;net.qm=!!kind.qm;net.ranked=!!kind.ranked;net.friend=!!kind.friend;
  setTimeout(()=>{if(NET===net&&!net.live&&!net.starting){leaveOnline();hubMsg('Your opponent did not show up.');if(ROOM)view('room');else view('menu')}},20000)}
 
 /* ---------- ROOMS ---------- */
@@ -4831,10 +4830,25 @@ $('hGo').onclick=()=>{const own=ownedMaps(),pool=[...hostSel].filter(k=>own.incl
  openRoom({name:$('hName').value.trim()||dispName()+"'s room",desc:$('hDesc').value.trim(),max:hostMax,maps:pool,pw,listed:true})};
 /* ---------- QUICK MATCH (random player, random arena) ---------- */
 function startSearch(){leaveRoomR(true);QM={t:Date.now(),pairing:null};view('search');lobbyTrack();qmTick()}
-function stopSearch(){if(!QM)return;QM=null;lobbyTrack();if(hub.dataset.v==='search')view('menu')}
+function stopSearch(){if(RQ)rankedStop();if(!QM)return;QM=null;lobbyTrack();if(hub.dataset.v==='search')view('menu')}
+/* ---------- RANKED (server matchmaking, supabase/ranked.sql): the server picks the opponent, only these matches pay ---------- */
+let RQ=null;
+function rankedStart(){if(!signed()){hubMsg('🏆 RANKED needs an account — log in or register (ACCOUNT) to play ranked and earn rewards.');return}
+ leaveRoomR(true);if(QM){QM=null;lobbyTrack()}RQ={t:Date.now(),busy:false};view('search');$('qmHead').textContent='🏆 RANKED · FINDING A MATCH…';$('qmTxt').textContent='Looking for a ranked opponent…';rankedTick()}
+function rankedStop(){const r=RQ;RQ=null;if(r)try{window.sdAccount.client.rpc('sd_ranked_cancel').then(()=>{},()=>{})}catch(e){}if(hub.dataset.v==='search')view('menu')}
+async function rankedTick(){const r=RQ;if(!r||r.busy)return;r.busy=true;let res=null;try{res=await window.sdAccount.client.rpc('sd_ranked_find')}catch(e){}r.busy=false;if(RQ!==r)return;
+ const s=Math.round((Date.now()-r.t)/1000);
+ if(!res||res.error){$('qmTxt').textContent='Could not reach the server — trying again… '+s+' s';return}
+ const d=res.data||{};if(d.room){RQ=null;view('menu');const room=String(d.room).toUpperCase(),map=maps.includes(d.map)?d.map:'temple';window.__sdRanked=window.__sdRanked||new Set();window.__sdRanked.add(room);
+  preMatch({title:'🏆 RANKED MATCH FOUND!',opp:d.opp_name||'Player',map,until:Date.now()+5200,onGo:hero=>duel(room,!!d.host,map,hero,{qm:true,ranked:true})});return}
+ $('qmTxt').textContent=(d.n?d.n+' player'+(d.n>1?'s':'')+' searching… ':'Waiting for another ranked player… ')+s+' s'+(s>45?' — tip: invite a friend for an unranked game while you wait.':'')}
+setInterval(()=>{if(RQ)rankedTick()},2000);
+addEventListener('pagehide',()=>{if(RQ)rankedStop()});
+/* ---------- INVITE FRIEND (1 vs 1, unranked): pick a friend / player in the list on the right ---------- */
+function inviteMode(){stage.classList.add('showFriends');stage.dataset.step='invite';hubMsg('✉️ Pick a friend or player in the list and press ✉ INVITE. Friend matches are just for fun — no rewards.');setTimeout(()=>{if(stage.dataset.step==='invite')stage.dataset.step='done'},6000)}
 $('qmCancel').onclick=stopSearch;
 function qmTick(){if(!QM)return;const s=Math.round((Date.now()-QM.t)/1000);const _ak=(window.sdAK?window.sdAK():''),others=lobbyUsers.filter(u=>u.q&&u.status!=='playing'&&!(_ak&&u.ak===_ak));
- $('qmTxt').textContent=(others.length?'Found '+others.length+' searching player'+(others.length>1?'s':'')+'… connecting':'Waiting for another player… '+s+' s')+(s>40&&!others.length?' — tip: invite a friend or host a room!':'');
+ $('qmTxt').textContent=(others.length?'Found '+others.length+' searching player'+(others.length>1?'s':'')+'… connecting':'Waiting for another player… '+s+' s')+(s>40&&!others.length?' — tip: invite a friend!':'');
  if(QM.pairing&&Date.now()>QM.pairing.until)QM.pairing=null;
  if(!QM.pairing&&others.length){const c=others.slice().sort((a,b)=>(a.q||0)-(b.q||0))[0];if(myId<c.id){const code=newCode(),map=maps[Math.floor(Math.random()*maps.length)];QM.pairing={to:c.id,code,map,name:c.name,until:Date.now()+4000};
    LOBBY.ch.send({type:'broadcast',event:'qm',payload:{to:c.id,from:myId,code,map,name:dispName()}})}}}
@@ -4845,34 +4859,38 @@ function hookLobby(){if(!LOBBY||!LOBBY.ch||LOBBY.ch.__qm)return;LOBBY.ch.__qm=1;
  LOBBY.ch.on('broadcast',{event:'qmok'},({payload:p})=>{if(!p||p.to!==myId||!QM||!QM.pairing||QM.pairing.code!==p.code)return;const pr=QM.pairing;qmStart(pr.code,pr.map,true,pr.name||'Player')})}
 /* Realtime lets us add broadcast listeners to the lobby channel after joinLobby() subscribed it */
 {const w=setInterval(()=>{if(LOBBY&&LOBBY.ch){clearInterval(w);hookLobby()}},100)}
-/* ---------- invites now bring friends into your ROOM ---------- */
-sendInvite=async function(id){const u=lobbyUsers.find(x=>x.id===id);if(!u||!LOBBY||pendingInvite)return;if(!isOnlinePage())goOnline();
- if(!ROOM)await openRoom({name:dispName()+"'s room",desc:'Friends room',max:5,listed:true});if(!ROOM)return;const code=ROOM.chan;
- pendingInvite={to:id,code,name:u.name,t:setTimeout(()=>{if(pendingInvite&&pendingInvite.code===code&&pendingInvite.to===id){LOBBY.ch.send({type:'broadcast',event:'cancel',payload:{to:id,code}});pendingInvite=null;$('lobStatus').textContent=u.name+" didn't answer.";renderLobby()}},20000)};
- LOBBY.ch.send({type:'broadcast',event:'invite',payload:{to:id,from:myId,name:dispName(),av:myAvKey(),char:onChar,code,room:ROOM.set&&ROOM.set.name}});$('lobStatus').textContent='Invite sent to '+u.name+'…';addLog('✉ Invited '+u.name);renderLobby()};
+/* ---------- INVITE FRIEND = direct 1 vs 1 duel (unranked, no rewards) ---------- */
+sendInvite=async function(id){const u=lobbyUsers.find(x=>x.id===id);if(!u||!LOBBY||pendingInvite||(NET&&NET.live))return;if(!isOnlinePage())goOnline();
+ if(RQ)rankedStop();if(QM)stopSearch();const own=ownedMaps(),map=own.length?own[Math.floor(Math.random()*own.length)]:'temple',code=newCode();
+ pendingInvite={to:id,code,map,name:u.name,t:setTimeout(()=>{if(pendingInvite&&pendingInvite.code===code&&pendingInvite.to===id){LOBBY.ch.send({type:'broadcast',event:'cancel',payload:{to:id,code}});pendingInvite=null;$('lobStatus').textContent=u.name+" didn't answer.";hubMsg(u.name+" didn't answer.");renderLobby()}},20000)};
+ LOBBY.ch.send({type:'broadcast',event:'invite',payload:{to:id,from:myId,name:dispName(),av:myAvKey(),char:onChar,code,map,duel:1}});$('lobStatus').textContent='Invite sent to '+u.name+'…';hubMsg('✉️ Invite sent to '+u.name+' — waiting for an answer…');renderLobby()};
 answerInvite=function(ok){const p=incoming;if(!p)return;closeInvite();LOBBY.ch.send({type:'broadcast',event:'answer',payload:{to:p.from,ok,code:p.code}});if(!ok)return;
- if(NET&&!NET.live)leaveOnline();goOnline();joinRoomR(p.code)};
+ if(!p.duel){hubMsg('That invite is from an older version of the game — ask your friend to reload.');return}
+ if(NET&&!NET.live)leaveOnline();if(RQ)rankedStop();if(QM)stopSearch();goOnline();const map=maps.includes(p.map)?p.map:'temple';
+ preMatch({title:'✉️ FRIEND DUEL · NO REWARDS',opp:p.name||'Player',map,until:Date.now()+5200,onGo:hero=>duel(p.code,false,map,hero,{qm:true,friend:true})})};
+gotAnswer=function(p){const pi=pendingInvite;if(!pi||pi.code!==p.code)return;clearTimeout(pi.t);pendingInvite=null;renderLobby();
+ if(!p.ok){$('lobStatus').textContent=p.busy?pi.name+' is in another match.':pi.name+' declined.';hubMsg($('lobStatus').textContent);return}
+ hubMsg('');preMatch({title:'✉️ FRIEND DUEL · NO REWARDS',opp:pi.name,map:pi.map,until:Date.now()+5200,onGo:hero=>duel(pi.code,true,pi.map,hero,{qm:true,friend:true})})};
 function goOnline(){if(!selecting&&!(NET&&NET.live)){try{stopPick();hush();token++;busy=false;over.classList.remove('show')}catch(e){}openSelect()}
  if(!isOnlinePage()){const b=document.querySelector('#modeGate [data-go=online]');if(b)b.click();else stage.dataset.mode='online'}}
 /* invite text */
-{const _gi=gotInvite;gotInvite=function(p){if(ROOM&&ROOM.chan===p.code){LOBBY.ch.send({type:'broadcast',event:'answer',payload:{to:p.from,ok:true,code:p.code}});return}_gi.apply(this,arguments);$('invText').innerHTML='<b>'+esc(p.name)+'</b> invites you to '+(p.room?'the room <b>'+esc(p.room)+'</b>':'their room')+'!'}}
+{const _gi=gotInvite;gotInvite=function(p){if(RQ||(NET&&NET.live)){LOBBY.ch.send({type:'broadcast',event:'answer',payload:{to:p.from,ok:false,busy:true,code:p.code}});return}_gi.apply(this,arguments);$('invText').innerHTML='<b>'+esc(p.name)+'</b> invites you to a friendly 1 vs 1 duel! <small>(no rewards)</small>'}}
 /* friends panel: "+" only, and the list refreshes the rooms too */
 {const _rl=renderLobby;renderLobby=function(){_rl.apply(this,arguments);document.querySelectorAll('#online .addFr').forEach(b=>{b.textContent='➕'});renderRooms();if(QM)qmTick()}}
 /* steps glow: not used on the online page */
 {const _ss=sdSteps;sdSteps=function(){_ss.apply(this,arguments);if(isOnlinePage())stage.dataset.step='done'}}
 /* after a match: back to the online page with your hero shown; READY/PLAY AGAIN back to normal */
 {const _os=openSelect;openSelect=function(){_os.apply(this,arguments);$('again').hidden=false;if(isOnlinePage())enterOnline()}}
-function enterOnline(){const k=favHero();if(k){onChar=k;selectedKey=k;Scene3D.selectHeroPreview?.(k)}view(ROOM?'room':QM?'search':(hub.dataset.v==='room'||hub.dataset.v==='search'?'menu':hub.dataset.v||'menu'));paintHeroCard();loadLevels();if(ROOM&&ROOM.host)hostTick();else checkMyMatch()}
+function enterOnline(){const k=favHero();if(k){onChar=k;selectedKey=k;Scene3D.selectHeroPreview?.(k)}view(ROOM?'room':(QM||RQ)?'search':(hub.dataset.v==='room'||hub.dataset.v==='search'?'menu':hub.dataset.v||'menu'));paintHeroCard();loadLevels();if(ROOM&&ROOM.host)hostTick();else checkMyMatch()}
 hub.querySelectorAll('.hv[data-v=menu]>button[data-go]').forEach(b=>b.onclick=()=>{hubMsg('');try{beep(660,.07,'triangle',.04)}catch(e){}const g=b.dataset.go;
- if(g==='friends'){openRoom({name:dispName()+"'s room",desc:'Friends room',max:5,listed:true}).then(()=>{if(ROOM){addLog('Invite friends with ✉ INVITE on the right, or share the 🔗 link.');$('rmInvite').click()}})}
- else if(g==='host')openHost();else if(g==='rooms')view('rooms');else if(g==='quick')startSearch()});
+ if(g==='ranked')rankedStart();else if(g==='quick'){startSearch();$('qmHead').textContent='⚔️ UNRANKED · FINDING A PLAYER…'}else if(g==='invite')inviteMode()});
 new MutationObserver(()=>{if(isOnlinePage()){if(selecting)enterOnline()}else{stopSearch();leaveRoomR(true);view('menu')}}).observe(stage,{attributes:true,attributeFilter:['data-mode']});
 /* OFFLINE page: the arena list sits under the info card on the right */
 {const ci=()=>{const c=$('cpuInfo');if(!c)return;sel.style.setProperty('--ciBot',(c.offsetTop+c.offsetHeight+8)+'px')};setInterval(ci,700);window.addEventListener('resize',ci)}
 /* portrait phones: ✉ INVITE opens the friends list full screen, its ✕ only closes it */
 {const oc=$('onCancel'),old=oc.onclick;oc.onclick=e=>{if(stage.classList.contains('showFriends')){stage.classList.remove('showFriends');return}old&&old.call(oc,e)}}
 /* ?room= link: open that room */
-if(urlRoom){setTimeout(()=>{goOnline();joinRoomR(urlRoom)},600)}
+if(urlRoom){setTimeout(()=>{goOnline();setTimeout(()=>hubMsg('Rooms are gone — ask your friend to send an ✉ INVITE in the game instead.'),400)},600)}
 
 /* ---------- CHAT + CHEERS: room messages pop up on the screen of everyone in a match (players and watchers) ---------- */
 let lastSend=0;const canSend=()=>{const n=Date.now();if(n-lastSend<900)return false;lastSend=n;return true};
@@ -4913,7 +4931,7 @@ $('specBack').onclick=()=>{if(SPEC)specExit(SPEC)};
 
 /* ---------- EVENTS: small card under FRIENDS & PLAYERS + EVENTS window (server: supabase/xmas_event.sql) ---------- */
 const evCard=document.createElement('div');evCard.id='eventCard';evCard.className='glass';evCard.innerHTML='<div class="evTop"><b>🎄 CHRISTMAS EVENT</b><span class="evEnds"></span></div><div class="evLine"><span class="evPts">🎁 –</span><span class="evNext"></span></div><div class="evBar"><i></i></div><button type="button">OPEN</button>';sel.appendChild(evCard);
-const evDlg=document.createElement('div');evDlg.id='eventDlg';evDlg.innerHTML='<div class="evBox"><h3>🎄 CHRISTMAS EVENT</h3><p class="evInfo">Collect 🎁 presents until 6 January: <b>win vs computer = 1 🎁</b>, <b>win online = 3 🎁</b>. Claim the rewards below — the 🎅 Santa avatar is only available in this event!</p><p class="evMine"></p><div class="evTiers"></div><p class="msg evMsg"></p><button type="button" class="ghost evClose">CLOSE</button></div>';stage.appendChild(evDlg);
+const evDlg=document.createElement('div');evDlg.id='eventDlg';evDlg.innerHTML='<div class="evBox"><h3>🎄 CHRISTMAS EVENT</h3><p class="evInfo">Collect 🎁 presents until 6 January: <b>win vs computer = 1 🎁</b>, <b>win ranked online = 3 🎁</b>. Claim the rewards below — the 🎅 Santa avatar is only available in this event!</p><p class="evMine"></p><div class="evTiers"></div><p class="msg evMsg"></p><button type="button" class="ghost evClose">CLOSE</button></div>';stage.appendChild(evDlg);
 let EV=null;const EV_ICON=t=>t.avatar?'<img alt="" src="assets/avatars/'+t.avatar+'.svg">':(t.pink&&t.blue?'💎✨':t.pink?'<span class="pinkGem">💎</span>':'💎');
 const EV_TXT=t=>t.avatar==='santa'?'🎅 SANTA avatar':[t.blue?'+'+t.blue+' 💎':'',t.pink?'+'+t.pink+' pink 💎':''].filter(Boolean).join(' ');
 async function loadEvent(){try{const cl=window.sdAccount?.client||await sbClient();const r=await cl.rpc('sd_event_state',{p_event:'xmas2026'});if(!r.error&&r.data){EV=r.data;paintEvent()}else{evCard.hidden=true}}catch(e){evCard.hidden=true}}
@@ -5128,7 +5146,7 @@ const rc=document.createElement('div');rc.id='rankCard';rc.className='lbPanel';s
 const lb=document.createElement('div');lb.id='lobbyBoard';lb.className='lbPanel';
 lb.innerHTML='<div class="lbHead"><b>🏆 LEADERBOARD</b><div class="lbTabs"><button type="button" data-p="week" class="on">THIS WEEK</button><button type="button" data-p="all">ALL TIME</button></div></div><div class="lbSub"></div><div class="lbList"></div><p class="lbMsg"></p><div class="lbFoot"><button type="button" data-a="full">FULL RANKINGS</button><button type="button" data-a="play">⚔ CLIMB NOW</button></div>';sel.appendChild(lb);
 const hp=document.createElement('div');hp.id='heroPlate';hp.className='lbPanel';hp.innerHTML='<div class="hpInfo"><small>YOUR HERO</small><b>–</b><span class="hpLv"></span></div><button type="button">CHANGE HERO</button>';sel.appendChild(hp);
-const pb=document.createElement('button');pb.id='playBig';pb.type='button';pb.innerHTML='<span class="pbT">▶ PLAY<small>ONLINE · ROOMS · VS COMPUTER</small></span>';sel.appendChild(pb);
+const pb=document.createElement('button');pb.id='playBig';pb.type='button';pb.innerHTML='<span class="pbT">▶ PLAY<small>ONLINE · VS COMPUTER</small></span>';sel.appendChild(pb);
 const how=document.createElement('div');how.id='howCard';how.className='lbPanel';how.innerHTML='<b class="hwT">HOW TO WIN</b><div class="hwR"><span class="hwI">🪨</span><span>beats</span><span class="hwI">✂️</span></div><div class="hwR"><span class="hwI">✂️</span><span>beats</span><span class="hwI">📄</span></div><div class="hwR"><span class="hwI">📄</span><span>beats</span><span class="hwI">🪨</span></div><small>Pick a card fast! Win 2 fights to win.</small>';sel.appendChild(how);
 const pa=document.createElement('div');pa.id='playAlt';pa.innerHTML='<button type="button" data-q="quick">⚡ <b>QUICK MATCH</b></button><button type="button" data-q="rooms">🚪 ROOMS</button><button type="button" data-q="cpu">🤖 PRACTICE</button>';sel.appendChild(pa);
 /* PLAY opens the ONLINE / OFFLINE choice (the old gate cards) */
@@ -5157,7 +5175,7 @@ function paint(){const d=LB[period];const list=lb.querySelector('.lbList'),sub=l
  if(top.length<5)for(let k=top.length+1;k<=5;k++)html+='<div class="lbR ghost'+(k<=3?' p'+k:'')+'"><span class="pos">'+k+'</span><span class="av">?</span><span class="nm"><span>— your name here —</span></span><span class="sc">0 W</span></div>';
  const me=d&&d.me;if(me&&!top.some(r=>r.me))html+='<div class="lbSep">• • •</div>'+row({...me,me:true});
  list.innerHTML=html;
- msg.textContent=!signed()?'Log in and win online matches to get your name on everyone\'s lobby screen!':me?(me.rank===1?'👑 You are #1 — defend your spot!':'You are #'+me.rank+' — '+(top[Math.min(top.length,me.rank-1)-1]?'beat '+top[Math.min(top.length,me.rank-1)-1].name+' to climb!':'keep winning!')):(period==='week'?'Win an online match this week to enter the ranking.':'Win online matches to enter the all-time ranking.');
+ msg.textContent=!signed()?'Log in and win RANKED matches to get your name on everyone\'s lobby screen!':me?(me.rank===1?'👑 You are #1 — defend your spot!':'You are #'+me.rank+' — '+(top[Math.min(top.length,me.rank-1)-1]?'beat '+top[Math.min(top.length,me.rank-1)-1].name+' to climb!':'keep winning!')):(period==='week'?'Win a RANKED match this week to enter the ranking.':'Win RANKED matches to enter the all-time ranking.');
  paintRank()}
 function heroLv(){const LV=window.sdLV?window.sdLV():{};let tot=0;for(const k in LV)tot+=LV[k].xp||0;return {tot,lvl:Math.floor(Math.sqrt(tot/40))+1}}
 function paintRank(){const p=window.sdAccount?.profile;
@@ -5452,7 +5470,7 @@ function themeDrop(){const T=window.SD_THEME_LIST||[],cur=window.sdTheme?window.
  open('theme',head('🎨 CHOOSE YOUR LOOK')+'<div class="ndRow th">'+T.map(([k,n,d])=>'<button type="button" data-t="'+k+'" class="'+(k===cur?'on':'')+'"><img alt="" src="'+(window.sdThemePic?window.sdThemePic(k):'')+'">'+n+'<small>'+d+'</small></button>').join('')+'</div>',
  d=>d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{beepS();window.sdSetTheme&&window.sdSetTheme(b.dataset.t);d.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b))}))}
 /* ---- ONLINE: 4 choices; picking one opens the online page with that panel, and the tab shows what you picked ---- */
-const OPT=[['friends','👥','PLAY WITH FRIENDS','private room, invite friends'],['host','🏠','HOST A ROOM','your own room with rules'],['rooms','🚪','JOIN A ROOM','open rooms of other players'],['quick','⚡','RANDOM PLAYER','quick match, random arena']];
+const OPT=[['ranked','🏆','RANKED','find match · crystals, rank, XP'],['quick','⚔️','UNRANKED','find match · just for fun'],['invite','✉️','INVITE FRIEND','1 vs 1 with a friend · no rewards']];
 let lastGo=null;
 function goOnline(g){lastGo=g;const v=hub&&hub.dataset.v;
  const run=()=>{window.sdHubGo&&window.sdHubGo(g);setTimeout(paintOnline,150)};
@@ -5466,9 +5484,9 @@ function onlineDrop(){const v=hub?hub.dataset.v:'menu',gm=GM.matches;
  const html=gm?head('🎮 GAME MODE')+'<div class="ndGrid gm"><div class="gmL on">🌐 ONLINE <small>real players</small></div><div class="gmL off">🤖 OFFLINE</div>'+cards+'<button type="button" data-g="cpu" class="gmCpu'+(stage.dataset.mode==='cpu'?' on':'')+'"><i>🤖</i>VS COMPUTER<small>practice, earn 💎 when logged in</small></button></div>'
   :head('🌐 PLAY ONLINE')+'<div class="ndGrid">'+cards+'</div>';
  open('online',html,d=>d.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{beepS();close();if(b.dataset.g==='cpu')goCpu();else goOnline(b.dataset.g)}))}
-const LBL={friends:['👥','FRIENDS ROOM'],host:['🏠','HOST A ROOM'],rooms:['🚪','JOIN A ROOM'],quick:['⚡','RANDOM PLAYER']};
+const LBL={ranked:['🏆','RANKED'],quick:['⚔️','UNRANKED'],invite:['✉️','INVITE FRIEND']};
 function paintOnline(){const t=tab('online');if(!t)return;const v=hub?hub.dataset.v:'menu';let L=GM.matches?(stage.dataset.mode==='cpu'?['🤖','VS COMPUTER']:['🎮','GAME MODE']):['🌐','ONLINE'];
- if(stage.dataset.mode==='online'&&v&&v!=='menu'){if(v==='room')L=lastGo==='friends'?LBL.friends:['🏠','MY ROOM'];else if(v==='search')L=LBL.quick;else if(LBL[v])L=LBL[v]}
+ if(stage.dataset.mode==='online'&&v&&v!=='menu'){if(v==='search')L=((document.getElementById('qmHead')||{}).textContent||'').startsWith('🏆')?LBL.ranked:LBL.quick;else if(LBL[v])L=LBL[v]}
  t.innerHTML='<i>'+L[0]+'</i>'+L[1]}
 if(hub)new MutationObserver(()=>{paintOnline();if(openK==='online'&&hub.dataset.v&&hub.dataset.v!=='menu')close()}).observe(hub,{attributes:true,attributeFilter:['data-v']});
 new MutationObserver(()=>setTimeout(()=>{paintOnline();if(stage.dataset.mode==='online'&&hub&&hub.dataset.v==='menu'&&stage.classList.contains('selecting')&&openK!=='online')onlineDrop()},250)).observe(stage,{attributes:true,attributeFilter:['data-mode']});
@@ -5611,14 +5629,15 @@ setTimeout(paint,1200);
 const hm=document.createElement('div');hm.id='howMini';hm.className='lbPanel';hm.title='How to win';hm.innerHTML='<span>🪨 beats ✂️</span><span>✂️ beats 📄</span><span>📄 beats 🪨</span>';$('select')?.appendChild(hm);
 /* lobby on wide screens: the right column shows the heroes until you open something else there */
 const DESK0=matchMedia('(min-width:701px) and (orientation:landscape),(min-width:821px)');
-function lobbyDefault(){if(!DESK0.matches||stage.dataset.mode!=='gate'||!stage.classList.contains('selecting')||stage.classList.contains('playPick'))return;if(document.querySelector('dialog.sdPage[open]')||document.getElementById('heroPick')?.classList.contains('show')||document.getElementById('arenaSide')?.classList.contains('show'))return;window.sdOpenHeroPick&&window.sdOpenHeroPick()}
+function lobbyDefault(){if(document.documentElement.classList.contains('lb4'))return;if(!DESK0.matches||stage.dataset.mode!=='gate'||!stage.classList.contains('selecting')||stage.classList.contains('playPick'))return;if(document.querySelector('dialog.sdPage[open]')||document.getElementById('heroPick')?.classList.contains('show')||document.getElementById('arenaSide')?.classList.contains('show'))return;window.sdOpenHeroPick&&window.sdOpenHeroPick()}
 new MutationObserver(()=>setTimeout(lobbyDefault,350)).observe(stage,{attributes:true,attributeFilter:['data-mode']});setTimeout(lobbyDefault,1500);window.sdLobbyDefault=lobbyDefault;window.addEventListener('sd-fav',()=>setTimeout(lobbyDefault,250));{const _rr=renderRoster;renderRoster=function(){const r=_rr.apply(this,arguments);const hp=document.getElementById('heroPick');if(hp&&hp.classList.contains('show')&&window.sdOpenHeroPick)setTimeout(()=>window.sdOpenHeroPick(),0);return r}}
 (()=>{const stage=$('stage'),nav=document.getElementById('topNav');if(!stage)return;const MQ=matchMedia('(min-width:701px) and (orientation:landscape),(min-width:821px)');
 const PROPS=['position','left','top','width','height','right','bottom','max-height','margin','transform'];const touched=new Set();
 const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none';
 function cols(){const m=stage.dataset.mode,hubMenu=document.getElementById('hub')?.dataset.v==='menu',onL=document.getElementById('onLeft');
- const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
- const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?['*','#eventCard']:[];
+ const lb4=document.documentElement.classList.contains('lb4'),side=stage.classList.contains('sdSideOpen');
+ const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:m==='gate'&&lb4?['#accountBar','#rankCard','*#lbDaily','#eventCard']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
+ const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['#lobbyBoard','*#lbMode']):['*','#eventCard']):[];
  return [[L,'l'],[R,'r']]}
 function clear(){touched.forEach(e=>PROPS.forEach(p=>e.style.removeProperty(p)));touched.clear()}
 function set(e,o){for(const k in o)e.style.setProperty(k,o[k],'important');touched.add(e)}
@@ -5861,9 +5880,9 @@ function paint(){if(!W.open)return;const f=flow(),id=f[W.step][0],body=q('.wzBod
    '<div class="wzNote">'+(signedIn()?'💎 Win to earn crystals and hero XP.':'Playing as a guest — log in (ACCOUNT) to earn crystals, levels and rank.')+'</div></div>';
   body.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{beepS();W.step=+b.dataset.j;paint()});next.textContent='▶ START MATCH';next.disabled=!(h&&a)}
  else if(id==='how'){head(stepTxt,'WHO DO YOU WANT TO PLAY?','Pick how to find an opponent.');next.hidden=true;
-  const O=[['friends','👥','PLAY WITH FRIENDS','Open a room and invite your friends'],['host','🏠','HOST A ROOM','Your own room: name, players, arenas'],['rooms','🚪','JOIN A ROOM','Join a room another player opened'],['quick','⚡','RANDOM PLAYER','Quick match with anyone online']];
+  const O=[['ranked','🏆','RANKED','The game finds your opponent — win crystals, rank and hero XP'],['quick','⚔️','UNRANKED','Play anyone online just for fun — no rewards'],['invite','✉️','INVITE FRIEND','1 vs 1 with a friend — no rewards']];
   body.innerHTML='<div class="wzGrid four">'+O.map(([g,i,n,d])=>'<button type="button" class="wzCard" data-g="'+g+'"><span class="wzI">'+i+'</span><b>'+n+'</b><small>'+d+'</small></button>').join('')+'</div>'+
-   '<div class="wzNote" style="position:absolute;left:0;right:0;bottom:calc(clamp(10px,1.8vw,20px) + 70px)">In a room both players press ✓ READY — the match starts by itself.</div>';
+   '<div class="wzNote" style="position:absolute;left:0;right:0;bottom:calc(clamp(10px,1.8vw,20px) + 70px)">Only RANKED matches give rewards — log in to play ranked.</div>';
   body.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{beepS();startOnline(b.dataset.g)})}
  if(id!=='go')next.textContent='NEXT ›'}
 function goNext(){const f=flow(),id=f[W.step][0];if(q('.wzNext').disabled)return;if(id==='go'){startCpu();return}if(W.step<f.length-1){W.step++;paint()}}
@@ -6046,21 +6065,21 @@ const pick=list=>{for(const q of list){const e=document.querySelector(q);if(vis(
 const STEPS=[
  [[],'👋 WELCOME, RIVAL!','RPS Rivals is rock · paper · scissors with heroes.<br>🪨 Rock beats ✂️ scissors · ✂️ scissors beat 📄 paper · 📄 paper beats 🪨 rock.<br>This short tour shows you around — tap NEXT.'],
  [['#topNav .tnTabs'],'THE MENU','Everything starts here. Tap a tab to open it, tap it again to go back.'],
- [['#topNav [data-tab=online]'],'🎮 GAME MODE','Choose how to play: ONLINE against real players (your friends, a room you host, a room you join, or a random player — online wins move you up the leaderboard) or OFFLINE against the computer.'],
+ [['#topNav [data-tab=online]'],'🎮 GAME MODE','Choose how to play: ONLINE against real players — RANKED (the game finds your opponent; wins give crystals and move you up the leaderboard), UNRANKED just for fun, or INVITE FRIEND — or OFFLINE against the computer.'],
  [['#topNav [data-tab=cpu]'],'🤖 OFFLINE','Practice against the computer. When you are logged in, every win gives 💎 crystals.'],
  [['#topNav [data-tab=heroes]','#heroPlate'],'🦸 HEROES','Pick your fighter. Every match gives your hero XP — heroes level up the more you play with them.'],
  [['#heroPlate'],'YOUR HERO','Your hero\'s level, XP bar, wins and losses are always shown here.'],
  [['#topNav [data-tab=arenas]'],'🗺️ ARENAS','Each arena has its own rule: a faster timer, SUDDEN DEATH (one fight decides) or BEST OF 5. 3 arenas are free — unlock the others with 💎.'],
  [['#playerCard'],'👤 YOUR PROFILE','Your name, avatar and crystals. 💎 blue crystals buy arenas, avatars, card skins and looks; pink 💎 are rare. Log in so they are saved.'],
  [['#inboxBtn'],'🔔 INBOX','A red number means a friend request or a message from a friend. Tap it to answer and to chat.'],
- [['#rankCard'],'🏆 YOUR RANK','Win online matches to climb: Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend.'],
+ [['#rankCard'],'🏆 YOUR RANK','Win RANKED matches to climb: Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend.'],
  [['#lobbyBoard','#topNav [data-tab=rank]'],'📊 LEADERBOARD','The best players this week. The top 3 win crystals every Monday!'],
  [['#dailyCardBtn','#topNav [data-tab=daily]','#dailyBtn'],'📋 DAILY','Collect a free reward every day and finish missions for more crystals. Don\'t miss a day — day 7 is the big one.'],
  [['#topNav [data-tab=shop]','#shopBtn'],'🛒 SHOP','Card skins and avatars to show off.'],
  [['#topNav [data-tab=theme]'],'🎨 THEME','Change the look of the menus. Two looks are free, more are in the theme shop.'],
  [['#topNav [data-tab=account]','#accountToggle'],'🔑 ACCOUNT','Log in or register to keep your crystals, levels, rank and friends on every device. Guests can play, but nothing is saved. Found a bug? 🐞 REPORT A BUG is in this menu too.'],
- [['#playBig'],'▶ PLAY','Press PLAY, choose ONLINE or OFFLINE, and you are in!'],
- [[],'⚔ HOW A MATCH WORKS','Each round you pick a card — 🪨, 📄 or ✂️ — before the timer runs out (too slow = a random card).<br>Lose a round = lose a health bar. 3 bars = one fight. Win 2 fights to win the match!<br>Online, both players press ✓ READY and the match starts by itself.']];
+ [['#lbMode','#playBig'],'▶ PLAY','Pick ONLINE or OFFLINE here. RANKED finds you an opponent and gives crystals, rank and hero XP. UNRANKED and INVITE FRIEND are just for fun. OFFLINE = VS COMPUTER.'],
+ [[],'⚔ HOW A MATCH WORKS','Each round you pick a card — 🪨, 📄 or ✂️ — before the timer runs out (too slow = a random card).<br>Lose a round = lose a health bar. 3 bars = one fight. Win 2 fights to win the match!<br>Only RANKED online matches give rewards.']];
 const tour=document.createElement('div');tour.id='tour';tour.innerHTML='<div class="tHole none"></div><div class="tBub" role="dialog" aria-live="polite"><small></small><h4></h4><p></p><div class="tRow"><button type="button" class="tSkip">SKIP TOUR</button><button type="button" class="tBack">‹ BACK</button><button type="button" class="tNext">NEXT ›</button></div></div>';document.body.appendChild(tour);
 const hole=tour.querySelector('.tHole'),bub=tour.querySelector('.tBub');let list=[],i=0,onEnd=null;
 function place(){const st=list[i];if(!st)return;const el=st.el&&vis(st.el)?st.el:null;const W=innerWidth,H=innerHeight,pad=6;
@@ -6132,7 +6151,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.21.3';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.22.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6341,8 +6360,8 @@ const QA=[
 ['💎','What are crystals?','Blue crystals 💎 are earned by playing matches (wins give more), daily missions and login rewards. Pink crystals are rare: you get them by inviting friends, from social missions and from special events.'],
 ['⭐','How do heroes level up?','Every match you finish with a hero (logged in) gives that hero XP. Wins give more XP than losses.'],
 ['🗺️','Why do arenas have different rules?','Each arena changes the match a little: some give you less time to pick your card, Forgotten Graveyard is sudden death (one fight decides it) and Crystal Nebula is best of five.'],
-['🌐','How do I play with my friends?','Open ONLINE and choose PLAY WITH FRIENDS or HOST A ROOM, then invite your friends. You can also pick RANDOM PLAYER to play someone new.'],
-['🛡️','Is chatting safe?','In a room, everyone in that room can read the short room chat. Private messages only work between players who both accepted each other as friends, and links are removed from them. Never share your password or where you live. If a player is mean or cheats, report them with 🐞 REPORT A BUG (choose "player").'],
+['🌐','How do I play with my friends?','Open ONLINE, press INVITE FRIEND and pick your friend in the list. Friend matches are just for fun. Rewards (crystals, rank, hero XP) only come from RANKED matches, where the game picks your opponent.'],
+['🛡️','Is chatting safe?','In a match you can only send ready-made quick chat lines. Private messages only work between players who both accepted each other as friends, and links are removed from them. Never share your password or where you live. If a player is mean or cheats, report them with 🐞 REPORT A BUG (choose "player").'],
 ['🐞','Something is broken. What do I do?','Log in and use 🐞 REPORT A BUG in the ACCOUNT menu or in the ? window. You can see when the game team has read or fixed your report.'],
 ['📱','Where can I play?','In the web browser on a computer, tablet or phone — no download needed. Just open joyjoy.gg.']];
 const d=document.createElement('dialog');d.id='aboutDlg';
@@ -6692,4 +6711,131 @@ window.sdSelfBlock=function(){if(window.sdSelfBlock._t&&Date.now()-window.sdSelf
  const t=document.createElement('div');t.className='sdToast';t.textContent='🚫 You can\'t play against yourself — the other player is your own account.';
  t.style.cssText='position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:9999;background:#3a1016;border:1px solid #ff6b81;color:#fff;font:700 14px Arial,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 6px 24px #000a;max-width:90vw;text-align:center';
  document.body.appendChild(t);setTimeout(()=>t.remove(),4500)};})();</script>
+<style>/* ===== LOBBY v4 (Nov 2026, Dainis — layout from his mock-up, our own look): on the lobby (wide / sideways screens)
+   LEFT = player card + rank card, 📋 DAILY TASKS (#lbDaily), EVENTS (#eventCard); CENTRE = hero + #heroPlate (no PLAY button);
+   RIGHT = WEEKLY TOP 3 (#lobbyBoard in a compact form) + the ONLINE / OFFLINE mode card (#lbMode: RANKED · UNRANKED · INVITE FRIEND / VS COMPUTER).
+   Columns are placed by sdColumns (EVEN COLUMNS block). When a side panel (heroes, arenas, rank, theme…) opens on the right, the right cards hide. ===== */
+#lbDaily,#lbMode{display:none}
+#stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode{display:flex}
+#stage.selecting[data-mode=gate].sdSideOpen #lbMode,#stage.selecting[data-mode=gate].sdSideOpen #lobbyBoard{display:none!important}
+html.lb4 #stage.selecting[data-mode=gate] #playBig,html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
+#lbDaily{flex-direction:column;gap:6px;padding:10px 12px;overflow:hidden;cursor:pointer;min-height:0}
+#lbDaily .ldHead,#lbMode .lmHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
+#lbDaily .ldHead b,#lbMode .lmTitle{font:400 calc(13.6px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.04em;white-space:nowrap;color:var(--tx)}
+#lbDaily .ldHead small{font:800 calc(9px * var(--sk,1))/1 Arial,sans-serif;color:var(--mu);white-space:nowrap}
+#lbDaily .ldList{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;flex:1;scrollbar-width:thin}
+#lbDaily .ldItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+#lbDaily .ldItem.done{border-color:var(--gd)}
+#lbDaily .ldItem.claimed{opacity:.55}
+#lbDaily .ldT{font:800 calc(9.8px * var(--sk,1))/1.2 Arial,sans-serif;color:var(--tx);overflow-wrap:break-word;min-width:0}
+#lbDaily .ldR{font:900 calc(9.8px * var(--sk,1))/1 Arial,sans-serif;color:var(--gd);white-space:nowrap;text-align:right}
+#lbDaily .ldBar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#lbDaily .ldBar i{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;position:relative}
+#lbDaily .ldBar i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:linear-gradient(90deg,var(--gd),var(--tl));border-radius:9px}
+#lbDaily .ldBar span{font:800 calc(8.7px * var(--sk,1))/1 Arial,sans-serif;color:var(--mu);white-space:nowrap}
+#lbDaily .ldEmpty{font:700 calc(10px * var(--sk,1))/1.35 Arial,sans-serif;color:var(--mu);margin:0}
+#lbDaily .ldGo{flex:none;align-self:stretch;border-radius:10px;padding:.45em .6em;font:900 calc(9.2px * var(--sk,1))/1 Arial,sans-serif;letter-spacing:.06em;white-space:nowrap}
+/* WEEKLY TOP 3 = the lobby leaderboard, compact */
+html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard{cursor:pointer;gap:6px}
+html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard :is(.lbTabs,.lbFoot,.lbMsg,.lbSep){display:none!important}
+html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard .lbList>:nth-child(n+4){display:none!important}
+html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard .lbList{overflow:hidden!important;flex:none!important}
+/* ONLINE / OFFLINE mode card */
+#lbMode{flex-direction:column;gap:8px;padding:10px;overflow:auto;min-height:0;scrollbar-width:thin}
+#lbMode .lmTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:999px;background:rgba(0,0,0,.35);flex:none}
+#lbMode .lmTabs button{margin:0;border-radius:999px;padding:.55em .4em;font:900 calc(10.3px * var(--sk,1))/1 Arial,sans-serif;letter-spacing:.08em;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;color:var(--mu)!important}
+#lbMode .lmTabs button.on{background:var(--gd)!important;color:#1c1405!important;border-color:var(--gd)!important}
+#lbMode .lmBox{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.035);flex:none}
+#lbMode .lmBox.rk{border-color:var(--gd);background:linear-gradient(160deg,rgba(200,170,110,.16),rgba(255,255,255,.02))}
+#lbMode .lmBox h5{margin:0;display:flex;align-items:center;gap:8px;font:400 calc(16.3px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.05em;color:var(--tx)}
+#lbMode .lmBox h5 i{font-style:normal;font-size:1.1em}
+#lbMode .lmBox p{margin:0;font:700 calc(9.2px * var(--sk,1))/1.3 Arial,sans-serif;color:var(--mu)}
+#lbMode .lmBox p b{color:var(--tx)}
+#lbMode .lmBtns{display:grid;grid-template-columns:1fr;gap:6px;margin-top:2px}
+#lbMode .lmBtns.two{grid-template-columns:1fr 1fr}
+#lbMode .lmBtns button{margin:0;border-radius:11px;padding:.6em .4em;font:900 calc(10.3px * var(--sk,1))/1.05 Arial,sans-serif;letter-spacing:.06em;white-space:normal;min-width:0}
+#lbMode .lmBtns button.gold{background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd))!important;color:#1c1405!important;border-color:var(--gd)!important}
+#lbMode .lmPane{display:flex;flex-direction:column;gap:8px}
+#lbMode .lmPane[hidden]{display:none}
+#lbMode .lmNote{margin:0;text-align:center;font:700 calc(8.7px * var(--sk,1))/1.3 Arial,sans-serif;color:var(--mu)}
+html.smStage #lbMode{gap:5px;padding:7px}
+html.smStage #lbMode .lmBox{padding:6px 8px;gap:3px}
+html.smStage #lbMode .lmBox h5{font-size:14px}
+html.smStage #lbMode .lmBox p{font-size:8.5px}
+html.smStage #lbMode .lmBtns button{padding:.45em .3em;font-size:9.5px}
+html.smStage #lbDaily{padding:7px 9px;gap:4px}
+html.lbShort #lobbyBoard .lbSub{display:none!important}
+/* short games (sideways phones): everything in the right column fits without scrolling */
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard{padding:6px 8px!important;gap:3px!important}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbSub{display:none!important}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR{padding:2px 6px;gap:5px;font-size:10px}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR .pos,html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR .av{transform:scale(.8)}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbHead b{font-size:13px}
+html.lbShort #lbMode{gap:4px;padding:6px}
+html.lbShort #lbMode .lmTabs button{padding:.4em .3em;font-size:9.5px}
+html.lbShort #lbMode .lmBox{padding:5px 8px;gap:2px;border-radius:11px}
+html.lbShort #lbMode .lmBox h5{font-size:13px}
+html.lbShort #lbMode .lmBox p{font-size:8.5px}
+html.lbShort #lbMode .lmBox p{display:none}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR{padding:1px 6px}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbList{gap:3px!important}
+html.lbShort #lbMode .lmBtns{gap:4px;margin-top:1px}
+html.lbShort #lbMode .lmBtns button{padding:.42em .3em;font-size:9px;border-radius:8px}
+html.lbShort #lbMode .lmNote{display:none}
+html.smStage #lbDaily .ldItem{padding:4px 6px}
+</style>
+<script>/* ===== LOBBY v4 — see the style block above ===== */
+(()=>{const stage=$('stage'),sel=$('select');if(!stage||!sel)return;document.documentElement.classList.add('lb4');
+const signed=()=>!!window.sdAccount?.profile;
+const beepS=()=>{try{beep(660,.06,'triangle',.04)}catch(e){}};
+const gate=$('modeGate');const goMode=m=>{const b=gate&&gate.querySelector('button[data-go="'+m+'"]');if(b)b.click()};
+const goOnlineGo=g=>{goMode('online');setTimeout(()=>window.sdHubGo&&window.sdHubGo(g),90)};
+/* ---- 📋 DAILY TASKS ---- */
+const dl=document.createElement('div');dl.id='lbDaily';dl.className='lbPanel';dl.title='Open your daily missions';
+dl.innerHTML='<div class="ldHead"><b>📋 DAILY TASKS</b><small class="ldTime"></small></div><div class="ldList"></div>';sel.appendChild(dl);
+let DM=null,DMat=0;
+const fmt=s=>{s=Math.max(0,s|0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m+'m'};
+function paintDaily(){const L=dl.querySelector('.ldList'),T=dl.querySelector('.ldTime');
+ if(!signed()){T.textContent='';L.innerHTML='<p class="ldEmpty">Log in to get daily tasks — finish them for 💎 crystals.</p><button type="button" class="ldGo">🔑 LOG IN</button>';L.querySelector('button').onclick=e=>{e.stopPropagation();document.getElementById('accountOpen')?.click()||document.querySelector('#topNav [data-tab=account]')?.click()};return}
+ if(!DM){T.textContent='';L.innerHTML='<p class="ldEmpty">Loading…</p>';return}
+ const left=(DM.resets_in||0)-Math.round((Date.now()-DMat)/1000);T.textContent='⏱ '+fmt(left);
+ const ms=DM.missions||[];if(!ms.length){L.innerHTML='<p class="ldEmpty">No tasks right now.</p>';return}
+ L.innerHTML=ms.map(m=>{const p=Math.min(m.goal,m.progress||0),done=p>=m.goal;
+  return '<div class="ldItem'+(m.claimed?' claimed':done?' done':'')+'"><span class="ldT">'+esc(m.title)+'</span><span class="ldR">'+(m.claimed?'✓':'+'+m.reward+' 💎'+(m.pink?' +'+m.pink+' <span class="pinkGem">💎</span>':''))+'</span><div class="ldBar"><i style="--p:'+Math.round(100*p/Math.max(1,m.goal))+'%"></i><span>'+(m.claimed?'DONE':done?'CLAIM!':p+' / '+m.goal)+'</span></div></div>'}).join('')}
+async function loadDaily(){if(!signed()){DM=null;paintDaily();return}try{const r=await window.sdAccount.client.rpc('sd_daily_missions');if(!r.error){DM=r.data;DMat=Date.now()}}catch(e){}paintDaily()}
+dl.onclick=()=>{if(!signed())return;beepS();const b=document.getElementById('dailyBtn');if(b)b.click()};
+window.addEventListener('sd-profile',()=>setTimeout(loadDaily,300));window.addEventListener('sd-match-end',()=>setTimeout(loadDaily,5000));
+setInterval(()=>{if(stage.classList.contains('selecting'))loadDaily()},60000);setInterval(paintDaily,30000);setTimeout(loadDaily,1200);
+{const _r=window.sdDailyRefresh;window.sdDailyRefresh=function(){try{_r&&_r.apply(this,arguments)}catch(e){}setTimeout(loadDaily,600)}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#dailyDialog'))setTimeout(loadDaily,1500)},true);
+/* ---- WEEKLY TOP 3 header + click = full rankings ---- */
+const lb=$('lobbyBoard');const lbB=lb&&lb.querySelector('.lbHead b');
+function paintTop(){if(!lbB)return;const g=stage.dataset.mode==='gate';lbB.textContent=g?'🏆 WEEKLY TOP 3':'🏆 LEADERBOARD';if(g){const w=lb.querySelector('.lbTabs [data-p=week]');if(w&&!w.classList.contains('on'))w.click()}}
+if(lb)lb.addEventListener('click',e=>{if(stage.dataset.mode!=='gate'||e.target.closest('button'))return;beepS();document.getElementById('podium')?.click()});
+/* ---- ONLINE / OFFLINE mode card ---- */
+const mc=document.createElement('div');mc.id='lbMode';mc.className='lbPanel';
+mc.innerHTML='<div class="lmTabs"><button type="button" data-t="online">🌐 ONLINE</button><button type="button" data-t="offline">🤖 OFFLINE</button></div>'+
+ '<div class="lmPane" data-p="online">'+
+  '<div class="lmBox rk"><h5><i>🏆</i>RANKED</h5><p><b>Competitive 1 vs 1</b> · the game finds your opponent</p><p>💎 Crystals · 🏆 Rank · ⭐ Hero XP</p><div class="lmBtns"><button type="button" class="gold" data-g="ranked">FIND MATCH</button></div></div>'+
+  '<div class="lmBox"><h5><i>⚔️</i>UNRANKED</h5><p><b>Casual 1 vs 1</b> · no rewards, just play</p><div class="lmBtns two"><button type="button" data-g="quick">FIND MATCH</button><button type="button" data-g="invite">✉️ INVITE FRIEND</button></div></div>'+
+ '</div>'+
+ '<div class="lmPane" data-p="offline" hidden>'+
+  '<div class="lmBox rk"><h5><i>🤖</i>VS COMPUTER</h5><p><b>Practice</b> · test heroes · try strategies</p><p>💎 Crystals + ⭐ hero XP when logged in</p><div class="lmBtns"><button type="button" class="gold" data-g="cpu">▶ PLAY VS COMPUTER</button></div></div>'+
+ '</div><p class="lmNote"></p>';
+sel.appendChild(mc);
+const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function setTab(t){mc.querySelectorAll('.lmTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));mc.querySelectorAll('.lmPane').forEach(p=>p.hidden=p.dataset.p!==t);LSs('sd_lb_tab',t);paintNote();setTimeout(()=>window.sdColumns&&window.sdColumns(),0)}
+function paintNote(){const n=mc.querySelector('.lmNote');const on=!mc.querySelector('[data-p=online]').hidden;n.textContent=on?(signed()?'Only RANKED matches give rewards.':'Guests can play UNRANKED — log in to play RANKED.'):''}
+mc.querySelectorAll('.lmTabs button').forEach(b=>b.onclick=()=>{beepS();setTab(b.dataset.t)});
+mc.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{beepS();const g=b.dataset.g;if(g==='cpu'){goMode('cpu');return}goOnlineGo(g)});
+setTab(LSg('sd_lb_tab')==='offline'?'offline':'online');window.addEventListener('sd-profile',paintNote);
+/* ---- the right column belongs to the mode card now: no hero panel opened by default ---- */
+try{lobbyDefault=function(){}}catch(e){}window.sdLobbyDefault=function(){};
+function sideOpen(){return !!(document.querySelector('dialog.sdSide[open]')||document.querySelector('#heroPick.sdSide.show')||document.querySelector('#arenaSide.show'))}
+function tick(){const o=sideOpen();if(stage.classList.contains('sdSideOpen')!==o){stage.classList.toggle('sdSideOpen',o);window.sdColumns&&window.sdColumns()}}
+setInterval(tick,300);
+{const sh=()=>{const h=stage.getBoundingClientRect().height;if(!h)return;const on=h<520;if(document.documentElement.classList.contains('lbShort')!==on){document.documentElement.classList.toggle('lbShort',on);setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}};try{new ResizeObserver(sh).observe(stage)}catch(e){addEventListener('resize',sh)}sh()}
+new MutationObserver(()=>{paintTop();setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}).observe(stage,{attributes:true,attributeFilter:['data-mode']});paintTop();
+window.sdLobbyDaily=loadDaily;
+})();</script>
 </html>

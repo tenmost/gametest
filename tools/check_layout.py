@@ -28,7 +28,7 @@ PREP = r'''([mode,logged])=>{for(const id of ['sdBoot','sdNet','fsAsk','a2hs','r
  document.querySelectorAll('dialog[open]').forEach(x=>x.close());
  const st=document.getElementById('stage');st.classList.add('selecting');st.dataset.mode=mode;
  if(logged){document.getElementById('playerCard')?.classList.remove('guest');for(const id of ['inboxBtn','dailyCardBtn']){const e=document.getElementById(id);if(e){e.hidden=false;e.removeAttribute('hidden')}}
-  const n=document.querySelector('#playerCard .pcName');if(n)n.textContent='LongPlayerName99';const g=document.getElementById('demoGemBalance');if(g)g.textContent='💎 12345'}
+  window.sdAccount=window.sdAccount||{userId:'test',profile:{username:'LongPlayerName99',crystals:12345,wins:3,losses:2},client:{rpc:async n=>n==='sd_daily_missions'?{data:{resets_in:50400,missions:[{id:'win2',title:'Win 2 matches',goal:2,reward:5,pink:0,progress:1,claimed:false},{id:'perfect1',title:'Win a match without losing any health',goal:1,reward:8,pink:0,progress:1,claimed:false},{id:'rounds20',title:'Play 20 rounds',goal:20,reward:4,pink:0,progress:20,claimed:true},{id:'share3',title:'3 friends open your invite link',goal:3,reward:5,pink:1,progress:0,claimed:false},{id:'online3',title:'Play 3 ranked online matches',goal:3,reward:8,pink:1,progress:2,claimed:false}]}}:{error:{message:'offline'}}}};window.sdLobbyDaily&&window.sdLobbyDaily();const n=document.querySelector('#playerCard .pcName');if(n)n.textContent='LongPlayerName99';const g=document.getElementById('demoGemBalance');if(g)g.textContent='💎 12345'}
  dispatchEvent(new Event('resize'))}'''
 
 CHECK = r'''()=>{
@@ -37,7 +37,7 @@ CHECK = r'''()=>{
  const path=e=>{const p=[];for(let x=e;x&&x!==document.body&&p.length<4;x=x.parentElement)p.unshift(name(x));return p.join(' > ')};
  const txt=e=>(e.innerText||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,40);
  const stage=document.getElementById('stage'),S=R(stage),out=[];
- const PANELS=[...document.querySelectorAll('#playerCard,#rankCard,#howMini,#lobbyBoard,#heroPlate,#topNav,#eventCard,#cpuInfo,#selectionBottom,#onLeft,#online .onBox,#podium,#arenaSide.show,#heroPick.show,dialog[open]')].filter(vis);
+ const PANELS=[...document.querySelectorAll('#playerCard,#rankCard,#howMini,#lobbyBoard,#lbDaily,#lbMode,#heroPlate,#topNav,#eventCard,#cpuInfo,#selectionBottom,#onLeft,#online .onBox,#podium,#arenaSide.show,#heroPick.show,dialog[open]')].filter(vis);
  const BADGE=/\bibN\b|\blvB\b|\bsdShine\b|\brkB\b/;
  const clipAnc=(e,stop)=>{for(let x=e.parentElement;x&&x!==stop;x=x.parentElement){const s=getComputedStyle(x);if(/(auto|scroll|hidden|clip)/.test(s.overflowX+s.overflowY))return x}return null};
  for(const P of PANELS){const B=R(P);
