@@ -274,6 +274,7 @@
   .menuChars .mc:hover .mcBtn{filter:brightness(1.1)}
   .olChar{display:inline-flex;align-items:center;gap:6px;margin-left:6px;background:var(--panel);border:1px solid #5a4f34;border-radius:10px;padding:2px 8px 2px 2px;font-weight:800;font-size:13px;vertical-align:middle}
   .olChar svg{width:28px;height:auto;border-radius:7px;display:block;background:#1d2434}
+  .olSelf{color:#ff8f7a;font-weight:800;margin:8px 0 0}
   /* ---------- result popup ---------- */
   .pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,6,10,.6);z-index:5;padding:16px}
   .pop.on{display:flex}
@@ -1256,6 +1257,11 @@ async function sb(){
   return sbc;
 }
 const MYID = Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+/* one id per browser (all tabs/windows share it) — used to stop anyone playing against themselves */
+let DEV = "";
+try{ DEV = localStorage.getItem("fiar_dev") || ""; if(!DEV){ DEV = Math.random().toString(36).slice(2,12); localStorage.setItem("fiar_dev", DEV); } }catch(e){ DEV = MYID; }
+const isMe = d => !!d && d===DEV;
+const SELF_MSG = `🙅 You can't play against yourself! Send the link to a friend instead.`;
 /* nicknames are made from word lists (no typing → nothing rude for kids to see) */
 const NICK_A = ["Brave","Swift","Lucky","Happy","Mighty","Clever","Sunny","Cosmic","Turbo","Super","Fuzzy","Golden","Rapid","Jolly","Bright","Epic","Silver","Ninja"];
 const NICK_B = ["Tiger","Panda","Fox","Dragon","Rocket","Comet","Otter","Falcon","Wolf","Koala","Phoenix","Shark","Bunny","Robot","Star","Penguin","Lion","Owl"];
@@ -1293,13 +1299,13 @@ async function lobbyJoin(){
 function lbTrack(){
   if(!LB.ch) return;
   clearTimeout(LB.tt);
-  LB.tt = setTimeout(()=>{ try{ LB.ch.track({n:myNick, ch:myChar[1], st:LB.st, t:LB.t0}); }catch(e){} }, 250);
+  LB.tt = setTimeout(()=>{ try{ LB.ch.track({n:myNick, ch:myChar[1], st:LB.st, t:LB.t0, d:DEV}); }catch(e){} }, 250);
 }
 function lbSetState(st){ if(LB.st!==st){ LB.st=st; lbTrack(); } }
 function lobbyLeave(){ stopSearch(); cancelLink(); if(LB.ch && sbc){ sbc.removeChannel(LB.ch); } LB.ch=null; LB.users={}; }
 function lbSend(event, payload){ if(LB.ch) LB.ch.send({type:"broadcast", event, payload}); }
 function lbUsers(){
-  return Object.entries(LB.users).map(([id,a])=>Object.assign({id}, a[a.length-1]||{})).filter(u=>u.id!==MYID && u.n);
+  return Object.entries(LB.users).map(([id,a])=>Object.assign({id}, a[a.length-1]||{})).filter(u=>u.id!==MYID && u.n && !isMe(u.d));   // your own other tabs are not listed
 }
 function renderLobby(){
   const list=$("olList"); if(!list) return;
@@ -1332,12 +1338,13 @@ function sendInvite(id){
   const u = lbUsers().find(x=>x.id===id); if(!u) return;
   const code = code5();
   LB.invOut = {to:id, code, name:u.n, t:setTimeout(()=>{ if(LB.invOut&&LB.invOut.code===code){ lbSend("invx",{to:id,code}); LB.invOut=null; setOlBox(`😴 ${esc(u.n)} didn't answer.`); renderLobby(); } }, 20000)};
-  lbSend("inv", {to:id, from:MYID, n:myNick, ch:myChar[1], code});
+  lbSend("inv", {to:id, from:MYID, n:myNick, ch:myChar[1], code, d:DEV});
   setOlBox(`<div class="olSpin"></div> Waiting for <b>${esc(u.n)}</b> to answer… <button class="btn olSm" id="olCancelInv">✕ Cancel</button>`);
   $("olCancelInv").onclick=()=>{ lbSend("invx",{to:id,code}); clearTimeout(LB.invOut.t); LB.invOut=null; setOlBox(""); renderLobby(); };
   renderLobby();
 }
 function onInvite(m){
+  if(isMe(m.d)) return;                     // an invite from your own other tab
   // busy → say no automatically
   if(LB.invIn || LB.invOut || (NET.started && mode==="online")){ lbSend("invr",{to:m.from, code:m.code, ok:false, busy:true}); return; }
   LB.invIn = m;
@@ -1397,10 +1404,11 @@ function searchTick(){
   if(MYID < o.id){                       // the smaller id asks, the other one answers
     const code = code5();
     LB.pend = {to:o.id, code, t:setTimeout(()=>{ if(LB.pend&&LB.pend.code===code) LB.pend=null; }, 4000)};
-    lbSend("pair", {to:o.id, from:MYID, code});
+    lbSend("pair", {to:o.id, from:MYID, code, d:DEV});
   }
 }
 function onPair(m){
+  if(isMe(m.d)) return;
   if(!LB.search || LB.pend) return;
   stopSearch(); lbSend("pairok", {to:m.from, code:m.code});
   joinGame(m.code, false);
@@ -1414,7 +1422,7 @@ function onPairOk(m){
 /* ---------- game channel ---------- */
 async function joinGame(code, host, waitForFriend){
   gameLeave(true);
-  Object.assign(NET, {code, host, me: host?1:2, oppId:null, n:0, Q:[], started:false, again:{}, joinedAt:Date.now()});
+  Object.assign(NET, {code, host, me: host?1:2, oppId:null, n:0, Q:[], started:false, again:{}, joinedAt:Date.now(), selfWarned:false});
   if(!waitForFriend){ setOlBox(`<div class="olSpin"></div> Joining the battle…`); lbSetState("game"); }
   try{
     const c = await sb();
@@ -1429,7 +1437,7 @@ async function joinGame(code, host, waitForFriend){
       .on("broadcast",{event:"state"},({payload:m})=>onState(m))
       .on("broadcast",{event:"again"},()=>onAgain(3-NET.me))
       .on("broadcast",{event:"bye"},  ()=>oppLeft())
-      .subscribe(s=>{ if(s==="SUBSCRIBED") ch.track({n:myNick, ch:myChar[1], h:host?1:0, t:Date.now()}); });
+      .subscribe(s=>{ if(s==="SUBSCRIBED") ch.track({n:myNick, ch:myChar[1], h:host?1:0, t:Date.now(), d:DEV}); });
     if(!host){
       clearTimeout(NET.nf);
       NET.nf = setTimeout(()=>{ if(NET.ch===ch && !NET.started){ gameLeave(true); show("online"); setOlBox(`😕 That battle was not found. Ask your friend for a new link.`); lbSetState("idle"); } }, 9000);
@@ -1441,7 +1449,13 @@ function gSend(event, payload){ if(NET.ch) NET.ch.send({type:"broadcast", event,
 function gamePresence(){
   if(!NET.ch) return;
   const ps = NET.ch.presenceState();
-  const others = Object.entries(ps).filter(([k])=>k!==MYID).map(([k,a])=>Object.assign({id:k}, a[a.length-1]||{}));
+  const all = Object.entries(ps).filter(([k])=>k!==MYID).map(([k,a])=>Object.assign({id:k}, a[a.length-1]||{}));
+  // the same browser opened its own link / joined its own battle: never play against yourself
+  if(!NET.started && all.some(o=>isMe(o.d))){
+    if(NET.host){ if(LB.linkCode && !NET.selfWarned){ NET.selfWarned=true; const w=$("olBox").querySelector(".olWait"); if(w) w.insertAdjacentHTML("beforebegin", `<p class="olSelf">${SELF_MSG}</p>`); } }
+    else { gameLeave(true); show("online"); setOlBox(SELF_MSG); lbSetState("idle"); return; }
+  }
+  const others = all.filter(o=>!isMe(o.d));
   if(NET.host){
     if(!NET.started && !NET.oppId && others.length){
       const o = others.sort((a,b)=>a.t-b.t)[0];
