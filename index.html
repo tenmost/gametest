@@ -5637,7 +5637,7 @@ const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none';
 function cols(){const m=stage.dataset.mode,hubMenu=document.getElementById('hub')?.dataset.v==='menu',onL=document.getElementById('onLeft');
  const lb4=document.documentElement.classList.contains('lb4'),side=stage.classList.contains('sdSideOpen');
  const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:m==='gate'&&lb4?['#accountBar','#rankCard','*#lbDaily','#eventCard']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
- const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['*#lbMode']):['*','#eventCard']):[];
+ const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['#lobbyBoard','*#lbMode']):['*','#eventCard']):[];
  return [[L,'l'],[R,'r']]}
 function clear(){touched.forEach(e=>PROPS.forEach(p=>e.style.removeProperty(p)));touched.clear()}
 function set(e,o){for(const k in o)e.style.setProperty(k,o[k],'important');touched.add(e)}
@@ -6151,7 +6151,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.22.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.22.3';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6719,7 +6719,6 @@ window.sdSelfBlock=function(){if(window.sdSelfBlock._t&&Date.now()-window.sdSelf
 /* v1.22.1 (Dainis): no GAME MODE tab in the top menu (the lobby mode card does it) and no WEEKLY TOP 3 on the lobby (RANK tab has the leaderboard) */
 html.lb4 #topNav .tnTabs>[data-tab=online]{display:none!important}
 html.lb4 #topNav .tnTabs>[data-tab=heroes]::before{display:none!important}
-html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard{display:none!important}
 #stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode{display:flex}
 #stage.selecting[data-mode=gate].sdSideOpen #lbMode,#stage.selecting[data-mode=gate].sdSideOpen #lobbyBoard{display:none!important}
 html.lb4 #stage.selecting[data-mode=gate] #playBig,html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
@@ -6786,6 +6785,16 @@ html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbList{gap:3px!import
 html.lbShort #lbMode .lmBtns{gap:4px;margin-top:1px}
 html.lbShort #lbMode .lmBtns button{padding:.42em .3em;font-size:9px;border-radius:8px}
 html.lbShort #lbMode .lmNote{display:none}
+/* v1.22.3: very short games (sideways small phones) — top 3 + mode card must both fit without scrolling */
+html.lbTiny #stage.selecting[data-mode=gate] #lobbyBoard{padding:4px 7px!important;gap:2px!important}
+html.lbTiny #stage.selecting[data-mode=gate] #lobbyBoard .lbR{min-height:0!important;height:auto!important;padding:0 6px!important;font-size:9.5px;line-height:1.5}
+html.lbTiny #stage.selecting[data-mode=gate] #lobbyBoard .lbR .av{display:none!important}
+html.lbTiny #stage.selecting[data-mode=gate] #lobbyBoard .lbR .pos{transform:scale(.7)}
+html.lbTiny #stage.selecting[data-mode=gate] #lobbyBoard .lbList{gap:2px!important}
+html.lbTiny #stage.selecting[data-mode=gate] #lobbyBoard .lbHead b{font-size:12px}
+html.lbTiny #lbMode .lmBox p{display:none}
+html.lbTiny #lbMode .lmBox{padding:4px 8px}
+html.lbTiny #lbMode .lmBox h5{font-size:12px;margin:0}
 html.smStage #lbDaily .ldItem{padding:4px 6px}
 </style>
 <script>/* ===== LOBBY v4 — see the style block above ===== */
@@ -6838,7 +6847,7 @@ try{lobbyDefault=function(){}}catch(e){}window.sdLobbyDefault=function(){};
 function sideOpen(){return !!(document.querySelector('dialog.sdSide[open]')||document.querySelector('#heroPick.sdSide.show')||document.querySelector('#arenaSide.show'))}
 function tick(){const o=sideOpen();if(stage.classList.contains('sdSideOpen')!==o){stage.classList.toggle('sdSideOpen',o);window.sdColumns&&window.sdColumns()}}
 setInterval(tick,300);
-{const sh=()=>{const h=stage.getBoundingClientRect().height;if(!h)return;const on=h<520;if(document.documentElement.classList.contains('lbShort')!==on){document.documentElement.classList.toggle('lbShort',on);setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}};try{new ResizeObserver(sh).observe(stage)}catch(e){addEventListener('resize',sh)}sh()}
+{const sh=()=>{const h=stage.getBoundingClientRect().height;if(!h)return;const on=h<520;document.documentElement.classList.toggle('lbTiny',h<380);if(document.documentElement.classList.contains('lbShort')!==on){document.documentElement.classList.toggle('lbShort',on);setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}};try{new ResizeObserver(sh).observe(stage)}catch(e){addEventListener('resize',sh)}sh()}
 new MutationObserver(()=>{paintTop();setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}).observe(stage,{attributes:true,attributeFilter:['data-mode']});paintTop();
 window.sdLobbyDaily=loadDaily;
 })();</script>
