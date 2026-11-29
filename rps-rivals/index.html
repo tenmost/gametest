@@ -2165,7 +2165,7 @@ function updateBackground(dt){fightArena.visible=!st.select;const map=window.are
   MET.crater.material.opacity=Math.max(0,.9*(1-t/8))*(.8+.2*Math.sin(TIME*6));MET.crater.scale.set(2.2,1,1);
   if(t>8){MET.state='wait';MET.wait=randR(12,22);MET.flash.visible=MET.wave.visible=MET.crater.visible=false;MET.light.intensity=0}}
  else MET.light.intensity=0;
- {const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle'))){J.propsAsked=true;J.loadProps()}}
+ {const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle')||TIME>4)){J.propsAsked=true;J.loadProps()}}
  if(map==='jungle'&&!st.select&&alternate.jungle.userData.fires)for(const f of alternate.jungle.userData.fires){const t=TIME+f.ph;f.li.intensity=2.6+Math.sin(t*9)*.5+Math.sin(t*23)*.35;f.glow.material.opacity=.45+Math.sin(t*7)*.1;f.fl.forEach((q,i)=>{const k=1+Math.sin(t*(11+i*3)+q.ph)*.18;q.sp.scale.set(q.h*.5*(2-k),q.h*k,1);q.sp.position.y=q.h*.45*k})}
  if(bdOn){/* painted backdrop: no UFOs, shooting stars, meteors or Santa in front of it */for(const u of UFOS)u.g.visible=false;for(const s2 of STARS)s2.m.visible=false;for(const k of['head','core','tail','rock','flash','wave','crater'])if(MET[k])MET[k].visible=false;MET.light.intensity=0;if(MET.state!=='wait'){MET.state='wait';MET.wait=randR(12,22)}if(SANTA)SANTA.g.visible=false;}
  updateArenaFX(dt,map);
@@ -4618,7 +4618,7 @@ function update(dt){
  let n=0;for(let i=plist.length-1;i>=0;i--){const q=plist[i];q.age+=dt;if(q.age>q.life){plist.splice(i,1);continue}q.v.y-=dt*1.2;q.v.multiplyScalar(Math.exp(-dt*1.5));q.p.addScaledVector(q.v,dt)}
  for(const q of plist){const f=1-q.age/q.life;pPos.set([q.p.x,q.p.y,q.p.z],n*3);pCol.set(q.c.map(v=>v*f),n*3);n++}
  pGeo.setDrawRange(0,n);pGeo.attributes.position.needsUpdate=pGeo.attributes.color.needsUpdate=true;
- /* v1.14.4 (Dainis): fights are zoomed out a bit so the heroes' feet and hands stay on screen (window.SD_FIGHT.fov = extra degrees) */const tf=(anyRes&&st.revT<1.5?37:st.shaking?39.5:42)+(st.select?0:((window.SD_FIGHT&&window.SD_FIGHT.fov)??6));st.fov=lerp(st.fov,tf,1-Math.exp(-dt*4));
+ /* v1.14.4 (Dainis): fights are zoomed out a bit so the heroes' feet and hands stay on screen (window.SD_FIGHT.fov = extra degrees) *//* v1.44.1 (Kaspars): no zoom-in on the reveal/clash any more — the view stays still (mouse sway kept) */const tf=42+(st.select?0:((window.SD_FIGHT&&window.SD_FIGHT.fov)??6));st.fov=lerp(st.fov,tf,1-Math.exp(-dt*4));
  const s=st.camShake;camera.position.set(st.smx*.6+(Math.random()-.5)*s,.3-st.smy*.3+(Math.random()-.5)*s,6.0);camera.lookAt(st.smx*.1,PT()?(st.select?PTC.lys:PTC.ly):(st.select&&window.sdStrips?.()?(window.SD_SEL?.ly??-.9):0),0);
  /* portrait phone: keep the 16:9 horizontal view so both fighters fit, the taller picture shows more sky/floor */
  camera.fov=PT()?Math.atan(Math.tan(st.fov*Math.PI/360)*(16/9)*(st.select?PTC.ks:PTC.k)/camera.aspect)*360/Math.PI:st.fov;
@@ -7060,7 +7060,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.44.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.44.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};

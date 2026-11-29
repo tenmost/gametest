@@ -1,1043 +1,1053 @@
 {
-  "current": "1.44.0",
-  "releases": [
-    {
-      "v": "1.44.0",
-      "date": "2026-11-29",
-      "title": "New Lost Jungle arena",
-      "new": [
-        "Lost Jungle got a big makeover: a carved stone floor, mossy pillars, jaguar statues, an old stone arch, fire bowls with real flames, red jungle plants and a mossy branch overhead"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.43.0",
-      "date": "2026-11-29",
-      "title": "New lobby look",
-      "new": [
-        "The lobby has a brand-new painted background: floating islands, waterfalls and a glowing castle behind your hero"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.42.0",
-      "date": "2026-11-29",
-      "title": "New arena skies",
-      "new": [
-        "Six arenas have brand-new painted backgrounds: Orbital Temple, Neon City, Frozen Temple, Volcanic Cavern, Lost Jungle and Forgotten Graveyard",
-        "No more UFOs or falling meteors behind these arenas"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.41.2",
-      "date": "2026-11-29",
-      "title": "No playing against yourself",
-      "new": [],
-      "fixed": [
-        "Four in a Row online: you can't play against yourself any more — your own other tabs don't show up in the list, can't be invited or matched, and opening your own link says to send it to a friend"
-      ]
-    },
-    {
-      "v": "1.41.1",
-      "date": "2026-11-29",
-      "title": "Easier to pick your character",
-      "new": [
-        "Four in a Row: a big ✎ CHANGE button under each face on the title screen — tap it to choose your character",
-        "You can also change your character on the online screen"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.41.0",
-      "date": "2026-11-29",
-      "title": "Four in a Row: play online!",
-      "new": [
-        "Four in a Row now has ONLINE battles — tap 🌍 Play online",
-        "See who is online right now and press ⚔️ Invite to challenge them",
-        "Or make a link 🔗 and send it to a friend, or let the game find a random player 🎲",
-        "Everyone gets a fun nickname like \"Brave Tiger 42\" — tap 🎲 for a new one",
-        "After a battle, both press Play again for a rematch"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.40.0",
-      "date": "2026-11-29",
-      "title": "Four in a Row: pick your character!",
-      "new": [
-        "Choose your own anime character in Four in a Row — tap the face on the title screen",
-        "6 new characters: Kaito, Ren, Taro and Leo for the boys, Yuki and Aiko for the girls — 10 to choose from now",
-        "In 2-player games your friend picks a character too"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.39.0",
-      "date": "2026-11-29",
-      "title": "Four in a Row: anime rivals!",
-      "new": [
-        "Four in a Row now has anime characters on both sides of the board: Hana plays for you, and every computer level has its own rival — Momo (Easy), Sora (Normal) and Raiden (Hard)",
-        "They react to every move: happy when they block you, smug when they set a trap, shocked by bombs, angry when you block them — with little speech bubbles",
-        "The winner gets sparkly eyes and a victory glow, the loser cries anime tears 😭"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.38.0",
-      "date": "2026-11-29",
-      "title": "Four in a Row: power-ups!",
-      "new": [
-        "Four in a Row now has POWER-UPS: you get one every 4 turns",
-        "💣 Bomb blows up the discs around where it lands, 🪨 Stone blocks a spot, ⚡ Double lets you drop 2 discs in a row",
-        "The computer uses power-ups too — watch out!",
-        "Like it classic? Turn power-ups off in the Four in a Row menu"
-      ],
-      "fixed": [
-        "Restart and Home in Four in a Row work even while the computer is thinking"
-      ]
-    },
-    {
-      "v": "1.37.0",
-      "date": "2026-11-29",
-      "title": "New rank emblems",
-      "new": [
-        "Every rank has its own emblem now — from the Bronze shield to the winged Grandmaster crest and the blazing Legend crown",
-        "In a match your rank emblem shows on your avatar, and on your rival's — tap or hover an avatar to see their rank, rating, ranked matches and how long they have been playing"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.36.0",
-      "date": "2026-11-29",
-      "title": "New ranks with a rating",
-      "new": [
-        "Ranks now work like in the big online games: everyone has a RATING that starts at 1,000. Win a ranked match for about +25, lose one for about −25 — beat a stronger player for more",
-        "Your rank follows your rating up and down: Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster — 5 stars each — and LEGEND at 2,500 with your own place number",
-        "Hover or tap your rank card to see every rank and where you are",
-        "After a ranked match you see how much rating you won or lost"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.35.2",
-      "date": "2026-11-29",
-      "title": "Tidier player card",
-      "new": [],
-      "fixed": [
-        "The Crystal Wheel button now sits next to the 🔔 bell, so it never covers your STREAK number when the game is smaller"
-      ]
-    },
-    {
-      "v": "1.35.1",
-      "date": "2026-11-29",
-      "title": "No more squashed game on computers",
-      "new": [],
-      "fixed": [
-        "On a computer, making the browser window very small no longer squashes the game into a broken phone layout — the game keeps its normal look and you can scroll instead"
-      ]
-    },
-    {
-      "v": "1.35.0",
-      "date": "2026-11-29",
-      "title": "Share the game, get rewards",
-      "new": [
-        "The ONLINE tab now shows how many players are online, and RANKED / UNRANKED show how many are searching for a match right now",
-        "After a match: SHARE MY WIN sends your friends a picture of your win and a challenge link — can they beat you?",
-        "Friends who join with your invite link now get +25 💎 to start",
-        "Invite rewards: 3 friends who play = Galaxy avatar, 5 = Prism card skin, 10 = Celestial Palace arena",
-        "Christmas event: +2 🎁 when a friend opens your invite link and +10 🎁 when a friend joins and plays",
-        "New daily task: 1 friend opens your invite link (+10 💎), with a 📤 share button right on the task",
-        "TOP INVITERS of the week — last week's #1 wins +50 💎 and 5 pink crystals",
-        "Coming soon: watch an ad to double your crystals after a match"
-      ],
-      "fixed": [
-        "You get the invite reward when your friend has really played (3 matches), so it can't be faked"
-      ]
-    },
-    {
-      "v": "1.34.0",
-      "date": "2026-11-29",
-      "title": "New game: Four in a Row",
-      "new": [
-        "A brand-new game on joyjoy.gg: FOUR IN A ROW! Drop your discs and connect four",
-        "Play against the computer (Easy, Normal or Hard) or with a friend on the same device",
-        "Undo, restart, sound on/off and a score counter"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.33.1",
-      "date": "2026-11-29",
-      "title": "Crystal Wheel coming soon",
-      "new": [
-        "The CRYSTAL WHEEL is on your player card for everyone to see — free crystal spins are COMING SOON"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.33.0",
-      "date": "2026-11-29",
-      "title": "Fair play: the server is the referee",
-      "new": [
-        "RANKED matches are now refereed by the game server: it keeps both cards secret until both players have picked, decides every round and the winner, and pays the crystals. Nobody can fake a win.",
-        "If your ranked rival leaves or stops playing, the win is yours."
-      ],
-      "fixed": [
-        "Playing the computer: crystals are paid for 30 matches a day (wins still count after that)."
-      ]
-    },
-    {
-      "v": "1.32.1",
-      "date": "2026-11-29",
-      "title": "One account, separate game progress",
-      "new": [],
-      "fixed": [
-        "The games page now explains it right: you use one account for every game, but each game has its own crystals, progress and shop"
-      ]
-    },
-    {
-      "v": "1.32.0",
-      "date": "2026-11-29",
-      "title": "joyjoy.gg menu in the game",
-      "new": [
-        "The joyjoy.gg menu now stays at the top while you play: jump back to all games, the leaderboard or About in one click",
-        "A small joyjoy.gg footer sits under the game"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.31.2",
-      "date": "2026-11-29",
-      "title": "Wider games page menu",
-      "new": [],
-      "fixed": [
-        "The menu at the top of the joyjoy.gg games page now stretches across the whole screen on big monitors"
-      ]
-    },
-    {
-      "v": "1.31.1",
-      "date": "2026-11-29",
-      "title": "Crystal Wheel fix",
-      "new": [],
-      "fixed": [
-        "Crystal Wheel: the ad now plays inside the wheel and the wheel spins by itself when it ends — no more getting stuck after the ad. ✕ stops the ad at any time."
-      ]
-    },
-    {
-      "v": "1.31.0",
-      "date": "2026-11-29",
-      "title": "joyjoy.gg games page",
-      "new": [
-        "joyjoy.gg now opens a games page — RPS Rivals lives at joyjoy.gg/rps-rivals/ and more games are coming soon (Four in a Row, Sea Battle)",
-        "One account for all games: your name, avatar and crystals stay the same everywhere",
-        "The games page shows this week's top 3 players and your crystals when you are logged in"
-      ],
-      "fixed": [
-        "Old links still work: invite links, friend links and password reset emails take you straight into the game"
-      ]
-    },
-    {
-      "v": "1.30.0",
-      "date": "2026-11-29",
-      "title": "Crystal Wheel",
-      "new": [
-        "CRYSTAL WHEEL: watch a short ad to spin the wheel and win crystals, a pink crystal, a 50-crystal jackpot or a RANKED BOOST (+50% crystals from ranked matches for 1 hour). 10 spins every 12 hours. Find it on your player card."
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.29.1",
-      "date": "2026-11-29",
-      "title": "Tidier match buttons and a smoother scroll",
-      "new": [
-        "The FIND MATCH and VS COMPUTER buttons now glow so they are easy to spot."
-      ],
-      "fixed": [
-        "Searching for a RANKED match no longer stretches the box off the screen.",
-        "The ONLINE / OFFLINE box has more room for its buttons — the small note under them is gone.",
-        "Frog Ronin's Flame Scroll unrolls smoothly and no longer shows up broken after it lost a round."
-      ]
-    },
-    {
-      "v": "1.29.0",
-      "date": "2026-11-29",
-      "title": "Getting ready for free crystals",
-      "new": [
-        "Behind the scenes: a new way to earn free crystals is being prepared — it will appear in the DAILY window soon"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.28.2",
-      "date": "2026-11-29",
-      "title": "Lobby tidy-up and practice without a timer",
-      "new": [
-        "The TUTORIAL button now has its own box at the bottom right, and the small 🎓 button at the top is gone.",
-        "Your hero's level and stats are back at the bottom of the lobby."
-      ],
-      "fixed": [
-        "Playing VS COMPUTER: no more countdown when you pick your hero and arena — take your time and press READY.",
-        "You can scroll the hero and arena lists with the mouse wheel, or hold a mouse button and drag."
-      ]
-    },
-    {
-      "v": "1.28.1",
-      "date": "2026-11-29",
-      "title": "Tutorial button and calmer fight texts",
-      "new": [
-        "A big TUTORIAL button now sits at the bottom of the match card in the lobby."
-      ],
-      "fixed": [
-        "FIGHT!, FIGHT WON, FIGHT LOST and MATCH POINT are now small labels on the side, so they don't cover the heroes and the card animations.",
-        "The extra daily button on your player card is gone — your daily tasks are always open on the left. The 🔔 inbox stays.",
-        "The ONLINE / OFFLINE match card keeps the same size when you switch tabs."
-      ]
-    },
-    {
-      "v": "1.28.0",
-      "date": "2026-11-29",
-      "title": "New lobby and pre-battle screen",
-      "new": [
-        "The lobby stays put: your profile, rank, daily tasks, top 3 and the match card are always on screen, and every page opens in the middle.",
-        "▶ PLAY in the top menu takes you back to your hero. The big PLAY button is gone.",
-        "FIND MATCH now searches right inside the match card, with a timer and CANCEL SEARCH — you can keep looking around while you wait.",
-        "When a match is found you get 15 seconds to pick your hero and one of your arenas, then press READY. The match starts as soon as both players are ready.",
-        "Arenas take turns: fight 1 is in one player's arena, fight 2 in the other's, and a deciding fight 3 in a random arena.",
-        "HEROES and ARENAS are now places to look around: tap a hero or arena to read about it, see its level or unlock it.",
-        "A new tutorial that shows the new lobby — with a try-it step and a practice match at the end."
-      ],
-      "fixed": [
-        "Every match is now best of 3 in every arena (Forgotten Graveyard and Crystal Nebula used to change that)."
-      ]
-    },
-    {
-      "v": "1.27.0",
-      "date": "2026-11-29",
-      "title": "Behind the scenes",
-      "new": [
-        "The team can now see which countries RPS Rivals is played in, so we know where to grow the game (only the country is counted — nothing personal)"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.26.2",
-      "date": "2026-11-29",
-      "title": "Hero arrows stay + lobby fits",
-      "new": [],
-      "fixed": [
-        "The ‹ › hero arrows no longer disappear when you open HEROES, ARENAS, RANK or THEME from the top menu",
-        "The weekly top 3 and the Online / Offline card on the right shrink a little by themselves when needed, so you never have to scroll to see them"
-      ]
-    },
-    {
-      "v": "1.26.1",
-      "date": "2026-11-29",
-      "title": "New heroes are free for now",
-      "new": [
-        "Ironclad Warlord, Skyforge and Voidwalker are FREE for everyone for now — try them out!"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.26.0",
-      "date": "2026-11-29",
-      "title": "Three new heroes: Ironclad Warlord, Skyforge and Voidwalker",
-      "new": [
-        "New hero IRONCLAD WARLORD — a Nordic iron warrior with frost runes and twin axes (600 💎 blue or 10 pink crystals)",
-        "New hero SKYFORGE — a sky engineer with wind and lightning (650 💎 blue or 12 pink crystals)",
-        "New hero VOIDWALKER — a cosmic wanderer with black holes and stars (750 💎 blue or 15 pink crystals)",
-        "Tap a locked hero to buy it — pay with blue OR pink crystals, whichever you like",
-        "Each new hero has its own moves and its own magic rock, paper and scissors"
-      ],
-      "fixed": [
-        "Hero pictures now show every hero in a natural pose"
-      ]
-    },
-    {
-      "v": "1.25.0",
-      "date": "2026-11-29",
-      "title": "PLAY is back",
-      "new": [
-        "A big PLAY button under your hero: press it and the game walks you through it — first Online or Offline, then the arena (offline) or how you want to play (online)",
-        "Your hero's level, wins and losses now show at the top, above your hero"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.24.0",
-      "date": "2026-11-29",
-      "title": "Pick your hero with arrows",
-      "new": [
-        "Change your hero right in the lobby: tap the ‹ › arrows next to your hero",
-        "On a computer you can also use the ← → arrow keys, and on a phone or tablet just swipe across your hero",
-        "Little dots under your hero show how many heroes there are"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.23.0",
-      "date": "2026-11-29",
-      "title": "Battle Signatures for three new heroes",
-      "new": [
-        "Ironclad Warlord, Skyforge and Voidwalker now have their own rock, paper and scissors — ready for when they join the game",
-        "Ironclad Warlord: an iron-bound runestone, a Nordic war scroll with the world tree, and twin frost axes",
-        "Skyforge: a turbine reactor boulder, a flying aero blueprint, and golden turbo blades with wind and lightning",
-        "Voidwalker: a collapsing star that turns into a black hole, a sheet cut from space, and blades that crack reality"
-      ],
-      "fixed": [
-        "Long play sessions stay smooth: the hero rock/paper/scissors effects no longer pile up in memory when heroes change between matches"
-      ]
-    },
-    {
-      "v": "1.22.4",
-      "date": "2026-11-29",
-      "title": "Tidier top menu",
-      "new": [],
-      "fixed": [
-        "Every tab in the top menu now has a thin line between it and the next one, so they are easy to tell apart"
-      ]
-    },
-    {
-      "v": "1.22.3",
-      "date": "2026-11-29",
-      "title": "Weekly top 3 is back",
-      "new": [
-        "The WEEKLY TOP 3 is back in the lobby, above the play card — everything fits on the screen without scrolling"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.22.2",
-      "date": "2026-11-29",
-      "title": "Beta + tidier lobby",
-      "new": [
-        "RPS Rivals is now officially in BETA — you are one of the first players! Things may still change, and if something breaks please use REPORT A BUG"
-      ],
-      "fixed": [
-        "The hero's stats box in the lobby moved down to the bottom, so it no longer covers your hero"
-      ]
-    },
-    {
-      "v": "1.22.1",
-      "date": "2026-11-29",
-      "title": "Cleaner lobby",
-      "new": [],
-      "fixed": [
-        "The top menu no longer has a GAME MODE tab — pick Online or Offline on the play card in the lobby",
-        "The weekly top 3 moved off the lobby — open RANK in the top menu to see the leaderboard"
-      ]
-    },
-    {
-      "v": "1.22.0",
-      "date": "2026-11-29",
-      "title": "Ranked & Unranked + new lobby",
-      "new": [
-        "New lobby: your daily tasks and events on the left, this week's top 3 and the play card on the right",
-        "RANKED: the game finds you an opponent — ranked wins give crystals, rank, hero XP and count for the leaderboard (log in to play)",
-        "UNRANKED: find a player just for fun, no rewards",
-        "INVITE FRIEND: challenge a friend to a 1 vs 1 duel (just for fun)",
-        "The daily online task is now \"Play 3 ranked online matches\""
-      ],
-      "fixed": [
-        "Rooms are gone — online is now simply Ranked, Unranked or Invite a friend"
-      ]
-    },
-    {
-      "v": "1.21.3",
-      "date": "2026-11-28",
-      "title": "No more playing against yourself",
-      "new": [],
-      "fixed": [
-        "You can no longer be matched against your own account from another tab or device — random player, rooms and duels now stop it and tell you why"
-      ]
-    },
-    {
-      "v": "1.21.2",
-      "date": "2026-11-28",
-      "title": "Bell and daily buttons fit everywhere",
-      "new": [],
-      "fixed": [
-        "On phones and tablets the 🔔 and 📋 DAILY buttons now always stay inside your player card"
-      ]
-    },
-    {
-      "v": "1.21.1",
-      "date": "2026-11-28",
-      "title": "New full screen button",
-      "new": [],
-      "fixed": [
-        "The full screen button now shows a clear icon on every device — four corners out to go full screen, four corners in to leave it"
-      ]
-    },
-    {
-      "v": "1.21.0",
-      "date": "2026-11-28",
-      "title": "Full screen on phones and tablets",
-      "new": [
-        "On phones and tablets held sideways the game now fills the whole screen — no more black bars at the sides",
-        "iPhone: a tip shows how to add RPS Rivals to your home screen, so it opens full screen without the browser bars"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.20.4",
-      "date": "2026-11-28",
-      "title": "Play sideways on phones",
-      "new": [
-        "On a phone held upright the game now asks you to turn your phone sideways right away — RPS Rivals is made for landscape"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.20.3",
-      "date": "2026-11-28",
-      "title": "Tidier lobby on phones",
-      "new": [],
-      "fixed": [
-        "On phones held sideways the 🔔 and 📋 DAILY buttons no longer cover your crystals and your rank — they sit neatly inside your player card",
-        "Your rank and the rock-paper-scissors rule line fit on small screens again"
-      ]
-    },
-    {
-      "v": "1.20.2",
-      "date": "2026-11-28",
-      "title": "Daily missions fixed on phones",
-      "new": [],
-      "fixed": [
-        "On phones held sideways the DAILY missions window was squashed into a thin column — it now opens as a full page you can read"
-      ]
-    },
-    {
-      "v": "1.20.1",
-      "date": "2026-11-28",
-      "title": "joyjoy.gg is easier to find",
-      "new": [
-        "Sharing a joyjoy.gg link in Discord, WhatsApp or other apps now shows a nice picture and description of the game",
-        "New page about RPS Rivals with how to play, all heroes, arenas and FAQ — open it from 📖 ABOUT & FAQ",
-        "New joyjoy app icon when you add the game to your phone's home screen"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.20.0",
-      "date": "2026-11-28",
-      "title": "Neon Oni Warlord's cursed techniques",
-      "new": [
-        "Neon Oni Warlord now shows his own demon samurai magic when the cards are revealed: the Oni's Wrath mask rock, the Cursed Seal paper and the Phantom Katanas scissors — with glowing magenta eyes, ghostly afterimages, chains and shadow smoke",
-        "When Neon Oni Warlord wins, his rival's object is crushed, sealed in a glowing circle by chains, or sliced into strips that vanish into shadow",
-        "Every hero now has their own rock, paper and scissors! It only changes how it looks — the rules are exactly the same"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.19.0",
-      "date": "2026-11-28",
-      "title": "Stone Sentinel moves mountains",
-      "new": [
-        "Stone Sentinel now shows his own earth magic when the cards are revealed: Titan's Fist rock, the Runestone Tablet paper and the Seismic Crushers scissors — floating stones held by blue energy, glowing runes, dust and heavy earthquake hits",
-        "When Stone Sentinel wins, his rival's object gets crushed: scissors are smashed flat by the fist, rock is locked in a stone cage, paper is caught and torn apart by the jaws",
-        "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.18.0",
-      "date": "2026-11-28",
-      "title": "Frostbound freezes the arena",
-      "new": [
-        "Frostbound now shows his own ice magic when the cards are revealed: the Glacial Core rock, the Blizzard Veil paper and the Frostbite Fangs scissors — with glowing crystals, snow, cold mist and huge frozen shockwaves",
-        "When Frostbound wins, his rival's object freezes and shatters: scissors turn to ice and break, rock gets sealed in ice, paper bursts into hundreds of crystals",
-        "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.17.0",
-      "date": "2026-11-28",
-      "title": "Verdant Guardian's living forest",
-      "new": [
-        "Verdant Guardian now shows his own forest magic when the cards are revealed: the Ancient Heartwood rock, the Emerald Leaf paper and the Thornfang Blades scissors — with growing roots, glowing runes, swirling leaves and vines that wrap around the rival's card",
-        "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.16.0",
-      "date": "2026-11-28",
-      "title": "Gearfox's mechanical inventions",
-      "new": [
-        "Gearfox now shows her own inventions when the cards are revealed: the Clockwork Core rock, the Blueprint Engine paper and the Gear Shears scissors — with spinning gears, steam, electric sparks and big mechanical hits",
-        "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.15.1",
-      "date": "2026-11-28",
-      "title": "Fire signatures now belong to Frog Ronin",
-      "new": [
-        "Frog Ronin now shows his own fiery rock, paper and scissors when the cards are revealed — the Ember Core rock, the Flame Scroll and the Inferno Blades"
-      ],
-      "fixed": [
-        "Gearfox is back to the normal cards — the fire rock, paper and scissors are Frog Ronin's only"
-      ]
-    },
-    {
-      "v": "1.15.0",
-      "date": "2026-11-28",
-      "title": "Hero Battle Signatures (test: Gearfox)",
-      "new": [
-        "TEST: Gearfox now shows his own fiery rock, paper and scissors when the cards are revealed — the Ember Core rock, the Flame Scroll and the Inferno Blades, each with its own fire effects",
-        "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.14.4",
-      "date": "2026-11-28",
-      "title": "Heroes fit the screen",
-      "new": [],
-      "fixed": [
-        "Heroes are a bit smaller in fights and the camera is zoomed out, so their feet and hands no longer go off the screen"
-      ]
-    },
-    {
-      "v": "1.14.3",
-      "date": "2026-11-28",
-      "title": "Tidier match screen",
-      "new": [],
-      "fixed": [
-        "No more cards floating above the heroes' heads — your rival's last moves are on the left side",
-        "The exit button is now a tiny ✕ in the bottom-left corner, so you can't press it by mistake when starting a round (it only works between rounds)",
-        "The timer, the fight result text and the rival's cards are no longer too big when the game is not in full screen, and the result text no longer hides under the timer"
-      ]
-    },
-    {
-      "v": "1.14.2",
-      "date": "2026-11-28",
-      "title": "Better match screen",
-      "new": [
-        "Your hero now stands on the RIGHT and your rival on the LEFT, so you can watch what your rival is doing",
-        "All your hero's moves now fit on the screen — no more scrolling"
-      ],
-      "fixed": [
-        "Rock, paper and scissors cards moved all the way to the bottom-right corner, with the chat button right above scissors",
-        "Sound and full screen buttons now sit on top of each other in the bottom-left corner",
-        "On a phone the rock card no longer covers the move buttons"
-      ]
-    },
-    {
-      "v": "1.14.1",
-      "date": "2026-11-28",
-      "title": "The computer comes alive",
-      "new": [
-        "When you play against the computer, it now talks to you sometimes — it says hi, reacts when it wins or loses a fight, and answers your quick chat",
-        "The computer also dances and shows off its moves during the match"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.14.0",
-      "date": "2026-11-28",
-      "title": "New match layout + quick chat",
-      "new": [
-        "New match screen: your rival's last 3 cards are on the left, newest on top — try to spot their pattern!",
-        "Hero moves are now in the bottom middle, two rows you can scroll sideways",
-        "On a computer the rock, paper and scissors cards sit in a row in the bottom right (keys 1, 2, 3)",
-        "On a phone the cards go up like stairs on the right, right under your thumb",
-        "Quick chat: tap the 💬 button in the bottom-right corner to say Hello, Good luck, GG and more"
-      ],
-      "fixed": [
-        "Heroes no longer talk by themselves at the start of a match — you decide when to chat and when to dance",
-        "On a phone a match is played sideways only — hold it upright and the game asks you to turn it"
-      ]
-    },
-    {
-      "v": "1.13.3",
-      "date": "2026-11-27",
-      "title": "Stone Sentinel breathes",
-      "new": [],
-      "fixed": [
-        "Stone Sentinel no longer stands frozen like a statue — he now breathes and moves a little while waiting"
-      ]
-    },
-    {
-      "v": "1.13.2",
-      "date": "2026-11-27",
-      "title": "Calmer heroes in a match",
-      "new": [],
-      "fixed": [
-        "Stone Sentinel no longer does a handstand while waiting in a match",
-        "Neon Oni Warlord now stands calmly while waiting instead of swaying his hips"
-      ]
-    },
-    {
-      "v": "1.13.1",
-      "date": "2026-11-27",
-      "title": "Classic match loading screen",
-      "new": [],
-      "fixed": [
-        "The battle intro video is gone for now — the match loading screen with both heroes is back"
-      ]
-    },
-    {
-      "v": "1.13.0",
-      "date": "2026-11-27",
-      "title": "Battle intro video",
-      "new": [
-        "When a match is found, a short battle video plays before the fight starts (tap SKIP to jump ahead)"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.12.3",
-      "date": "2026-11-27",
-      "title": "See all your hero's moves",
-      "new": [
-        "During a match you now see ALL of your hero's moves. Locked ones are grey and show the hero level that unlocks them"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.12.2",
-      "date": "2026-11-27",
-      "title": "Logo takes you home",
-      "new": [
-        "Click the JOYJOY.GG logo above the game to go back to the start page"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.12.1",
-      "date": "2026-11-27",
-      "title": "Real social icons",
-      "new": [],
-      "fixed": [
-        "The Discord, YouTube and TikTok buttons now show their real icons, so it's easy to see which is which"
-      ]
-    },
-    {
-      "v": "1.12.0",
-      "date": "2026-11-27",
-      "title": "Follow us",
-      "new": [
-        "New FOLLOW FOR UPDATES buttons (Discord, YouTube, TikTok) above the game, in What's New, in the ? window and in About & FAQ. Our pages are coming soon!"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.11.2",
-      "date": "2026-11-27",
-      "title": "JOYJOY.GG in your browser tab",
-      "new": [
-        "The browser tab now says JOYJOY.GG — Enjoy Good Games and has its own colourful JJ icon"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.11.1",
-      "date": "2026-11-27",
-      "title": "JOYJOY.GG when loading",
-      "new": [
-        "The JOYJOY.GG logo now greets you while the game is loading"
-      ],
-      "fixed": [
-        "The logo above the game hides in full screen, also when you use the browser's own full screen (F11)"
-      ]
-    },
-    {
-      "v": "1.11.0",
-      "date": "2026-11-27",
-      "title": "New hero: Neon Oni Warlord",
-      "new": [
-        "Meet NEON ONI WARLORD — a masked samurai warlord with glowing pink armour! Pick him in HEROES",
-        "He has 25 moves to show off, from a WARLORD COMBO to the penguin dance. Level him up to unlock them all"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.10.3",
-      "date": "2026-11-27",
-      "title": "Colourful motto",
-      "new": [
-        "Our motto under the logo is now colourful: En in yellow, joy in pink and Good Games in the same colour as .GG"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.10.2",
-      "date": "2026-11-27",
-      "title": "JOYJOY.GG logo",
-      "new": [
-        "The JOYJOY.GG logo and our motto \"Enjoy Good Games\" now sit above the game on computers"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.10.1",
-      "date": "2026-11-27",
-      "title": "Bigger top menu",
-      "new": [],
-      "fixed": [
-        "The top menu now spreads across the whole bar with bigger text, also when the game is not in full screen"
-      ]
-    },
-    {
-      "v": "1.10.0",
-      "date": "2026-11-27",
-      "title": "10 new moves for every hero",
-      "new": [
-        "Every hero learned 10 new moves — over 20 moves each to collect",
-        "You start with 2 moves; every hero level unlocks one more"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.9.0",
-      "date": "2026-11-27",
-      "title": "More moves + match loading screen",
-      "new": [
-        "Every hero level now unlocks 5 new moves — level 1 already has 5 moves to show off",
-        "A short loading screen with both heroes face to face shows before every match starts"
-      ],
-      "fixed": [
-        "Starting a match no longer jumps straight into the arena with a sudden screen flip"
-      ]
-    },
-    {
-      "v": "1.8.3",
-      "date": "2026-11-27",
-      "title": "Heroes face each other",
-      "new": [],
-      "fixed": [
-        "Heroes now stand face to face with their opponent instead of looking away",
-        "Moves no longer spin or glitch at the start and end — every move plays smoothly from start to finish"
-      ]
-    },
-    {
-      "v": "1.8.2",
-      "date": "2026-11-27",
-      "title": "Your hero, your moves",
-      "new": [],
-      "fixed": [
-        "In a match your hero now only moves when you tap a move — no more moves by himself when a round is won or lost or the match ends",
-        "The start of a match no longer looks glitchy (the lobby dance doesn't mix into the hero's stance any more)"
-      ]
-    },
-    {
-      "v": "1.8.1",
-      "date": "2026-11-27",
-      "title": "Smooth hero moves",
-      "new": [],
-      "fixed": [
-        "Hero moves no longer glitch: when you tap a move, your hero now does the whole move smoothly from start to end",
-        "A move always finishes, even when the next round starts or the match ends"
-      ]
-    },
-    {
-      "v": "1.8.0",
-      "date": "2026-11-27",
-      "title": "New hero + many more moves",
-      "new": [
-        "Meet STONE SENTINEL: a giant of mossy stone with glowing blue cracks. He does karate, a handstand, a flying kick — and even a penguin walk",
-        "Every hero now has 11 to 14 moves to unlock instead of 7 — dances, kicks, backflips and funny ones. Level up a hero to unlock the next move",
-        "The MOVES column shows how many moves you have unlocked and which one comes next"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.7.0",
-      "date": "2026-11-27",
-      "title": "Hero moves you choose",
-      "new": [
-        "MOVES: during a match a column of move buttons sits on the left. Tap one and your hero does that move — a dance, a kick, a backflip. Online, your rival sees it too",
-        "Every hero starts with 2 moves and unlocks one more each time the hero levels up (log in to level up your heroes)",
-        "Above each hero you can now see the last card they played"
-      ],
-      "fixed": [
-        "Heroes no longer do moves on their own after every round — no more moves cut off halfway",
-        "A move always plays to the end before you can pick the next one"
-      ]
-    },
-    {
-      "v": "1.6.1",
-      "date": "2026-11-27",
-      "title": "Phone fixes",
-      "new": [],
-      "fixed": [
-        "On phones the hero pictures in HEROES and HERO COLLECTION show the hero's face again instead of only the chest",
-        "On phones the screen between rounds no longer shows a big blurry picture at the bottom",
-        "On phones held sideways and in small windows, the top menu no longer hides under the round buttons",
-        "The loading bar keeps moving while the game loads"
-      ]
-    },
-    {
-      "v": "1.6.0",
-      "date": "2026-11-27",
-      "title": "New hero: Frostbound",
-      "new": [
-        "Meet FROSTBOUND: a crystal ice warrior in blue and gold armour. He does hip-hop dances, sweeps his rival's legs when he wins a round and spin-jumps when he wins the match"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.5.0",
-      "date": "2026-11-27",
-      "title": "New hero: Frog Ronin",
-      "new": [
-        "Meet FROG RONIN: a frog samurai with a straw hat and a red scarf. He dances, does big kicks when he wins a round, backflips when he wins the match — and sits down sulking when he loses"
-      ],
-      "fixed": [
-        "Heroes no longer jump to a different spot on the floor during some moves"
-      ]
-    },
-    {
-      "v": "1.4.0",
-      "date": "2026-11-27",
-      "title": "Loading screen + About & FAQ",
-      "new": [
-        "A loading screen with the RPS RIVALS logo shows while the game gets ready, so you don't see the game flicker while it loads",
-        "If your internet is not working, the game now tells you and gives you a TRY AGAIN button",
-        "If your internet drops while you play, a message at the top tells you that the game is trying to reconnect",
-        "📖 ABOUT & FAQ in the ? window: who made the game, how crystals and hero levels work, how to play with friends, and more"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.3.1",
-      "date": "2026-11-27",
-      "title": "Heroes stand on the floor",
-      "new": [],
-      "fixed": [
-        "In the lobby the heroes now stand on the floor instead of floating in the air",
-        "On phones the hero no longer hides behind the top bar on the OFFLINE page",
-        "Gearfox finishes his moves: calm waiting between rounds and his big victory dance only when he wins the match",
-        "Verdant Guardian falls down properly when he loses, instead of flying up into the sky first"
-      ]
-    },
-    {
-      "v": "1.3.0",
-      "date": "2026-11-27",
-      "title": "Two brand-new heroes",
-      "new": [
-        "Meet GEARFOX: a clever fox mechanic with goggles, tools and a big fluffy tail. He spins, flexes and backflips when he wins",
-        "Meet VERDANT GUARDIAN: a forest warrior made of wood and leaves, with antlers on his head. He sweeps, throws seeds and dances",
-        "The old heroes have left the arena, so these two are the heroes for now. More new heroes are coming"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.2.4",
-      "date": "2026-11-26",
-      "title": "Arena prices on the cards",
-      "new": [
-        "In the ARENAS panel every locked arena now shows its price (🔒 and how many crystals) right on the card, plus its name and rule, so you can see what it costs before you tap it"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.2.3",
-      "date": "2026-11-26",
-      "title": "Full PLAY button",
-      "new": [],
-      "fixed": [
-        "The big PLAY button is a full rounded button again: its corners and glow are no longer cut off"
-      ]
-    },
-    {
-      "v": "1.2.2",
-      "date": "2026-11-26",
-      "title": "Top menu fits full screen",
-      "new": [],
-      "fixed": [
-        "In full screen (and on big monitors) the top menu, the RPS RIVALS name and the round buttons now grow with the game instead of staying small and squeezed together"
-      ]
-    },
-    {
-      "v": "1.2.1",
-      "date": "2026-11-26",
-      "title": "Clearer rewards at the end of a match",
-      "new": [],
-      "fixed": [
-        "At the end of a match the reward messages (💎 crystals, ⭐ hero XP, 🎁 presents) now show one under another, so you can read every one",
-        "The emote buttons (👋 😂 🔥 GG) in a room match no longer cover the sound and full-screen buttons, or your cards on a phone",
-        "The WHAT'S NEW and REPORT A BUG windows close by themselves when a match starts"
-      ]
-    },
-    {
-      "v": "1.2.0",
-      "date": "2026-11-26",
-      "title": "Report a bug",
-      "new": [
-        "🐞 REPORT A BUG: logged-in players can tell the game team about a bug, something that doesn't work, an idea, or a player who cheats. Find it in the ACCOUNT menu (☰ on phones) and in the ? window",
-        "See your own reports and when the game team has seen or fixed them — sometimes with a note from us"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.1.3",
-      "date": "2026-11-26",
-      "title": "Smaller PLAY button + fair rewards",
-      "new": [],
-      "fixed": [
-        "The PLAY button in the lobby is smaller and never runs into the side boxes, in every theme",
-        "Online hero XP only counts when BOTH players are logged in and the match is confirmed by both — playing against a guest gives no XP, crystals or rank",
-        "After accepting a room invite, the PLAY ONLINE menu no longer stays open on top of the room"
-      ]
-    },
-    {
-      "v": "1.1.2",
-      "date": "2026-11-26",
-      "title": "Tutorial steps work again",
-      "new": [],
-      "fixed": [
-        "After the tutorial (and after pressing PLAY) the steps at the top work again: choose ONLINE or OFFLINE, then your hero, then an arena (offline) or who to play with (online), and the game starts",
-        "The quick ONLINE / OFFLINE question for new players no longer shows steps that don't do anything"
-      ]
-    },
-    {
-      "v": "1.1.1",
-      "date": "2026-11-26",
-      "title": "Daily moved to your player card",
-      "new": [
-        "DAILY is now the 📋 button on your player card, right under the 🔔 bell (for logged-in players). It shines and shows a red number when rewards are waiting",
-        "The top menu is shorter and tidier"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.1.0",
-      "date": "2026-11-26",
-      "title": "One GAME MODE button",
-      "new": [
-        "ONLINE and OFFLINE are now one GAME MODE button in the top menu: pick friends, host, join, random player or VS COMPUTER in one place",
-        "The button shows the mode you are playing (for example VS COMPUTER or RANDOM PLAYER)",
-        "More room in the top menu, so nothing sits under the round buttons any more"
-      ],
-      "fixed": []
-    },
-    {
-      "v": "1.0.0",
-      "date": "2026-11-26",
-      "title": "The big lobby update",
-      "new": [
-        "UPDATES window: see what changed in every new version (this window!)",
-        "A banner tells you when a new update is ready while you play: just press RELOAD",
-        "Things you haven't finished yet (tutorial, daily missions, new updates) now shine in the lobby",
-        "Tutorial: a welcome card for new players and a guided tour of the lobby; the 🎓 button next to ? starts it any time",
-        "Private messages between friends and a 🔔 bell for friend requests and new messages",
-        "Themes: Moon Temple and Fire Forge are free; Magic Night, Sakura Dojo, Frost Kingdom and the legendary Golden Dragon in the theme shop",
-        "New top menu that works like browser tabs: heroes, arenas, rank, daily and theme open beside the game",
-        "Rank and weekly leaderboard always on the lobby"
-      ],
-      "fixed": [
-        "You stay logged in when you refresh the page",
-        "Pressing READY in a room now starts the match",
-        "Open rooms, guests and random-player search show up on phones too",
-        "All rooms are public unless you set a password",
-        "Arena row scrolls sideways on phones again"
-      ]
-    }
-  ]
+ "current": "1.44.1",
+ "releases": [
+  {
+   "v": "1.44.1",
+   "date": "2026-11-29",
+   "title": "Steady camera",
+   "new": [],
+   "fixed": [
+    "The camera no longer zooms in when the cards are revealed — the arena stays still (moving the mouse still lets you look around).",
+    "Lost Jungle statues, pillars and fire bowls are there from the very start of the match instead of popping in a few seconds later."
+   ]
+  },
+  {
+   "v": "1.44.0",
+   "date": "2026-11-29",
+   "title": "New Lost Jungle arena",
+   "new": [
+    "Lost Jungle got a big makeover: a carved stone floor, mossy pillars, jaguar statues, an old stone arch, fire bowls with real flames, red jungle plants and a mossy branch overhead"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.43.0",
+   "date": "2026-11-29",
+   "title": "New lobby look",
+   "new": [
+    "The lobby has a brand-new painted background: floating islands, waterfalls and a glowing castle behind your hero"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.42.0",
+   "date": "2026-11-29",
+   "title": "New arena skies",
+   "new": [
+    "Six arenas have brand-new painted backgrounds: Orbital Temple, Neon City, Frozen Temple, Volcanic Cavern, Lost Jungle and Forgotten Graveyard",
+    "No more UFOs or falling meteors behind these arenas"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.41.2",
+   "date": "2026-11-29",
+   "title": "No playing against yourself",
+   "new": [],
+   "fixed": [
+    "Four in a Row online: you can't play against yourself any more — your own other tabs don't show up in the list, can't be invited or matched, and opening your own link says to send it to a friend"
+   ]
+  },
+  {
+   "v": "1.41.1",
+   "date": "2026-11-29",
+   "title": "Easier to pick your character",
+   "new": [
+    "Four in a Row: a big ✎ CHANGE button under each face on the title screen — tap it to choose your character",
+    "You can also change your character on the online screen"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.41.0",
+   "date": "2026-11-29",
+   "title": "Four in a Row: play online!",
+   "new": [
+    "Four in a Row now has ONLINE battles — tap 🌍 Play online",
+    "See who is online right now and press ⚔️ Invite to challenge them",
+    "Or make a link 🔗 and send it to a friend, or let the game find a random player 🎲",
+    "Everyone gets a fun nickname like \"Brave Tiger 42\" — tap 🎲 for a new one",
+    "After a battle, both press Play again for a rematch"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.40.0",
+   "date": "2026-11-29",
+   "title": "Four in a Row: pick your character!",
+   "new": [
+    "Choose your own anime character in Four in a Row — tap the face on the title screen",
+    "6 new characters: Kaito, Ren, Taro and Leo for the boys, Yuki and Aiko for the girls — 10 to choose from now",
+    "In 2-player games your friend picks a character too"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.39.0",
+   "date": "2026-11-29",
+   "title": "Four in a Row: anime rivals!",
+   "new": [
+    "Four in a Row now has anime characters on both sides of the board: Hana plays for you, and every computer level has its own rival — Momo (Easy), Sora (Normal) and Raiden (Hard)",
+    "They react to every move: happy when they block you, smug when they set a trap, shocked by bombs, angry when you block them — with little speech bubbles",
+    "The winner gets sparkly eyes and a victory glow, the loser cries anime tears 😭"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.38.0",
+   "date": "2026-11-29",
+   "title": "Four in a Row: power-ups!",
+   "new": [
+    "Four in a Row now has POWER-UPS: you get one every 4 turns",
+    "💣 Bomb blows up the discs around where it lands, 🪨 Stone blocks a spot, ⚡ Double lets you drop 2 discs in a row",
+    "The computer uses power-ups too — watch out!",
+    "Like it classic? Turn power-ups off in the Four in a Row menu"
+   ],
+   "fixed": [
+    "Restart and Home in Four in a Row work even while the computer is thinking"
+   ]
+  },
+  {
+   "v": "1.37.0",
+   "date": "2026-11-29",
+   "title": "New rank emblems",
+   "new": [
+    "Every rank has its own emblem now — from the Bronze shield to the winged Grandmaster crest and the blazing Legend crown",
+    "In a match your rank emblem shows on your avatar, and on your rival's — tap or hover an avatar to see their rank, rating, ranked matches and how long they have been playing"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.36.0",
+   "date": "2026-11-29",
+   "title": "New ranks with a rating",
+   "new": [
+    "Ranks now work like in the big online games: everyone has a RATING that starts at 1,000. Win a ranked match for about +25, lose one for about −25 — beat a stronger player for more",
+    "Your rank follows your rating up and down: Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster — 5 stars each — and LEGEND at 2,500 with your own place number",
+    "Hover or tap your rank card to see every rank and where you are",
+    "After a ranked match you see how much rating you won or lost"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.35.2",
+   "date": "2026-11-29",
+   "title": "Tidier player card",
+   "new": [],
+   "fixed": [
+    "The Crystal Wheel button now sits next to the 🔔 bell, so it never covers your STREAK number when the game is smaller"
+   ]
+  },
+  {
+   "v": "1.35.1",
+   "date": "2026-11-29",
+   "title": "No more squashed game on computers",
+   "new": [],
+   "fixed": [
+    "On a computer, making the browser window very small no longer squashes the game into a broken phone layout — the game keeps its normal look and you can scroll instead"
+   ]
+  },
+  {
+   "v": "1.35.0",
+   "date": "2026-11-29",
+   "title": "Share the game, get rewards",
+   "new": [
+    "The ONLINE tab now shows how many players are online, and RANKED / UNRANKED show how many are searching for a match right now",
+    "After a match: SHARE MY WIN sends your friends a picture of your win and a challenge link — can they beat you?",
+    "Friends who join with your invite link now get +25 💎 to start",
+    "Invite rewards: 3 friends who play = Galaxy avatar, 5 = Prism card skin, 10 = Celestial Palace arena",
+    "Christmas event: +2 🎁 when a friend opens your invite link and +10 🎁 when a friend joins and plays",
+    "New daily task: 1 friend opens your invite link (+10 💎), with a 📤 share button right on the task",
+    "TOP INVITERS of the week — last week's #1 wins +50 💎 and 5 pink crystals",
+    "Coming soon: watch an ad to double your crystals after a match"
+   ],
+   "fixed": [
+    "You get the invite reward when your friend has really played (3 matches), so it can't be faked"
+   ]
+  },
+  {
+   "v": "1.34.0",
+   "date": "2026-11-29",
+   "title": "New game: Four in a Row",
+   "new": [
+    "A brand-new game on joyjoy.gg: FOUR IN A ROW! Drop your discs and connect four",
+    "Play against the computer (Easy, Normal or Hard) or with a friend on the same device",
+    "Undo, restart, sound on/off and a score counter"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.33.1",
+   "date": "2026-11-29",
+   "title": "Crystal Wheel coming soon",
+   "new": [
+    "The CRYSTAL WHEEL is on your player card for everyone to see — free crystal spins are COMING SOON"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.33.0",
+   "date": "2026-11-29",
+   "title": "Fair play: the server is the referee",
+   "new": [
+    "RANKED matches are now refereed by the game server: it keeps both cards secret until both players have picked, decides every round and the winner, and pays the crystals. Nobody can fake a win.",
+    "If your ranked rival leaves or stops playing, the win is yours."
+   ],
+   "fixed": [
+    "Playing the computer: crystals are paid for 30 matches a day (wins still count after that)."
+   ]
+  },
+  {
+   "v": "1.32.1",
+   "date": "2026-11-29",
+   "title": "One account, separate game progress",
+   "new": [],
+   "fixed": [
+    "The games page now explains it right: you use one account for every game, but each game has its own crystals, progress and shop"
+   ]
+  },
+  {
+   "v": "1.32.0",
+   "date": "2026-11-29",
+   "title": "joyjoy.gg menu in the game",
+   "new": [
+    "The joyjoy.gg menu now stays at the top while you play: jump back to all games, the leaderboard or About in one click",
+    "A small joyjoy.gg footer sits under the game"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.31.2",
+   "date": "2026-11-29",
+   "title": "Wider games page menu",
+   "new": [],
+   "fixed": [
+    "The menu at the top of the joyjoy.gg games page now stretches across the whole screen on big monitors"
+   ]
+  },
+  {
+   "v": "1.31.1",
+   "date": "2026-11-29",
+   "title": "Crystal Wheel fix",
+   "new": [],
+   "fixed": [
+    "Crystal Wheel: the ad now plays inside the wheel and the wheel spins by itself when it ends — no more getting stuck after the ad. ✕ stops the ad at any time."
+   ]
+  },
+  {
+   "v": "1.31.0",
+   "date": "2026-11-29",
+   "title": "joyjoy.gg games page",
+   "new": [
+    "joyjoy.gg now opens a games page — RPS Rivals lives at joyjoy.gg/rps-rivals/ and more games are coming soon (Four in a Row, Sea Battle)",
+    "One account for all games: your name, avatar and crystals stay the same everywhere",
+    "The games page shows this week's top 3 players and your crystals when you are logged in"
+   ],
+   "fixed": [
+    "Old links still work: invite links, friend links and password reset emails take you straight into the game"
+   ]
+  },
+  {
+   "v": "1.30.0",
+   "date": "2026-11-29",
+   "title": "Crystal Wheel",
+   "new": [
+    "CRYSTAL WHEEL: watch a short ad to spin the wheel and win crystals, a pink crystal, a 50-crystal jackpot or a RANKED BOOST (+50% crystals from ranked matches for 1 hour). 10 spins every 12 hours. Find it on your player card."
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.29.1",
+   "date": "2026-11-29",
+   "title": "Tidier match buttons and a smoother scroll",
+   "new": [
+    "The FIND MATCH and VS COMPUTER buttons now glow so they are easy to spot."
+   ],
+   "fixed": [
+    "Searching for a RANKED match no longer stretches the box off the screen.",
+    "The ONLINE / OFFLINE box has more room for its buttons — the small note under them is gone.",
+    "Frog Ronin's Flame Scroll unrolls smoothly and no longer shows up broken after it lost a round."
+   ]
+  },
+  {
+   "v": "1.29.0",
+   "date": "2026-11-29",
+   "title": "Getting ready for free crystals",
+   "new": [
+    "Behind the scenes: a new way to earn free crystals is being prepared — it will appear in the DAILY window soon"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.28.2",
+   "date": "2026-11-29",
+   "title": "Lobby tidy-up and practice without a timer",
+   "new": [
+    "The TUTORIAL button now has its own box at the bottom right, and the small 🎓 button at the top is gone.",
+    "Your hero's level and stats are back at the bottom of the lobby."
+   ],
+   "fixed": [
+    "Playing VS COMPUTER: no more countdown when you pick your hero and arena — take your time and press READY.",
+    "You can scroll the hero and arena lists with the mouse wheel, or hold a mouse button and drag."
+   ]
+  },
+  {
+   "v": "1.28.1",
+   "date": "2026-11-29",
+   "title": "Tutorial button and calmer fight texts",
+   "new": [
+    "A big TUTORIAL button now sits at the bottom of the match card in the lobby."
+   ],
+   "fixed": [
+    "FIGHT!, FIGHT WON, FIGHT LOST and MATCH POINT are now small labels on the side, so they don't cover the heroes and the card animations.",
+    "The extra daily button on your player card is gone — your daily tasks are always open on the left. The 🔔 inbox stays.",
+    "The ONLINE / OFFLINE match card keeps the same size when you switch tabs."
+   ]
+  },
+  {
+   "v": "1.28.0",
+   "date": "2026-11-29",
+   "title": "New lobby and pre-battle screen",
+   "new": [
+    "The lobby stays put: your profile, rank, daily tasks, top 3 and the match card are always on screen, and every page opens in the middle.",
+    "▶ PLAY in the top menu takes you back to your hero. The big PLAY button is gone.",
+    "FIND MATCH now searches right inside the match card, with a timer and CANCEL SEARCH — you can keep looking around while you wait.",
+    "When a match is found you get 15 seconds to pick your hero and one of your arenas, then press READY. The match starts as soon as both players are ready.",
+    "Arenas take turns: fight 1 is in one player's arena, fight 2 in the other's, and a deciding fight 3 in a random arena.",
+    "HEROES and ARENAS are now places to look around: tap a hero or arena to read about it, see its level or unlock it.",
+    "A new tutorial that shows the new lobby — with a try-it step and a practice match at the end."
+   ],
+   "fixed": [
+    "Every match is now best of 3 in every arena (Forgotten Graveyard and Crystal Nebula used to change that)."
+   ]
+  },
+  {
+   "v": "1.27.0",
+   "date": "2026-11-29",
+   "title": "Behind the scenes",
+   "new": [
+    "The team can now see which countries RPS Rivals is played in, so we know where to grow the game (only the country is counted — nothing personal)"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.26.2",
+   "date": "2026-11-29",
+   "title": "Hero arrows stay + lobby fits",
+   "new": [],
+   "fixed": [
+    "The ‹ › hero arrows no longer disappear when you open HEROES, ARENAS, RANK or THEME from the top menu",
+    "The weekly top 3 and the Online / Offline card on the right shrink a little by themselves when needed, so you never have to scroll to see them"
+   ]
+  },
+  {
+   "v": "1.26.1",
+   "date": "2026-11-29",
+   "title": "New heroes are free for now",
+   "new": [
+    "Ironclad Warlord, Skyforge and Voidwalker are FREE for everyone for now — try them out!"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.26.0",
+   "date": "2026-11-29",
+   "title": "Three new heroes: Ironclad Warlord, Skyforge and Voidwalker",
+   "new": [
+    "New hero IRONCLAD WARLORD — a Nordic iron warrior with frost runes and twin axes (600 💎 blue or 10 pink crystals)",
+    "New hero SKYFORGE — a sky engineer with wind and lightning (650 💎 blue or 12 pink crystals)",
+    "New hero VOIDWALKER — a cosmic wanderer with black holes and stars (750 💎 blue or 15 pink crystals)",
+    "Tap a locked hero to buy it — pay with blue OR pink crystals, whichever you like",
+    "Each new hero has its own moves and its own magic rock, paper and scissors"
+   ],
+   "fixed": [
+    "Hero pictures now show every hero in a natural pose"
+   ]
+  },
+  {
+   "v": "1.25.0",
+   "date": "2026-11-29",
+   "title": "PLAY is back",
+   "new": [
+    "A big PLAY button under your hero: press it and the game walks you through it — first Online or Offline, then the arena (offline) or how you want to play (online)",
+    "Your hero's level, wins and losses now show at the top, above your hero"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.24.0",
+   "date": "2026-11-29",
+   "title": "Pick your hero with arrows",
+   "new": [
+    "Change your hero right in the lobby: tap the ‹ › arrows next to your hero",
+    "On a computer you can also use the ← → arrow keys, and on a phone or tablet just swipe across your hero",
+    "Little dots under your hero show how many heroes there are"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.23.0",
+   "date": "2026-11-29",
+   "title": "Battle Signatures for three new heroes",
+   "new": [
+    "Ironclad Warlord, Skyforge and Voidwalker now have their own rock, paper and scissors — ready for when they join the game",
+    "Ironclad Warlord: an iron-bound runestone, a Nordic war scroll with the world tree, and twin frost axes",
+    "Skyforge: a turbine reactor boulder, a flying aero blueprint, and golden turbo blades with wind and lightning",
+    "Voidwalker: a collapsing star that turns into a black hole, a sheet cut from space, and blades that crack reality"
+   ],
+   "fixed": [
+    "Long play sessions stay smooth: the hero rock/paper/scissors effects no longer pile up in memory when heroes change between matches"
+   ]
+  },
+  {
+   "v": "1.22.4",
+   "date": "2026-11-29",
+   "title": "Tidier top menu",
+   "new": [],
+   "fixed": [
+    "Every tab in the top menu now has a thin line between it and the next one, so they are easy to tell apart"
+   ]
+  },
+  {
+   "v": "1.22.3",
+   "date": "2026-11-29",
+   "title": "Weekly top 3 is back",
+   "new": [
+    "The WEEKLY TOP 3 is back in the lobby, above the play card — everything fits on the screen without scrolling"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.22.2",
+   "date": "2026-11-29",
+   "title": "Beta + tidier lobby",
+   "new": [
+    "RPS Rivals is now officially in BETA — you are one of the first players! Things may still change, and if something breaks please use REPORT A BUG"
+   ],
+   "fixed": [
+    "The hero's stats box in the lobby moved down to the bottom, so it no longer covers your hero"
+   ]
+  },
+  {
+   "v": "1.22.1",
+   "date": "2026-11-29",
+   "title": "Cleaner lobby",
+   "new": [],
+   "fixed": [
+    "The top menu no longer has a GAME MODE tab — pick Online or Offline on the play card in the lobby",
+    "The weekly top 3 moved off the lobby — open RANK in the top menu to see the leaderboard"
+   ]
+  },
+  {
+   "v": "1.22.0",
+   "date": "2026-11-29",
+   "title": "Ranked & Unranked + new lobby",
+   "new": [
+    "New lobby: your daily tasks and events on the left, this week's top 3 and the play card on the right",
+    "RANKED: the game finds you an opponent — ranked wins give crystals, rank, hero XP and count for the leaderboard (log in to play)",
+    "UNRANKED: find a player just for fun, no rewards",
+    "INVITE FRIEND: challenge a friend to a 1 vs 1 duel (just for fun)",
+    "The daily online task is now \"Play 3 ranked online matches\""
+   ],
+   "fixed": [
+    "Rooms are gone — online is now simply Ranked, Unranked or Invite a friend"
+   ]
+  },
+  {
+   "v": "1.21.3",
+   "date": "2026-11-28",
+   "title": "No more playing against yourself",
+   "new": [],
+   "fixed": [
+    "You can no longer be matched against your own account from another tab or device — random player, rooms and duels now stop it and tell you why"
+   ]
+  },
+  {
+   "v": "1.21.2",
+   "date": "2026-11-28",
+   "title": "Bell and daily buttons fit everywhere",
+   "new": [],
+   "fixed": [
+    "On phones and tablets the 🔔 and 📋 DAILY buttons now always stay inside your player card"
+   ]
+  },
+  {
+   "v": "1.21.1",
+   "date": "2026-11-28",
+   "title": "New full screen button",
+   "new": [],
+   "fixed": [
+    "The full screen button now shows a clear icon on every device — four corners out to go full screen, four corners in to leave it"
+   ]
+  },
+  {
+   "v": "1.21.0",
+   "date": "2026-11-28",
+   "title": "Full screen on phones and tablets",
+   "new": [
+    "On phones and tablets held sideways the game now fills the whole screen — no more black bars at the sides",
+    "iPhone: a tip shows how to add RPS Rivals to your home screen, so it opens full screen without the browser bars"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.20.4",
+   "date": "2026-11-28",
+   "title": "Play sideways on phones",
+   "new": [
+    "On a phone held upright the game now asks you to turn your phone sideways right away — RPS Rivals is made for landscape"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.20.3",
+   "date": "2026-11-28",
+   "title": "Tidier lobby on phones",
+   "new": [],
+   "fixed": [
+    "On phones held sideways the 🔔 and 📋 DAILY buttons no longer cover your crystals and your rank — they sit neatly inside your player card",
+    "Your rank and the rock-paper-scissors rule line fit on small screens again"
+   ]
+  },
+  {
+   "v": "1.20.2",
+   "date": "2026-11-28",
+   "title": "Daily missions fixed on phones",
+   "new": [],
+   "fixed": [
+    "On phones held sideways the DAILY missions window was squashed into a thin column — it now opens as a full page you can read"
+   ]
+  },
+  {
+   "v": "1.20.1",
+   "date": "2026-11-28",
+   "title": "joyjoy.gg is easier to find",
+   "new": [
+    "Sharing a joyjoy.gg link in Discord, WhatsApp or other apps now shows a nice picture and description of the game",
+    "New page about RPS Rivals with how to play, all heroes, arenas and FAQ — open it from 📖 ABOUT & FAQ",
+    "New joyjoy app icon when you add the game to your phone's home screen"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.20.0",
+   "date": "2026-11-28",
+   "title": "Neon Oni Warlord's cursed techniques",
+   "new": [
+    "Neon Oni Warlord now shows his own demon samurai magic when the cards are revealed: the Oni's Wrath mask rock, the Cursed Seal paper and the Phantom Katanas scissors — with glowing magenta eyes, ghostly afterimages, chains and shadow smoke",
+    "When Neon Oni Warlord wins, his rival's object is crushed, sealed in a glowing circle by chains, or sliced into strips that vanish into shadow",
+    "Every hero now has their own rock, paper and scissors! It only changes how it looks — the rules are exactly the same"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.19.0",
+   "date": "2026-11-28",
+   "title": "Stone Sentinel moves mountains",
+   "new": [
+    "Stone Sentinel now shows his own earth magic when the cards are revealed: Titan's Fist rock, the Runestone Tablet paper and the Seismic Crushers scissors — floating stones held by blue energy, glowing runes, dust and heavy earthquake hits",
+    "When Stone Sentinel wins, his rival's object gets crushed: scissors are smashed flat by the fist, rock is locked in a stone cage, paper is caught and torn apart by the jaws",
+    "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.18.0",
+   "date": "2026-11-28",
+   "title": "Frostbound freezes the arena",
+   "new": [
+    "Frostbound now shows his own ice magic when the cards are revealed: the Glacial Core rock, the Blizzard Veil paper and the Frostbite Fangs scissors — with glowing crystals, snow, cold mist and huge frozen shockwaves",
+    "When Frostbound wins, his rival's object freezes and shatters: scissors turn to ice and break, rock gets sealed in ice, paper bursts into hundreds of crystals",
+    "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.17.0",
+   "date": "2026-11-28",
+   "title": "Verdant Guardian's living forest",
+   "new": [
+    "Verdant Guardian now shows his own forest magic when the cards are revealed: the Ancient Heartwood rock, the Emerald Leaf paper and the Thornfang Blades scissors — with growing roots, glowing runes, swirling leaves and vines that wrap around the rival's card",
+    "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.16.0",
+   "date": "2026-11-28",
+   "title": "Gearfox's mechanical inventions",
+   "new": [
+    "Gearfox now shows her own inventions when the cards are revealed: the Clockwork Core rock, the Blueprint Engine paper and the Gear Shears scissors — with spinning gears, steam, electric sparks and big mechanical hits",
+    "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.15.1",
+   "date": "2026-11-28",
+   "title": "Fire signatures now belong to Frog Ronin",
+   "new": [
+    "Frog Ronin now shows his own fiery rock, paper and scissors when the cards are revealed — the Ember Core rock, the Flame Scroll and the Inferno Blades"
+   ],
+   "fixed": [
+    "Gearfox is back to the normal cards — the fire rock, paper and scissors are Frog Ronin's only"
+   ]
+  },
+  {
+   "v": "1.15.0",
+   "date": "2026-11-28",
+   "title": "Hero Battle Signatures (test: Gearfox)",
+   "new": [
+    "TEST: Gearfox now shows his own fiery rock, paper and scissors when the cards are revealed — the Ember Core rock, the Flame Scroll and the Inferno Blades, each with its own fire effects",
+    "It only changes how it looks — rock, paper and scissors still win and lose exactly the same way"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.14.4",
+   "date": "2026-11-28",
+   "title": "Heroes fit the screen",
+   "new": [],
+   "fixed": [
+    "Heroes are a bit smaller in fights and the camera is zoomed out, so their feet and hands no longer go off the screen"
+   ]
+  },
+  {
+   "v": "1.14.3",
+   "date": "2026-11-28",
+   "title": "Tidier match screen",
+   "new": [],
+   "fixed": [
+    "No more cards floating above the heroes' heads — your rival's last moves are on the left side",
+    "The exit button is now a tiny ✕ in the bottom-left corner, so you can't press it by mistake when starting a round (it only works between rounds)",
+    "The timer, the fight result text and the rival's cards are no longer too big when the game is not in full screen, and the result text no longer hides under the timer"
+   ]
+  },
+  {
+   "v": "1.14.2",
+   "date": "2026-11-28",
+   "title": "Better match screen",
+   "new": [
+    "Your hero now stands on the RIGHT and your rival on the LEFT, so you can watch what your rival is doing",
+    "All your hero's moves now fit on the screen — no more scrolling"
+   ],
+   "fixed": [
+    "Rock, paper and scissors cards moved all the way to the bottom-right corner, with the chat button right above scissors",
+    "Sound and full screen buttons now sit on top of each other in the bottom-left corner",
+    "On a phone the rock card no longer covers the move buttons"
+   ]
+  },
+  {
+   "v": "1.14.1",
+   "date": "2026-11-28",
+   "title": "The computer comes alive",
+   "new": [
+    "When you play against the computer, it now talks to you sometimes — it says hi, reacts when it wins or loses a fight, and answers your quick chat",
+    "The computer also dances and shows off its moves during the match"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.14.0",
+   "date": "2026-11-28",
+   "title": "New match layout + quick chat",
+   "new": [
+    "New match screen: your rival's last 3 cards are on the left, newest on top — try to spot their pattern!",
+    "Hero moves are now in the bottom middle, two rows you can scroll sideways",
+    "On a computer the rock, paper and scissors cards sit in a row in the bottom right (keys 1, 2, 3)",
+    "On a phone the cards go up like stairs on the right, right under your thumb",
+    "Quick chat: tap the 💬 button in the bottom-right corner to say Hello, Good luck, GG and more"
+   ],
+   "fixed": [
+    "Heroes no longer talk by themselves at the start of a match — you decide when to chat and when to dance",
+    "On a phone a match is played sideways only — hold it upright and the game asks you to turn it"
+   ]
+  },
+  {
+   "v": "1.13.3",
+   "date": "2026-11-27",
+   "title": "Stone Sentinel breathes",
+   "new": [],
+   "fixed": [
+    "Stone Sentinel no longer stands frozen like a statue — he now breathes and moves a little while waiting"
+   ]
+  },
+  {
+   "v": "1.13.2",
+   "date": "2026-11-27",
+   "title": "Calmer heroes in a match",
+   "new": [],
+   "fixed": [
+    "Stone Sentinel no longer does a handstand while waiting in a match",
+    "Neon Oni Warlord now stands calmly while waiting instead of swaying his hips"
+   ]
+  },
+  {
+   "v": "1.13.1",
+   "date": "2026-11-27",
+   "title": "Classic match loading screen",
+   "new": [],
+   "fixed": [
+    "The battle intro video is gone for now — the match loading screen with both heroes is back"
+   ]
+  },
+  {
+   "v": "1.13.0",
+   "date": "2026-11-27",
+   "title": "Battle intro video",
+   "new": [
+    "When a match is found, a short battle video plays before the fight starts (tap SKIP to jump ahead)"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.12.3",
+   "date": "2026-11-27",
+   "title": "See all your hero's moves",
+   "new": [
+    "During a match you now see ALL of your hero's moves. Locked ones are grey and show the hero level that unlocks them"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.12.2",
+   "date": "2026-11-27",
+   "title": "Logo takes you home",
+   "new": [
+    "Click the JOYJOY.GG logo above the game to go back to the start page"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.12.1",
+   "date": "2026-11-27",
+   "title": "Real social icons",
+   "new": [],
+   "fixed": [
+    "The Discord, YouTube and TikTok buttons now show their real icons, so it's easy to see which is which"
+   ]
+  },
+  {
+   "v": "1.12.0",
+   "date": "2026-11-27",
+   "title": "Follow us",
+   "new": [
+    "New FOLLOW FOR UPDATES buttons (Discord, YouTube, TikTok) above the game, in What's New, in the ? window and in About & FAQ. Our pages are coming soon!"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.11.2",
+   "date": "2026-11-27",
+   "title": "JOYJOY.GG in your browser tab",
+   "new": [
+    "The browser tab now says JOYJOY.GG — Enjoy Good Games and has its own colourful JJ icon"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.11.1",
+   "date": "2026-11-27",
+   "title": "JOYJOY.GG when loading",
+   "new": [
+    "The JOYJOY.GG logo now greets you while the game is loading"
+   ],
+   "fixed": [
+    "The logo above the game hides in full screen, also when you use the browser's own full screen (F11)"
+   ]
+  },
+  {
+   "v": "1.11.0",
+   "date": "2026-11-27",
+   "title": "New hero: Neon Oni Warlord",
+   "new": [
+    "Meet NEON ONI WARLORD — a masked samurai warlord with glowing pink armour! Pick him in HEROES",
+    "He has 25 moves to show off, from a WARLORD COMBO to the penguin dance. Level him up to unlock them all"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.10.3",
+   "date": "2026-11-27",
+   "title": "Colourful motto",
+   "new": [
+    "Our motto under the logo is now colourful: En in yellow, joy in pink and Good Games in the same colour as .GG"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.10.2",
+   "date": "2026-11-27",
+   "title": "JOYJOY.GG logo",
+   "new": [
+    "The JOYJOY.GG logo and our motto \"Enjoy Good Games\" now sit above the game on computers"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.10.1",
+   "date": "2026-11-27",
+   "title": "Bigger top menu",
+   "new": [],
+   "fixed": [
+    "The top menu now spreads across the whole bar with bigger text, also when the game is not in full screen"
+   ]
+  },
+  {
+   "v": "1.10.0",
+   "date": "2026-11-27",
+   "title": "10 new moves for every hero",
+   "new": [
+    "Every hero learned 10 new moves — over 20 moves each to collect",
+    "You start with 2 moves; every hero level unlocks one more"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.9.0",
+   "date": "2026-11-27",
+   "title": "More moves + match loading screen",
+   "new": [
+    "Every hero level now unlocks 5 new moves — level 1 already has 5 moves to show off",
+    "A short loading screen with both heroes face to face shows before every match starts"
+   ],
+   "fixed": [
+    "Starting a match no longer jumps straight into the arena with a sudden screen flip"
+   ]
+  },
+  {
+   "v": "1.8.3",
+   "date": "2026-11-27",
+   "title": "Heroes face each other",
+   "new": [],
+   "fixed": [
+    "Heroes now stand face to face with their opponent instead of looking away",
+    "Moves no longer spin or glitch at the start and end — every move plays smoothly from start to finish"
+   ]
+  },
+  {
+   "v": "1.8.2",
+   "date": "2026-11-27",
+   "title": "Your hero, your moves",
+   "new": [],
+   "fixed": [
+    "In a match your hero now only moves when you tap a move — no more moves by himself when a round is won or lost or the match ends",
+    "The start of a match no longer looks glitchy (the lobby dance doesn't mix into the hero's stance any more)"
+   ]
+  },
+  {
+   "v": "1.8.1",
+   "date": "2026-11-27",
+   "title": "Smooth hero moves",
+   "new": [],
+   "fixed": [
+    "Hero moves no longer glitch: when you tap a move, your hero now does the whole move smoothly from start to end",
+    "A move always finishes, even when the next round starts or the match ends"
+   ]
+  },
+  {
+   "v": "1.8.0",
+   "date": "2026-11-27",
+   "title": "New hero + many more moves",
+   "new": [
+    "Meet STONE SENTINEL: a giant of mossy stone with glowing blue cracks. He does karate, a handstand, a flying kick — and even a penguin walk",
+    "Every hero now has 11 to 14 moves to unlock instead of 7 — dances, kicks, backflips and funny ones. Level up a hero to unlock the next move",
+    "The MOVES column shows how many moves you have unlocked and which one comes next"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.7.0",
+   "date": "2026-11-27",
+   "title": "Hero moves you choose",
+   "new": [
+    "MOVES: during a match a column of move buttons sits on the left. Tap one and your hero does that move — a dance, a kick, a backflip. Online, your rival sees it too",
+    "Every hero starts with 2 moves and unlocks one more each time the hero levels up (log in to level up your heroes)",
+    "Above each hero you can now see the last card they played"
+   ],
+   "fixed": [
+    "Heroes no longer do moves on their own after every round — no more moves cut off halfway",
+    "A move always plays to the end before you can pick the next one"
+   ]
+  },
+  {
+   "v": "1.6.1",
+   "date": "2026-11-27",
+   "title": "Phone fixes",
+   "new": [],
+   "fixed": [
+    "On phones the hero pictures in HEROES and HERO COLLECTION show the hero's face again instead of only the chest",
+    "On phones the screen between rounds no longer shows a big blurry picture at the bottom",
+    "On phones held sideways and in small windows, the top menu no longer hides under the round buttons",
+    "The loading bar keeps moving while the game loads"
+   ]
+  },
+  {
+   "v": "1.6.0",
+   "date": "2026-11-27",
+   "title": "New hero: Frostbound",
+   "new": [
+    "Meet FROSTBOUND: a crystal ice warrior in blue and gold armour. He does hip-hop dances, sweeps his rival's legs when he wins a round and spin-jumps when he wins the match"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.5.0",
+   "date": "2026-11-27",
+   "title": "New hero: Frog Ronin",
+   "new": [
+    "Meet FROG RONIN: a frog samurai with a straw hat and a red scarf. He dances, does big kicks when he wins a round, backflips when he wins the match — and sits down sulking when he loses"
+   ],
+   "fixed": [
+    "Heroes no longer jump to a different spot on the floor during some moves"
+   ]
+  },
+  {
+   "v": "1.4.0",
+   "date": "2026-11-27",
+   "title": "Loading screen + About & FAQ",
+   "new": [
+    "A loading screen with the RPS RIVALS logo shows while the game gets ready, so you don't see the game flicker while it loads",
+    "If your internet is not working, the game now tells you and gives you a TRY AGAIN button",
+    "If your internet drops while you play, a message at the top tells you that the game is trying to reconnect",
+    "📖 ABOUT & FAQ in the ? window: who made the game, how crystals and hero levels work, how to play with friends, and more"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.3.1",
+   "date": "2026-11-27",
+   "title": "Heroes stand on the floor",
+   "new": [],
+   "fixed": [
+    "In the lobby the heroes now stand on the floor instead of floating in the air",
+    "On phones the hero no longer hides behind the top bar on the OFFLINE page",
+    "Gearfox finishes his moves: calm waiting between rounds and his big victory dance only when he wins the match",
+    "Verdant Guardian falls down properly when he loses, instead of flying up into the sky first"
+   ]
+  },
+  {
+   "v": "1.3.0",
+   "date": "2026-11-27",
+   "title": "Two brand-new heroes",
+   "new": [
+    "Meet GEARFOX: a clever fox mechanic with goggles, tools and a big fluffy tail. He spins, flexes and backflips when he wins",
+    "Meet VERDANT GUARDIAN: a forest warrior made of wood and leaves, with antlers on his head. He sweeps, throws seeds and dances",
+    "The old heroes have left the arena, so these two are the heroes for now. More new heroes are coming"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.2.4",
+   "date": "2026-11-26",
+   "title": "Arena prices on the cards",
+   "new": [
+    "In the ARENAS panel every locked arena now shows its price (🔒 and how many crystals) right on the card, plus its name and rule, so you can see what it costs before you tap it"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.2.3",
+   "date": "2026-11-26",
+   "title": "Full PLAY button",
+   "new": [],
+   "fixed": [
+    "The big PLAY button is a full rounded button again: its corners and glow are no longer cut off"
+   ]
+  },
+  {
+   "v": "1.2.2",
+   "date": "2026-11-26",
+   "title": "Top menu fits full screen",
+   "new": [],
+   "fixed": [
+    "In full screen (and on big monitors) the top menu, the RPS RIVALS name and the round buttons now grow with the game instead of staying small and squeezed together"
+   ]
+  },
+  {
+   "v": "1.2.1",
+   "date": "2026-11-26",
+   "title": "Clearer rewards at the end of a match",
+   "new": [],
+   "fixed": [
+    "At the end of a match the reward messages (💎 crystals, ⭐ hero XP, 🎁 presents) now show one under another, so you can read every one",
+    "The emote buttons (👋 😂 🔥 GG) in a room match no longer cover the sound and full-screen buttons, or your cards on a phone",
+    "The WHAT'S NEW and REPORT A BUG windows close by themselves when a match starts"
+   ]
+  },
+  {
+   "v": "1.2.0",
+   "date": "2026-11-26",
+   "title": "Report a bug",
+   "new": [
+    "🐞 REPORT A BUG: logged-in players can tell the game team about a bug, something that doesn't work, an idea, or a player who cheats. Find it in the ACCOUNT menu (☰ on phones) and in the ? window",
+    "See your own reports and when the game team has seen or fixed them — sometimes with a note from us"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.1.3",
+   "date": "2026-11-26",
+   "title": "Smaller PLAY button + fair rewards",
+   "new": [],
+   "fixed": [
+    "The PLAY button in the lobby is smaller and never runs into the side boxes, in every theme",
+    "Online hero XP only counts when BOTH players are logged in and the match is confirmed by both — playing against a guest gives no XP, crystals or rank",
+    "After accepting a room invite, the PLAY ONLINE menu no longer stays open on top of the room"
+   ]
+  },
+  {
+   "v": "1.1.2",
+   "date": "2026-11-26",
+   "title": "Tutorial steps work again",
+   "new": [],
+   "fixed": [
+    "After the tutorial (and after pressing PLAY) the steps at the top work again: choose ONLINE or OFFLINE, then your hero, then an arena (offline) or who to play with (online), and the game starts",
+    "The quick ONLINE / OFFLINE question for new players no longer shows steps that don't do anything"
+   ]
+  },
+  {
+   "v": "1.1.1",
+   "date": "2026-11-26",
+   "title": "Daily moved to your player card",
+   "new": [
+    "DAILY is now the 📋 button on your player card, right under the 🔔 bell (for logged-in players). It shines and shows a red number when rewards are waiting",
+    "The top menu is shorter and tidier"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.1.0",
+   "date": "2026-11-26",
+   "title": "One GAME MODE button",
+   "new": [
+    "ONLINE and OFFLINE are now one GAME MODE button in the top menu: pick friends, host, join, random player or VS COMPUTER in one place",
+    "The button shows the mode you are playing (for example VS COMPUTER or RANDOM PLAYER)",
+    "More room in the top menu, so nothing sits under the round buttons any more"
+   ],
+   "fixed": []
+  },
+  {
+   "v": "1.0.0",
+   "date": "2026-11-26",
+   "title": "The big lobby update",
+   "new": [
+    "UPDATES window: see what changed in every new version (this window!)",
+    "A banner tells you when a new update is ready while you play: just press RELOAD",
+    "Things you haven't finished yet (tutorial, daily missions, new updates) now shine in the lobby",
+    "Tutorial: a welcome card for new players and a guided tour of the lobby; the 🎓 button next to ? starts it any time",
+    "Private messages between friends and a 🔔 bell for friend requests and new messages",
+    "Themes: Moon Temple and Fire Forge are free; Magic Night, Sakura Dojo, Frost Kingdom and the legendary Golden Dragon in the theme shop",
+    "New top menu that works like browser tabs: heroes, arenas, rank, daily and theme open beside the game",
+    "Rank and weekly leaderboard always on the lobby"
+   ],
+   "fixed": [
+    "You stay logged in when you refresh the page",
+    "Pressing READY in a room now starts the match",
+    "Open rooms, guests and random-player search show up on phones too",
+    "All rooms are public unless you set a password",
+    "Arena row scrolls sideways on phones again"
+   ]
+  }
+ ]
 }
