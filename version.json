@@ -1,6 +1,19 @@
 {
-  "current": "1.29.0",
+  "current": "1.29.1",
   "releases": [
+    {
+      "v": "1.29.1",
+      "date": "2026-11-29",
+      "title": "Tidier match buttons and a smoother scroll",
+      "new": [
+        "The FIND MATCH and VS COMPUTER buttons now glow so they are easy to spot."
+      ],
+      "fixed": [
+        "Searching for a RANKED match no longer stretches the box off the screen.",
+        "The ONLINE / OFFLINE box has more room for its buttons — the small note under them is gone.",
+        "Frog Ronin's Flame Scroll unrolls smoothly and no longer shows up broken after it lost a round."
+      ]
+    },
     {
       "v": "1.29.0",
       "date": "2026-11-29",

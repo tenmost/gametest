@@ -2663,8 +2663,8 @@ const SIG=(()=>{
    g.userData={roll,s};return g});
   const paper=new THREE.Group();paper.add(sheet,...rods);root.add(paper);parts.paper=paper;
   let unf=-1;
-  function unfold(u){u=Math.max(.04,Math.min(1,u));const wav=u>.9;
-   for(let i=0;i<spos.count;i++){const x=ox[i]*u;spos.setX(i,x);spos.setZ(i,wav?Math.sin(ox[i]*10+TIME*3)*.012+Math.sin(TIME*1.7+spos.getY(i)*6)*.006:Math.sin(ox[i]*10)*.01*u)}
+  function unfold(u){u=Math.max(.04,Math.min(1,u));const w=Math.max(0,Math.min(1,(u-.8)/.2));/* v1.29.1: blend into the wave instead of jumping at 90 % */
+   for(let i=0;i<spos.count;i++){const x=ox[i]*u;spos.setX(i,x);spos.setZ(i,(1-w)*Math.sin(ox[i]*10)*.01*u+w*(Math.sin(ox[i]*10+TIME*3)*.012+Math.sin(TIME*1.7+spos.getY(i)*6)*.006))}
    if(Math.abs(u-unf)>.001){for(let i=0;i<suv.count;i++)suv.setX(i,.5+(ou[i]-.5)*u);suv.needsUpdate=true;unf=u}
    spos.needsUpdate=true;sg.computeVertexNormals();
    for(const r of rods){r.position.x=r.userData.s*(.3*u+.014);r.rotation.y=r.userData.s*u*7;const rr=.014+.03*(1-u);r.userData.roll.scale.set(rr,1,rr)}}
@@ -2703,7 +2703,7 @@ const SIG=(()=>{
   return{root,
    show(kind){for(const k in parts)parts[k].visible=k===kind;lab.material.map=labelTex(kind,LT[kind][0],LT[kind][1],'#ff9a3c');lab.material.needsUpdate=true;lab.visible=true;
     core.visible=true;heat.visible=true;frags.forEach(f=>f.m.visible=true);chunks.forEach(c=>{c.m.visible=false;c.m.scale.setScalar(1)});rockMat.emissiveIntensity=1.6;
-    sheetMat.alphaTest=.5;sheetMat.emissiveIntensity=1.3;sheet.visible=true;rods.forEach(r=>{r.visible=true;r.scale.setScalar(1)});unf=-1;unfold(.12);
+    sheetMat.alphaTest=.5;sheetMat.emissiveIntensity=1.3;sheet.visible=true;rods.forEach(r=>{r.visible=true;r.scale.setScalar(1);r.position.y=0});unf=-1;unfold(.12);/* v1.29.1: rods dropped by a lost paper are put back */
     A.position.copy(home.A);B.position.copy(home.B);A.rotation.set(0,0,0);B.rotation.set(0,0,0);edgeGlow.opacity=.45;TR.forEach(t=>t.reset());S.acc=S.acc2=S.acc3=0},
    appear(kind,ctx){const p=ctx.wp;const c0=kind==='paper'?GOLD0:EMB0;for(let i=0;i<26;i++){const d=dirRnd();ember(p.x+d[0]*.2,p.y+d[1]*.2,p.z+d[2]*.1,{c0,sp:.8,s:.04})}smoke(p.x,p.y,p.z,{s:.18,a:.25})},
    update(kind,Tm,dt,ctx){const p=ctx.wp,s=wsc();
@@ -6912,7 +6912,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.29.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.29.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7527,8 +7527,18 @@ html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard .lbList{overflow:hidden!im
 #lbMode .lmBtns button.gold{background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd))!important;color:#1c1405!important;border-color:var(--gd)!important}
 #lbMode .lmPane{display:flex;flex-direction:column;gap:8px}
 /* v1.28.1 (Dainis): ONLINE and OFFLINE panes sit in the SAME grid cell, the hidden one is only invisible — so the card, its text size and the shrink level never change when you switch tabs */
-#lbMode .lmPanes{display:grid;flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}/* very short screens: the panes scroll inside the card instead of sticking out */
-#lbMode .lmPanes>.lmPane{grid-area:1/1}
+/* v1.29.1 (Dainis): the PLAY buttons (ranked / unranked FIND MATCH, VS COMPUTER) pulse + a light sweeps across them — theme colours, so it works for every theme */
+#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]){position:relative;overflow:hidden;animation:lmPop 2.2s ease-in-out infinite}
+#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:lmSweep 3.2s ease-in-out infinite}
+#lbMode [data-g=quick]{animation-delay:.6s;border-color:var(--gd,#ffb627)!important;color:var(--gd2,#ffd36b)!important}#lbMode [data-g=quick]::after{animation-delay:1s}#lbMode [data-g=cpu]::after{animation-delay:.4s}
+@keyframes lmPop{0%,100%{box-shadow:0 0 4px var(--thGlow,rgba(255,182,39,.35))}50%{box-shadow:0 0 14px var(--thGlow,rgba(255,182,39,.7)),0 0 4px var(--gd,#ffb627);filter:brightness(1.15)}}
+@keyframes lmSweep{0%,55%{left:-60%}85%,100%{left:130%}}
+#lbMode.busy :is([data-g=ranked],[data-g=quick],[data-g=cpu]),#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]):disabled{animation:none!important}
+#lbMode.busy :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after,#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]):disabled::after{display:none}
+@media (prefers-reduced-motion:reduce){#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]){animation:none}#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after{display:none}}
+/* v1.29.1 (Dainis): no 'only ranked gives rewards' / guest note under the boxes — more room for the buttons; warnings (.warn) still show */#lbMode .lmNote:not(.warn){display:none!important}
+#lbMode .lmPanes{display:grid;grid-template-columns:minmax(0,1fr);width:100%;flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}/* very short screens: the panes scroll inside the card instead of sticking out */
+#lbMode .lmPanes>.lmPane{grid-area:1/1;min-width:0;max-width:100%}#lbMode .lmPane .lmBox{min-width:0;max-width:100%;box-sizing:border-box}#lbMode .lsLbl{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#lbMode .lsCancel{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lbMode .lmPane[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 #lbMode .lmPane[data-p=offline] .lmBox{flex:1;justify-content:center}
 /* v1.28.1 TUTORIAL button: always at the bottom of the mode card (margin-top:auto), full width, sized from --sk */
@@ -7641,7 +7651,7 @@ const H=document.documentElement,over=e=>!!e&&e.offsetParent&&e.scrollHeight>e.c
 const sh=()=>{const h=stage.getBoundingClientRect().height;if(!h)return;const was=(H.classList.contains('lbShort')?1:0)+(H.classList.contains('lbTiny')?1:0);
  let lv=h<380?2:h<520?1:0;const set=l=>{H.classList.toggle('lbShort',l>=1);H.classList.toggle('lbTiny',l>=2);try{window.sdColumns&&window.sdColumns()}catch(e){}};
  const lobbyNow=stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!stage.classList.contains('sdSideOpen');
- if(lobbyNow){set(lv);while(lv<2&&(over(document.getElementById('lbMode'))||over(document.getElementById('lobbyBoard')))){lv++;set(lv)}}else lv=Math.max(lv,was);
+ if(lobbyNow){set(lv);while(lv<2&&(over(document.getElementById('lbMode'))||over(document.querySelector('#lbMode .lmPanes'))||over(document.getElementById('lobbyBoard')))){lv++;set(lv)}}else lv=Math.max(lv,was);
  if(lv!==was)set(lv)};
 setInterval(sh,1500);addEventListener('sd-profile',()=>setTimeout(sh,300));addEventListener('sd-loaded',()=>setTimeout(sh,300));try{new ResizeObserver(sh).observe(stage)}catch(e){addEventListener('resize',sh)}sh()}
 new MutationObserver(()=>{paintTop();setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}).observe(stage,{attributes:true,attributeFilter:['data-mode']});paintTop();
