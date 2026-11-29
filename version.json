@@ -1,6 +1,18 @@
 {
-  "current": "1.32.1",
+  "current": "1.33.0",
   "releases": [
+    {
+      "v": "1.33.0",
+      "date": "2026-11-29",
+      "title": "Fair play: the server is the referee",
+      "new": [
+        "RANKED matches are now refereed by the game server: it keeps both cards secret until both players have picked, decides every round and the winner, and pays the crystals. Nobody can fake a win.",
+        "If your ranked rival leaves or stops playing, the win is yours."
+      ],
+      "fixed": [
+        "Playing the computer: crystals are paid for 30 matches a day (wins still count after that)."
+      ]
+    },
     {
       "v": "1.32.1",
       "date": "2026-11-29",

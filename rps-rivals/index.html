@@ -699,7 +699,7 @@ function play(choice){
   if(selecting||busy||awaitingMatchReady||!p||!c)return;
   if(NET&&NET.live){if(NET.myPick)return;NET.myPick=choice;stage.classList.add('move-resolving');stopPick();started=true;
     buttons.forEach(x=>{x.disabled=true;x.classList.toggle('picked',x.dataset.m===choice)});
-    const net=NET,round=net.round,salt=randomSalt();net.mySalt[round]=salt;
+    const net=NET,round=net.round,salt=randomSalt();net.mySalt[round]=salt;if(net.ranked&&!net.srvOff)pvpSend(net,round,choice);
     pickHash(round,choice,salt).then(hash=>{if(NET!==net||!net.live)return;net.ch.send({type:'broadcast',event:'pick',payload:{round,hash}});net.hashSent[round]=true;sendReveal(net,round)});
     if(!NET.oppHashes[NET.round]){statusEl.textContent='WAITING FOR '+oppName()+'…';statusEl.className=''}
     tryReveal();return}
@@ -756,7 +756,7 @@ async function runRound(choice,other){
     try{window.dispatchEvent(new CustomEvent('sd-match-end',{detail:{won:youWon,online:!!(NET&&NET.live),code:NET&&NET.code,hero:SEL.g&&SEL.g.key,pf:playerFights,of:opponentFights,cpu:srvWin?srvMatch:null}}))}catch(e){}
     await wait(1300);if(run!==token)return;
     $('overTitle').textContent=youWon?'🏆 YOU WIN THE MATCH!':'💥 '+oppName()+' WINS THE MATCH!';
-    $('overText').textContent=guest?'Guest game — not saved. Log in to earn crystals and keep your stats.':(youWon?`Win streak: ${stats.streak} · Best: ${stats.best}`:`Matches: you ${stats.wins} – ${stats.losses} computer`)+(srvWin?` · 💎 +${srvLast.reward}`:window.sdAccount?.profile?' · no crystals (match not saved)':' · guest — log in to earn crystals');
+    $('overText').textContent=guest?'Guest game — not saved. Log in to earn crystals and keep your stats.':(youWon?`Win streak: ${stats.streak} · Best: ${stats.best}`:`Matches: you ${stats.wins} – ${stats.losses} computer`)+(srvWin?(srvLast.capped?' · daily crystal limit reached (30 matches) — wins still count':` · 💎 +${srvLast.reward}`):window.sdAccount?.profile?' · no crystals (match not saved)':' · guest — log in to earn crystals');
     awaitingMatchReady=false;stage.classList.remove('waiting-fight-ready');matchReady.hidden=true;readyPanel.hidden=true;stopPick();buttons.forEach(b=>b.disabled=true);stage.classList.remove('match-active');over.classList.add('show');announce(youWon?'Victory!':'Defeat!');$('again').focus();
     return;
   }
@@ -916,7 +916,8 @@ function showOppCard(o){window.Scene3D?.setCardSkin?.('a',(o&&typeof o.skin==='s
  const cup=o.cup&&window.sdCups?window.sdCups(0).list[o.cup-1]:null;if(cup){const im=document.createElement('img');im.src=cup.img;im.alt='';im.title=cup.name+' cup';n.appendChild(im)}const row=document.createElement('div');row.className='ocStats';
  for(const s of (Array.isArray(o.card)?o.card:[]).slice(0,3)){const d=document.createElement('div');const v=document.createElement('b');v.textContent=String(s[2]).slice(0,8);const l=document.createElement('span');l.textContent=String(s[0]).slice(0,4)+' '+String(s[1]).slice(0,10);d.append(v,l);row.appendChild(d)}
  if(!row.children.length){const g=document.createElement('span');g.className='ocGuest';g.textContent='Guest player';row.appendChild(g)}info.append(n,row);c.append(a,info)}
-function leaveOnline(){showOppCard(null);Scene3D.setLobbyFriend?.(null);if(NET){const n=NET;clearInterval(n.hbT);try{n.ch.send({type:'broadcast',event:'dbye',payload:{id:myId}})}catch(e){}setTimeout(()=>{try{n.ch.unsubscribe()}catch(e){}},150);NET=null;setTimeout(lobbyTrack,50)}try{roomUI();renderLobby()}catch(e){}}
+const claimTold={};
+function leaveOnline(){if(NET&&NET.ranked&&NET.live&&!NET.srvOff&&!NET.srvEnded&&window.sdAccount){try{window.sdAccount.client.rpc('sd_pvp_forfeit',{p_room:NET.code}).then(()=>{},()=>{})}catch(e){}}showOppCard(null);Scene3D.setLobbyFriend?.(null);if(NET){const n=NET;clearInterval(n.hbT);try{n.ch.send({type:'broadcast',event:'dbye',payload:{id:myId}})}catch(e){}setTimeout(()=>{try{n.ch.unsubscribe()}catch(e){}},150);NET=null;setTimeout(lobbyTrack,50)}try{roomUI();renderLobby()}catch(e){}}
 async function startOnline(o){const net=NET;net.opp=o;$('onStatus').textContent='Friend joined! Starting…';
   if(o.char===onChar&&Scene3D.prepareTwin)await Scene3D.prepareTwin(onChar);if(NET!==net)return;
   const r=Scene3D.choose?Scene3D.choose(onChar,o.char):{g:{name:'YOU',voice:'f'},a:{name:'FRIEND',voice:'m'}};
@@ -928,10 +929,28 @@ function oppReady(){if(!NET||!NET.live||busy)return;if(!NET.myPick){statusEl.tex
 /* commit-reveal: a move is sent as a SHA-256 seal first and only revealed after the opponent has sealed theirs */
 function randomSalt(){const b=new Uint8Array(16);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
 async function pickHash(round,move,salt){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(round+':'+move+':'+salt));return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')}
-function sendReveal(net,round){if(NET!==net||!net.live||net.revealSent[round]||round!==net.round||!net.myPick||!net.hashSent[round]||!net.oppHashes[round])return;net.revealSent[round]=true;net.ch.send({type:'broadcast',event:'reveal',payload:{round,move:net.myPick,salt:net.mySalt[round],by:myId,st:[p,c,playerFights,opponentFights]}})}
-async function checkReveal(net,payload){const {round,move,salt}=payload,hash=net.oppHashes[round];if(!hash||net.oppPicks[round]||!MOVES.includes(move)||typeof salt!=='string')return;if(await pickHash(round,move,salt)!==hash){if(NET===net){statusEl.textContent='OPPONENT SENT AN INVALID MOVE';statusEl.className='lose'}return}if(NET!==net)return;net.oppPicks[round]=move;if(round===net.round)tryReveal()}
+function sendReveal(net,round){if(net.ranked&&!net.srvOff&&!(net.srvOk&&net.srvOk[round]))return;if(NET!==net||!net.live||net.revealSent[round]||round!==net.round||!net.myPick||!net.hashSent[round]||!net.oppHashes[round])return;net.revealSent[round]=true;net.ch.send({type:'broadcast',event:'reveal',payload:{round,move:net.myPick,salt:net.mySalt[round],by:myId,st:[p,c,playerFights,opponentFights]}})}
+async function checkReveal(net,payload){const {round,move,salt}=payload,hash=net.oppHashes[round];if(!hash||net.oppPicks[round]||!MOVES.includes(move)||typeof salt!=='string')return;if(await pickHash(round,move,salt)!==hash){if(NET===net){statusEl.textContent='OPPONENT SENT AN INVALID MOVE';statusEl.className='lose'}return}if(NET!==net)return;if(net.ranked&&!net.srvOff){(net.peerPicks||(net.peerPicks={}))[round]=move;return}net.oppPicks[round]=move;if(round===net.round)tryReveal()}
+/* v1.33.0 SERVER REFEREE (ranked; supabase/pvp_referee.sql): my card goes to the server, the server keeps it secret until both are in,
+   decides the round and pays at the end. The rival's card for the animation comes from the server's answer. */
+function pvpSend(net,round,move){const cl=window.sdAccount&&window.sdAccount.client;if(!cl){pvpOff(net,round);return}
+ net.srvOk=net.srvOk||{};let fails=0;
+ const got=v=>{if(NET!==net||!v)return true;
+  if(v.last&&v.last.round===round){net.oppPicks[round]=v.last.opp;net.srvOk[round]=true;sendReveal(net,round);if(round===net.round)tryReveal();return true}
+  if(v.status==='done'){pvpEnd(net,v);return true}return false};
+ const poll=()=>{if(NET!==net||!net.live||net.srvOff)return;cl.rpc('sd_pvp_state',{p_room:net.code,p_round:round}).then(r=>{if(r.error)throw r.error;if(!got(r.data))setTimeout(poll,450)}).catch(()=>{if(++fails>8)pvpOff(net,round);else setTimeout(poll,900)})};
+ const send=()=>cl.rpc('sd_pvp_move',{p_room:net.code,p_round:round,p_move:move}).then(r=>{if(r.error)throw r.error;if(!got(r.data))setTimeout(poll,350)})
+  .catch(e=>{console.warn('sd_pvp_move',e);if(/Wrong round|Not a ranked|Not your|reload/i.test((e&&e.message)||'')||++fails>3)pvpOff(net,round);else setTimeout(send,800)});
+ send()}
+/* server can't be used (old match / no connection): fall back to the browsers' own reveal — the match then pays nothing */
+function pvpOff(net,round){if(NET!==net||net.srvOff)return;net.srvOff=true;console.warn('ranked referee unavailable — this match will not pay');
+ const pp=net.peerPicks||{};for(const k in pp)if(!net.oppPicks[k])net.oppPicks[k]=pp[k];sendReveal(net,round);if(round===net.round)tryReveal()}
+/* the server ended the match without play (rival left / timed out / gave up) */
+function pvpEnd(net,v){if(NET!==net||net.srvEnded)return;net.srvEnded=true;const won=!!v.won;oppLeft();
+ statusEl.textContent=won?'🏆 YOUR RIVAL LEFT — YOU WIN THE MATCH!':'MATCH LOST — you left or ran out of time';statusEl.className=won?'win':'lose';
+ const a=window.sdAccount;if(a){const g0=a.profile?.crystals??0;setTimeout(async()=>{try{await a.refresh();const d=(window.sdAccount?.profile?.crystals??g0)-g0;if(d>0){const t=document.createElement('div');t.className='sdToast';t.innerHTML='💎 <b>+'+d+'</b> online '+(won?'win':'match')+' reward';(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000)}window.sdDailyRefresh?.()}catch(e){}},1200)}}
 function tryReveal(){if(!NET||!NET.live||busy)return;const o=NET.oppPicks[NET.round];if(NET.myPick&&o)runRound(NET.myPick,o)}
-function oppLeft(){if(!NET)return;stage.classList.remove('move-resolving');awaitingMatchReady=false;stage.classList.remove('waiting-fight-ready');matchReady.hidden=true;readyPanel.hidden=true;stage.classList.remove('match-active');NET.live=false;hush();stopPick();token++;busy=false;statusEl.textContent='YOUR FRIEND LEFT THE ROOM';statusEl.className='lose';
+function oppLeft(){if(!NET)return;if(NET.ranked&&NET.live&&!NET.srvOff&&!NET.srvEnded&&window.sdAccount){const code=NET.code,cl=window.sdAccount.client,g0=window.sdAccount.profile?.crystals??0;[62e3,95e3,140e3].forEach(ms=>setTimeout(()=>cl.rpc('sd_pvp_claim',{p_room:code}).then(r=>{if(r.error||!r.data||r.data.status!=='done'||claimTold[code])return;claimTold[code]=1;window.sdAccount?.refresh?.().then(()=>{const d=(window.sdAccount?.profile?.crystals??g0)-g0;if(r.data.won&&d>0){const t=document.createElement('div');t.className='sdToast';t.innerHTML='🏆 Your rival left — win counted · 💎 <b>+'+d+'</b>';(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000)}})}),ms))}stage.classList.remove('move-resolving');awaitingMatchReady=false;stage.classList.remove('waiting-fight-ready');matchReady.hidden=true;readyPanel.hidden=true;stage.classList.remove('match-active');NET.live=false;hush();stopPick();token++;busy=false;statusEl.textContent='YOUR FRIEND LEFT THE ROOM';statusEl.className='lose';
   setTimeout(()=>{if(!NET||!NET.live)openSelect()},2500)}
 /* ---------- lobby: who is online right now + duel invites (no registration) ---------- */
 let LOBBY=null,lobbyUsers=[],pendingInvite=null,incoming=null,invTick=null;
@@ -6912,7 +6931,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.32.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.33.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
