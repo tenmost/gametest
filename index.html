@@ -5703,7 +5703,7 @@ function paintEvent(){if(!EV){evCard.hidden=true;return}const end=new Date(EV.en
  evDlg.querySelectorAll('.evTiers button[data-t]').forEach(b=>b.onclick=async()=>{b.disabled=true;const m=evDlg.querySelector('.evMsg');m.textContent='Claiming…';try{const r=await window.sdAccount.client.rpc('sd_event_claim',{p_event:'xmas2026',p_tier:+b.dataset.t});if(r.error){m.textContent=r.error.message;b.disabled=false;return}EV=r.data;const t=EV.tiers.find(x=>x.tier===+b.dataset.t);m.textContent='🎉 '+EV_TXT(t)+(t.avatar?' unlocked — pick it in your profile!':' added!');toast('🎄 '+EV_TXT(t)+(t.avatar?' unlocked!':''));try{await window.sdAccount.refresh()}catch(e){}paintEvent()}catch(e){m.textContent='Could not claim — try again.';b.disabled=false}})}
 window.sdOpenEvents=()=>{paintEvent();evDlg.classList.add('show');loadEvent()};
 /* used by the LOBBY block */
-window.sdFavHero=favHero;window.sdSetFav=setFav;window.sdOpenHeroPick=openHeroPick;window.sdHeroName=heroName;window.sdHeroPic=heroPic;window.sdLV=()=>LV;window.sdLoadLevels=loadLevels;window.sdHubGo=g=>{const b=hub.querySelector('.hv[data-v=menu]>button[data-go="'+g+'"]');if(b)b.click()};
+window.sdRoster=roster;window.sdFavHero=favHero;window.sdSetFav=setFav;window.sdOpenHeroPick=openHeroPick;window.sdHeroName=heroName;window.sdHeroPic=heroPic;window.sdLV=()=>LV;window.sdLoadLevels=loadLevels;window.sdHubGo=g=>{const b=hub.querySelector('.hv[data-v=menu]>button[data-go="'+g+'"]');if(b)b.click()};
 evCard.onclick=window.sdOpenEvents;evDlg.querySelector('.evClose').onclick=()=>evDlg.classList.remove('show');evDlg.onclick=e=>{if(e.target===evDlg)evDlg.classList.remove('show')};
 window.addEventListener('sd-profile',()=>setTimeout(loadEvent,500));window.addEventListener('sd-match-end',()=>setTimeout(loadEvent,4000));setInterval(()=>{if(selecting)loadEvent()},90000);setTimeout(loadEvent,1500);
 if(isOnlinePage())setTimeout(enterOnline,300);loadLevels();setTimeout(paintHeroCard,1500);
@@ -6909,7 +6909,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.23.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.24.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7627,4 +7627,40 @@ const put=()=>{const t=document.querySelector('#topNav .tnBrand');if(t&&!t.query
 const l=document.querySelector('#brandLogo');if(l&&!l.querySelector('.sdBeta')){const sm=l.querySelector('small');l.insertBefore(mk(),sm||null)}
 const bt=document.querySelector('#sdBoot .bJJ');if(bt&&!bt.parentNode.querySelector('.sdBeta'))bt.parentNode.insertBefore(mk(),bt.nextSibling)};
 put();let n=0;const iv=setInterval(()=>{put();if(++n>40)clearInterval(iv)},250);addEventListener('sd-loaded',put)})();</script>
+<!-- HERO ARROWS (v1.24.0, Dainis): ‹ › on both sides of the lobby hero, ← → keys, swipe on touch, dots under the hero name -->
+<style>
+.hArw{position:absolute;z-index:6;display:none;align-items:center;justify-content:center;width:var(--haS,52px);height:var(--haS,52px);padding:0!important;border-radius:50%!important;border:2px solid var(--gd,#d8b25a)!important;background:rgba(12,14,20,.78)!important;color:var(--gd,#d8b25a)!important;font:900 calc(var(--haS,52px)*.6)/1 Arial,sans-serif!important;cursor:pointer;box-shadow:0 0 14px rgba(216,178,90,.25);transition:transform .12s,background .12s;touch-action:manipulation}
+.hArw:hover{transform:scale(1.08);background:rgba(40,34,20,.9)!important}.hArw:active{transform:scale(.94)}
+.hArw svg{width:46%;height:46%;display:block}
+#hDots{position:absolute;z-index:6;display:none;gap:5px;transform:translateX(-50%);pointer-events:none}
+#hDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28)}#hDots i.on{background:var(--gd,#d8b25a);box-shadow:0 0 6px var(--gd,#d8b25a)}
+#stage.selecting[data-mode=gate] .hArw.show{display:flex}#stage.selecting[data-mode=gate] #hDots.show{display:flex}
+#stage.sdSideOpen .hArw,#stage.sdSideOpen #hDots{display:none!important}
+</style>
+<script>(()=>{const stage=document.getElementById('stage');if(!stage)return;
+const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+const L=document.createElement('button'),R=document.createElement('button'),D=document.createElement('div');
+L.type=R.type='button';L.className=R.className='hArw';L.id='hPrev';R.id='hNext';L.innerHTML=svg('M15 4 7 12l8 8');R.innerHTML=svg('M9 4l8 8-8 8');L.setAttribute('aria-label','Previous hero');R.setAttribute('aria-label','Next hero');L.title='Previous hero (←)';R.title='Next hero (→)';D.id='hDots';
+stage.append(L,R,D);
+const list=()=>{try{return (window.sdRoster?window.sdRoster():[]).filter(c=>c&&c.key)}catch(e){return[]}};
+const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!stage.classList.contains('sdSideOpen');
+const step=d=>{const r=list();if(r.length<2||!window.sdSetFav)return;const cur=window.sdFavHero&&window.sdFavHero();let i=r.findIndex(c=>c.key===cur);if(i<0)i=0;const k=r[(i+d+r.length)%r.length].key;try{window.sdSetFav(k)}catch(e){}try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}paint()};
+L.onclick=e=>{e.stopPropagation();step(-1)};R.onclick=e=>{e.stopPropagation();step(1)};
+function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show',on);R.classList.toggle('show',on);D.classList.toggle('show',on);if(!on)return;
+ const cur=window.sdFavHero&&window.sdFavHero();if(D.children.length!==r.length)D.innerHTML=r.map(()=>'<i></i>').join('');[...D.children].forEach((x,i)=>x.classList.toggle('on',r[i].key===cur));
+ const sr=stage.getBoundingClientRect();if(!sr.width)return;
+ const vis=q=>{const e=document.querySelector(q);if(!e||!e.offsetParent)return null;const b=e.getBoundingClientRect();return b.width?b:null};
+ const lc=['#accountBar','#rankCard','#lbDaily'].map(vis).filter(Boolean),rc=['#lbMode','#lobbyBoard'].map(vis).filter(Boolean);
+ const lx=lc.length?Math.max(...lc.map(b=>b.right)):sr.left+sr.width*.27,rx=rc.length?Math.min(...rc.map(b=>b.left)):sr.right-sr.width*.27;
+ const mid=rx-lx,S=Math.round(Math.max(34,Math.min(64,mid*.11,sr.height*.1)));stage.style.setProperty('--haS',S+'px');
+ const gap=Math.max(8,mid*.04),top=sr.height*.5-S/2;
+ L.style.left=(lx-sr.left+gap)+'px';R.style.left=(rx-sr.left-gap-S)+'px';L.style.top=R.style.top=top+'px';
+ const pl=vis('#heroPlate'),cx=(lx+rx)/2-sr.left;D.style.left=cx+'px';D.style.top=((pl?pl.top:sr.bottom-40)-sr.top-14)+'px'}
+addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;if(!lobby()||e.altKey||e.ctrlKey||e.metaKey)return;const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.querySelector('dialog[open]')||document.querySelector('#heroPick.show,#tour.on,#wiz.on'))return;e.preventDefault();step(e.key==='ArrowLeft'?-1:1)});
+/* swipe on the hero (touch): only when the finger starts in the free middle area, not on a button or panel */
+let sx=null,sy=0;stage.addEventListener('touchstart',e=>{sx=null;if(!lobby()||e.touches.length!==1)return;const t=e.target;if(t.closest&&t.closest('button,a,input,dialog,.lbPanel,#accountBar,#lbMode,#lobbyBoard,#topNav,#rankCard,#lbDaily,#eventCard'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+stage.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1)},{passive:true});
+new MutationObserver(()=>setTimeout(paint,40)).observe(stage,{attributes:true,attributeFilter:['data-mode','class']});
+addEventListener('resize',()=>setTimeout(paint,60));['sd-fav','sd-loaded','sd-profile'].forEach(ev=>addEventListener(ev,()=>setTimeout(paint,60)));setInterval(paint,1500);paint();
+})();</script>
 </html>
