@@ -6399,7 +6399,7 @@ const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none';
 function cols(){const m=stage.dataset.mode,hubMenu=document.getElementById('hub')?.dataset.v==='menu',onL=document.getElementById('onLeft');
  const lb4=document.documentElement.classList.contains('lb4'),side=stage.classList.contains('sdSideOpen');
  const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:m==='gate'&&lb4?['#accountBar','#rankCard','*#lbDaily','#eventCard']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
- const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['#lobbyBoard','*#lbMode']):['*','#eventCard']):[];
+ const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['#lobbyBoard','*#lbMode','#lbTut']):['*','#eventCard']):[];
  return [[L,'l'],[R,'r']]}
 function clear(){touched.forEach(e=>PROPS.forEach(p=>e.style.removeProperty(p)));touched.clear()}
 function set(e,o){for(const k in o)e.style.setProperty(k,o[k],'important');touched.add(e)}
@@ -6884,6 +6884,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <style>
 @keyframes sdShine{0%,100%{box-shadow:0 0 5px rgba(255,200,60,.35),0 0 0 1px rgba(255,210,90,.5)}50%{box-shadow:0 0 20px 5px rgba(255,200,60,.85),0 0 0 2px rgba(255,225,130,.95)}}
 @keyframes sdShineT{0%,100%{text-shadow:0 0 4px rgba(255,200,60,.4)}50%{text-shadow:0 0 12px rgba(255,210,80,1),0 0 22px rgba(255,180,40,.8)}}
+html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 #tutBtn.sdShine,#updBtn.sdShine{animation:sdShine 1.6s ease-in-out infinite;color:#ffd76a}
 #topNav [data-tab="daily"].sdShine{animation:sdShineT 1.6s ease-in-out infinite;color:#ffd76a!important}
 #updBtn{position:absolute;z-index:13;display:none;place-items:center;padding:0;cursor:pointer;border:1px solid var(--ln2,#785a28);background:var(--th0,#111);color:var(--gd,#ffb627)}
@@ -6911,7 +6912,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.28.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.28.2';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6935,14 +6936,14 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const ub=document.createElement('button');ub.type='button';ub.id='updBtn';ub.title="What's new — updates";ub.setAttribute('aria-label','Updates');ub.textContent='📰';ub.onclick=e=>{e.stopPropagation();openUpd()};stage.appendChild(ub);
 const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none';
 function place(){const t=document.getElementById('tutBtn');if(!vis(t)){ub.style.display='none';return}
- const S=stage.getBoundingClientRect(),R=t.getBoundingClientRect();let left=R.left-S.left-R.width-8,top=R.top-S.top;
+ const S=stage.getBoundingClientRect(),R=t.getBoundingClientRect();let left=R.left-S.left-(document.documentElement.classList.contains('lb5')?0:R.width+8),top=R.top-S.top;
  const pc=document.getElementById('playerCard');if(pc&&vis(pc)){const P=pc.getBoundingClientRect();if(left<P.right-S.left+4&&R.top<P.bottom){left=R.left-S.left;top=R.bottom-S.top+6}}
  Object.assign(ub.style,{display:'grid',width:R.width+'px',height:R.height+'px',top:top+'px',left:left+'px',borderRadius:getComputedStyle(t).borderRadius,fontSize:Math.round(R.height*.5)+'px'})}
 /* ---- shine on unfinished things (lobby / start screen only) ---- */
 const dot=(b,on)=>{let d=b.querySelector('.uDot');if(on&&!d){d=document.createElement('i');d.className='uDot';b.appendChild(d)}else if(!on&&d)d.remove()};
 function paint(){const lobby=stage.classList.contains('selecting');
  const tb=document.getElementById('tutBtn');if(tb){const on=lobby&&!LS('sd_tut_done');tb.classList.toggle('sdShine',on);tb.title=on?'Tutorial — not done yet!':'Tutorial — how to play'}
- const lt=document.querySelector('#lbMode .lmTut');if(lt)lt.classList.toggle('sdShine',lobby&&!LS('sd_tut_done'));
+ const lt=document.querySelector('#lbTut .lmTut');if(lt)lt.classList.toggle('sdShine',lobby&&!LS('sd_tut_done'));
  const upNew=LS('sd_seen_ver')!==SD_VERSION;ub.classList.toggle('sdShine',lobby&&upNew);dot(ub,lobby&&upNew);
  const db=document.getElementById('dailyBtn'),dt=document.querySelector('#topNav [data-tab="daily"]');
  const dOn=lobby&&!!db&&(db.classList.contains('has')||db.classList.contains('todo'));if(dt)dt.classList.toggle('sdShine',dOn);const dc=document.getElementById('dailyCardBtn');if(dc)dc.classList.toggle('sdShine',dOn)}
@@ -7476,14 +7477,16 @@ window.sdSelfBlock=function(){if(window.sdSelfBlock._t&&Date.now()-window.sdSelf
    LEFT = player card + rank card, 📋 DAILY TASKS (#lbDaily), EVENTS (#eventCard); CENTRE = hero + #heroPlate (no PLAY button);
    RIGHT = WEEKLY TOP 3 (#lobbyBoard in a compact form) + the ONLINE / OFFLINE mode card (#lbMode: RANKED · UNRANKED · INVITE FRIEND / VS COMPUTER).
    Columns are placed by sdColumns (EVEN COLUMNS block). When a side panel (heroes, arenas, rank, theme…) opens on the right, the right cards hide. ===== */
-#lbDaily,#lbMode{display:none}
+#lbDaily,#lbMode,#lbTut{display:none}
+#lbTut{padding:6px!important;flex-direction:column}
+#stage.selecting[data-mode=gate].sdSideOpen #lbTut{display:none!important}
 /* v1.22.1 (Dainis): no GAME MODE tab in the top menu (the lobby mode card does it) and no WEEKLY TOP 3 on the lobby (RANK tab has the leaderboard) */
 html.lb4 #topNav .tnTabs>[data-tab=online]{display:none!important}
 html.lb4 #topNav .tnTabs>[data-tab=heroes]::before{display:none!important}
 /* v1.22.4 (Dainis): a thin line between EVERY top-menu tab (not only between groups) */
 @media not ((orientation:portrait) and (max-width:820px)){html.lb4 #topNav .tnTabs>button{position:relative;margin-left:0!important}
 html.lb4 #topNav .tnTabs>button:not([data-tab=heroes])::before{content:''!important;display:block!important;position:absolute!important;left:0!important;top:28%!important;bottom:28%!important;width:1px!important;background:var(--ln2,#555)!important;opacity:.7!important}}
-#stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode{display:flex}
+#stage.selecting[data-mode=gate] #lbDaily,#stage.selecting[data-mode=gate] #lbMode,#stage.selecting[data-mode=gate] #lbTut{display:flex}
 #stage.selecting[data-mode=gate].sdSideOpen #lbMode,#stage.selecting[data-mode=gate].sdSideOpen #lobbyBoard{display:none!important}
 html.lb4 #stage.selecting[data-mode=gate] #howMini,html.lb4 #stage.selecting[data-mode=gate] #playAlt{display:none!important}
 #lbDaily{flex-direction:column;gap:6px;padding:10px 12px;overflow:hidden;cursor:pointer;min-height:0}
@@ -7524,23 +7527,23 @@ html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard .lbList{overflow:hidden!im
 #lbMode .lmBtns button.gold{background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd))!important;color:#1c1405!important;border-color:var(--gd)!important}
 #lbMode .lmPane{display:flex;flex-direction:column;gap:8px}
 /* v1.28.1 (Dainis): ONLINE and OFFLINE panes sit in the SAME grid cell, the hidden one is only invisible — so the card, its text size and the shrink level never change when you switch tabs */
-#lbMode .lmPanes{display:grid;flex:none;min-height:0}
+#lbMode .lmPanes{display:grid;flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}/* very short screens: the panes scroll inside the card instead of sticking out */
 #lbMode .lmPanes>.lmPane{grid-area:1/1}
 #lbMode .lmPane[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 #lbMode .lmPane[data-p=offline] .lmBox{flex:1;justify-content:center}
 /* v1.28.1 TUTORIAL button: always at the bottom of the mode card (margin-top:auto), full width, sized from --sk */
-#lbMode .lmTut{margin:auto 0 0!important;flex:none;position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:.6em;width:100%;box-sizing:border-box;padding:.5em .9em!important;border-radius:999px!important;border:1.5px solid var(--gd)!important;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.25)),var(--th0,#10141c)!important;color:var(--tx)!important;box-shadow:0 0 12px var(--thGlow,rgba(255,182,39,.3)),inset 0 0 10px rgba(255,255,255,.04)!important;cursor:pointer;min-width:0}
-#lbMode .lmTut:hover{border-color:var(--gd2,#f0c968)!important;box-shadow:0 0 18px var(--thGlow,rgba(255,182,39,.5))!important}
-#lbMode .lmTut .ltI{font-size:calc(19px * var(--sk,1));line-height:1;flex:none}
-#lbMode .lmTut .ltT{flex:1;min-width:0;text-align:center;font:400 calc(16px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lbMode .lmTut .ltQ{flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid currentColor;font:900 calc(11px * var(--sk,1))/1 Arial,sans-serif}
-#lbMode .lmTut.sdShine{animation:sdShine 1.6s ease-in-out infinite}
-html.smStage #lbMode .lmTut,html.lbShort #lbMode .lmTut{padding:.35em .8em!important}
-html.smStage #lbMode .lmTut .ltT,html.lbShort #lbMode .lmTut .ltT{font-size:13px}
-html.smStage #lbMode .lmTut .ltI,html.lbShort #lbMode .lmTut .ltI{font-size:15px}
-html.lbTiny #lbMode .lmTut{padding:.25em .7em!important}
-html.lbTiny #lbMode .lmTut .ltT{font-size:11.5px}
-html.lbTiny #lbMode .lmTut .ltQ{width:1.4em;height:1.4em;font-size:9px}
+#lbTut .lmTut{margin:0!important;flex:1;display:flex;align-items:center;gap:.6em;width:100%;box-sizing:border-box;padding:.5em .9em!important;border-radius:999px!important;border:1.5px solid var(--gd)!important;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.25)),var(--th0,#10141c)!important;color:var(--tx)!important;box-shadow:0 0 12px var(--thGlow,rgba(255,182,39,.3)),inset 0 0 10px rgba(255,255,255,.04)!important;cursor:pointer;min-width:0}
+#lbTut .lmTut:hover{border-color:var(--gd2,#f0c968)!important;box-shadow:0 0 18px var(--thGlow,rgba(255,182,39,.5))!important}
+#lbTut .lmTut .ltI{font-size:calc(19px * var(--sk,1));line-height:1;flex:none}
+#lbTut .lmTut .ltT{flex:1;min-width:0;text-align:center;font:400 calc(16px * var(--sk,1))/1 'Lilita One','Arial Black',sans-serif;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lbTut .lmTut .ltQ{flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid currentColor;font:900 calc(11px * var(--sk,1))/1 Arial,sans-serif}
+#lbTut .lmTut.sdShine{animation:sdShine 1.6s ease-in-out infinite}
+html.smStage #lbTut .lmTut,html.lbShort #lbTut .lmTut{padding:.35em .8em!important}
+html.smStage #lbTut .lmTut .ltT,html.lbShort #lbTut .lmTut .ltT{font-size:13px}
+html.smStage #lbTut .lmTut .ltI,html.lbShort #lbTut .lmTut .ltI{font-size:15px}
+html.lbTiny #lbTut .lmTut{padding:.25em .7em!important}
+html.lbTiny #lbTut .lmTut .ltT{font-size:11.5px}
+html.lbTiny #lbTut .lmTut .ltQ{width:1.4em;height:1.4em;font-size:9px}
 /* v1.28.1 (Dainis): no 📋 daily button on the player card — DAILY TASKS is always open in the left column; only 🔔 stays */
 html.lb5 #dailyCardBtn{display:none!important}
 #lbMode .lmNote{margin:0;text-align:center;font:700 calc(8.7px * var(--sk,1))/1.3 Arial,sans-serif;color:var(--mu)}
@@ -7617,11 +7620,11 @@ mc.innerHTML='<div class="lmTabs"><button type="button" data-t="online">🌐 ONL
  '</div>'+
  '<div class="lmPane" data-p="offline" hidden>'+
   '<div class="lmBox rk"><h5><i>🤖</i>VS COMPUTER</h5><p><b>Practice</b> · test heroes · try strategies</p><p>💎 Crystals + ⭐ hero XP when logged in</p><div class="lmBtns"><button type="button" class="gold" data-g="cpu">▶ PLAY VS COMPUTER</button></div></div>'+
- '</div></div><p class="lmNote"></p>'+
- '<button type="button" class="lmTut" title="Tutorial — how to play"><span class="ltI">📖</span><span class="ltT">TUTORIAL</span><span class="ltQ">?</span></button>';
+ '</div></div><p class="lmNote"></p>';
 sel.appendChild(mc);
-/* v1.28.1 (Dainis): big TUTORIAL button at the bottom of the right column (opens the guided tour, like the 🎓 icon) */
-mc.querySelector('.lmTut').onclick=e=>{e.stopPropagation();const t=document.getElementById('tutBtn');if(t)t.click();else if(window.sdTutorial)window.sdTutorial()};
+/* v1.28.2 (Dainis): big TUTORIAL button = its OWN panel #lbTut at the bottom of the right column (like DAILY TASKS / the event on the left); opens the guided tour */
+const tutP=document.createElement('div');tutP.id='lbTut';tutP.className='lbPanel';tutP.innerHTML='<button type="button" class="lmTut" title="Tutorial — how to play"><span class="ltI">📖</span><span class="ltT">TUTORIAL</span><span class="ltQ">?</span></button>';sel.appendChild(tutP);
+tutP.querySelector('.lmTut').onclick=e=>{e.stopPropagation();const t=document.getElementById('tutBtn');if(t)t.click();else if(window.sdTutorial)window.sdTutorial()};
 const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function setTab(t){mc.querySelectorAll('.lmTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));mc.querySelectorAll('.lmPane').forEach(p=>p.hidden=p.dataset.p!==t);LSs('sd_lb_tab',t);paintNote();setTimeout(()=>window.sdColumns&&window.sdColumns(),0)}
 function paintNote(){const n=mc.querySelector('.lmNote');const on=!mc.querySelector('[data-p=online]').hidden;n.textContent=on?(signed()?'Only RANKED matches give rewards.':'Guests can play UNRANKED — log in to play RANKED.'):''}
@@ -7653,6 +7656,7 @@ html.smStage #topNav .sdBeta{font-size:8px!important;margin-left:.3em}
 #brandLogo .sdBeta{font-size:11px!important}
 /* v1.22.2 (Dainis): PLAY is gone from the lobby, so the hero plate sits at the bottom (it covered the hero's legs and left an empty gap under it) */
 @media not ((orientation:portrait) and (max-width:820px)){html.lb4 #stage.selecting[data-mode=gate] #heroPlate{bottom:auto!important;top:var(--plTop,27%)!important}
+/* v1.28.2 (Dainis): LOBBY v5 = hero info plate back at the BOTTOM of the middle */html.lb4.lb5 #stage.selecting[data-mode=gate] #heroPlate{top:auto!important;bottom:2.5%!important}
 /* v1.25.0 (Dainis): hero stats at the TOP (under the logo), PLAY at the bottom under the hero */
 html.lb4 #stage.selecting[data-mode=gate] #playBig{display:flex!important;bottom:2.5%!important;top:auto!important}}
 </style>
@@ -7692,7 +7696,7 @@ function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show'
  const mid=rx-lx,S=Math.round(Math.max(34,Math.min(64,mid*.11,sr.height*.1)));stage.style.setProperty('--haS',S+'px');
  const gap=Math.max(8,mid*.04),top=sr.height*.5-S/2;
  L.style.left=(lx-sr.left+gap)+'px';R.style.left=(rx-sr.left-gap-S)+'px';L.style.top=R.style.top=top+'px';
- const pl=vis('#heroPlate'),cx=(lx+rx)/2-sr.left;D.style.left=cx+'px';D.style.top=((pl?pl.bottom:sr.top+sr.height*.35)-sr.top+8)+'px'}
+ const pl=vis('#heroPlate'),cx=(lx+rx)/2-sr.left;D.style.left=cx+'px';D.style.top=(document.documentElement.classList.contains('lb5')&&pl?(pl.top-sr.top-8-(D.offsetHeight||8)):((pl?pl.bottom:sr.top+sr.height*.35)-sr.top+8))+'px'}
 addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;if(!lobby()||e.altKey||e.ctrlKey||e.metaKey)return;const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.querySelector('dialog[open]')||document.querySelector('#heroPick.show,#tour.on,#wiz.on'))return;e.preventDefault();step(e.key==='ArrowLeft'?-1:1)});
 /* swipe on the hero (touch): only when the finger starts in the free middle area, not on a button or panel */
 let sx=null,sy=0;stage.addEventListener('touchstart',e=>{sx=null;if(!lobby()||e.touches.length!==1)return;const t=e.target;if(t.closest&&t.closest('button,a,input,dialog,.lbPanel,#accountBar,#lbMode,#lobbyBoard,#topNav,#rankCard,#lbDaily,#eventCard'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
@@ -7836,6 +7840,7 @@ html.lbShort #lbMode .lsTxt,html.smStage #lbMode .lsTxt{display:none}#lbMode.bus
 #pb .pbSec h6{margin:0;flex:none;display:flex;justify-content:space-between;gap:8px;font:900 clamp(9px,2.6cqh,12px)/1.1 Arial,sans-serif;letter-spacing:.1em;color:var(--tx,#fff)}
 #pb .pbSec h6 small{font-weight:800;letter-spacing:.04em;color:var(--mu,#aaa);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pb .pbRow{flex:1;min-height:0;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;scrollbar-width:thin}
+#pb .pbRow.drag{cursor:grabbing}#pb .pbRow.drag button{pointer-events:none}
 #pb .pbRow button{position:relative;flex:none;height:100%;margin:0;padding:0;border-radius:8px;border:1px solid var(--ln2,#555);background:var(--th0,#111);color:#fff;cursor:pointer;overflow:hidden;display:block}
 #pb .pbHeroes button{aspect-ratio:.82}#pb .pbArenas button{aspect-ratio:1.5}
 #pb .pbRow button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -7848,6 +7853,7 @@ html.lbShort #lbMode .lsTxt,html.smStage #lbMode .lsTxt{display:none}#lbMode.bus
 #pb .pbBtns{display:flex;gap:8px;flex:none}
 #pb .pbBtns button{margin:0;flex:1;min-width:0;padding:.7em .4em;border-radius:12px;font:900 clamp(11px,3.6cqh,16px)/1 Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
 #pb .pbReady{flex:2!important;background:linear-gradient(180deg,var(--gd2,#f0c968),var(--gd,#ffb627))!important;color:#1c1405!important;border:1px solid var(--gd,#ffb627)!important;box-shadow:0 0 16px var(--thGlow,rgba(255,182,39,.4))}
+#pb.cpu .pbTimer{display:none}
 #pb .pbReady:disabled{filter:grayscale(.5);opacity:.75;cursor:default}
 #pb .pbBack{background:transparent!important;border:1px solid var(--ln2,#555)!important;color:var(--mu,#aaa)!important}
 #pb .pbBack[hidden]{display:none}
@@ -8016,7 +8022,7 @@ function openPB(o){if(PB)closePB();closePagesNow();const own=owned();const last=
  if(!P.online){const all=MAPS();P.cpuMap=all[Math.floor(Math.random()*all.length)];P.cpuHero=null}
  PB=P;window.SD_PB=P;H.classList.add('pbOn');layoutTick();
  pb.querySelector('.pbTitle').textContent=P.title;pb.querySelector('.pbSub').textContent=P.online?'Pick your hero and arena, then press READY':'Practice match · pick your hero and arena';
- pb.querySelector('.pbBack').hidden=P.online;pb.classList.remove('done','urgent');const rb=pb.querySelector('.pbReady');rb.disabled=false;rb.textContent='✓ READY';
+ pb.querySelector('.pbBack').hidden=P.online;pb.classList.remove('done','urgent');pb.classList.toggle('cpu',!P.online);/* v1.28.2: no countdown vs computer */const rb=pb.querySelector('.pbReady');rb.disabled=false;rb.textContent='✓ READY';
  fillPB(P);pb.classList.add('show');paintPB();try{sfx.match?.()}catch(e){}
  if(P.online){P.onHero=k=>{try{onChar=k;if(P.net&&NET===P.net)trackRoom()}catch(e){}};P.onMap=k=>{if(P.net&&NET===P.net){P.net.map=k;try{trackRoom()}catch(e){}}};joinDuel(P)}
  P.iv=setInterval(()=>tickPB(P),200)}
@@ -8026,18 +8032,27 @@ function setReady(P,auto){if(P.ready)return;P.ready=true;LSs('sd_v5_map',P.map);
  pb.classList.add('done');const rb=pb.querySelector('.pbReady');rb.disabled=true;rb.textContent=P.online?'✓ READY — WAITING…':'✓ READY';try{beep(880,.08,'triangle',.05)}catch(e){}
  if(!P.online){startCpu(P);return}
  if(P.net&&NET===P.net){try{onChar=P.hero;P.net.map=P.map;P.net.ready=true;trackRoom();P.net.syncD&&P.net.syncD()}catch(e){}}paintPB()}
+/* v1.28.2 (Dainis): the hero + arena rows scroll sideways with the mouse wheel and by holding the middle (or left) mouse button and dragging */
+pb.querySelectorAll('.pbRow').forEach(r=>{
+ r.addEventListener('wheel',e=>{if(r.scrollWidth<=r.clientWidth+1)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;e.preventDefault();r.scrollLeft+=d*(e.deltaMode===1?32:1)},{passive:false});
+ let drag=null;
+ r.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||(e.button!==0&&e.button!==1))return;if(e.button===1)e.preventDefault();drag={x:e.clientX,l:r.scrollLeft,id:e.pointerId,moved:false,mid:e.button===1}});
+ r.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+ addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>5){drag.moved=true;r.classList.add('drag')}if(drag.moved)r.scrollLeft=drag.l-dx});
+ addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const m=drag.moved;drag=null;r.classList.remove('drag');if(m){const k=ev=>{ev.stopPropagation();ev.preventDefault()};r.addEventListener('click',k,{capture:true,once:true});setTimeout(()=>r.removeEventListener('click',k,{capture:true}),50)}});
+});
 pb.querySelector('.pbReady').onclick=()=>{if(PB&&!PB.ready)setReady(PB,false)};
 pb.querySelector('.pbBack').onclick=()=>{beepS();if(PB&&!PB.online)closePB()};
 function cancelPB(msg){const P=PB;if(!P)return;closePB();try{if(P.net&&NET===P.net&&!P.net.live)leaveOnline()}catch(e){}if(msg)note(msg,true)}
 function closePB(){const P=PB;if(P)clearInterval(P.iv);PB=null;window.SD_PB=null;pb.classList.remove('show','done','urgent');H.classList.remove('pbOn')}
 function paintPB(){const P=PB;if(!P)return;const left=Math.max(0,P.until-Date.now()),sec=Math.ceil(left/1000);
- pb.querySelector('.pbTimer span').textContent=sec;pb.querySelector('.pbTimer .fg').setAttribute('stroke-dashoffset',String(106.8*(1-left/PB_TIME)));pb.classList.toggle('urgent',sec<=5&&!P.ready);
+ pb.querySelector('.pbTimer span').textContent=sec;pb.querySelector('.pbTimer .fg').setAttribute('stroke-dashoffset',String(106.8*(1-left/PB_TIME)));pb.classList.toggle('urgent',P.online&&sec<=5&&!P.ready);
  side('me',{av:myAv(),name:myName()+' · '+heroName(P.hero),st:P.ready?'✓ READY':'CHOOSING…',ready:P.ready});
  if(!P.online){side('op',{av:'cpu',name:'🤖 COMPUTER',st:'✓ READY · '+mapName(P.cpuMap),ready:true});return}
  let o=null;try{o=P.net&&NET===P.net?P.net.opp:null}catch(e){}if(o)P.seen=true;
  side('op',{av:o?o.av:'astronaut',name:(o&&o.name)||P.opp,st:P.fail?'CONNECTION PROBLEM':o?(o.ready?'✓ READY':'CHOOSING…'):(P.seen?'LEFT':'CONNECTING…'),ready:!!(o&&o.ready)})}
 function tickPB(P){if(PB!==P)return;paintPB();const now=Date.now();
- if(!P.ready&&now>=P.until){setReady(P,true);return}
+ if(P.online&&!P.ready&&now>=P.until){setReady(P,true);return}
  if(!P.online)return;
  let o=null;try{o=P.net&&NET===P.net?P.net.opp:null}catch(e){}
  if(P.seen&&!o&&now-P.t0>2000){if(!P.goneAt)P.goneAt=now;else if(now-P.goneAt>2500){cancelPB('Your opponent left before the match started.');return}}else P.goneAt=0;

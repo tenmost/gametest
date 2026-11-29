@@ -39,7 +39,7 @@ CHECK = r'''()=>{
  const path=e=>{const p=[];for(let x=e;x&&x!==document.body&&p.length<4;x=x.parentElement)p.unshift(name(x));return p.join(' > ')};
  const txt=e=>(e.innerText||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,40);
  const stage=document.getElementById('stage'),S=R(stage),out=[];
- const PANELS=[...document.querySelectorAll('#playerCard,#rankCard,#howMini,#lobbyBoard,#lbDaily,#lbMode,#heroPlate,#topNav,#eventCard,#cpuInfo,#selectionBottom,#onLeft,#online .onBox,#podium,#arenaSide.show,#heroPick.show,#pb.show,#v5Inv.show,dialog[open]')].filter(vis);
+ const PANELS=[...document.querySelectorAll('#playerCard,#rankCard,#howMini,#lobbyBoard,#lbDaily,#lbMode,#lbTut,#heroPlate,#topNav,#eventCard,#cpuInfo,#selectionBottom,#onLeft,#online .onBox,#podium,#arenaSide.show,#heroPick.show,#pb.show,#v5Inv.show,dialog[open]')].filter(vis);
  const BADGE=/\bibN\b|\blvB\b|\bsdShine\b|\brkB\b/;
  const clipAnc=(e,stop)=>{for(let x=e.parentElement;x&&x!==stop;x=x.parentElement){const s=getComputedStyle(x);if(/(auto|scroll|hidden|clip)/.test(s.overflowX+s.overflowY))return x}return null};
  for(const P of PANELS){const B=R(P);

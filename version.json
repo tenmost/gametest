@@ -1,6 +1,19 @@
 {
-  "current": "1.28.1",
+  "current": "1.28.2",
   "releases": [
+    {
+      "v": "1.28.2",
+      "date": "2026-11-29",
+      "title": "Lobby tidy-up and practice without a timer",
+      "new": [
+        "The TUTORIAL button now has its own box at the bottom right, and the small 🎓 button at the top is gone.",
+        "Your hero's level and stats are back at the bottom of the lobby."
+      ],
+      "fixed": [
+        "Playing VS COMPUTER: no more countdown when you pick your hero and arena — take your time and press READY.",
+        "You can scroll the hero and arena lists with the mouse wheel, or hold a mouse button and drag."
+      ]
+    },
     {
       "v": "1.28.1",
       "date": "2026-11-29",
