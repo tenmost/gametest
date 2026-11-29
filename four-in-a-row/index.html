@@ -32,6 +32,7 @@
   button{font:inherit;color:inherit;cursor:pointer;border:0}
   .screen{display:none;flex:1;width:100%;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:14px;min-height:0}
   .screen.on{display:flex}
+  #menu{justify-content:flex-start;overflow-y:auto} #menu>h1{margin-top:auto} #menu>.menu{margin-bottom:auto}
 
   /* ---------- menu ---------- */
   h1{font:400 clamp(36px,8vw,64px)/1 "Lilita One","Arial Black",sans-serif;letter-spacing:1px;text-align:center;line-height:1.05;
@@ -59,7 +60,7 @@
   .pl.turn{border-color:var(--rim);transform:scale(1.05)}
   .pl .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pl .sc{font-size:20px;font-weight:800}
-  .status{min-height:28px;font-size:18px;font-weight:700;text-align:center}
+  .status{min-height:28px;font-size:18px;font-weight:700;text-align:center;max-width:96vw}
 
   .stage{position:relative;width:min(640px,96vw,calc(100dvh - var(--hdrH) - var(--ftrH) - 120px));}
   .ghost-row{position:relative;width:100%;aspect-ratio:7/1;}
@@ -89,6 +90,57 @@
   #game{gap:8px}
   @media (max-height:520px){ .status{display:none} .stage{width:min(640px,96vw,calc(100dvh - var(--hdrH) - var(--ftrH) - 90px))} }
   @media (max-width:480px){ .icon{width:38px;height:38px;font-size:17px} .pl{padding:5px 8px;gap:5px} .pl .nm{font-size:13px} .pl .sc{font-size:17px} .players{gap:5px} .top{flex-wrap:wrap;row-gap:8px} .players{order:-1;flex-basis:100%} }
+
+  @media (max-height:520px){
+    #menu{gap:6px;padding:8px} h1{font-size:30px} #menu .sub{display:none}
+    .menu{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:6px;width:min(680px,94vw);align-items:start}
+    .menu h2{margin-top:0;font-size:12px} .btn{padding:9px 12px;font-size:16px} .diffs .btn{padding:8px 4px;font-size:14px}
+    .menu>h2:nth-of-type(1){grid-column:1;grid-row:1} .diffs{grid-column:1;grid-row:2}
+    .menu>h2:nth-of-type(2){grid-column:1;grid-row:3} #btn2p{grid-column:1;grid-row:4}
+    .menu>h2:nth-of-type(3){grid-column:2;grid-row:1} #btnPow{grid-column:2;grid-row:2} .powHelp{grid-column:2;grid-row:3/5;margin:0;font-size:12px}
+  }
+  /* ---------- power-ups ---------- */
+  .powT .pwI{font-size:22px;width:22px;text-align:center}
+  .powT b{color:#3ee6c5;margin-left:4px} .powT.off b{color:#8f8a7c}
+  .powHelp{font-size:13px;line-height:1.45;color:var(--muted);text-align:center;margin-top:-2px}
+  .powHelp b{color:var(--ink)}
+  .powHelp[hidden]{display:none}
+  .pl{position:relative}
+  .inv{display:flex;gap:1px;font-size:14px;line-height:1}
+  .inv:empty{display:none}
+  .gain{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-weight:800;font-size:18px;color:#3ee6c5;
+        pointer-events:none;animation:gain 1.3s ease-out forwards;white-space:nowrap}
+  @keyframes gain{from{opacity:0;transform:translate(-50%,10px) scale(.6)}25%{opacity:1;transform:translate(-50%,-14px) scale(1.2)}to{opacity:0;transform:translate(-50%,-30px) scale(1)}}
+  .pbar{width:min(640px,96vw);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;min-height:50px}
+  .pbar[hidden]{display:none}
+  .pbLbl,.pbNext{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+  .pbNext{color:#3ee6c5;min-width:58px;text-align:center}
+  .pwb{display:flex;align-items:center;gap:6px;height:46px;padding:0 12px;border-radius:14px;background:var(--panel);
+       border:2px solid #5a4f34;font-weight:800;font-size:14px;transition:transform .1s,border-color .15s,box-shadow .15s;flex:none}
+  .pwb b{font-size:22px;line-height:1}
+  .pwb:not(:disabled):hover{border-color:#f0cf7e;transform:translateY(-2px)}
+  .pwb.on{border-color:#3ee6c5;box-shadow:0 0 0 3px rgba(62,230,197,.25),0 0 18px rgba(62,230,197,.45);animation:pwPulse .8s ease-in-out infinite alternate}
+  @keyframes pwPulse{to{transform:translateY(-3px)}}
+  .pwb:disabled{opacity:.45;cursor:default}
+  .pwb.empty{width:46px;padding:0;border:2px dashed #3a3d46;background:transparent}
+  .ghost.pw{display:flex;align-items:center;justify-content:center;font-size:min(7vw,44px);line-height:1}
+  .ghost.pw::after{display:none}
+  .disc.stone::after{background:radial-gradient(circle at 35% 30%,#d6d3cc,#8e8a82 55%,#4a4741);
+       box-shadow:inset 0 -6px 0 rgba(0,0,0,.3),inset 0 4px 0 rgba(255,255,255,.2),inset 0 0 0 3px rgba(0,0,0,.15)}
+  .disc.bombD{display:flex;align-items:center;justify-content:center;font-size:min(7vw,44px);line-height:1;padding:0}
+  .disc.bombD::after{display:none}
+  .boom{position:absolute;width:calc(300%/7);aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:3;
+        background:radial-gradient(circle,#fff 0,#ffe08a 18%,#ff9a3c 40%,rgba(255,80,40,.6) 60%,transparent 70%)}
+  .flash{position:absolute;left:50%;top:50%;font-size:min(22vw,140px);pointer-events:none;z-index:3;
+         filter:drop-shadow(0 0 20px rgba(62,230,197,.8))}
+  #game.pow .stage{width:min(640px,96vw,calc(100dvh - var(--hdrH) - var(--ftrH) - 180px))}
+  @media (max-width:560px){ .pbLbl{display:none} .pwb span{display:none} .pwb{padding:0 10px} }
+  @media (max-height:520px){
+    #game{position:relative}
+    #game.pow .stage{width:min(640px,96vw,calc(100dvh - var(--hdrH) - var(--ftrH) - 90px))}
+    .pbar{position:absolute;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);flex-direction:column;width:auto;min-height:0;gap:6px}
+    .pbLbl{display:none} .pwb span{display:none} .pwb{padding:0 10px;height:42px} .pwb.empty{width:42px}
+  }
 
   /* ---------- result popup ---------- */
   .pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,6,10,.6);z-index:5;padding:16px}
@@ -141,6 +193,9 @@
     </div>
     <h2>Play with a friend</h2>
     <button class="btn" id="btn2p"><span class="dot r"></span><span>2 players<small>Same device, take turns</small></span></button>
+    <h2>Rules</h2>
+    <button class="btn powT" id="btnPow"><span class="pwI">⚡</span><span>Power-ups <b>ON</b><small>Turn off for classic Four in a Row</small></span></button>
+    <p class="powHelp" id="powHelp">Get a power-up every 4 turns: 💣 <b>Bomb</b> blows up discs · 🪨 <b>Stone</b> blocks a spot · ⚡ <b>Double</b> drops 2 discs</p>
   </div>
 </section>
 
@@ -149,8 +204,8 @@
   <div class="top">
     <div class="grp"><button class="icon" id="btnHome" title="Menu">🏠</button><button class="icon" id="btnUndo" title="Undo">↩</button></div>
     <div class="players">
-      <div class="pl" id="pl1"><span class="dot r"></span><span class="nm" id="nm1">You</span><span class="sc" id="sc1">0</span></div>
-      <div class="pl" id="pl2"><span class="dot y"></span><span class="nm" id="nm2">CPU</span><span class="sc" id="sc2">0</span></div>
+      <div class="pl" id="pl1"><span class="dot r"></span><span class="nm" id="nm1">You</span><span class="inv" id="inv1"></span><span class="sc" id="sc1">0</span></div>
+      <div class="pl" id="pl2"><span class="dot y"></span><span class="nm" id="nm2">CPU</span><span class="inv" id="inv2"></span><span class="sc" id="sc2">0</span></div>
     </div>
     <div class="grp"><button class="icon" id="btnRestart" title="Restart">🔄</button><button class="icon" id="btnSound" title="Sound">🔊</button></div>
   </div>
@@ -163,6 +218,7 @@
       <div class="cols" id="cols"></div>
     </div>
   </div>
+  <div class="pbar" id="pbar" hidden></div>
 </section>
 
 <div class="pop" id="pop">
@@ -178,20 +234,39 @@
 <script>
 (() => {
 "use strict";
-const COLS = 7, ROWS = 6;          // row 0 = top
+const COLS = 7, ROWS = 6;          // row 0 = top. Cell values: 0 empty, 1 red, 2 gold, 3 stone
 const $ = id => document.getElementById(id);
 
-/* ================= state ================= */
-let grid, heights, turn, mode, aiLevel, over, busy, history, starter = 1, firstPlayer = 1, lastWinner = 0;
-let scores = {1:0, 2:0};
-let sound = true;
-try { sound = localStorage.getItem("fiar_sound") !== "0"; } catch(e){}
+/* ================= power-ups ================= */
+const PW = {
+  bomb:  {i:"💣", n:"Bomb",   d:"Drop it in a column — it blows up every disc around where it lands"},
+  stone: {i:"🪨", n:"Stone",  d:"Drop a stone that belongs to nobody — great for blocking"},
+  dbl:   {i:"⚡", n:"Double", d:"Drop two discs in a row"}
+};
+const PW_KEYS = Object.keys(PW);
+const PW_EVERY = 4, PW_MAX = 3;
 
-/* ================= logic ================= */
-function newGrid(){ return Array.from({length:ROWS},()=>Array(COLS).fill(0)); }
+/* ================= state ================= */
+let S;                       // current game state (see newState)
+let mode, aiLevel, busy = false, starter = 1, lastWinner = 0;
+let scores = {1:0, 2:0}, snaps = [], armed = null, gid = 0;   // gid: bumps on restart/menu so old timers/animations stop
+let sound = true, pow = true;
+try { sound = localStorage.getItem("fiar_sound") !== "0"; pow = localStorage.getItem("fiar_pow") !== "0"; } catch(e){}
+
+function newState(first){
+  return { g: Array.from({length:ROWS},()=>Array(COLS).fill(0)), turn:first, over:false,
+           inv:{1:[],2:[]}, cnt:{1:0,2:0}, dbl:0 };
+}
+const clone = s => JSON.parse(JSON.stringify(s));
+const randPow = () => PW_KEYS[Math.floor(Math.random()*PW_KEYS.length)];
+
+/* ================= board logic ================= */
+const height = (g,c) => { let h=0; for(let r=ROWS-1;r>=0&&g[r][c];r--) h++; return h; };
+const topRow = (g,c) => ROWS-1-height(g,c);           // row where the next disc lands (-1 = full)
+const full = g => g[0].every(v=>v);
 
 function winLine(g, r, c){
-  const p = g[r][c]; if(!p) return null;
+  const p = g[r][c]; if(p!==1 && p!==2) return null;
   for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
     const cells=[[r,c]];
     for(const s of [1,-1]){
@@ -202,12 +277,29 @@ function winLine(g, r, c){
   }
   return null;
 }
+function findLine(g, p){
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(g[r][c]===p){ const w=winLine(g,r,c); if(w) return w; }
+  return null;
+}
+/* Bomb: lands on top of column c, clears the 3×3 around it, then everything above falls down.
+   Returns {g, r, gone:[[r,c]..], falls:[[fromR,toR,c]..]} */
+function bombResult(g0, c){
+  const g=g0.map(r=>r.slice()), r=topRow(g,c), gone=[];
+  for(let rr=r-1;rr<=r+1;rr++) for(let cc=c-1;cc<=c+1;cc++)
+    if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&g[rr][cc]){ gone.push([rr,cc]); g[rr][cc]=0; }
+  const falls=[];
+  for(let cc=Math.max(0,c-1);cc<=Math.min(COLS-1,c+1);cc++){
+    let to=ROWS-1;
+    for(let rr=ROWS-1;rr>=0;rr--) if(g[rr][cc]){ if(rr!==to){ g[to][cc]=g[rr][cc]; g[rr][cc]=0; falls.push([rr,to,cc]); } to--; }
+  }
+  return {g, r, gone, falls};
+}
 
-/* ---------- AI: minimax + alpha-beta ---------- */
+/* ---------- AI: negamax + alpha-beta (stones block lines) ---------- */
 const ORDER=[3,2,4,1,5,0,6];
 function scoreWindow(a,b,c,d,p){
-  const o=3-p; let mine=0,their=0,empty=0;
-  for(const v of [a,b,c,d]){ if(v===p)mine++; else if(v===o)their++; else empty++; }
+  const o=3-p; let mine=0,their=0;
+  for(const v of [a,b,c,d]){ if(v===3) return 0; if(v===p)mine++; else if(v===o)their++; }
   if(mine&&their) return 0;
   if(mine===3) return 5; if(mine===2) return 2;
   if(their===3) return -4; if(their===2) return -1;
@@ -224,178 +316,319 @@ function evaluate(g,p){
   }
   return s;
 }
-function negamax(g,h,depth,alpha,beta,p,movesLeft){
-  if(movesLeft===0) return 0;
-  // immediate win?
+function negamax(g,h,depth,alpha,beta,p){
+  if(h.every(x=>x>=ROWS)) return 0;
   for(const c of ORDER){ if(h[c]<ROWS){ const r=ROWS-1-h[c]; g[r][c]=p; const w=winLine(g,r,c); g[r][c]=0; if(w) return 1000+depth; } }
   if(depth===0) return evaluate(g,p);
   let best=-Infinity;
   for(const c of ORDER){
     if(h[c]>=ROWS) continue;
     const r=ROWS-1-h[c]; g[r][c]=p; h[c]++;
-    const v=-negamax(g,h,depth-1,-beta,-alpha,3-p,movesLeft-1);
+    const v=-negamax(g,h,depth-1,-beta,-alpha,3-p);
     h[c]--; g[r][c]=0;
     if(v>best)best=v; if(v>alpha)alpha=v; if(alpha>=beta)break;
   }
   return best;
 }
-function legalCols(h){ return ORDER.filter(c=>h[c]<ROWS); }
-function findWin(g,h,p){
-  for(const c of legalCols(h)){ const r=ROWS-1-h[c]; g[r][c]=p; const w=winLine(g,r,c); g[r][c]=0; if(w) return c; }
-  return -1;
+const heights = g => Array.from({length:COLS},(_,c)=>height(g,c));
+const legal = g => ORDER.filter(c=>topRow(g,c)>=0);
+/* value of position g for player p who has JUST moved (opponent to play) */
+function after(g,p,depth){ return -negamax(g.map(r=>r.slice()),heights(g),depth,-Infinity,Infinity,3-p); }
+function winCols(g,p){
+  return legal(g).filter(c=>{ const r=topRow(g,c); g[r][c]=p; const w=winLine(g,r,c); g[r][c]=0; return !!w; });
 }
-function aiMove(level){
-  const g=grid.map(r=>r.slice()), h=heights.slice(), p=2;
-  const cols=legalCols(h);
-  const left=ROWS*COLS-h.reduce((a,b)=>a+b,0);
-  if(level===1){
-    // Easy: takes wins, blocks threats 50% of the time, otherwise mostly random
-    const w=findWin(g,h,p); if(w>=0) return w;
-    const b=findWin(g,h,1); if(b>=0 && Math.random()<0.5) return b;
-    return Math.random()<0.4 ? bestCol(g,h,2,left) : cols[Math.floor(Math.random()*cols.length)];
-  }
-  if(level===2){
-    if(Math.random()<0.12){ const w=findWin(g,h,p); return w>=0?w:cols[Math.floor(Math.random()*cols.length)]; }
-    return bestCol(g,h,4,left);
-  }
-  return bestCol(g,h,7,left);
-}
-function bestCol(g,h,depth,left){
+function bestDrop(g,p,depth){
   let best=-Infinity, choices=[];
-  for(const c of ORDER){
-    if(h[c]>=ROWS) continue;
-    const r=ROWS-1-h[c]; g[r][c]=2; h[c]++;
-    const v = winLine(g,r,c) ? 100000 : -negamax(g,h,depth-1,-Infinity,Infinity,1,left-1);
-    h[c]--; g[r][c]=0;
+  for(const c of legal(g)){
+    const r=topRow(g,c); g[r][c]=p;
+    const v = winLine(g,r,c) ? 100000 : after(g,p,depth-1);
+    g[r][c]=0;
     if(v>best){best=v;choices=[c];} else if(v===best) choices.push(c);
   }
-  return choices[Math.floor(Math.random()*choices.length)];
+  return {c:choices[Math.floor(Math.random()*choices.length)], v:best};
+}
+/* Returns an action: {t:'drop'|'bomb'|'stone', c} or {t:'dbl'} */
+function aiAction(level){
+  const g=S.g.map(r=>r.slice()), p=2, inv=S.inv[2], cols=legal(g);
+  const depth = level===3?7:level===2?4:2;
+  // a win always first
+  const win=winCols(g,p); if(win.length) return {t:'drop',c:win[0]};
+  if(level===1){
+    const blk=winCols(g,1); if(blk.length && Math.random()<0.5) return {t:'drop',c:blk[0]};
+    if(pow && inv.length && Math.random()<0.25 && S.dbl===0){
+      const k=inv[Math.floor(Math.random()*inv.length)];
+      return k==='dbl' ? {t:'dbl'} : {t:k,c:cols[Math.floor(Math.random()*cols.length)]};
+    }
+    return {t:'drop', c: Math.random()<0.4 ? bestDrop(g,p,2).c : cols[Math.floor(Math.random()*cols.length)]};
+  }
+  if(level===2 && Math.random()<0.12) return {t:'drop',c:cols[Math.floor(Math.random()*cols.length)]};
+  const base=bestDrop(g,p,depth);
+  if(!pow || !inv.length || S.dbl>0) return {t:'drop',c:base.c};
+  const pd=Math.max(2,depth-2);
+  let bestP=null;
+  const tryP=(a,v)=>{ if(!bestP||v>bestP.v) bestP={a,v}; };
+  if(inv.includes('dbl')){
+    // two drops in a row: winning pair? or two threats to block?
+    const threats=winCols(g,1);
+    for(const c1 of cols){ const r1=topRow(g,c1); g[r1][c1]=p;
+      if(winCols(g,p).length) tryP({t:'dbl'},100000);
+      g[r1][c1]=0; }
+    if(threats.length>=2) tryP({t:'dbl'},500);
+  }
+  if(inv.includes('bomb')) for(const c of cols){
+    const b=bombResult(g,c);
+    if(findLine(b.g,p)) { tryP({t:'bomb',c},100000); continue; }
+    if(findLine(b.g,1)) continue;
+    tryP({t:'bomb',c}, after(b.g,p,pd));
+  }
+  if(inv.includes('stone')) for(const c of cols){
+    const r=topRow(g,c); g[r][c]=3; tryP({t:'stone',c}, after(g,p,pd)); g[r][c]=0;
+  }
+  if(!bestP) return {t:'drop',c:base.c};
+  const margin = inv.length>=PW_MAX ? 0 : base.v<=-500 ? 100 : 400;
+  return bestP.v > base.v + margin ? bestP.a : {t:'drop',c:base.c};
 }
 
 /* ================= rendering ================= */
-const discsEl=$("discs"), colsEl=$("cols"), ghost=$("ghost");
+const discsEl=$("discs"), colsEl=$("cols"), ghost=$("ghost"), board=$("board");
 for(let c=0;c<COLS;c++){
   const d=document.createElement("div"); d.className="col"; d.dataset.c=c;
   d.addEventListener("pointerenter",()=>hover(c));
-  d.addEventListener("click",()=>humanPlay(c));
+  d.addEventListener("click",()=>humanCol(c));
   colsEl.appendChild(d);
 }
-$("board").addEventListener("pointerleave",()=>{ ghost.classList.add("hide"); clearHl(); });
+board.addEventListener("pointerleave",()=>{ ghost.classList.add("hide"); clearHl(); });
 let hoverCol=3;
 function clearHl(){ colsEl.querySelectorAll(".col").forEach(e=>e.classList.remove("hl")); }
+const isAiTurn = () => mode==="ai" && S && S.turn===2;
 function hover(c){
   hoverCol=c; clearHl();
-  if(over||busy||isAiTurn()) { ghost.classList.add("hide"); return; }
+  if(!S||S.over||busy||isAiTurn()) { ghost.classList.add("hide"); return; }
   colsEl.children[c].classList.add("hl");
-  ghost.className="ghost p"+turn; ghost.style.left=(c*100/COLS)+"%";
+  ghost.className="ghost "+(armed?"pw "+armed:"p"+S.turn);
+  ghost.textContent = armed ? PW[armed].i : "";
+  ghost.style.left=(c*100/COLS)+"%";
 }
-function isAiTurn(){ return mode==="ai" && turn===2; }
-
-function placeDisc(r,c,p){
+function discEl(r,c,v){
   const d=document.createElement("div");
-  d.className="disc p"+p; d.id=`d${r}_${c}`;
+  d.className="disc "+(v===3?"stone":"p"+v); d.id=`d${r}_${c}`;
   d.style.left=(c*100/COLS)+"%"; d.style.top=(r*100/ROWS)+"%";
-  discsEl.appendChild(d);
-  const dist=(r+1)*100;
-  const dur=220+Math.sqrt(r+1)*90;
-  const anim=d.animate([
+  discsEl.appendChild(d); return d;
+}
+function renderAll(){
+  discsEl.innerHTML="";
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(S.g[r][c]) discEl(r,c,S.g[r][c]);
+}
+function dropAnim(d,r,extra=""){
+  const dist=(r+1)*100, dur=220+Math.sqrt(r+1)*90;
+  const a=d.animate([
     {transform:`translateY(-${dist+100}%)`},
     {transform:"translateY(0)",offset:.75},
     {transform:"translateY(-12%)",offset:.87},
     {transform:"translateY(0)"}
   ],{duration:dur,easing:"ease-in"});
-  setTimeout(()=>beep(220+ (ROWS-r)*30, .06), dur*.75);
-  return anim.finished;
+  setTimeout(()=>beep(220+(ROWS-r)*30,.06), dur*.75);
+  return a.finished;
+}
+const wait = ms => new Promise(res=>setTimeout(res,ms));
+
+function renderInv(){
+  for(const p of [1,2]){
+    const el=$("inv"+p); el.innerHTML = pow ? S.inv[p].map(k=>`<i title="${PW[k].n}">${PW[k].i}</i>`).join("") : "";
+  }
+  const bar=$("pbar");
+  bar.hidden=!pow;
+  if(!pow) return;
+  // whose buttons: vs computer always you; 2 players the one whose turn it is
+  const p = mode==="ai" ? 1 : S.turn;
+  const mine = S.inv[p], canUse = !S.over && !busy && S.turn===p && S.dbl===0;
+  let h = `<span class="pbLbl">${mode==="ai"?"Your":(p===1?"Red's":"Gold's")} power-ups</span>`;
+  for(let i=0;i<PW_MAX;i++){
+    const k=mine[i];
+    if(!k){ h+=`<span class="pwb empty" aria-hidden="true"></span>`; continue; }
+    h+=`<button class="pwb${armed===k&&canUse?" on":""}" data-k="${k}" ${canUse?"":"disabled"} title="${PW[k].n}: ${PW[k].d}"><b>${PW[k].i}</b><span>${PW[k].n}</span></button>`;
+  }
+  const left = PW_EVERY - (S.cnt[p] % PW_EVERY);
+  h += `<span class="pbNext" title="You get a new power-up every ${PW_EVERY} turns">${mine.length>=PW_MAX?"Full":"+1 in "+left}</span>`;
+  bar.innerHTML=h;
+  bar.querySelectorAll(".pwb[data-k]").forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 
+function setStatus(t){ $("status").textContent=t; }
 function updateHud(){
-  $("pl1").classList.toggle("turn",!over&&turn===1);
-  $("pl2").classList.toggle("turn",!over&&turn===2);
+  $("pl1").classList.toggle("turn",!S.over&&S.turn===1);
+  $("pl2").classList.toggle("turn",!S.over&&S.turn===2);
   $("sc1").textContent=scores[1]; $("sc2").textContent=scores[2];
-  if(!over){
-    $("status").textContent = mode==="ai" ? (turn===1?"Your turn":"Computer is thinking…")
-                                          : (turn===1?"Red's turn":"Yellow's turn");
+  if(!S.over){
+    let t;
+    if(armed) t = armed==="bomb" ? "💣 Pick a column for the bomb" : "🪨 Pick a column for the stone";
+    else if(S.dbl===2) t = (isAiTurn()?"Computer":"You")+" — ⚡ Double! Drop 2 discs";
+    else if(S.dbl===1) t = "⚡ One more disc!";
+    else t = mode==="ai" ? (S.turn===1?"Your turn":"Computer is thinking…") : (S.turn===1?"Red's turn":"Gold's turn");
+    if(mode==="2p" && S.dbl) t = (S.turn===1?"Red":"Gold")+(S.dbl===2?" — ⚡ Double! Drop 2 discs":" — ⚡ one more disc!");
+    setStatus(t);
   }
   $("btnUndo").disabled = !canUndo();
+  renderInv();
+}
+function popGain(p,k){
+  const tile=$("pl"+p), b=document.createElement("span");
+  b.className="gain"; b.textContent="+"+PW[k].i; tile.appendChild(b);
+  setTimeout(()=>b.remove(),1300); beep(880,.08); setTimeout(()=>beep(1175,.1),90);
 }
 
 /* ================= game flow ================= */
 function startGame(m,level){
   mode=m; aiLevel=level||0;
   $("nm1").textContent = m==="ai" ? "You" : "Red";
-  $("nm2").textContent = m==="ai" ? ["","Easy CPU","Normal CPU","Hard CPU"][aiLevel] : "Yellow";
+  $("nm2").textContent = m==="ai" ? ["","Easy CPU","Normal CPU","Hard CPU"][aiLevel] : "Gold";
   scores={1:0,2:0}; starter=1;
   show("game"); resetBoard();
 }
 function resetBoard(){
-  grid=newGrid(); heights=Array(COLS).fill(0); history=[]; over=false; busy=false;
-  turn=starter; firstPlayer=starter; lastWinner=0; discsEl.innerHTML="";
-  $("pop").classList.remove("on");
+  gid++; S=newState(starter); snaps=[]; armed=null; busy=false; lastWinner=0;
+  if(pow){ S.inv[1].push(randPow()); S.inv[2].push(randPow()); }
+  renderAll(); $("pop").classList.remove("on");
+  $("game").classList.toggle("pow",pow);
   updateHud(); hover(hoverCol);
   if(isAiTurn()) aiTurn();
 }
 
-async function play(c){
-  if(over||busy||heights[c]>=ROWS) return false;
-  busy=true; updateHud(); ghost.classList.add("hide"); clearHl();
-  const r=ROWS-1-heights[c];
-  grid[r][c]=turn; heights[c]++; history.push(c);
-  await placeDisc(r,c,turn);
-  const line=winLine(grid,r,c);
-  if(line){ busy=false; endGame(turn,line); return true; }
-  if(history.length===ROWS*COLS){ busy=false; endGame(0); return true; }
-  turn=3-turn; busy=false; updateHud(); hover(hoverCol);
-  return true;
+function usePower(k){
+  if(busy||S.over||isAiTurn()||S.dbl) return;
+  if(k==="dbl"){ act({t:"dbl"}); return; }
+  armed = armed===k ? null : k;
+  updateHud(); hover(hoverCol);
 }
-async function humanPlay(c){
-  if(isAiTurn()) return;
-  if(await play(c) && !over && isAiTurn()) aiTurn();
+function humanCol(c){
+  if(isAiTurn()||busy||!S||S.over) return;
+  if(topRow(S.g,c)<0) return;
+  const a = armed ? {t:armed,c} : {t:"drop",c};
+  armed=null; act(a);
 }
+
+async function act(a){
+  if(busy||S.over) return;
+  const p=S.turn, my=gid;
+  if(a.t!=="dbl" && topRow(S.g,a.c)<0) return;
+  snaps.push({s:clone(S), lw:lastWinner});
+  busy=true; ghost.classList.add("hide"); clearHl(); updateHud();
+  let winner=0, line=null;
+  if(a.t==="dbl"){
+    S.inv[p].splice(S.inv[p].indexOf("dbl"),1); S.dbl=2;
+    flash("⚡"); beep(660,.08); setTimeout(()=>beep(990,.12),80);
+    busy=false; updateHud(); hover(hoverCol);
+    if(isAiTurn()) aiTurn();
+    return;
+  }
+  if(a.t==="drop"){
+    const r=topRow(S.g,a.c); S.g[r][a.c]=p;
+    await dropAnim(discEl(r,a.c,p),r); if(my!==gid) return;
+    line=winLine(S.g,r,a.c); if(line) winner=p;
+  }
+  if(a.t==="stone"){
+    S.inv[p].splice(S.inv[p].indexOf("stone"),1);
+    const r=topRow(S.g,a.c); S.g[r][a.c]=3;
+    await dropAnim(discEl(r,a.c,3),r); if(my!==gid) return; beep(120,.15);
+  }
+  if(a.t==="bomb"){
+    S.inv[p].splice(S.inv[p].indexOf("bomb"),1);
+    const res=bombResult(S.g,a.c);
+    const bd=document.createElement("div"); bd.className="disc bombD"; bd.textContent="💣";
+    bd.style.left=(a.c*100/COLS)+"%"; bd.style.top=(res.r*100/ROWS)+"%"; discsEl.appendChild(bd);
+    await dropAnim(bd,res.r); await wait(180); if(my!==gid) return;
+    bd.remove(); await explode(res.r,a.c,res.gone); if(my!==gid) return;
+    S.g=res.g;
+    await fallAnim(res.falls); if(my!==gid) return;
+    const mine=findLine(S.g,p), theirs=findLine(S.g,3-p);
+    if(mine){ winner=p; line=mine; } else if(theirs){ winner=3-p; line=theirs; }
+  }
+  // power-up earned every PW_EVERY turns
+  if(pow && S.dbl!==1){
+    S.cnt[p]++;
+    if(S.cnt[p]%PW_EVERY===0 && S.inv[p].length<PW_MAX){ const k=randPow(); S.inv[p].push(k); popGain(p,k); }
+  }
+  if(winner){ busy=false; endGame(winner,line); return; }
+  if(full(S.g)){ busy=false; endGame(0); return; }
+  if(S.dbl>0) S.dbl--;
+  if(S.dbl===0) S.turn=3-p;
+  busy=false; updateHud(); hover(hoverCol);
+  if(isAiTurn()) aiTurn();
+}
+
+async function explode(r,c,gone){
+  const b=document.createElement("div"); b.className="boom";
+  b.style.left=((c+.5)*100/COLS)+"%"; b.style.top=((r+.5)*100/ROWS)+"%";
+  board.appendChild(b);
+  b.animate([{transform:"translate(-50%,-50%) scale(.2)",opacity:1},{transform:"translate(-50%,-50%) scale(1)",opacity:.9,offset:.4},{transform:"translate(-50%,-50%) scale(1.25)",opacity:0}],{duration:520,easing:"ease-out"});
+  board.animate([{transform:"translate(0,0)"},{transform:"translate(-6px,3px)"},{transform:"translate(5px,-4px)"},{transform:"translate(-3px,2px)"},{transform:"translate(0,0)"}],{duration:320});
+  boom();
+  const anims=gone.map(([rr,cc])=>{ const e=$(`d${rr}_${cc}`); if(!e) return null;
+    const dx=(cc-c)*60, dy=(rr-r)*60-40;
+    return e.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${dx}%,${dy}%) scale(.2) rotate(${dx*3}deg)`,opacity:0}],{duration:420,easing:"ease-out",fill:"forwards"}).finished.then(()=>e.remove()); });
+  await Promise.all([wait(520),...anims]);
+  b.remove();
+}
+async function fallAnim(falls){
+  const anims=[];
+  for(const [from,to,c] of falls){
+    const e=$(`d${from}_${c}`); if(!e) continue;
+    e.id=`d${to}_${c}`; e.style.top=(to*100/ROWS)+"%";
+    anims.push(e.animate([{transform:`translateY(-${(to-from)*100}%)`},{transform:"translateY(0)",offset:.8},{transform:"translateY(-8%)",offset:.9},{transform:"translateY(0)"}],{duration:260+(to-from)*70,easing:"ease-in"}).finished);
+  }
+  if(anims.length){ await Promise.all(anims); beep(200,.06); }
+}
+function flash(txt){
+  const f=document.createElement("div"); f.className="flash"; f.textContent=txt; board.appendChild(f);
+  f.animate([{transform:"translate(-50%,-50%) scale(.3)",opacity:0},{transform:"translate(-50%,-50%) scale(1.15)",opacity:1,offset:.35},{transform:"translate(-50%,-50%) scale(1)",opacity:0}],{duration:800}).finished.then(()=>f.remove());
+}
+
 function aiTurn(){
-  busy=true; updateHud();
+  busy=true; updateHud(); const my=gid;
   setTimeout(()=>{
-    const c=aiMove(aiLevel);
-    busy=false; play(c);
-  }, 350 + Math.random()*350);
+    if(my!==gid) return;
+    const a=aiAction(aiLevel);
+    busy=false;
+    if(a.t==="bomb"||a.t==="stone"){ busy=true; armedShow(a.t,a.c).then(()=>{ if(my!==gid) return; busy=false; act(a); }); } else act(a);
+  }, 400 + Math.random()*350);
+}
+/* show the computer "aiming" its power for a moment */
+function armedShow(k,c){
+  ghost.className="ghost pw "+k; ghost.textContent=PW[k].i; ghost.style.left=(c*100/COLS)+"%";
+  setStatus(`Computer uses ${PW[k].i} ${PW[k].n}!`);
+  return wait(650);
 }
 
 function endGame(winner,line){
-  over=true; lastWinner=winner;
+  S.over=true; lastWinner=winner;
   if(winner) scores[winner]++;
-  starter = 3-starter;                 // loser/other player starts next game
-  if(line) line.forEach(([r,c])=>$(`d${r}_${c}`).classList.add("win"));
+  starter = 3-starter;
+  if(line) line.forEach(([r,c])=>{ const e=$(`d${r}_${c}`); if(e) e.classList.add("win"); });
   let title, sub="";
-  if(!winner){ title="It's a draw!"; sub="The board is full."; $("status").textContent="Draw!"; }
+  if(!winner){ title="It's a draw!"; sub="The board is full."; }
   else if(mode==="ai"){
     title = winner===1 ? "You win! 🎉" : "Computer wins!";
     sub = winner===1 ? "Great move!" : "Try again – you can beat it!";
-  } else { title=(winner===1?"Red":"Yellow")+" wins! 🎉"; }
-  $("status").textContent = title;
-  updateHud();
-  if(winner===1 || (mode==="2p"&&winner)) { confetti(winner===1?["#ff4d6d","#ffffff","#ffd23f"]:["#ffd23f","#ffffff","#ff4d6d"]); fanfare(); }
+  } else title=(winner===1?"Red":"Gold")+" wins! 🎉";
+  setStatus(title); updateHud();
+  if(winner===1 || (mode==="2p"&&winner)) { confetti(winner===1?["#ff6b5b","#ffffff","#f0c44e"]:["#f0c44e","#ffffff","#ff6b5b"]); fanfare(); }
   else if(winner===2) beep(160,.3);
-  setTimeout(()=>{ $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on"); }, 1300);
+  const my=gid; setTimeout(()=>{ if(my!==gid||!S.over) return; $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on"); }, 1300);
 }
 
 function canUndo(){
-  if(busy||!history.length) return false;
-  if(mode==="ai") return history.some((c,i)=>(i%2===0)===(firstPlayer===1)); // human has a move
+  if(busy||!snaps.length) return false;
+  if(mode==="ai") return snaps.some(x=>x.s.turn===1&&x.s.dbl===0);
   return true;
 }
 function undo(){
   if(!canUndo()) return;
-  if(over){
-    if(lastWinner) scores[lastWinner]--;
-    starter=3-starter; over=false; lastWinner=0; $("pop").classList.remove("on");
-    discsEl.querySelectorAll(".win").forEach(e=>e.classList.remove("win"));
-  }
-  while(history.length){
-    const c=history.pop(); heights[c]--; const r=ROWS-1-heights[c];
-    const who=grid[r][c]; grid[r][c]=0; const el=$(`d${r}_${c}`); if(el) el.remove();
-    turn=who;
-    if(mode!=="ai" || who===1) break;   // vs CPU: go back to your own last move
-  }
-  updateHud(); hover(hoverCol);
+  if(S.over){ if(lastWinner) scores[lastWinner]--; starter=3-starter; $("pop").classList.remove("on"); }
+  let x;
+  do { x=snaps.pop(); } while(mode==="ai" && snaps.length && !(x.s.turn===1 && x.s.dbl===0));
+  S=x.s; lastWinner=x.lw; armed=null;
+  renderAll(); updateHud(); hover(hoverCol);
+  if(isAiTurn()) aiTurn();
 }
 
 /* keyboard */
@@ -403,16 +636,20 @@ document.addEventListener("keydown",e=>{
   if(!$("game").classList.contains("on")) return;
   if(e.key==="ArrowLeft"){ hover(Math.max(0,hoverCol-1)); }
   else if(e.key==="ArrowRight"){ hover(Math.min(COLS-1,hoverCol+1)); }
-  else if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){ e.preventDefault(); humanPlay(hoverCol); }
-  else if(e.key>="1"&&e.key<="7"){ humanPlay(+e.key-1); }
+  else if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){ e.preventDefault(); humanCol(hoverCol); }
+  else if(e.key>="1"&&e.key<="7"){ humanCol(+e.key-1); }
+  else if(e.key==="Escape" && armed){ armed=null; updateHud(); hover(hoverCol); }
 });
 
 /* ================= UI wiring ================= */
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); }
+function paintPow(){ const b=$("btnPow"); b.querySelector("b").textContent = pow?"ON":"OFF"; b.classList.toggle("off",!pow); $("powHelp").hidden=!pow; }
 document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>{ unlockAudio(); startGame("ai",+b.dataset.ai); });
 $("btn2p").onclick=()=>{ unlockAudio(); startGame("2p"); };
-$("btnHome").onclick=$("btnMenu").onclick=()=>{ $("pop").classList.remove("on"); show("menu"); };
-$("btnRestart").onclick=()=>{ if(!busy) resetBoard(); };
+$("btnPow").onclick=()=>{ pow=!pow; try{localStorage.setItem("fiar_pow",pow?"1":"0");}catch(e){} paintPow(); };
+paintPow();
+$("btnHome").onclick=$("btnMenu").onclick=()=>{ gid++; busy=false; $("pop").classList.remove("on"); if(S) S.over=true; show("menu"); };
+$("btnRestart").onclick=()=>resetBoard();
 $("btnAgain").onclick=resetBoard;
 $("btnUndo").onclick=undo;
 $("btnSound").textContent = sound?"🔊":"🔇";
@@ -428,6 +665,20 @@ function beep(freq,dur){
     o.type="triangle"; o.frequency.value=freq;
     g.gain.setValueAtTime(.18,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
     o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+function boom(){
+  if(!sound||!ac) return;
+  try{
+    const n=ac.sampleRate*.6, buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);
+    const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+    s.buffer=buf; f.type="lowpass"; f.frequency.value=700; g.gain.value=.55;
+    s.connect(f).connect(g).connect(ac.destination); s.start();
+    const o=ac.createOscillator(), og=ac.createGain(); o.type="sine";
+    o.frequency.setValueAtTime(120,ac.currentTime); o.frequency.exponentialRampToValueAtTime(35,ac.currentTime+.4);
+    og.gain.setValueAtTime(.5,ac.currentTime); og.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.45);
+    o.connect(og).connect(ac.destination); o.start(); o.stop(ac.currentTime+.45);
   }catch(e){}
 }
 function fanfare(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110)); }
@@ -448,7 +699,7 @@ function confetti(colors){
 }
 
 /* test hook */
-window.__fiar={get grid(){return grid}, aiMove:l=>aiMove(l), findWin, winLine};
+window.__fiar={ get busy(){return busy}, get S(){return S}, set S(v){S=v;renderAll();updateHud();}, aiAction, bombResult, findLine, act };
 })();
 </script>
 </body>

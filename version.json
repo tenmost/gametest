@@ -1,6 +1,20 @@
 {
-  "current": "1.37.0",
+  "current": "1.38.0",
   "releases": [
+    {
+      "v": "1.38.0",
+      "date": "2026-11-29",
+      "title": "Four in a Row: power-ups!",
+      "new": [
+        "Four in a Row now has POWER-UPS: you get one every 4 turns",
+        "💣 Bomb blows up the discs around where it lands, 🪨 Stone blocks a spot, ⚡ Double lets you drop 2 discs in a row",
+        "The computer uses power-ups too — watch out!",
+        "Like it classic? Turn power-ups off in the Four in a Row menu"
+      ],
+      "fixed": [
+        "Restart and Home in Four in a Row work even while the computer is thinking"
+      ]
+    },
     {
       "v": "1.37.0",
       "date": "2026-11-29",
