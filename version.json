@@ -1,6 +1,15 @@
 {
-  "current": "1.32.0",
+  "current": "1.32.1",
   "releases": [
+    {
+      "v": "1.32.1",
+      "date": "2026-11-29",
+      "title": "One account, separate game progress",
+      "new": [],
+      "fixed": [
+        "The games page now explains it right: you use one account for every game, but each game has its own crystals, progress and shop"
+      ]
+    },
     {
       "v": "1.32.0",
       "date": "2026-11-29",

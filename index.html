@@ -10,7 +10,7 @@ var h=location.hash||'';if(keep||/access_token=|refresh_token=|type=recovery|err
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>joyjoy.gg — Enjoy Good Games | Free browser games</title>
-<meta name="description" content="joyjoy.gg — free games in your browser. Play RPS Rivals, 3D rock-paper-scissors duels with heroes, arenas and ranked online matches. One account and the same crystals in every game.">
+<meta name="description" content="joyjoy.gg — free games in your browser. Play RPS Rivals, 3D rock-paper-scissors duels with heroes, arenas and ranked online matches. One account for every game.">
 <link rel="canonical" href="https://joyjoy.gg/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -121,7 +121,7 @@ footer{border-top:1px solid #2e2a20}
   </section>
 
   <section id="games" aria-labelledby="gamesTitle">
-    <div class="head"><h2 id="gamesTitle" style="font-size:28px">ALL GAMES</h2><span>One account · your crystals work in every game</span></div>
+    <div class="head"><h2 id="gamesTitle" style="font-size:28px">ALL GAMES</h2><span>One account · every game has its own crystals and progress</span></div>
     <div class="grid">
       <article class="card live">
         <div class="pic" style="background:#111 url(/og-image.jpg) center/cover no-repeat" role="img" aria-label="RPS Rivals"></div>
@@ -172,8 +172,8 @@ footer{border-top:1px solid #2e2a20}
     <div class="box" id="acct">
       <h2>ONE ACCOUNT FOR ALL GAMES</h2>
       <ul>
-        <li>Your name, avatar and friends are the same in every game</li>
-        <li>Blue and pink crystals work in every game's shop</li>
+        <li>Log in once and play every game with the same account</li>
+        <li>Each game has its own crystals, progress, shop and rewards</li>
         <li>Guests can play too — an account keeps your rewards</li>
       </ul>
       <div id="acctBtns" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
@@ -210,7 +210,7 @@ try{
     const {data:p}=await sb.from('sd_player_profiles').select('username,crystals,pink_crystals').eq('id',session.user.id).maybeSingle();
     if(p){
       const nm=esc(p.username||'Player');
-      document.getElementById('me').innerHTML=gem('b',p.crystals??0)+gem('k',p.pink_crystals??0)+`<a class="who" href="/rps-rivals/"><span class="av">${esc((p.username||'?')[0].toUpperCase())}</span>${nm}</a>`;
+      document.getElementById('me').innerHTML=`<span title="Your RPS Rivals crystals" style="display:contents">`+gem('b',p.crystals??0)+gem('k',p.pink_crystals??0)+`</span>`+`<a class="who" href="/rps-rivals/"><span class="av">${esc((p.username||'?')[0].toUpperCase())}</span>${nm}</a>`;
       document.getElementById('acctBtns').innerHTML=`<span class="mut" style="align-self:center">Logged in as <b style="color:#f2f0ea">${nm}</b></span><a class="btn gold" href="/rps-rivals/">PLAY</a>`;
     }
   }
