@@ -7529,10 +7529,10 @@ html.lb4 #stage.selecting[data-mode=gate] #lobbyBoard .lbList{overflow:hidden!im
 /* v1.28.1 (Dainis): ONLINE and OFFLINE panes sit in the SAME grid cell, the hidden one is only invisible — so the card, its text size and the shrink level never change when you switch tabs */
 /* v1.29.1 (Dainis): the PLAY buttons (ranked / unranked FIND MATCH, VS COMPUTER) pulse + a light sweeps across them — theme colours, so it works for every theme */
 #lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]){position:relative;overflow:hidden;animation:lmPop 2.2s ease-in-out infinite}
-#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after{content:'';position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:lmSweep 3.2s ease-in-out infinite}
+#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%) no-repeat;background-size:250% 100%;background-position:150% 0;animation:lmSweep 3.2s ease-in-out infinite}
 #lbMode [data-g=quick]{animation-delay:.6s;border-color:var(--gd,#ffb627)!important;color:var(--gd2,#ffd36b)!important}#lbMode [data-g=quick]::after{animation-delay:1s}#lbMode [data-g=cpu]::after{animation-delay:.4s}
 @keyframes lmPop{0%,100%{box-shadow:0 0 4px var(--thGlow,rgba(255,182,39,.35))}50%{box-shadow:0 0 14px var(--thGlow,rgba(255,182,39,.7)),0 0 4px var(--gd,#ffb627);filter:brightness(1.15)}}
-@keyframes lmSweep{0%,55%{left:-60%}85%,100%{left:130%}}
+@keyframes lmSweep{0%,55%{background-position:150% 0}85%,100%{background-position:-50% 0}}
 #lbMode.busy :is([data-g=ranked],[data-g=quick],[data-g=cpu]),#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]):disabled{animation:none!important}
 #lbMode.busy :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after,#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]):disabled::after{display:none}
 @media (prefers-reduced-motion:reduce){#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu]){animation:none}#lbMode :is([data-g=ranked],[data-g=quick],[data-g=cpu])::after{display:none}}
