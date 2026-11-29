@@ -1,4 +1,4 @@
-"""Shrink a skinned Meshy/Mixamo GLB for the browser game.
+"""Shrink a skinned (or, since v1.44.0, a static prop) Meshy/Mixamo GLB for the browser game.
 
 - simplifies the mesh by vertex clustering (positions shared per spatial cell so no
   cracks at UV seams; UVs averaged per cell+UV-chart; skin weights averaged)
@@ -164,8 +164,12 @@ def main():
     P = acc_array(j, binb, at['POSITION']).astype(np.float32)
     N = acc_array(j, binb, at['NORMAL']).astype(np.float32)
     UV = acc_array(j, binb, at['TEXCOORD_0']).astype(np.float32)
-    J = acc_array(j, binb, at['JOINTS_0'])
-    W = acc_array(j, binb, at['WEIGHTS_0']).astype(np.float32)
+    skinned = 'JOINTS_0' in at
+    if skinned:
+        J = acc_array(j, binb, at['JOINTS_0'])
+        W = acc_array(j, binb, at['WEIGHTS_0']).astype(np.float32)
+    else:  # static prop: dummy weights, dropped again on output
+        J = np.zeros((len(P), 4), np.uint8); W = np.zeros((len(P), 4), np.float32); W[:, 0] = 1
     T = acc_array(j, binb, prim['indices']).reshape(-1, 3).astype(np.int64)
     fine = None
     if a.fine_cell > 0 and j.get('skins'):
@@ -181,8 +185,10 @@ def main():
     print(f'mesh: {len(P)} verts / {len(T)} tris  ->  {len(nP)} verts / {len(nT)} tris')
     idx = nT.reshape(-1).astype(np.uint16 if len(nP) < 65535 else np.uint32)
     prim2 = {'attributes': {'POSITION': w.acc(nP, 'VEC3', 34962, True), 'NORMAL': w.acc(nN, 'VEC3', 34962),
-             'TEXCOORD_0': w.acc(nUV, 'VEC2', 34962), 'JOINTS_0': w.acc(nJ, 'VEC4', 34962), 'WEIGHTS_0': w.acc(nW, 'VEC4', 34962)},
+             'TEXCOORD_0': w.acc(nUV, 'VEC2', 34962)},
              'indices': w.acc(idx, 'SCALAR', 34963), 'material': prim.get('material', 0), 'mode': 4}
+    if skinned:
+        prim2['attributes']['JOINTS_0'] = w.acc(nJ, 'VEC4', 34962); prim2['attributes']['WEIGHTS_0'] = w.acc(nW, 'VEC4', 34962)
     j['meshes'][0]['primitives'] = [prim2]
     for s in j.get('skins', []):
         if 'inverseBindMatrices' in s: s['inverseBindMatrices'] = copy_acc(s['inverseBindMatrices'])
