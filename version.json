@@ -1,6 +1,16 @@
 {
-  "current": "1.26.1",
+  "current": "1.26.2",
   "releases": [
+    {
+      "v": "1.26.2",
+      "date": "2026-11-29",
+      "title": "Hero arrows stay + lobby fits",
+      "new": [],
+      "fixed": [
+        "The ‹ › hero arrows no longer disappear when you open HEROES, ARENAS, RANK or THEME from the top menu",
+        "The weekly top 3 and the Online / Offline card on the right shrink a little by themselves when needed, so you never have to scroll to see them"
+      ]
+    },
     {
       "v": "1.26.1",
       "date": "2026-11-29",

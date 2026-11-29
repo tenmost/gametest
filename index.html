@@ -6912,7 +6912,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.26.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.26.2';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7544,7 +7544,7 @@ html.lbShort #lbMode .lmBox{padding:5px 8px;gap:2px;border-radius:11px}
 html.lbShort #lbMode .lmBox h5{font-size:13px}
 html.lbShort #lbMode .lmBox p{font-size:8.5px}
 html.lbShort #lbMode .lmBox p+p{display:none}
-html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR{padding:1px 6px}
+html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbR{padding:1px 6px!important}
 html.lbShort #stage.selecting[data-mode=gate] #lobbyBoard .lbList{gap:3px!important}
 html.lbShort #lbMode .lmBtns{gap:4px;margin-top:1px}
 html.lbShort #lbMode .lmBtns button{padding:.42em .3em;font-size:9px;border-radius:8px}
@@ -7611,7 +7611,14 @@ try{lobbyDefault=function(){}}catch(e){}window.sdLobbyDefault=function(){};
 function sideOpen(){return !!(document.querySelector('dialog.sdSide[open]')||document.querySelector('#heroPick.sdSide.show')||document.querySelector('#arenaSide.show'))}
 function tick(){const o=sideOpen();if(stage.classList.contains('sdSideOpen')!==o){stage.classList.toggle('sdSideOpen',o);window.sdColumns&&window.sdColumns()}}
 setInterval(tick,300);
-{const sh=()=>{const h=stage.getBoundingClientRect().height;if(!h)return;const on=h<520;document.documentElement.classList.toggle('lbTiny',h<380);if(document.documentElement.classList.contains('lbShort')!==on){document.documentElement.classList.toggle('lbShort',on);setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}};try{new ResizeObserver(sh).observe(stage)}catch(e){addEventListener('resize',sh)}sh()}
+{/* v1.25.1: pick the most roomy look where the WEEKLY TOP 3 + the mode card both fit with no scrolling (height first, then measure) */
+const H=document.documentElement,over=e=>!!e&&e.offsetParent&&e.scrollHeight>e.clientHeight+2;
+const sh=()=>{const h=stage.getBoundingClientRect().height;if(!h)return;const was=(H.classList.contains('lbShort')?1:0)+(H.classList.contains('lbTiny')?1:0);
+ let lv=h<380?2:h<520?1:0;const set=l=>{H.classList.toggle('lbShort',l>=1);H.classList.toggle('lbTiny',l>=2);try{window.sdColumns&&window.sdColumns()}catch(e){}};
+ const lobbyNow=stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!stage.classList.contains('sdSideOpen');
+ if(lobbyNow){set(lv);while(lv<2&&(over(document.getElementById('lbMode'))||over(document.getElementById('lobbyBoard')))){lv++;set(lv)}}else lv=Math.max(lv,was);
+ if(lv!==was)set(lv)};
+setInterval(sh,1500);addEventListener('sd-profile',()=>setTimeout(sh,300));addEventListener('sd-loaded',()=>setTimeout(sh,300));try{new ResizeObserver(sh).observe(stage)}catch(e){addEventListener('resize',sh)}sh()}
 new MutationObserver(()=>{paintTop();setTimeout(()=>window.sdColumns&&window.sdColumns(),30)}).observe(stage,{attributes:true,attributeFilter:['data-mode']});paintTop();
 window.sdLobbyDaily=loadDaily;
 })();</script>
@@ -7640,7 +7647,6 @@ put();let n=0;const iv=setInterval(()=>{put();if(++n>40)clearInterval(iv)},250);
 #hDots{position:absolute;z-index:6;display:none;gap:5px;transform:translateX(-50%);pointer-events:none}
 #hDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28)}#hDots i.on{background:var(--gd,#d8b25a);box-shadow:0 0 6px var(--gd,#d8b25a)}
 #stage.selecting[data-mode=gate] .hArw.show{display:flex}#stage.selecting[data-mode=gate] #hDots.show{display:flex}
-#stage.sdSideOpen .hArw,#stage.sdSideOpen #hDots{display:none!important}
 </style>
 <script>(()=>{const stage=document.getElementById('stage');if(!stage)return;
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
@@ -7648,7 +7654,9 @@ const L=document.createElement('button'),R=document.createElement('button'),D=do
 L.type=R.type='button';L.className=R.className='hArw';L.id='hPrev';R.id='hNext';L.innerHTML=svg('M15 4 7 12l8 8');R.innerHTML=svg('M9 4l8 8-8 8');L.setAttribute('aria-label','Previous hero');R.setAttribute('aria-label','Next hero');L.title='Previous hero (←)';R.title='Next hero (→)';D.id='hDots';
 stage.append(L,R,D);
 const list=()=>{try{return (window.sdRoster?window.sdRoster():[]).filter(c=>c&&c.key)}catch(e){return[]}};
-const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!stage.classList.contains('sdSideOpen');
+/* v1.25.1: the arrows stay while a side panel (HEROES, ARENAS, RANK, THEME…) is open in the right column — only a full page that covers the game hides them */
+const fullPage=()=>!!(document.querySelector('dialog.sdPage:not(.sdSide)[open]')||document.querySelector('#heroPick.show:not(.sdSide)')||document.querySelector('#wiz.on')||stage.classList.contains('wizOn'));
+const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!fullPage();
 const step=d=>{/* v1.26.0: the arrows skip heroes you haven't bought (HERO SHOP) */const r=list().filter(c=>!(window.sdHeroLocked&&window.sdHeroLocked(c.key)));if(r.length<2||!window.sdSetFav)return;const cur=window.sdFavHero&&window.sdFavHero();let i=r.findIndex(c=>c.key===cur);if(i<0)i=0;const k=r[(i+d+r.length)%r.length].key;try{window.sdSetFav(k)}catch(e){}try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}paint()};
 L.onclick=e=>{e.stopPropagation();step(-1)};R.onclick=e=>{e.stopPropagation();step(1)};
 function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show',on);R.classList.toggle('show',on);D.classList.toggle('show',on);if(!on){const sr=stage.getBoundingClientRect(),nv=document.getElementById('topNav');if(sr.width&&nv&&nv.offsetParent)stage.style.setProperty('--plTop',Math.round(nv.getBoundingClientRect().bottom+sr.height*.018-sr.top)+'px');return}
@@ -7657,7 +7665,7 @@ function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show'
  {const nv=document.getElementById('topNav'),bl=document.getElementById('brandLogo');const nb=nv&&nv.offsetParent?nv.getBoundingClientRect().bottom:sr.top;const lb=bl&&bl.offsetParent&&getComputedStyle(bl).visibility!=='hidden'?bl.getBoundingClientRect().bottom:0;
   stage.style.setProperty('--plTop',Math.round(Math.max(nb+sr.height*.018,lb+6)-sr.top)+'px')}
  const vis=q=>{const e=document.querySelector(q);if(!e||!e.offsetParent)return null;const b=e.getBoundingClientRect();return b.width?b:null};
- const lc=['#accountBar','#rankCard','#lbDaily'].map(vis).filter(Boolean),rc=['#lbMode','#lobbyBoard'].map(vis).filter(Boolean);
+ const lc=['#accountBar','#rankCard','#lbDaily'].map(vis).filter(Boolean),rc=['#lbMode','#lobbyBoard','dialog.sdSide[open]','#heroPick.sdSide.show','#arenaSide.show'].map(vis).filter(Boolean);
  const lx=lc.length?Math.max(...lc.map(b=>b.right)):sr.left+sr.width*.27,rx=rc.length?Math.min(...rc.map(b=>b.left)):sr.right-sr.width*.27;
  const mid=rx-lx,S=Math.round(Math.max(34,Math.min(64,mid*.11,sr.height*.1)));stage.style.setProperty('--haS',S+'px');
  const gap=Math.max(8,mid*.04),top=sr.height*.5-S/2;
