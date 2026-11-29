@@ -1,6 +1,15 @@
 {
-  "current": "1.33.0",
+  "current": "1.33.1",
   "releases": [
+    {
+      "v": "1.33.1",
+      "date": "2026-11-29",
+      "title": "Crystal Wheel coming soon",
+      "new": [
+        "The CRYSTAL WHEEL is on your player card for everyone to see — free crystal spins are COMING SOON"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.33.0",
       "date": "2026-11-29",

@@ -6931,7 +6931,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.33.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.33.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8249,9 +8249,17 @@ window.sdAdRefresh=load;
 @keyframes whSpark{to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.3);opacity:0}}
 @media (max-height:520px){#wheelDlg{padding:8px 14px 10px}#wheelDlg .whInfo{display:none}#wheelDlg .whWrap{width:min(84%,34vh)}#wheelDlg .whChips{font-size:10.5px;gap:5px}#wheelDlg .whChips span{padding:3px 8px}#wheelDlg .whTitle{font-size:17px}#wheelDlg .whX{width:28px;height:28px}#wheelDlg .whGo{min-height:38px}#wheelDlg .whChips{margin:4px 0 2px}#wheelDlg .whBoost{margin-top:4px}}
 @media (prefers-reduced-motion:reduce){#wheelBtn,#wheelDlg .bulb,#wheelDlg .whGo{animation:none}#wheelDlg .whGo::after{display:none}}
+/* v1.33.1 COMING SOON (WHEEL_SOON): wheel visible to everyone, spinning switched off until Google ads are set up */
+#wheelBtn.soon .ibN{display:block;background:#7a5cff;font-size:8px;letter-spacing:.04em;padding:0 4px}
+#wheelDlg .whSoon{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%) rotate(-12deg);padding:2.6cqw 6cqw;border-radius:2.4cqw;background:linear-gradient(180deg,#8f73ff,#5a3ed6);border:3px solid #fff0b8;box-shadow:0 6px 22px rgba(0,0,0,.6);font:900 8cqw/1 Cinzel,'Lilita One',serif;letter-spacing:.06em;color:#fff;white-space:nowrap;pointer-events:none}
+#wheelDlg .whSoon[hidden]{display:none}
+#wheelDlg.soon .whRot{animation:whIdle 40s linear infinite;transform-origin:200px 200px}
+@keyframes whIdle{to{transform:rotate(360deg)}}
 </style>
 <script>(()=>{const card=document.getElementById('playerCard');if(!card)return;
 /* slot order = supabase/crystal_wheel.sql. g = gem colour, f = segment gradient */
+/* v1.33.1 (Dainis): COMING SOON — set to false when the real Google rewarded ads are in, then the wheel works again (admins-only switch sd_ad_enabled still applies) */
+const WHEEL_SOON=true;
 const WHEEL=[{big:'5',sm:'CRYSTALS',g:'blue',f:['#173a66','#2f6fb0']},{big:'10',sm:'CRYSTALS',g:'blue',f:['#123058','#24578f']},{big:'15',sm:'CRYSTALS',g:'blue',f:['#173a66','#2f6fb0']},
  {big:'1',sm:'PINK',g:'pink',f:['#4a2070','#b04fd0']},{big:'25',sm:'CRYSTALS',g:'blue',f:['#123058','#24578f']},{big:'50',sm:'JACKPOT',g:'gold',f:['#7a5a12','#f2c94c']},
  {big:'+50%',sm:'RANKED BOOST',g:'boost',f:['#0f4a32','#2fbf7a']},{big:'10',sm:'CRYSTALS',g:'blue',f:['#123058','#24578f']}];
@@ -8285,7 +8293,7 @@ const btn=document.createElement('button');btn.type='button';btn.id='wheelBtn';b
 const dlg=document.createElement('dialog');dlg.id='wheelDlg';
 dlg.innerHTML='<div class="whHead"><span style="width:34px"></span><div class="whTitle">CRYSTAL WHEEL</div><button type="button" class="whX" aria-label="Close">✕</button></div>'+
  '<div class="whChips"><span>SPINS LEFT <b class="whLeft">–</b></span><span class="whNext"></span><span class="whTest" hidden>TEST · ADMINS ONLY</span></div>'+
- '<div class="whWrap">'+PTR+svgWheel()+'<div class="whAd" aria-live="polite"><span class="tv">📺</span><b>YOUR AD HERE</b><small>Test ad — no real ad network yet</small><div class="bar"><i></i></div><span class="left"></span></div></div><div class="whWin"></div>'+
+ '<div class="whWrap">'+PTR+svgWheel()+'<div class="whSoon" hidden>COMING SOON</div><div class="whAd" aria-live="polite"><span class="tv">📺</span><b>YOUR AD HERE</b><small>Test ad — no real ad network yet</small><div class="bar"><i></i></div><span class="left"></span></div></div><div class="whWin"></div>'+
  '<button type="button" class="whGo">▶ WATCH AD · SPIN</button><p class="whMsg"></p>'+
  '<div class="whBoost" hidden><b>BOOST ON</b><span class="whBoostT"></span></div>'+
  '<p class="whInfo">One short ad = one spin. Watch it to the end and the wheel spins. <span class="whRule"></span><br>The <b style="color:#7dffb0">RANKED BOOST</b> gives +50% crystals from ranked matches while its timer runs.</p>';
@@ -8294,14 +8302,17 @@ const $=q=>dlg.querySelector(q),rot=$('.whRot'),ptr=$('.whPtr'),go=$('.whGo'),ms
 let st=null,busy=false,ang=0,tAt=0;
 const acc=()=>window.sdAccount;
 const hms=s=>{s=Math.max(0,s|0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+'h '+m+'m':m+':'+String(x).padStart(2,'0')};
-function paint(){const on=!!(st&&st.enabled&&acc());btn.hidden=!on;if(!on){if(dlg.open&&!busy)dlg.close();return}
+function paint(){if(WHEEL_SOON){btn.hidden=false;btn.classList.add('soon');btn.title='Crystal Wheel — coming soon';btn.querySelector('.ibN').textContent='SOON';dlg.classList.add('soon');$('.whSoon').hidden=false;
+ $('.whLeft').parentNode.hidden=true;$('.whNext').textContent='Free crystal spins are coming soon';$('.whTest').hidden=true;$('.whBoost').hidden=true;
+ go.disabled=true;go.textContent='COMING SOON';$('.whRule').textContent='We are still setting up the ads — check back soon!';return}
+ const on=!!(st&&st.enabled&&acc());btn.hidden=!on;if(!on){if(dlg.open&&!busy)dlg.close();return}
  const el=(Date.now()-tAt)/1000,left=st.left|0,nx=Math.max(0,(st.next_in|0)-el),bl=Math.max(0,(st.boost_left|0)-el);
  btn.querySelector('.ibN').textContent=left;btn.classList.toggle('none',left<=0);
  $('.whLeft').textContent=left+' / '+st.limit;$('.whNext').textContent=left<st.limit&&nx>0?'Next spin back in '+hms(nx):'Spins refill every '+st.hours+'h';
  $('.whTest').hidden=!st.test;$('.whRule').textContent=st.limit+' spins every '+st.hours+' hours.';
  $('.whBoost').hidden=bl<=0;$('.whBoostT').textContent='+'+st.boost_pct+'% crystals from RANKED matches · '+hms(bl)+' left';
  go.disabled=busy||left<=0;if(!busy)go.textContent=left>0?'▶ WATCH AD · SPIN':'NO SPINS LEFT · BACK IN '+hms(nx)}
-async function load(){const a=acc();if(!a){st=null;paint();return}try{const r=await a.client.rpc('sd_wheel_state');st=r.error?null:r.data;tAt=Date.now()}catch(e){st=null}paint()}
+async function load(){if(WHEEL_SOON){paint();return}const a=acc();if(!a){st=null;paint();return}try{const r=await a.client.rpc('sd_wheel_state');st=r.error?null:r.data;tAt=Date.now()}catch(e){st=null}paint()}
 setInterval(()=>{if(st)paint();if(st&&(st.left<st.limit)&&(Date.now()-tAt)/1000>(st.next_in|0)&&(st.next_in|0)>0&&!busy)load()},1000);
 function tick(){ptr.classList.remove('kick');void ptr.offsetWidth;ptr.classList.add('kick');
  if(document.getElementById('mute')?.textContent.includes('🔇'))return;
@@ -8322,7 +8333,7 @@ function playAd(sec){if(window.sdRewardedAd&&window.sdRewardedAd.real)return win
   const end=ok=>{clearInterval(iv);adCancel=null;dlg.classList.remove('adOn');res(ok)};
   const iv=setInterval(()=>{t++;bar.style.width=Math.min(100,t/n*100)+'%';if(t>=n)end(true);else left.textContent='Spin in '+(n-t)+' s'},1000);
   adCancel=()=>end(false)})}
-go.onclick=async()=>{const a=acc();if(!a||busy||!st||st.left<=0)return;busy=true;msg.textContent='';win.textContent='';win.classList.remove('pop');go.disabled=true;go.textContent='📺 AD PLAYING…';
+go.onclick=async()=>{if(WHEEL_SOON)return;const a=acc();if(!a||busy||!st||st.left<=0)return;busy=true;msg.textContent='';win.textContent='';win.classList.remove('pop');go.disabled=true;go.textContent='📺 AD PLAYING…';
  try{const s=await a.client.rpc('sd_wheel_start');if(s.error)throw s.error;
   const ok=await playAd(st.seconds||15);
   if(!ok){msg.textContent='The ad was closed early — no spin this time.';busy=false;paint();load();return}
