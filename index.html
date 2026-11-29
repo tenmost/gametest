@@ -6912,7 +6912,7 @@ setInterval(placeTb,700);addEventListener('resize',()=>setTimeout(placeTb,100));
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.26.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.26.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7697,7 +7697,8 @@ addEventListener('resize',()=>setTimeout(paint,60));['sd-fav','sd-loaded','sd-pr
    offline collection, pre-match, step screen) calls sdHeroLocked() first and opens this window instead. Locked cards get a 🔒 price badge (painted by an observer). ===== */
 (()=>{const SHOP=window.SD_HERO_SHOP={ironclad:[600,10,'Nordic iron warrior · frost and runes'],skyforge:[650,12,'Sky engineer · wind and lightning'],voidwalker:[750,15,'Cosmic wanderer · black holes and stars']};
 const acc=()=>window.sdAccount,owned=()=>(acc()?.profile?.unlocked_characters)||[];
-const locked=k=>!!SHOP[k]&&!owned().includes(k);window.sdHeroLocked=locked;
+/* PRICES OFF (v1.26.1, Dainis: free while the brothers test the new heroes) — set HERO_PRICES_ON=true to sell them again */const HERO_PRICES_ON=false;
+const locked=k=>HERO_PRICES_ON&&!!SHOP[k]&&!owned().includes(k);window.sdHeroLocked=locked;
 const gemB='💎',gemP='<span class="pinkGem">💎</span>',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const name=k=>(window.sdHeroName&&window.sdHeroName(k))||k.toUpperCase(),pic=k=>window.sdHeroPic&&window.sdHeroPic(k);
 const dlg=document.createElement('dialog');dlg.id='heroBuyDlg';
