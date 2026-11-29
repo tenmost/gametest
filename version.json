@@ -1,6 +1,16 @@
 {
-  "current": "1.41.2",
+  "current": "1.42.0",
   "releases": [
+    {
+      "v": "1.42.0",
+      "date": "2026-11-29",
+      "title": "New arena skies",
+      "new": [
+        "Six arenas have brand-new painted backgrounds: Orbital Temple, Neon City, Frozen Temple, Volcanic Cavern, Lost Jungle and Forgotten Graveyard",
+        "No more UFOs or falling meteors behind these arenas"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.41.2",
       "date": "2026-11-29",
