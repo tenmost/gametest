@@ -453,7 +453,7 @@ window.sdAvBuy=k=>{if(!profile){open('login');return}avBuy(k)};window.sdAvOwned=
 /* invite link ?ref=xxxxxxxx — remembered until the new player has a profile, then claimed once (server checks it is a new account) */
 async function claimReferral(){let code=null;try{code=localStorage.getItem('sd_ref')}catch(e){}if(!code||!profile||!client)return;if(lastSession.user.id.startsWith(code)){try{localStorage.removeItem('sd_ref')}catch(e){}return}
  const r=await client.rpc('sd_claim_referral',{p_code:code});if(r.error&&/Could not find|does not exist|PGRST202/i.test(r.error.message+' '+(r.error.code||'')))return;try{localStorage.removeItem('sd_ref')}catch(e){}
- if(!r.error){await refreshProfile(lastSession);msg('Welcome! Your friend\'s invite gave you +5 💎 blue crystals.')}}
+ if(!r.error){await refreshProfile(lastSession);msg('Welcome! Your friend\'s invite gave you +'+((r.data&&r.data.welcome_crystals)||25)+' 💎 blue crystals.')}}
 function publish(p){profile=p;if(p)loadOwnedAv();else{ownedAv=null;avArm=null;skinsOwned=null;skinOn='classic';setTimeout(pubSkins,0)}window.sdAccount=p?{client,userId:lastSession.user.id,profile:p,refresh:()=>refreshProfile(lastSession).catch(e=>msg(e.message))}:null;window.dispatchEvent(new CustomEvent('sd-profile',{detail:p}));paint();loadFriends();}
 const COLS='username,crystals,wins,losses,unlocked_characters,unlocked_maps,avatar,current_streak,best_streak';
 async function load(uid){return client.from('sd_player_profiles').select(COLS).eq('id',uid).maybeSingle();}
@@ -968,7 +968,7 @@ async function joinLobby(){try{const client=await sbClient();const ch=client.cha
   ch.on('broadcast',{event:'answer'},({payload:p})=>{if(p.to===myId)gotAnswer(p)});
   ch.on('broadcast',{event:'cancel'},({payload:p})=>{if(p.to===myId&&incoming&&incoming.code===p.code)closeInvite()});
   ch.subscribe(st=>{if(st==='SUBSCRIBED'){LOBBY.joined=true;lobbyTrack()}})}catch(e){console.warn('lobby',e);$('lobbyList').innerHTML='<p class="small">Online list unavailable — use a room code.</p>'}}
-function renderLobby(){setTimeout(sdSteps,0);try{renderFriends()}catch(e){}const n=lobbyUsers.length,mb=document.querySelector('#modeBtns [data-mode=online]');if(mb){const c=mb.querySelector('.onCount');if(c)c.textContent=n?'● '+n+' online now':'play a friend';else mb.textContent='🌐 ONLINE VS FRIEND'+(n?` (${n} online)`:'')}
+function renderLobby(){setTimeout(sdSteps,0);try{renderFriends()}catch(e){}try{window.sdOnlineN=lobbyUsers.length+(LOBBY?1:0);window.sdQSearch=lobbyUsers.filter(u=>u.q&&u.status!=='playing').length;window.dispatchEvent(new CustomEvent('sd-online',{detail:window.sdOnlineN}))}catch(e){}const n=lobbyUsers.length,mb=document.querySelector('#modeBtns [data-mode=online]');if(mb){const c=mb.querySelector('.onCount');if(c)c.textContent=n?'● '+n+' online now':'play a friend';else mb.textContent='🌐 ONLINE VS FRIEND'+(n?` (${n} online)`:'')}
   $('lobCount').textContent=n?n+' online':'';const box=$('lobbyList'),q=$('lobSearch').value.trim().toLowerCase();
   const list=lobbyUsers.filter(u=>!isFriendName(u.name)&&(!q||String(u.name||'').toLowerCase().includes(q))).sort((x,y)=>(x.status==='playing')-(y.status==='playing')||String(x.name).localeCompare(String(y.name)));
   if(!list.length){box.innerHTML=q?`<p class="small">No player named “${esc($('lobSearch').value.trim())}” is online right now.</p>`+(window.sdAccount?.profile?`<button id="lobAddFriend">➕ ADD ${esc($('lobSearch').value.trim().toUpperCase())} AS FRIEND</button>`:''):'<p class="small">Nobody else online right now — copy the invite link and send it to a friend!</p>';
@@ -4667,7 +4667,7 @@ window.sdShareGame=async()=>{const url=window.sdInviteLink(),text='Play RPS Riva
   for(const m of data.missions||[]){const done=m.progress>=m.goal;if(done&&!m.claimed)ready++;
    const it=el('div','dItem'+(m.claimed?' done':''));it.appendChild(el('div','dTitle',m.title));
    const rw=m.reward+' 💎'+(m.pink?' + '+m.pink+' PINKGEM':'');const b=el('button',done&&!m.claimed?'claim':'');b.innerHTML=(m.claimed?'✓ DONE':done?'CLAIM '+rw:rw).replace('PINKGEM','<span class="pinkGem">💎</span>');b.disabled=!done||m.claimed||busy;b.onclick=()=>claim(m.id);it.appendChild(b);
-   if(!done&&!m.claimed&&m.id==='share3'){const a=el('button','dAct','📤 SHARE');a.onclick=async()=>{const r=await window.sdShareGame();dlg.querySelector('.dMsg').textContent=r?(r==='copied'?'Invite link copied — paste it to a friend! ':'')+'It counts when a friend opens your link.':''};it.appendChild(a)}
+   if(!done&&!m.claimed&&/^share/.test(m.id)){const a=el('button','dAct','📤 SHARE');a.onclick=async()=>{const r=await window.sdShareGame();dlg.querySelector('.dMsg').textContent=r?(r==='copied'?'Invite link copied — paste it to a friend! ':'')+'It counts when a friend opens your link.':''};it.appendChild(a)}
    if(!done&&!m.claimed&&m.id==='online3'){const a=el('button','dAct','🌐 PLAY ONLINE');a.onclick=()=>{dlg.close();document.querySelector('#modeBtns [data-mode=online]')?.click()};it.appendChild(a)}
    const bar=el('div','dBar'),fill=el('i');fill.style.width=Math.round(100*Math.min(1,m.progress/m.goal))+'%';bar.appendChild(fill);it.appendChild(bar);it.appendChild(el('div','dNum',m.progress+' / '+m.goal));list.appendChild(it)}
   const todo=(data.missions||[]).some(m=>m.progress<m.goal&&!m.claimed);
@@ -4706,7 +4706,7 @@ window.sdShareGame=async()=>{const url=window.sdInviteLink(),text='Play RPS Riva
  if(window.sdAccount){load();loadWeek()}})();
 </script><script>
 /* ---------- crystal info: click the 💎 / pink crystal counters to see how to earn them ---------- */
-(()=>{const d=document.createElement('dialog');d.id='gemInfo';d.innerHTML='<h3>💎 BLUE CRYSTALS</h3><ul><li>Win an ONLINE match vs a player: <b>+25</b> (lose: <b>+5</b>; max 3 rewarded matches vs the same player a day, 20 a day in total)</li><li>Win a match vs computer: <b>+2</b> (+5 if you lose no health)</li><li>Lose a match: <b>+1</b> (leaving with EXIT gives 0)</li><li>Daily missions 📋: <b>+3 to +10</b> each</li><li>Weekly login calendar 📋: <b>+10</b> every day you collect (day 7: +10 pink too)</li><li>Reward codes: PROFILE → REDEEM CODE</li></ul><h3 style="font-size:15px;margin-top:12px">WHAT YOU CAN DO WITH THEM</h3><ul><li>Unlock arenas (35–400 💎; Celestial Palace: 120 pink)</li><li>Change your player name (150 💎)</li><li><i>Coming soon:</i> unlock new characters</li></ul><p>Crystals are saved to your profile, so you need an account — guests don\'t earn crystals.</p><h3 class="pink"><span class="pinkGem">💎</span> PINK CRYSTALS</h3><ul><li>Invite a friend: <b>+1</b> for each friend who creates an account with your invite link (PROFILE → INVITE FRIENDS)</li><li>Social daily missions 📋 (share the game, play online with friends): <b>+1</b> each</li></ul><p>Spend them on the mythic <b>Cosmic Phoenix</b> avatar (100). Coming soon: buy them and win them in rare events.</p><button type="button">OK</button>';(document.querySelector('.stage')||document.body).appendChild(d);
+(()=>{const d=document.createElement('dialog');d.id='gemInfo';d.innerHTML='<h3>💎 BLUE CRYSTALS</h3><ul><li>Win an ONLINE match vs a player: <b>+25</b> (lose: <b>+5</b>; max 3 rewarded matches vs the same player a day, 20 a day in total)</li><li>Win a match vs computer: <b>+2</b> (+5 if you lose no health)</li><li>Lose a match: <b>+1</b> (leaving with EXIT gives 0)</li><li>Daily missions 📋: <b>+3 to +10</b> each</li><li>Weekly login calendar 📋: <b>+10</b> every day you collect (day 7: +10 pink too)</li><li>Reward codes: PROFILE → REDEEM CODE</li></ul><h3 style="font-size:15px;margin-top:12px">WHAT YOU CAN DO WITH THEM</h3><ul><li>Unlock arenas (35–400 💎; Celestial Palace: 120 pink)</li><li>Change your player name (150 💎)</li><li><i>Coming soon:</i> unlock new characters</li></ul><p>Crystals are saved to your profile, so you need an account — guests don\'t earn crystals.</p><h3 class="pink"><span class="pinkGem">💎</span> PINK CRYSTALS</h3><ul><li>Invite a friend: <b>+1</b> for each friend who joins with your invite link and plays 3 matches (PROFILE → INVITE FRIENDS)</li><li>Social daily missions 📋 (share the game, play online with friends): <b>+1</b> each</li></ul><p>Spend them on the mythic <b>Cosmic Phoenix</b> avatar (100). Coming soon: buy them and win them in rare events.</p><button type="button">OK</button>';(document.querySelector('.stage')||document.body).appendChild(d);
  d.querySelector('button').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()});
  /* profile stat tiles: hover (or tap) shows a short explanation; the crystals tile opens the crystal info */
  const TIPS={acStCrystals:'Blue crystals you have. Earn them by winning matches and doing daily missions; spend them on arenas and name changes. Click for more.',acStWins:'Matches you won vs the computer.',acStLosses:'Matches you lost vs the computer. Leaving with EXIT also counts as a loss.',acStMaps:'Arenas you have unlocked, out of all 7.',acStGames:'All finished matches vs the computer (wins + losses). Online matches don\'t count yet.',acStRate:'How many of your matches you won, in percent.',acStStreak:'Wins in a row right now. A loss resets it to 0.',acStBest:'Your longest win streak ever.'};
@@ -4787,9 +4787,9 @@ window.sdShareGame=async()=>{const url=window.sdInviteLink(),text='Play RPS Riva
  window.addEventListener('sd-pink',paintPink);window.addEventListener('sd-profile',e=>{if(!e.detail)window.sdPink=0;setTimeout(paintPink,0)});
  /* INVITE FRIENDS section in the profile: your link + how many friends joined */
  (()=>{const prof=document.getElementById('acProfile'),fr=document.getElementById('acFriends');if(!prof||!fr)return;const sec=document.createElement('div');sec.className='acSection';sec.id='acInvite';sec.hidden=true;
-  sec.innerHTML='<h3>INVITE FRIENDS</h3><p class="acHint" style="margin:0 0 8px;font-size:13px">Each friend who creates an account with your link gives you <b>1 <span class="pinkGem">💎</span> pink crystal + 10 💎</b>. Your friend gets +5 💎.</p><div class="acRow"><label class="acField"><span hidden>Invite link</span><input id="acInvLink" readonly aria-label="Invite link"></label><button class="acBtn small" type="button" id="acInvShare">📤 SHARE</button></div><p class="acMsg" id="acInvMsg" role="status"></p>';
+  sec.innerHTML='<h3>INVITE FRIENDS</h3><p class="acHint" style="margin:0 0 8px;font-size:13px">Each friend who joins with your link <b>and plays 3 matches</b> gives you <b>1 <span class="pinkGem">💎</span> pink crystal + 10 💎</b>. Your friend gets <b>+25 💎</b> to start.</p><div class="acRow"><label class="acField"><span hidden>Invite link</span><input id="acInvLink" readonly aria-label="Invite link"></label><button class="acBtn small" type="button" id="acInvShare">📤 SHARE</button></div><p class="acMsg" id="acInvMsg" role="status"></p><div id="acInvTiers"></div><div id="acInvTop"></div>';
   prof.insertBefore(sec,fr);
-  const load=async()=>{const acc=window.sdAccount;if(!acc){sec.hidden=true;return}const r=await acc.client.rpc('sd_my_invites');if(r.error){sec.hidden=true;return}sec.hidden=false;document.getElementById('acInvLink').value=window.sdInviteLink();document.getElementById('acInvMsg').textContent='Friends who joined: '+(r.data.joined||0)};
+  const load=async()=>{const acc=window.sdAccount;if(!acc){sec.hidden=true;return}const r=await acc.client.rpc('sd_my_invites');if(r.error){sec.hidden=true;return}sec.hidden=false;document.getElementById('acInvLink').value=window.sdInviteLink();document.getElementById('acInvMsg').textContent='Friends who joined: '+(r.data.joined||0)+' · playing: '+(r.data.active||0)+(r.data.pending?' · waiting to play: '+r.data.pending:'');window.sdInvitePaint?.(r.data)};
   document.getElementById('acInvShare').onclick=async()=>{const r=await window.sdShareGame();if(r)document.getElementById('acInvMsg').textContent=r==='copied'?'Invite link copied — paste it to your friends!':'Thanks for sharing!'};
   window.addEventListener('sd-profile',()=>setTimeout(load,0));if(window.sdAccount)load();})();
  const fixTitle=()=>{const b=document.getElementById('demoGemBalance'),p=document.getElementById('pinkGemBalance');if(b){b.removeAttribute('title');b.dataset.tip=window.sdAccount?'💎 Blue crystals — saved to your profile. Click to see how to earn them and what they unlock.':'💎 Blue crystals — log in to earn them. Click to see how.';b.setAttribute('aria-label','Blue crystals: '+b.textContent.replace(/[^0-9]/g,'')+'. Click for info')}if(p){p.removeAttribute('title');p.dataset.tip=window.sdAccount?'Pink crystals — earned by inviting friends and social daily missions. Click for info.':'Pink crystals — log in, invite friends to earn them. Click for info.'}};fixTitle();window.addEventListener('sd-profile',()=>setTimeout(fixTitle,0));})();
@@ -5712,7 +5712,7 @@ $('specBack').onclick=()=>{if(SPEC)specExit(SPEC)};
 
 /* ---------- EVENTS: small card under FRIENDS & PLAYERS + EVENTS window (server: supabase/xmas_event.sql) ---------- */
 const evCard=document.createElement('div');evCard.id='eventCard';evCard.className='glass';evCard.innerHTML='<div class="evTop"><b>🎄 CHRISTMAS EVENT</b><span class="evEnds"></span></div><div class="evLine"><span class="evPts">🎁 –</span><span class="evNext"></span></div><div class="evBar"><i></i></div><button type="button">OPEN</button>';sel.appendChild(evCard);
-const evDlg=document.createElement('div');evDlg.id='eventDlg';evDlg.innerHTML='<div class="evBox"><h3>🎄 CHRISTMAS EVENT</h3><p class="evInfo">Collect 🎁 presents until 6 January: <b>win vs computer = 1 🎁</b>, <b>win ranked online = 3 🎁</b>. Claim the rewards below — the 🎅 Santa avatar is only available in this event!</p><p class="evMine"></p><div class="evTiers"></div><p class="msg evMsg"></p><button type="button" class="ghost evClose">CLOSE</button></div>';stage.appendChild(evDlg);
+const evDlg=document.createElement('div');evDlg.id='eventDlg';evDlg.innerHTML='<div class="evBox"><h3>🎄 CHRISTMAS EVENT</h3><p class="evInfo">Collect 🎁 presents until 6 January: <b>win vs computer = 1 🎁</b>, <b>win ranked online = 3 🎁</b>, <b>a friend opens your invite link = 2 🎁</b> (up to 5 friends a day), <b>a friend joins and plays = 10 🎁</b>. Claim the rewards below — the 🎅 Santa avatar is only available in this event!</p><p class="evMine"></p><div class="evShare"></div><div class="evTiers"></div><p class="msg evMsg"></p><button type="button" class="ghost evClose">CLOSE</button></div>';stage.appendChild(evDlg);
 let EV=null;const EV_ICON=t=>t.avatar?'<img alt="" src="assets/avatars/'+t.avatar+'.svg">':(t.pink&&t.blue?'💎✨':t.pink?'<span class="pinkGem">💎</span>':'💎');
 const EV_TXT=t=>t.avatar==='santa'?'🎅 SANTA avatar':[t.blue?'+'+t.blue+' 💎':'',t.pink?'+'+t.pink+' pink 💎':''].filter(Boolean).join(' ');
 async function loadEvent(){try{const cl=window.sdAccount?.client||await sbClient();const r=await cl.rpc('sd_event_state',{p_event:'xmas2026'});if(!r.error&&r.data){EV=r.data;paintEvent()}else{evCard.hidden=true}}catch(e){evCard.hidden=true}}
@@ -6931,7 +6931,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.34.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.35.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7629,9 +7629,9 @@ function paintDaily(){const L=dl.querySelector('.ldList'),T=dl.querySelector('.l
  const left=(DM.resets_in||0)-Math.round((Date.now()-DMat)/1000);T.textContent='⏱ '+fmt(left);
  const ms=DM.missions||[];if(!ms.length){L.innerHTML='<p class="ldEmpty">No tasks right now.</p>';return}
  L.innerHTML=ms.map(m=>{const p=Math.min(m.goal,m.progress||0),done=p>=m.goal;
-  return '<div class="ldItem'+(m.claimed?' claimed':done?' done':'')+'"><span class="ldT">'+esc(m.title)+'</span><span class="ldR">'+(m.claimed?'✓':'+'+m.reward+' 💎'+(m.pink?' +'+m.pink+' <span class="pinkGem">💎</span>':''))+'</span><div class="ldBar"><i style="--p:'+Math.round(100*p/Math.max(1,m.goal))+'%"></i><span>'+(m.claimed?'DONE':done?'CLAIM!':p+' / '+m.goal)+'</span></div></div>'}).join('')}
+  return '<div class="ldItem'+(m.claimed?' claimed':done?' done':'')+'"><span class="ldT">'+esc(m.title)+'</span><span class="ldR">'+(!done&&!m.claimed&&/^share/.test(m.id)?'<button type="button" class="ldShare" title="Share your invite link" aria-label="Share your invite link">📤</button>':'')+(m.claimed?'✓':'+'+m.reward+' 💎'+(m.pink?' +'+m.pink+' <span class="pinkGem">💎</span>':''))+'</span><div class="ldBar"><i style="--p:'+Math.round(100*p/Math.max(1,m.goal))+'%"></i><span>'+(m.claimed?'DONE':done?'CLAIM!':p+' / '+m.goal)+'</span></div></div>'}).join('')}
 async function loadDaily(){if(!signed()){DM=null;paintDaily();return}try{const r=await window.sdAccount.client.rpc('sd_daily_missions');if(!r.error){DM=r.data;DMat=Date.now()}}catch(e){}paintDaily()}
-dl.onclick=()=>{if(!signed())return;beepS();const b=document.getElementById('dailyBtn');if(b)b.click()};
+dl.onclick=e=>{if(e&&e.target.closest&&e.target.closest('.ldShare')){e.stopPropagation();window.sdShareGame?.().then(r=>{if(r)window.sdToastMsg?.(r==='copied'?'📋 Invite link copied — send it to a friend!':'📤 Thanks! It counts when a friend opens your link.')});return}if(!signed())return;beepS();const b=document.getElementById('dailyBtn');if(b)b.click()};
 window.addEventListener('sd-profile',()=>setTimeout(loadDaily,300));window.addEventListener('sd-match-end',()=>setTimeout(loadDaily,5000));
 setInterval(()=>{if(stage.classList.contains('selecting'))loadDaily()},60000);setInterval(paintDaily,30000);setTimeout(loadDaily,1200);
 {const _r=window.sdDailyRefresh;window.sdDailyRefresh=function(){try{_r&&_r.apply(this,arguments)}catch(e){}setTimeout(loadDaily,600)}}
@@ -8296,7 +8296,7 @@ dlg.innerHTML='<div class="whHead"><span style="width:34px"></span><div class="w
  '<div class="whWrap">'+PTR+svgWheel()+'<div class="whSoon" hidden>COMING SOON</div><div class="whAd" aria-live="polite"><span class="tv">📺</span><b>YOUR AD HERE</b><small>Test ad — no real ad network yet</small><div class="bar"><i></i></div><span class="left"></span></div></div><div class="whWin"></div>'+
  '<button type="button" class="whGo">▶ WATCH AD · SPIN</button><p class="whMsg"></p>'+
  '<div class="whBoost" hidden><b>BOOST ON</b><span class="whBoostT"></span></div>'+
- '<p class="whInfo">One short ad = one spin. Watch it to the end and the wheel spins. <span class="whRule"></span><br>The <b style="color:#7dffb0">RANKED BOOST</b> gives +50% crystals from ranked matches while its timer runs.</p>';
+ '<p class="whInfo">One short ad = one spin. Watch it to the end and the wheel spins. <span class="whRule"></span><br>The <b style="color:#7dffb0">RANKED BOOST</b> gives +50% crystals from ranked matches while its timer runs.<br>🔗 <b>+1 free spin</b> for every friend who opens your invite link (up to 3).</p>';
 (document.querySelector('.stage')||document.body).appendChild(dlg);
 const $=q=>dlg.querySelector(q),rot=$('.whRot'),ptr=$('.whPtr'),go=$('.whGo'),msg=$('.whMsg'),win=$('.whWin');
 let st=null,busy=false,ang=0,tAt=0;
@@ -8400,4 +8400,155 @@ h.insertBefore(nv,h.firstChild);h.insertBefore(lg,h.firstChild);
 const f=document.createElement('footer');f.id='siteFtr';
 f.innerHTML='<span class="ssC">© joyjoy.gg · Enjoy Good Games</span><span class="sp"></span><a href="/rps-rivals/about/">About &amp; FAQ</a><a href="/">All games</a>';
 document.body.appendChild(f);})();</script>
+<!-- SHARE BOOST (v1.35.0, Dainis; supabase/share_boost.sql): everything that pays is decided by the server.
+ · after a match: 📣 SHARE MY WIN / CHALLENGE A FRIEND (picture card + invite link with &beat=1) and 📺 DOUBLE 💎 (ad; COMING SOON while SD_ADS_SOON)
+ · ?beat=1 links show a "a friend challenged you" card → offline pre-battle
+ · profile INVITE FRIENDS: milestone rewards (sd_invite_claim) + TOP INVITERS of the week (sd_top_inviters / sd_inviter_prize_claim)
+ · Christmas event window: share box (presents for sharing) + top inviters
+ · sd_share_seen() once per load = remembers the player's own network, so their own visits / second accounts never pay -->
+<style>
+#lbDaily .ldShare{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:calc(18px * var(--sk,1));height:calc(18px * var(--sk,1));margin-right:5px;border-radius:50%;
+ background:var(--gd,#d8b25a);color:#1b1407;font-size:calc(10px * var(--sk,1));line-height:1;cursor:pointer;vertical-align:middle;box-shadow:0 0 8px var(--thGlow,rgba(255,182,39,.5))}
+#lbDaily .ldShare:hover{filter:brightness(1.15)}
+#over .endActions .sbShare{background:linear-gradient(135deg,#ff6b8b,#ffc93c)!important;color:#22140a!important}
+#over .endActions .sbDbl{background:linear-gradient(135deg,#2f6fb0,#7a5cff)!important;color:#fff!important}
+#over .endActions .sbDbl:disabled{opacity:.6;cursor:default}
+#over .sbNote{flex-basis:100%;margin:2px 0 0;font:600 12px/1.3 Arial,sans-serif;color:var(--mu,#a9a293);text-align:center}
+#acInvTiers h4,#acInvTop h4,#eventDlg .evShare h4{margin:10px 0 6px;font:900 13px/1.2 Cinzel,'Lilita One',serif;letter-spacing:.06em;color:var(--gd2,#ffd36b)}
+.sbTier{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:6px 9px;margin:0 0 5px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.sbTier b{font:800 13px/1.25 Arial,sans-serif;min-width:0;overflow-wrap:anywhere}.sbTier small{grid-column:1;color:var(--mu,#a9a293);font:600 11.5px/1.2 Arial,sans-serif}
+.sbTier button{grid-row:1/span 2;grid-column:2;padding:6px 12px;border-radius:999px;border:1px solid var(--gd,#c9a24a);background:var(--gd,#d8b25a);color:#1b1407;font:900 12px/1 Arial,sans-serif;cursor:pointer}
+.sbTier button:disabled{background:transparent;color:var(--mu,#a9a293);border-color:rgba(255,255,255,.18);cursor:default}
+.sbTier.ok{border-color:var(--gd,#c9a24a)}.sbTier.done{opacity:.6}
+.sbTop ol{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+.sbTop li{display:grid;grid-template-columns:1.6em 1.6em minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.04);font:700 12.5px/1.2 Arial,sans-serif}
+.sbTop li span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sbTop li b{color:var(--gd2,#ffd36b)}
+.sbTop p{margin:5px 0 0;font:600 12px/1.35 Arial,sans-serif;color:var(--mu,#a9a293)}
+.sbTop .sbPrize{margin-top:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--gd,#c9a24a);background:var(--gd,#d8b25a);color:#1b1407;font:900 12px/1 Arial,sans-serif;cursor:pointer}
+#eventDlg .evShare{margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,107,139,.08);border:1px solid rgba(255,107,139,.35);text-align:left}
+#eventDlg .evShare>p{margin:0 0 6px;font:600 12.5px/1.4 Arial,sans-serif}
+#eventDlg .evShare .sbGo{padding:7px 14px;border-radius:999px;border:0;background:linear-gradient(135deg,#ff6b8b,#ffc93c);color:#22140a;font:900 13px/1 Arial,sans-serif;cursor:pointer}
+#sbChal{position:absolute;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.55)}
+#sbChal.show{display:grid}
+#sbChal>div{width:min(420px,88%);max-height:90%;overflow:auto;box-sizing:border-box;padding:18px 20px;border-radius:18px;border:1.5px solid var(--gd,#c9a24a);background:linear-gradient(180deg,var(--pnl,#151b27),var(--th0,#0e131c));color:var(--tx,#f3efe6);text-align:center;box-shadow:0 0 34px var(--thGlow,rgba(255,182,39,.25))}
+#sbChal h3{margin:0 0 8px;font:900 clamp(18px,3.4vh,26px)/1.1 Cinzel,'Lilita One',serif;color:var(--gd2,#ffd36b)}
+#sbChal p{margin:0 0 12px;font:600 14px/1.4 Arial,sans-serif}
+#sbChal .sbBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#sbChal button{padding:10px 18px;border-radius:999px;border:1.5px solid var(--gd,#c9a24a);background:var(--gd,#d8b25a);color:#1b1407;font:900 14px/1 Arial,sans-serif;cursor:pointer}
+#sbChal button.ghost{background:transparent;color:var(--tx,#f3efe6)}
+</style>
+<script>(()=>{
+/* v1.35.0: the ads are not live yet (Google ads to come) — set to false together with WHEEL_SOON when the real rewarded ads are in */
+const ADS_SOON=true;window.SD_ADS_SOON=ADS_SOON;
+const acc=()=>window.sdAccount,stage=document.getElementById('stage')||document.body;
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=window.sdToastMsg=html=>{const t=document.createElement('div');t.className='sdToast';t.innerHTML=html;(document.querySelector('.stage')||document.body).appendChild(t);setTimeout(()=>t.classList.add('out'),4200);setTimeout(()=>t.remove(),5000)};
+const client=async()=>acc()?.client||(typeof sbClient==='function'?await sbClient():null);
+/* own network: once per page load for signed-in players */
+let seen=false;addEventListener('sd-profile',e=>{if(e.detail&&!seen&&acc()){seen=true;setTimeout(()=>{try{acc()?.client.rpc('sd_share_seen').then(()=>{},()=>{})}catch(_){}} ,1500)}});
+const PIC={galaxy:'assets/avatars/galaxy.svg'};
+const ITEM={avatar:{galaxy:'🌌 GALAXY avatar'},skin:{prism:'🌈 PRISM card skin'},map:{celestial:'🏛️ CELESTIAL PALACE arena'}};
+/* ---------- invite milestones (profile) ---------- */
+let INV=null;
+window.sdInvitePaint=d=>{INV=d;const box=document.getElementById('acInvTiers');if(!box||!d||!d.tiers)return;const a=d.active||0;
+ box.innerHTML='<h4>🎁 INVITE REWARDS</h4>'+d.tiers.map(t=>{const ok=a>=t.need;return '<div class="sbTier'+(t.claimed?' done':ok?' ok':'')+'"><b>'+esc((ITEM[t.kind]||{})[t.item]||t.item)+'</b><small>'+Math.min(a,t.need)+' / '+t.need+' friends who play</small><button type="button" data-it="'+t.tier+'"'+(t.claimed||!ok?' disabled':'')+'>'+(t.claimed?'✓':'CLAIM')+'</button></div>'}).join('')+
+  '<p class="acHint" style="margin:4px 0 0;font-size:12px">A friend counts when they join with your link and play 3 matches. Already own it? You get crystals instead.</p>';
+ box.querySelectorAll('button[data-it]').forEach(b=>b.onclick=async()=>{b.disabled=true;const m=document.getElementById('acInvMsg');try{const r=await acc().client.rpc('sd_invite_claim',{p_tier:+b.dataset.it});if(r.error){m.textContent=r.error.message;b.disabled=false;return}
+  const x=r.data,what=x.owned?('+'+(x.blue?x.blue+' 💎':'')+(x.pink?x.pink+' pink 💎':'')+' (you already had it)'):((ITEM[x.got]||{})[x.item]||x.item)+' unlocked!';m.textContent='🎉 '+what;toast('🎁 '+esc(what));window.sdInvitePaint(x);try{await acc().refresh()}catch(e){}}catch(e){m.textContent='Could not claim — try again.';b.disabled=false}})};
+/* ---------- top inviters of the week ---------- */
+async function loadTop(){try{const c=await client();if(!c)return null;const r=await c.rpc('sd_top_inviters');return r.error?null:r.data}catch(e){return null}}
+function topHtml(T){if(!T)return '';const rows=(T.top||[]).map((x,i)=>'<li><span>'+['🥇','🥈','🥉','4','5'][i]+'</span><span>'+esc(x.avatar&&x.avatar.length<4?x.avatar:'👤')+'</span><span>'+esc(x.name||'Player')+'</span><b>'+x.score+'</b></li>').join('');
+ return '<div class="sbTop"><h4>📣 TOP INVITERS THIS WEEK</h4>'+(rows?'<ol>'+rows+'</ol>':'<p>Nobody yet — share your link and be #1!</p>')+
+  '<p>1 point for each friend who opens your link (up to 5 a day), 5 points for each friend who joins and plays.'+(acc()?' You: <b>'+(T.me||0)+'</b>'+(T.my_rank?' (#'+T.my_rank+')':''):'')+'<br>Last week\'s #1 (with 3+ points) wins <b>+'+T.prize.blue+' 💎 +'+T.prize.pink+' pink 💎</b>.</p>'+
+  (T.prize&&T.prize.mine&&!T.prize.claimed?'<button type="button" class="sbPrize">🏆 COLLECT YOUR PRIZE</button>':'')+'</div>'}
+function wireTop(box){const b=box.querySelector('.sbPrize');if(b)b.onclick=async()=>{b.disabled=true;try{const r=await acc().client.rpc('sd_inviter_prize_claim');if(r.error){b.textContent=r.error.message;return}toast('🏆 Top inviter prize: +'+r.data.blue+' 💎 +'+r.data.pink+' pink 💎');try{await acc().refresh()}catch(e){}paintTops()}catch(e){b.disabled=false}}}
+async function paintTops(){const T=await loadTop();for(const id of ['acInvTop','sbEvTop']){const box=document.getElementById(id);if(box){box.innerHTML=topHtml(T);wireTop(box)}}}
+addEventListener('sd-profile',()=>setTimeout(paintTops,900));
+/* ---------- Christmas event: share box ---------- */
+const evS=document.querySelector('#eventDlg .evShare');
+if(evS){evS.innerHTML='<h4>📣 SHARE = PRESENTS</h4><p>Send your invite link to friends: <b>+2 🎁</b> for each friend who opens it (up to 5 a day) and <b>+10 🎁</b> when a friend joins and plays. Your friend gets <b>+25 💎</b> to start!</p><button type="button" class="sbGo">📤 SHARE MY LINK</button><div id="sbEvTop"></div>';
+ evS.querySelector('.sbGo').onclick=async()=>{if(!acc()){toast('🔑 Log in first so your shares count');return}const r=await window.sdShareGame?.();if(r)toast(r==='copied'?'📋 Invite link copied — send it to your friends!':'📤 Thanks! Presents come when friends open your link.')};
+ const _o=window.sdOpenEvents;if(_o)window.sdOpenEvents=function(){const x=_o.apply(this,arguments);paintTops();return x};
+ document.getElementById('eventCard')?.addEventListener('click',()=>setTimeout(paintTops,50))}
+/* ---------- share card after a match ---------- */
+let LAST=null;
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function card(d){try{const W=1200,H=630,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1a1430');bg.addColorStop(.55,'#101828');bg.addColorStop(1,'#0b0c10');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.strokeStyle='#d8b25a';g.lineWidth=10;g.strokeRect(16,16,W-32,H-32);
+ const pic=await loadImg(d.hero&&window.Scene3D&&Scene3D.heroPortrait?Scene3D.heroPortrait(d.hero):'');
+ if(pic){g.save();g.beginPath();g.arc(300,330,215,0,Math.PI*2);g.fillStyle='#22283a';g.fill();g.clip();g.drawImage(pic,85,115,430,430);g.restore();g.strokeStyle='#ffc93c';g.lineWidth=8;g.beginPath();g.arc(300,330,215,0,Math.PI*2);g.stroke()}
+ const x0=pic?560:W/2,al=pic?'left':'center';g.textAlign=al;
+ g.font='900 92px "Lilita One", Arial Black, sans-serif';g.fillStyle='#ffc93c';g.fillText('RPS RIVALS',x0,175);
+ g.font='900 64px "Lilita One", Arial Black, sans-serif';g.fillStyle='#fff';g.fillText(d.won?'I WON '+(d.pf||0)+'–'+(d.of||0)+'!':'MY RPS DUEL',x0,280);
+ g.font='800 46px Arial, sans-serif';g.fillStyle='#3ee6c5';g.fillText('Can you beat me? 🔥',x0,365);
+ if(d.name){g.font='700 34px Arial, sans-serif';g.fillStyle='#c9c3b2';g.fillText('Hero: '+d.name,x0,430)}
+ g.font='900 40px "Lilita One", Arial Black, sans-serif';g.fillStyle='#ff6b8b';g.fillText('Play free at joyjoy.gg',x0,535);
+ return await new Promise(r=>c.toBlob(b=>r(b),'image/png'))}catch(e){return null}}
+async function shareWin(){const d=LAST||{},a=acc();const name=d.hero&&window.sdHeroName?window.sdHeroName(d.hero):'';
+ const u=new URL(window.sdInviteLink?window.sdInviteLink():location.href);u.searchParams.set('beat','1');const url=u.toString();
+ const text=(d.won?'I just won '+(d.pf||0)+'–'+(d.of||0)+' in RPS Rivals'+(name?' with '+name:'')+'! ':'I\'m playing RPS Rivals — 3D rock-paper-scissors duels! ')+'Can you beat me? 🔥';
+ let ok=false,how='shared';
+ try{const blob=navigator.share?await card({won:d.won,pf:d.pf,of:d.of,hero:d.hero,name}):null;const file=blob&&new File([blob],'rps-rivals.png',{type:'image/png'});
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'RPS Rivals',text:text+' '+url,files:[file]});ok=true}
+  else if(navigator.share){await navigator.share({title:'RPS Rivals',text,url});ok=true}}catch(e){if(e&&e.name==='AbortError')return false}
+ if(!ok){try{await navigator.clipboard.writeText(text+' '+url);ok=true;how='copied'}catch(e){}}
+ if(ok&&a){try{await a.client.rpc('sd_daily_share')}catch(e){}window.sdDailyRefresh?.()}
+ return ok?how:false}
+window.sdShareWin=shareWin;
+/* ---------- double crystals (ad) ---------- */
+let adBusy=false;
+function playAd(btn,sec){if(window.sdRewardedAd&&window.sdRewardedAd.real)return window.sdRewardedAd(sec);
+ return new Promise(res=>{let n=Math.max(1,sec|0)+1;btn.textContent='📺 TEST AD · '+n+' s';const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);res(true)}else btn.textContent='📺 TEST AD · '+n+' s'},1000)})}
+const over=document.getElementById('over'),acts=over&&over.querySelector('.endActions');
+let shB=null,dbB=null,note=null;
+if(acts){shB=document.createElement('button');shB.type='button';shB.className='sbShare';shB.textContent='📣 SHARE MY WIN';
+ dbB=document.createElement('button');dbB.type='button';dbB.className='sbDbl';dbB.hidden=true;
+ note=document.createElement('p');note.className='sbNote';note.textContent='Share with friends you know — under 13? Ask a parent first.';
+ acts.insertBefore(shB,acts.firstChild);acts.insertBefore(dbB,shB.nextSibling);acts.appendChild(note);
+ shB.onclick=async()=>{shB.disabled=true;const r=await shareWin();shB.disabled=false;if(r)toast(r==='copied'?'📋 Link copied — send it to a friend!':'📤 Thanks for sharing!')};}
+async function prepDouble(d,tries){if(!dbB)return;dbB.hidden=true;const a=acc();if(!a||!a.profile)return;let ref=null;
+ if(d.cpu){try{const id=await d.cpu;if(id)ref='cpu:'+id}catch(e){}}else if(d.online&&d.code)ref='pvp:'+d.code;
+ if(!ref||LAST!==d)return;let st=null;try{const r=await a.client.rpc('sd_double_state',{p_ref:ref});st=r.error?null:r.data}catch(e){}
+ if(LAST!==d)return;if(!st){return}
+ if(!(st.reward>0)){if(d.online&&(tries|0)<3)setTimeout(()=>prepDouble(d,(tries|0)+1),3500);return}
+ dbB.hidden=false;const soon=ADS_SOON||!st.enabled;dbB.disabled=soon||st.done||st.left<=0;
+ dbB.textContent=st.done?'✓ CRYSTALS DOUBLED':soon?'📺 DOUBLE 💎 · COMING SOON':st.left<=0?'📺 NO DOUBLES LEFT TODAY':'📺 WATCH AD · +'+Math.min(50,st.reward)+' 💎';
+ dbB.onclick=async()=>{if(adBusy||soon)return;adBusy=true;dbB.disabled=true;try{const s=await a.client.rpc('sd_double_start',{p_ref:ref});if(s.error)throw s.error;
+  const ok=await playAd(dbB,st.seconds||15);if(!ok){dbB.textContent='Ad closed — no bonus';return}
+  const c=await a.client.rpc('sd_double_claim',{p_view:s.data});if(c.error)throw c.error;dbB.textContent='✓ +'+c.data.blue+' 💎';toast('📺 Crystals doubled: <b>+'+c.data.blue+'</b> 💎');try{await a.refresh()}catch(e){}window.sdDailyRefresh?.()}
+  catch(e){dbB.textContent=(e&&e.message)||'Something went wrong';dbB.disabled=false}finally{adBusy=false}}}
+addEventListener('sd-match-end',e=>{const d=e.detail||{};if(window.SD_SPEC)return;LAST=d;if(shB)shB.textContent=d.won?'📣 SHARE MY WIN':'📣 CHALLENGE A FRIEND';prepDouble(d,0)});
+/* ---------- challenge links: ?beat=1 ---------- */
+let chal=false;try{const q=new URLSearchParams(location.search);if(q.get('beat')==='1'){chal=true;q.delete('beat');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
+if(chal){const box=document.createElement('div');box.id='sbChal';box.innerHTML='<div role="dialog" aria-label="Challenge"><h3>🔥 A FRIEND CHALLENGED YOU!</h3><p>Your friend just played RPS Rivals. Can you beat the computer too?</p><p class="sbG"></p><div class="sbBtns"><button type="button" class="sbYes">▶ ACCEPT CHALLENGE</button><button type="button" class="ghost sbNo">LATER</button></div></div>';stage.appendChild(box);
+ const show=()=>{box.querySelector('.sbG').textContent=acc()?'':'Make an account with this link and get +25 💎 to start!';box.classList.add('show')};
+ box.querySelector('.sbNo').onclick=()=>box.classList.remove('show');box.onclick=e=>{if(e.target===box)box.classList.remove('show')};
+ box.querySelector('.sbYes').onclick=()=>{box.classList.remove('show');if(window.sdPreBattleCpu)window.sdPreBattleCpu();else document.querySelector('#modeBtns [data-mode=cpu]')?.click()};
+ if(document.getElementById('sdBoot')?.classList.contains('gone'))setTimeout(show,800);else addEventListener('sd-loaded',()=>setTimeout(show,1200),{once:true});
+ new MutationObserver(()=>{if(stage.classList.contains('match-active'))box.classList.remove('show')}).observe(stage,{attributes:true,attributeFilter:['class']})}
+})();</script>
+<!-- ONLINE COUNT (v1.35.0, Dainis): the ONLINE tab of the play card #lbMode shows "● N" players online now (lobby presence, you
+ included), and the RANKED / UNRANKED boxes show how many OTHER players are searching right now — ranked from the server
+ (sd_ranked_searching(), a number only, polled every 8 s while the lobby is on screen), unranked from lobby presence (`q`). -->
+<style>
+#lbMode .lmTabs button .lmOn{display:inline-block;margin-left:.45em;padding:.12em .45em;border-radius:999px;background:rgba(62,224,143,.16);color:#5dff9f;font-size:.92em;letter-spacing:0;white-space:nowrap;vertical-align:.05em}
+#lbMode .lmTabs button.on .lmOn{background:rgba(0,0,0,.22);color:#0d5c32}
+#lbMode .lmOn i,#lbMode .lmWait i{font-style:normal;animation:lmOnDot 1.6s ease-in-out infinite}
+#lbMode .lmBox h5 .lmWait{margin-left:auto;flex:none;padding:.22em .55em;border-radius:999px;font:800 calc(9px * var(--sk,1))/1 Arial,sans-serif;letter-spacing:0;white-space:nowrap;background:rgba(255,255,255,.07);color:var(--mu)}
+#lbMode .lmBox h5 .lmWait.yes{background:rgba(62,224,143,.16);color:#5dff9f}
+#lbMode .lmBox h5 .lmWait:not(.yes) i{animation:none;opacity:.5}
+@keyframes lmOnDot{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#lbMode .lmOn i,#lbMode .lmWait i{animation:none}}
+</style>
+<script>(()=>{let RK=null;
+const tag=(box,n)=>{const h=document.querySelector('#lbMode [data-p=online] .lmBox'+box+' h5');if(!h)return;let s=h.querySelector('.lmWait');if(n==null){if(s)s.remove();return}
+ if(!s){s=document.createElement('span');s.className='lmWait';h.appendChild(s)}s.classList.toggle('yes',n>0);s.innerHTML='<i>●</i> '+n+' searching';
+ s.title=n?n+(n===1?' player is':' players are')+' looking for a match right now':'Nobody is searching right now — start a search and wait, or invite a friend'};
+const paint=()=>{const b=document.querySelector('#lbMode .lmTabs [data-t=online]');if(!b)return;const n=window.sdOnlineN|0;let s=b.querySelector('.lmOn');
+ if(!n){if(s)s.remove();b.removeAttribute('title')}else{if(!s){s=document.createElement('span');s.className='lmOn';b.appendChild(s)}s.innerHTML='<i>●</i> '+n;b.title=n+(n===1?' player':' players')+' online now'}
+ tag('.rk',RK);tag(':not(.rk)',window.sdOnlineN?(window.sdQSearch|0):null)};
+async function poll(){const st=document.getElementById('stage');if(document.hidden||!st||!st.classList.contains('selecting')||st.dataset.mode!=='gate')return;
+ try{const c=window.sdAccount?.client||(typeof sbClient==='function'?await sbClient():null);if(!c)return;const r=await c.rpc('sd_ranked_searching');RK=r.error?null:(r.data|0)}catch(e){RK=null}paint()}
+addEventListener('sd-online',paint);setTimeout(()=>{paint();poll()},1800);setInterval(paint,5000);setInterval(poll,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});})();</script>
 </html>
