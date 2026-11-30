@@ -4,12 +4,13 @@
   {
    "v": "1.50.0",
    "date": "2026-11-30",
-   "title": "New Frozen Temple",
+   "title": "New Frozen Temple + smoother phones",
    "new": [
     "Frozen Temple has a brand-new look: a glowing cracked-ice floor, frozen stone gateways, crystal pillars, blue-flame fountains, a polar bear and a pair of penguins."
    ],
    "fixed": [
-    "Phones: in a match the camera zooms in a little on wide screens, so you no longer see empty space past the edge of the arena."
+    "Phones: in a match the camera zooms in a little on wide screens, so you no longer see empty space past the edge of the arena.",
+    "Older phones run much smoother: phones use lighter graphics, and if a match still runs slowly the game switches to LOW graphics by itself (and remembers it)."
    ]
   },
   {
