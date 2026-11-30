@@ -5342,7 +5342,7 @@ const rankOf=w=>{let i=0;RANKS.forEach((r,k)=>{if((w==null?1000:w)>=r[1])i=k});r
 const starOf=m=>{m=m==null?1000:m;if(m>=2500)return 0;if(m<1000)return m<800?1:Math.min(5,Math.floor((m-800)/50)+2);return 1+Math.floor(((m-1000)%250)/50)};
 const starAt=m=>{/* rating where the current star starts and the next star begins */m=m==null?1000:m;if(m>=2500)return [2500,null];if(m<800)return [0,800];const lo=m<1000?800+50*Math.floor((m-800)/50):1000+50*Math.floor((m-1000)/50);return [lo,lo+50]};
 const rankName=m=>{const i=rankOf(m),st=starOf(m);return RANKS[i][0]+(st?' '+'★'.repeat(st):'')};
-window.sdRankName=rankName;window.sdRanks=RANKS;window.sdStarOf=starOf;
+window.sdRankName=rankName;window.sdRanks=RANKS;window.sdStarOf=starOf;window.sdStarAt=starAt;
 const badge=(i,title)=>'<span class="rkB" data-t="'+i+'" title="'+(title||RANKS[i][0])+'">'+(window.SD_RANK_SVG?window.SD_RANK_SVG(i):RANKS[i][0][0])+'</span>';
 window.sdRankOf=rankOf;window.sdRankBadge=badge;
 /* ---------- top navigation ---------- */
@@ -5807,8 +5807,9 @@ const PROPS=['position','left','top','width','height','right','bottom','max-heig
 const vis=e=>e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none';
 function cols(){const m=stage.dataset.mode,hubMenu=document.getElementById('hub')?.dataset.v==='menu',onL=document.getElementById('onLeft');
  const lb4=document.documentElement.classList.contains('lb4'),side=stage.classList.contains('sdSideOpen');
- const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:m==='gate'&&lb4?['#accountBar','#rankCard','*#lbDaily','#eventCard']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
- const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb4?(side?['*']:['#lobbyBoard','*#lbMode','#lbTut']):['*','#eventCard']):[];
+ const lb6=document.documentElement.classList.contains('lb6');
+ const L=m==='online'&&vis(onL)&&!hubMenu?['#accountBar','*#onLeft']:m==='gate'&&lb6?['#accountBar','*#lbDaily','#eventCard']:m==='gate'&&lb4?['#accountBar','#rankCard','*#lbDaily','#eventCard']:['#accountBar','#rankCard','#howMini','*#lobbyBoard'];
+ const R=m==='online'?['#podium','*#online .onBox','#eventCard']:m==='cpu'?['*#selectionBottom','#readyPlayer']:m==='gate'?(lb6?['*#lbMode','#lbTut']:lb4?(side?['*']:['#lobbyBoard','*#lbMode','#lbTut']):['*','#eventCard']):[];
  return [[L,'l'],[R,'r']]}
 function clear(){touched.forEach(e=>PROPS.forEach(p=>e.style.removeProperty(p)));touched.clear()}
 function set(e,o){for(const k in o)e.style.setProperty(k,o[k],'important');touched.add(e)}
@@ -6197,14 +6198,12 @@ const STEPS=[
  /* v1.50.3 (Dainis): phones/tablets see GRAPHICS first — on older phones matches only run smoothly on LOW */
  ...((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?[[['#gfxBtn'],'⚙️ PLAYING ON A PHONE?','First, tap <b>⚙️</b> to choose your GRAPHICS.<br>If the game feels slow or jumpy, pick <b>LOW</b> — matches run much smoother. You can change it any time.']]:[]),
  [[],'👋 WELCOME, RIVAL!','RPS Rivals is rock · paper · scissors with heroes.<br>🪨 Rock beats ✂️ scissors · ✂️ scissors beat 📄 paper · 📄 paper beats 🪨 rock.<br>This short tour shows you around — tap NEXT.'],
- [['#topNav .tnTabs'],'THE MENU','Every page opens here in the middle — your panels on the left and right always stay. ▶ PLAY brings you back to your hero.'],
- [['#hNext','#hPrev'],'👀 LOOK AT THE HEROES','Tap ‹ › (or swipe) to see another hero in the lobby. <b>Try it now!</b>',{act:'sd-fav'}],
- [['#topNav [data-tab=heroes]'],'🦸 HEROES','Read about every hero, see its level and buy new ones. You choose your fighter after a match is found.'],
- [['#topNav [data-tab=arenas]'],'🗺️ ARENAS','Look at the arenas and their pick timers. 3 are free — unlock more with 💎. Before every match you pick one of yours.'],
- [['#playerCard'],'👤 YOUR PROFILE','Your name, avatar and crystals. 💎 blue crystals buy arenas, avatars, card skins and looks; pink 💎 are rare. Log in so they are saved.'],
- [['#rankCard'],'🏆 YOUR RANK','Your rating goes up when you win RANKED matches and down when you lose. Climb Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend. Hover or tap the card to see every rank.'],
- [['#lbDaily','#dailyCardBtn'],'📋 DAILY TASKS','Finish tasks every day for crystals. Tap the panel for the daily reward calendar.'],
- [['#lobbyBoard'],'📊 WEEKLY TOP 3','The best RANKED players this week. The top 3 win crystals every Monday!'],
+ [['#v6Shop','#gfxBtn','#fsBtn'],'THE TOP BAR','🛒 SHOP · 🔔 inbox (friends + messages) · ⚙️ graphics · 📰 news · ? help · 🔊 sound · ⛶ full screen. Pages open here in the middle — your panels on the left and right always stay. The logo brings you back to your hero.'],
+ [['#hNext','#hPrev'],'👀 LOOK AT THE HEROES','Tap ‹ › (or swipe) to see every hero. Heroes you don\'t own yet show <b>🔓 UNLOCK</b> under them. <b>Try it now!</b>',{act:'sd-fav'}],
+   [['#playerCard'],'👤 YOUR PROFILE','Tap it to open your account. Your name, avatar, level and crystals. 💎 blue crystals buy arenas, avatars, card skins and looks; pink 💎 are rare. Log in so they are saved.'],
+ [['#playerCard .pcRk','#playerCard'],'🏆 YOUR RANK','The badge next to your name. Your rating goes up when you win RANKED matches and down when you lose. Climb Bronze → Silver → Gold → Platinum → Diamond → Master → Grandmaster → Legend. Hover or tap the badge to see your rating and every rank.'],
+ [['#lbDaily'],'📋 DAILY TASKS','Finish tasks every day for crystals. Tap the panel for the daily reward calendar.'],
+ [['#v6Top'],'📊 WEEKLY TOP 3','The best RANKED players this week. The top 3 win crystals every Monday! Tap it for the full leaderboard.'],
  [['#lbMode'],'🎮 FIND A MATCH','ONLINE: 🏆 RANKED (rewards) or ⚔️ UNRANKED (just for fun), or ✉️ INVITE FRIEND. OFFLINE: 🤖 VS COMPUTER. While you search, the timer and ✕ CANCEL SEARCH show right here — and you can keep looking around.'],
  [[],'✓ GET READY','When a match is found, the middle turns into the pre-battle screen. You have <b>15 seconds</b> to pick your hero and one of your arenas, then press <b>READY</b>. The match starts as soon as both players are ready.'],
  [[],'🗺️ ONE ARENA PER MATCH','The whole match is played in one arena. Against the computer it is the arena you pick; online it is one of the two players\' picks.'],
@@ -6282,7 +6281,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.52.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.53.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -6433,7 +6432,7 @@ function stack(){const L=[...document.querySelectorAll('.sdToast')];if(!L.length
 new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.classList&&n.classList.contains('sdToast'))))requestAnimationFrame(stack)}).observe(stage,{childList:true});
 new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.classList&&n.classList.contains('sdToast'))))requestAnimationFrame(stack)}).observe(document.body,{childList:true});
 /* a match starting (e.g. a room host pressed start) closes windows opened in the lobby, so they never cover the game */
-setInterval(()=>{if(stage.classList.contains('selecting'))return;['updDlg','bugDlg'].forEach(id=>{const d=document.getElementById(id);if(d&&d.open)try{d.close()}catch(e){}})},400);addEventListener('resize',()=>{const sb=document.getElementById('specBar');if(sb)sb.style.removeProperty('left');setTimeout(placeSpec,60)});
+setInterval(()=>{if(stage.classList.contains('selecting'))return;['updDlg','bugDlg'].forEach(id=>{const d=document.getElementById(id);if(d&&d.open)try{d.close()}catch(e){}})},400);
 })();
 </script>
 <!-- ===== MENU GROWS WITH THE GAME (v1.2.2): in full screen / big windows the top menu, brand and round icons scale with the stage ===== -->
@@ -7055,10 +7054,12 @@ const list=()=>{try{return (window.sdRoster?window.sdRoster():[]).filter(c=>c&&c
 /* v1.25.1: the arrows stay while a side panel (HEROES, ARENAS, RANK, THEME…) is open in the right column — only a full page that covers the game hides them */
 const fullPage=()=>!!((document.documentElement.classList.contains('lb5')&&(document.querySelector('dialog.sdPage[open],#heroPick.show,#arenaSide.show,#v5Inv.show')||document.documentElement.classList.contains('pbOn')))||document.querySelector('dialog.sdPage:not(.sdSide)[open]')||document.querySelector('#heroPick.show:not(.sdSide)')||document.querySelector('#wiz.on')||stage.classList.contains('wizOn'));
 const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate'&&!fullPage();
-const step=d=>{/* v1.26.0: the arrows skip heroes you haven't bought (HERO SHOP) */const r=list().filter(c=>!(window.sdHeroLocked&&window.sdHeroLocked(c.key)));if(r.length<2||!window.sdSetFav)return;const cur=window.sdFavHero&&window.sdFavHero();let i=r.findIndex(c=>c.key===cur);if(i<0)i=0;const k=r[(i+d+r.length)%r.length].key;try{window.sdSetFav(k)}catch(e){}try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}paint()};
+const step=d=>{/* v1.53.0 (Dainis): the arrows go through EVERY hero — a hero you don't own yet is only shown (window.SD_PEEK), the hero plate then offers UNLOCK */const r=list();if(r.length<2||!window.sdSetFav)return;const cur=window.SD_PEEK||(window.sdFavHero&&window.sdFavHero());let i=r.findIndex(c=>c.key===cur);if(i<0)i=0;const k=r[(i+d+r.length)%r.length].key;
+ if(window.sdHeroLocked&&window.sdHeroLocked(k)){window.SD_PEEK=k;try{Scene3D.selectHeroPreview&&Scene3D.selectHeroPreview(k)}catch(e){}try{window.dispatchEvent(new Event('sd-peek'))}catch(e){}paint();return}
+ window.SD_PEEK=null;try{window.sdSetFav(k)}catch(e){}try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}try{window.dispatchEvent(new Event('sd-peek'))}catch(e){}paint()};
 L.onclick=e=>{e.stopPropagation();step(-1)};R.onclick=e=>{e.stopPropagation();step(1)};
 function paint(){const r=list(),on=lobby()&&r.length>1;L.classList.toggle('show',on);R.classList.toggle('show',on);D.classList.toggle('show',on);if(!on){const sr=stage.getBoundingClientRect(),nv=document.getElementById('topNav');if(sr.width&&nv&&nv.offsetParent)stage.style.setProperty('--plTop',Math.round(nv.getBoundingClientRect().bottom+sr.height*.018-sr.top)+'px');return}
- const cur=window.sdFavHero&&window.sdFavHero();if(D.children.length!==r.length)D.innerHTML=r.map(()=>'<i></i>').join('');[...D.children].forEach((x,i)=>x.classList.toggle('on',r[i].key===cur));
+ const cur=window.SD_PEEK||(window.sdFavHero&&window.sdFavHero());if(D.children.length!==r.length)D.innerHTML=r.map(()=>'<i></i>').join('');[...D.children].forEach((x,i)=>x.classList.toggle('on',r[i].key===cur));
  const sr=stage.getBoundingClientRect();if(!sr.width)return;
  {const nv=document.getElementById('topNav'),bl=document.getElementById('brandLogo');const nb=nv&&nv.offsetParent?nv.getBoundingClientRect().bottom:sr.top;const lb=bl&&bl.offsetParent&&getComputedStyle(bl).visibility!=='hidden'?bl.getBoundingClientRect().bottom:0;
   stage.style.setProperty('--plTop',Math.round(Math.max(nb+sr.height*.018,lb+6)-sr.top)+'px')}
@@ -7933,21 +7934,25 @@ addEventListener('sd-match-end',e=>{const d=e.detail||{};if(!d.online||!acc())re
 /* the ladder pop-up */
 const L=document.createElement('div');L.id='rkLadder';L.setAttribute('role','tooltip');stage.appendChild(L);
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+/* v1.53.0: the top of the pop-up = your rank, rating and progress to the next star / rank (opened from the badge next to your name) */
+function meBox(RT,R,cur){if(!acc()||!RT)return'';const m=RT.mmr,sa=window.sdStarAt?window.sdStarAt(m):[m,null],nxt=R[cur+1];const nm=window.sdRankName?window.sdRankName(m):R[cur][0];
+ const pct=sa[1]!=null?Math.max(0,Math.min(100,Math.round((m-sa[0])*100/Math.max(1,sa[1]-sa[0])))):100;
+ return '<div class="rkMe">'+(window.sdRankBadge?window.sdRankBadge(cur):'')+'<div><b>'+esc(nm)+'</b><small>'+m.toLocaleString('en')+' rating'+(RT.games?' · '+RT.games+' ranked':'')+(RT.place?' · #'+RT.place:'')+'</small><div class="pBar"><i style="width:'+pct+'%"></i></div><small>'+(sa[1]!=null?(sa[1]-m)+' more rating to '+esc(window.sdRankName?window.sdRankName(sa[1]):'the next star'):'LEGEND — the top rank!')+(nxt&&sa[1]!==nxt[1]?' · '+nxt[0]+' at '+nxt[1].toLocaleString('en'):'')+'</small></div></div>'}
 function paintLadder(){const R=window.sdRanks;if(!R)return;const RT=window.sdRT,m=RT?RT.mmr:null,cur=m==null?-1:R.reduce((k,r,i)=>m>=r[1]?i:k,0);
  const range=i=>i===R.length-1?R[i][1].toLocaleString('en')+'+':(i===0?'under ':R[i][1].toLocaleString('en')+'–')+(R[i+1][1]-(i===0?0:1)).toLocaleString('en');
- L.innerHTML='<h4>🏆 RANKS</h4><p>Play <b>RANKED</b> online. A win gives about <b>+25 rating</b>, a loss about <b>−25</b>. Beat a stronger player for more. Your rank goes <b>up and down</b> with your rating.</p>'+
+ L.innerHTML='<h4>🏆 '+(acc()?'YOUR RANK':'RANKS')+'</h4>'+meBox(RT,R,cur)+'<p>Play <b>RANKED</b> online. A win gives about <b>+25 rating</b>, a loss about <b>−25</b> (every change is 5–45). Beat a stronger player for more, lose to a weaker one and you drop more. Only RANKED matches change your rating.</p><p><b>Promotion &amp; demotion:</b> your rank comes straight from your rating — reach a rank\'s rating and you go up at once, drop under it and you go down at once. The rating never goes below 0.</p>'+
   '<ol>'+R.map((r,i)=>'<li class="'+(i===cur?'me':'')+'">'+(window.sdRankBadge?window.sdRankBadge(i):'')+'<span>'+r[0]+(i<R.length-1?' ★1–★5':'')+'</span><small>'+range(i)+'</small></li>').reverse().join('')+'</ol>'+
   '<p style="margin:8px 0 0">Every rank has <b>5 stars</b> — one star every 50 rating. <b>LEGEND</b> players get a place number: Legend #1, #2…</p>'+
   (acc()?'<div class="you">'+(RT?'You: <b>'+esc(window.sdRankName(RT.mmr))+'</b> · '+RT.mmr.toLocaleString('en')+' rating'+(RT.place?' · #'+RT.place+' of '+RT.players+' ranked players':' · play your first ranked match!'):'Loading your rating…')+'</div>':'<div class="you">Log in to get a rating — everyone starts at 1,000 (SILVER ★1).</div>')}
-function place(){const rc=document.getElementById('rankCard');if(!rc)return;const S=stage.getBoundingClientRect(),C=rc.getBoundingClientRect();
+function place(){const pr=document.querySelector('#playerCard .pcRk'),rc=pr&&pr.offsetParent?pr:document.getElementById('rankCard');if(!rc)return;const S=stage.getBoundingClientRect(),C=rc.getBoundingClientRect();
  const w=Math.min(330,Math.max(240,S.width*.3));L.style.width=w+'px';let left=C.right-S.left+8,top=C.top-S.top;
  if(left+w>S.width-6)left=Math.max(6,(S.width-w)/2);L.style.left=left+'px';L.style.maxHeight=(S.height-12)+'px';const hh=Math.min(L.scrollHeight||0,S.height-12);top=Math.max(6,Math.min(top,S.height-hh-6));L.style.top=top+'px'}
 let hideT=null;const show=()=>{clearTimeout(hideT);if(stage.classList.contains('match-active'))return;paintLadder();L.classList.add('show');place();if(!window.sdRT)window.sdLoadRT()};
 const hide=()=>{hideT=setTimeout(()=>L.classList.remove('show'),120)};
 const hover=matchMedia('(hover:hover)').matches;
-document.addEventListener('mouseover',e=>{if(!hover)return;if(e.target.closest&&(e.target.closest('#rankCard')||e.target.closest('#rkLadder')))show()});
-document.addEventListener('mouseout',e=>{if(!hover)return;const to=e.relatedTarget;if(e.target.closest&&(e.target.closest('#rankCard')||e.target.closest('#rkLadder'))&&!(to&&to.closest&&(to.closest('#rankCard')||to.closest('#rkLadder'))))hide()});
-document.addEventListener('click',e=>{const t=e.target;if(t.closest&&t.closest('#rankCard')&&!t.closest('button')){if(L.classList.contains('show')&&!hover)L.classList.remove('show');else show();return}if(!(t.closest&&t.closest('#rkLadder')))L.classList.remove('show')},true);
+document.addEventListener('mouseover',e=>{if(!hover)return;if(e.target.closest&&(e.target.closest('#rankCard,.pcRk')||e.target.closest('#rkLadder')))show()});
+document.addEventListener('mouseout',e=>{if(!hover)return;const to=e.relatedTarget;if(e.target.closest&&(e.target.closest('#rankCard,.pcRk')||e.target.closest('#rkLadder'))&&!(to&&to.closest&&(to.closest('#rankCard,.pcRk')||to.closest('#rkLadder'))))hide()});
+document.addEventListener('click',e=>{const t=e.target;if(t.closest&&(t.closest('.pcRk')||t.closest('#rankCard')&&!t.closest('button'))){e.stopPropagation();if(L.classList.contains('show')&&!hover)L.classList.remove('show');else show();return}if(!(t.closest&&t.closest('#rkLadder')))L.classList.remove('show')},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')L.classList.remove('show')});
 new MutationObserver(()=>{if(stage.classList.contains('match-active')||!stage.classList.contains('selecting'))L.classList.remove('show')}).observe(stage,{attributes:true,attributeFilter:['class']});
 addEventListener('resize',()=>{if(L.classList.contains('show'))place()});
@@ -8052,6 +8057,227 @@ html.sdLowFx #stage.selecting #playerCard,html.sdLowFx #select #heroCollection,h
    const S=st.getBoundingClientRect(),R=u.getBoundingClientRect();Object.assign(gb.style,{display:'grid',width:R.width+'px',height:R.height+'px',top:(R.top-S.top)+'px',left:(R.left-S.left-R.width-6)+'px',borderRadius:getComputedStyle(u).borderRadius,fontSize:Math.round(R.height*.5)+'px'})};
    setInterval(pl,700);addEventListener('resize',()=>setTimeout(pl,80));addEventListener('sd-loaded',()=>setTimeout(pl,100))}}
  (function addRules(n){const r=document.getElementById('rulesDialog');if(!r){if(n<40)setTimeout(()=>addRules(n+1),250);return}if(r.querySelector('.rGfx'))return;const b=document.createElement('button');b.type='button';b.className='rGfx';b.textContent='⚙️ GRAPHICS SETTINGS';b.onclick=()=>{r.close();window.sdOpenGfx()};const ok=[...r.querySelectorAll(':scope > button')].pop();r.insertBefore(b,ok||null)})(0);
+})();
+</script>
+<style>/* ===== LOBBY v6 — PREMIUM GOLD (v1.53.0, Dainis, from his reference picture). The permanent look of the game:
+ dark obsidian/bronze panels, gold bevelled frames with corner diamonds, champagne gold headings, amber main buttons.
+ REUSABLE PIECES (use them for new panels/buttons, don't invent new looks):
+   --v6Frame  big panel frame   → border-style:solid;border-width:2px;border-image:var(--v6Frame) 22 fill / 13px stretch
+   --v6Small  small inner box   → border-image:var(--v6Small) 10 fill / 7px stretch
+   --v6Btn    dark gold button  → border-image:var(--v6Btn) 10 fill / 7px stretch
+   --v6Amb    amber main button → border-image:var(--v6Amb) 10 fill / 7px stretch
+   .v6Ring    round gold icon (top bar)
+ Frames are SVG pictures used as border-image: no shaders, no blur, no animation. Layout: script block below. ===== */
+html.lb6,html.lb6 #stage{--pnl:rgba(21,17,12,.95);--pnl2:rgba(32,25,17,.97);--ln:#4a3719;--ln2:#8a6a33;--tx:#f4ead6;--mu:#b6a88e;--gd:#e8c67e;--gd2:#a8772e;--th0:#0b0907;--thNav:linear-gradient(180deg,#17120d,#0a0806);--thGlow:rgba(240,180,70,.35);--thBody:#050403;
+ --thBtn:linear-gradient(180deg,#ffe29a,#e7a63c 50%,#b8741c);--thBtnTx:#2a1803;--cr:#e0784a;--tl:#e9b65c;--v6Ch:#f1d9a0;--v6Txt:#f4ead6;--v6Mu:#b6a88e;
+ --v6Frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff2c4'/%3E%3Cstop offset='.28' stop-color='%23e2b45a'/%3E%3Cstop offset='.55' stop-color='%238c5d22'/%3E%3Cstop offset='.78' stop-color='%23d9a94e'/%3E%3Cstop offset='1' stop-color='%23fbe2a0'/%3E%3C/linearGradient%3E %3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23241c14' stop-opacity='.95'/%3E%3Cstop offset='.5' stop-color='%2315110c' stop-opacity='.94'/%3E%3Cstop offset='1' stop-color='%230b0906' stop-opacity='.96'/%3E%3C/linearGradient%3E %3Cg id='c'%3E%3Cpath d='M1.5 18V8.2L8.2 1.5H18' fill='none' stroke='%23fff0b8' stroke-width='2.4'/%3E%3Cpath d='M10.6 6.8L14.4 10.6L10.6 14.4L6.8 10.6Z' fill='url(%23g)' stroke='%233a2508' stroke-width='.6'/%3E%3C/g%3E%3C/defs%3E %3Cpath d='M8 .5H72L79.5 8V72L72 79.5H8L.5 72V8Z' fill='url(%23b)' stroke='%23000' stroke-opacity='.8'/%3E %3Cpath d='M8.4 2H71.6L78 8.4V71.6L71.6 78H8.4L2 71.6V8.4Z' fill='none' stroke='url(%23g)' stroke-width='2'/%3E %3Cpath d='M11 5.5H69L74.5 11V69L69 74.5H11L5.5 69V11Z' fill='none' stroke='%238a6630' stroke-opacity='.6' stroke-width='.8'/%3E %3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='rotate(90 40 40)'/%3E%3Cuse href='%23c' transform='rotate(180 40 40)'/%3E%3Cuse href='%23c' transform='rotate(270 40 40)'/%3E%3C/svg%3E");--v6Small:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff2c4'/%3E%3Cstop offset='.28' stop-color='%23e2b45a'/%3E%3Cstop offset='.55' stop-color='%238c5d22'/%3E%3Cstop offset='.78' stop-color='%23d9a94e'/%3E%3Cstop offset='1' stop-color='%23fbe2a0'/%3E%3C/linearGradient%3E %3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232a2117' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23120e0a' stop-opacity='.92'/%3E%3C/linearGradient%3E%3C/defs%3E %3Cpath d='M5 .8H35L39.2 5V35L35 39.2H5L.8 35V5Z' fill='url(%23b)' stroke='url(%23g)' stroke-width='1.4'/%3E%3C/svg%3E");--v6Btn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff2c4'/%3E%3Cstop offset='.28' stop-color='%23e2b45a'/%3E%3Cstop offset='.55' stop-color='%238c5d22'/%3E%3Cstop offset='.78' stop-color='%23d9a94e'/%3E%3Cstop offset='1' stop-color='%23fbe2a0'/%3E%3C/linearGradient%3E %3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232c2318'/%3E%3Cstop offset='1' stop-color='%23100c08'/%3E%3C/linearGradient%3E%3C/defs%3E %3Cpath d='M6 .8H34L39.2 6V34L34 39.2H6L.8 34V6Z' fill='url(%23b)' stroke='url(%23g)' stroke-width='1.6'/%3E%3C/svg%3E");--v6Amb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E %3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe7a6'/%3E%3Cstop offset='.45' stop-color='%23f2b54a'/%3E%3Cstop offset='.55' stop-color='%23d98e24'/%3E%3Cstop offset='1' stop-color='%23f0b04a'/%3E%3C/linearGradient%3E %3ClinearGradient id='e' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6d4'/%3E%3Cstop offset='1' stop-color='%237a4a10'/%3E%3C/linearGradient%3E%3C/defs%3E %3Cpath d='M6 .8H34L39.2 6V34L34 39.2H6L.8 34V6Z' fill='url(%23a)' stroke='%234a2c06' stroke-width='1.4'/%3E%3Cpath d='M6.6 2.6H33.4L37.4 6.6V33.4L33.4 37.4H6.6L2.6 33.4V6.6Z' fill='none' stroke='url(%23e)' stroke-opacity='.75' stroke-width='.9'/%3E%3C/svg%3E")}
+/* ---------- panels ---------- */
+html.lb6.lb6 body #stage#stage.selecting :is(#playerCard,#lbDaily,#eventCard,#lbMode,#lbTut,#v6Top,.v5Mid),html.lb6.lb6 body #stage#stage :is(.v5Mid){background:none!important;border-style:solid!important;border-width:2px!important;border-color:transparent!important;border-radius:0!important;
+ border-image:var(--v6Frame) 22 fill / 13px stretch!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;outline:0!important}
+html.lb6.lb6 body #stage#stage.selecting #accountBar{background:none!important;border:0!important;box-shadow:none!important}
+html.lb6.lb6 body #stage#stage.selecting :is(#lbDaily,#lbMode,#eventCard,#playerCard){padding:11px 12px!important}html.lb6.lb6 body #stage#stage.selecting #v6Top{padding:7px 11px 8px!important}
+html.lb6.lb6 body #stage#stage.selecting #lbTut{padding:8px!important}
+/* panel titles: champagne gold, Cinzel */
+html.lb6 #stage.selecting :is(#lbDaily .ldHead b,#lbMode .lmBox h5,#eventCard .evTop b,#v6Top .v6TT),html.lb6 dialog :is(h2,h3,h4){font-family:Cinzel,Georgia,serif!important;font-weight:900!important;letter-spacing:.07em!important;color:var(--v6Ch)!important;text-shadow:0 1px 0 #000,0 0 10px rgba(240,190,90,.18)!important}
+html.lb6 #stage.selecting #lbDaily .ldHead b{font-size:calc(12.5px * var(--sk,1))!important}
+html.lb6 #stage.selecting :is(#lbDaily,#lbMode,#eventCard,#playerCard) p,html.lb6 #stage.selecting #lbDaily .ldT{color:var(--v6Txt)}
+/* inner boxes (ranked / unranked / daily rows) */
+html.lb6.lb6 body #stage#stage.selecting :is(#lbMode .lmBox,#lbDaily .ldItem){background:none!important;border-style:solid!important;border-width:1px!important;border-color:transparent!important;border-radius:0!important;border-image:var(--v6Small) 10 fill / 7px stretch!important;box-shadow:none!important}
+html.lb6.lb6 body #stage#stage.selecting #lbMode .lmBox.srch{filter:drop-shadow(0 0 6px rgba(240,180,70,.45))}
+html.lb6 #stage.selecting #lbDaily .ldItem.done{filter:drop-shadow(0 0 4px rgba(240,180,70,.5))}
+/* ---------- buttons ---------- */
+html.lb6.lb6 body #stage#stage :is(#lbMode .lmBtns button,#lbMode .lsCancel,#lbDaily .ldGo,#eventCard>button,.v5Det .vdBtns button,#v5Inv .ivRow button,#pb .pbBtns button,.v6Gbtn button,#heroPlate .hpUnl){border-style:solid!important;border-width:1px!important;border-color:transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+ border-image:var(--v6Btn) 10 fill / 7px stretch!important;color:var(--v6Ch)!important;font-family:Cinzel,Georgia,serif!important;font-weight:900!important;letter-spacing:.07em!important;text-shadow:0 1px 0 #000!important;transition:filter .12s,transform .08s}
+html.lb6.lb6 body #stage#stage :is(#lbMode .lmBtns button.gold,#pb .pbReady,.v5Det .vdBtns button.gold,#v5Inv .ivRow button:not(:disabled),.v6Gbtn button.gold,#heroPlate .hpUnl){border-image:var(--v6Amb) 10 fill / 7px stretch!important;color:#2a1803!important;text-shadow:0 1px 0 rgba(255,240,200,.55)!important}
+html.lb6 #stage :is(#lbMode .lmBtns button,#lbDaily .ldGo,#eventCard>button,#pb .pbBtns button,.v6Gbtn button,#heroPlate .hpUnl):hover:not(:disabled){filter:brightness(1.14)}
+html.lb6 #stage :is(#lbMode .lmBtns button,#pb .pbBtns button,.v6Gbtn button,#heroPlate .hpUnl):active:not(:disabled){transform:translateY(1px);filter:brightness(.92)}
+html.lb6.lb6 body #stage#stage #lbMode .lsCancel{color:#ffc7b8!important}
+html.lb6.lb6 body #stage#stage #lbMode .lmBtns button.gold{font-size:calc(12px * var(--sk,1))!important;padding:.72em .4em!important}
+/* ONLINE / OFFLINE tabs */
+html.lb6.lb6 body #stage#stage #lbMode .lmTabs{border-radius:0!important;background:rgba(0,0,0,.4)!important;border:1px solid #3d2d14;padding:2px!important}
+html.lb6.lb6 body #stage#stage #lbMode .lmTabs button{border-radius:0!important;font-family:Cinzel,Georgia,serif!important;font-weight:900!important;color:var(--v6Mu)!important}
+html.lb6.lb6 body #stage#stage #lbMode .lmTabs button.on{border-style:solid!important;border-width:1px!important;border-image:var(--v6Amb) 10 fill / 6px stretch!important;background:none!important;color:#2a1803!important}
+/* TUTORIAL button = a dark gold bar */
+html.lb6.lb6 body #stage#stage #lbTut .lmTut{border-radius:0!important;background:none!important;box-shadow:none!important;border-style:solid!important;border-width:1px!important;border-color:transparent!important;border-image:var(--v6Btn) 10 fill / 7px stretch!important;color:var(--v6Ch)!important;font-family:Cinzel,Georgia,serif!important;font-weight:900!important;animation:none!important}
+html.lb6.lb6 body #stage#stage #lbTut .lmTut::after{display:none!important}
+html.lb6 #lbTut .lmTut .ltT{font-family:Cinzel,Georgia,serif!important;font-weight:900!important;color:var(--v6Ch)!important;letter-spacing:.1em!important}
+html.lb6.lb6 body #stage#stage #lbTut .lmTut.sdShine{filter:drop-shadow(0 0 5px rgba(240,180,70,.55))}
+/* progress bars */
+html.lb6 #stage.selecting :is(#lbDaily,#eventCard,#playerCard,#heroPlate) :is(.pBar,.ldBar,.evBar,.hpXp){background:rgba(0,0,0,.55)!important;border:1px solid #3d2d14!important;border-radius:2px!important}
+html.lb6 #stage.selecting :is(#lbDaily,#eventCard,#playerCard,#heroPlate) :is(.pBar,.ldBar,.evBar,.hpXp)>i{background:linear-gradient(90deg,#9a5f16,#f2b54a 70%,#ffe6a0)!important;border-radius:1px!important}
+/* ---------- top bar: logo left, round gold icons right, no text menu ---------- */
+html.lb6 #topNav .tnTabs{display:none!important}
+html.lb6.lb6 body #stage#stage #topNav{background:linear-gradient(180deg,rgba(23,18,13,.96),rgba(10,8,6,.92))!important;border-bottom:0!important;box-shadow:0 1px 0 #5a4020,0 2px 0 rgba(0,0,0,.6)!important}
+html.lb6 #topNav::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#8c5d22 12%,#f4d58c 50%,#8c5d22 88%,transparent)}
+html.lb6.lb6 #topNav .tnBrand{font-family:Cinzel,Georgia,serif!important;font-weight:900!important;letter-spacing:.09em!important;background:linear-gradient(180deg,#fff4cf 10%,#e7bd62 52%,#9c6a24 92%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(0,0,0,.8))}
+html.lb6.lb6 #topNav .tnBrand span{color:transparent!important}
+html.lb6.lb6 #topNav .tnBrand .sdBeta{-webkit-text-fill-color:#2a1803;color:#2a1803!important;background:linear-gradient(180deg,#ffe29a,#e7a63c)!important;filter:none}
+html.lb6.lb6 body #stage#stage :is(#gfxBtn,#updBtn,#rulesBtn,#mute,#fsBtn,#v6Shop,#v6Mail).v6Ring{border-radius:50%!important;border:2px solid transparent!important;background:radial-gradient(circle at 50% 35%,#2b2219,#0d0a07 70%) padding-box,linear-gradient(150deg,#fff0bf,#c48f3a 40%,#6e4716 65%,#f0cd7c) border-box!important;
+ box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6)!important;color:var(--v6Ch)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important}
+html.lb6 #stage .v6Ring:hover{filter:brightness(1.18)}
+#v6Shop,#v6Mail{position:absolute;z-index:13;display:none;place-items:center;cursor:pointer;margin:0;line-height:1}
+#v6Mail .ibN{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#d9462f;color:#fff;font:900 10px/16px Arial,sans-serif;text-align:center;box-shadow:0 0 0 1.5px #1a120a}
+#v6Mail:not(.has) .ibN{display:none}
+#v6Mail.has{animation:v6ring 1.8s ease-in-out infinite}@keyframes v6ring{50%{filter:brightness(1.3)}}
+/* old pieces that the new layout replaces */
+html.lb6 #stage.selecting :is(#rankCard,#lobbyBoard,#dailyCardBtn,#wheelBtn){display:none!important}
+html.lb6 #playerCard #inboxBtn{display:none!important}
+html.lb6 #playerCard.pcFit .pcInfo{padding-right:0!important}
+/* ---------- player card: rank badge next to the name, level + XP bar, guests get LOG IN / REGISTER ---------- */
+html.lb6 #playerCard{cursor:pointer}
+html.lb6 #playerCard .pcTopRow{display:flex;align-items:center;gap:6px;min-width:0}
+html.lb6 #playerCard .pcName{font-family:Cinzel,Georgia,serif!important;font-weight:900!important;color:var(--v6Ch)!important;letter-spacing:.04em!important}
+#playerCard .pcRk{flex:none;display:inline-flex;align-items:center;gap:3px;margin:0;padding:1px 6px 1px 2px!important;border-radius:999px!important;border:1px solid #6b4f22!important;background:rgba(0,0,0,.45)!important;color:#ffd98a!important;font:900 calc(9px * var(--sk,1))/1 Arial,sans-serif!important;letter-spacing:.03em;cursor:help;white-space:nowrap;box-shadow:none!important;min-width:0;max-width:52%}
+html.lb6 #playerCard .pcRk .rkB{font-size:calc(17px * var(--sk,1))!important;width:1.15em!important;height:1.15em!important;flex:none;display:grid;place-items:center;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}html.lb6 #playerCard .pcRk .rkB svg{width:100%!important;height:100%!important;display:block}
+#playerCard .pcRk em{font-style:normal;color:#ffd36b;font-size:calc(8.5px * var(--sk,1));letter-spacing:-.04em;white-space:nowrap}
+#playerCard:not(.guest) .pcGuest{display:none!important}
+#playerCard .pcRk:hover,#playerCard .pcRk:focus-visible{border-color:var(--gd)!important;outline:0}
+#playerCard .pcLv{display:flex;align-items:center;gap:6px;margin-top:3px;font:900 calc(9px * var(--sk,1))/1 Arial,sans-serif;color:var(--v6Mu);letter-spacing:.05em;min-width:0}
+#playerCard .pcLv b{color:var(--v6Ch);font-family:Cinzel,Georgia,serif;white-space:nowrap}
+#playerCard .pcLv .pBar{flex:1;min-width:24px;height:6px;position:relative;overflow:hidden}
+#playerCard .pcLv .pBar>i{position:absolute;left:0;top:0;bottom:0}
+#playerCard .pcLv small{font:inherit;white-space:nowrap}
+#playerCard .pcGuest{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;min-width:0}
+#playerCard .pcGuest p{margin:0;font:700 calc(10px * var(--sk,1))/1.35 Arial,sans-serif;color:var(--v6Mu)!important}
+#playerCard .pcGuest .v6Gbtn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+html.lb6 body #playerCard .pcGuest button{white-space:nowrap!important;line-height:1.1!important;margin:0;padding:.6em .3em;font-size:calc(10.5px * var(--sk,1))!important;cursor:pointer;min-width:0;white-space:nowrap}
+html.lb6 #playerCard.guest :is(.pcGems,.pcStats,.pcCup,.pcLv,.pcRk){display:none!important}
+/* ---------- the rank pop-up (#rkLadder) in the same style ---------- */
+html.lb6 #rkLadder{border-radius:0!important;background:none!important;border-style:solid!important;border-width:2px!important;border-color:transparent!important;border-image:var(--v6Frame) 22 fill / 13px stretch!important;padding:14px 16px!important}
+#rkLadder .rkMe{display:flex;gap:10px;align-items:center;margin:0 0 8px;padding:8px 10px;border:1px solid #6b4f22;background:rgba(0,0,0,.35)}
+#rkLadder .rkMe .rkB{font-size:calc(30px * var(--sk,1));flex:none}
+#rkLadder .rkMe>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#rkLadder .rkMe b{font:900 calc(14px * var(--sk,1))/1.1 Cinzel,Georgia,serif;color:var(--v6Ch,#f1d9a0);letter-spacing:.04em}
+#rkLadder .rkMe small{font:700 calc(10.5px * var(--sk,1))/1.3 Arial,sans-serif;color:var(--mu)}
+#rkLadder .rkMe .pBar{height:6px;background:rgba(0,0,0,.55);border:1px solid #3d2d14;position:relative;overflow:hidden}
+#rkLadder .rkMe .pBar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#9a5f16,#f2b54a 70%,#ffe6a0)}
+/* ---------- WEEKLY TOP 3 at the top centre ---------- */
+#v6Top{position:absolute;z-index:6;display:none;box-sizing:border-box;cursor:pointer;flex-direction:column;gap:3px;color:var(--v6Txt);text-align:center;container-type:inline-size}
+html.lb6 #stage.selecting[data-mode=gate] #v6Top.show{display:flex}
+#v6Top .v6TT{display:flex;align-items:center;justify-content:center;gap:6px;font-size:calc(11px * var(--sk,1));line-height:1;white-space:nowrap}
+#v6Top .v6TT::before,#v6Top .v6TT::after{content:'';flex:1;max-width:22%;height:1px;background:linear-gradient(90deg,transparent,#c9953c)}
+#v6Top .v6TT::after{background:linear-gradient(90deg,#c9953c,transparent)}
+#v6Top .v6Row{margin-top:5px;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:6px}
+#v6Top .v6P{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 5px;border:1px solid #4a3719;background:rgba(0,0,0,.35)}
+#v6Top .v6P.p1{border-color:#b98a35;background:linear-gradient(180deg,rgba(120,85,25,.35),rgba(0,0,0,.35));padding:5px 6px}
+#v6Top .v6Av{position:relative;flex:none;width:calc(24px * var(--sk,1));height:calc(24px * var(--sk,1));border-radius:50%;display:grid;place-items:center;overflow:visible;background:#1a140d;border:1.5px solid var(--c);font-size:calc(13px * var(--sk,1))}
+#v6Top .v6Av>span{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+#v6Top .v6Av img,#v6Top .v6Av svg{width:100%;height:100%}
+#v6Top .p1 .v6Av{width:calc(30px * var(--sk,1));height:calc(30px * var(--sk,1))}
+#v6Top .v6Av i{position:absolute;left:50%;top:-.95em;transform:translateX(-50%);font-style:normal;font-size:calc(10px * var(--sk,1));line-height:1;filter:drop-shadow(0 1px 1px #000)}
+#v6Top .v6Av u{position:absolute;right:-4px;bottom:-4px;min-width:13px;height:13px;border-radius:7px;background:var(--c);color:#1a1006;font:900 9px/13px Arial,sans-serif;text-decoration:none;text-align:center}
+#v6Top .p1{--c:#f3cd6c}#v6Top .p2{--c:#d6d9de}#v6Top .p3{--c:#d98f55}
+#v6Top .v6N{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+#v6Top .v6N b{max-width:100%;font:900 calc(10px * var(--sk,1))/1.1 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--v6Txt)}
+#v6Top .v6N small{font:800 calc(8.5px * var(--sk,1))/1 Arial,sans-serif;color:var(--v6Mu);white-space:nowrap}
+#v6Top .v6P.ghost b{color:var(--v6Mu);font-weight:700}
+#v6Top:hover{filter:brightness(1.1)}
+#v6Top .v6Hint{font:800 calc(8.5px * var(--sk,1))/1 Arial,sans-serif;color:var(--v6Mu);letter-spacing:.04em;text-shadow:none}
+@container (max-width:300px){#v6Top .v6N small{display:none}#v6Top .v6Row{gap:4px}#v6Top .v6P{gap:4px;padding:3px}}
+@container (max-width:230px){#v6Top .v6N{display:none}#v6Top .v6P{justify-content:center}}
+html.lb6.pbOn #v6Top,html.lb6 #stage.selecting[data-mode=gate]:has(#heroPick.show,#arenaSide.show,#v5Inv.show,dialog.sdPage[open]) #v6Top{visibility:hidden!important}
+html.lb6.pbOn :is(#v6Shop,#v6Mail){pointer-events:none;filter:saturate(.55) brightness(.7)}
+/* ---------- hero plate: locked heroes get UNLOCK ---------- */
+html.lb6.lb6 body #stage#stage.selecting #heroPlate{background:none!important;border-style:solid!important;border-width:2px!important;border-color:transparent!important;border-radius:0!important;border-image:var(--v6Frame) 22 fill / 11px stretch!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lb6 #heroPlate .hpInfo b{color:var(--v6Ch)!important}
+#heroPlate .hpLock{display:none;font:900 calc(10px * var(--sk,1))/1.2 Arial,sans-serif;color:#ffd98a;white-space:nowrap}
+#heroPlate .hpUnl{display:none!important;flex:none;margin:0 0 0 6px!important;padding:.5em .9em!important;font-size:calc(10.5px * var(--sk,1))!important;cursor:pointer;white-space:nowrap}
+#heroPlate.peek .hpLock{display:inline}#heroPlate.peek .hpUnl{display:inline-block!important}
+#heroPlate.peek :is(.hpLv,.hpLv2,.hpStats,.hpXp){display:none!important}
+/* ---------- dialogs in the same frame ---------- */
+html.lb6 body dialog:not(#v6x1):not(#v6x2):is(.sdPage,#rankDialog,#shopDialog,#accountDialog,#dailyDialog,#inboxDlg,#heroBuyDlg,#avBuyDialog,#gemInfo,#rulesDialog,#gfxDialog,#updDlg,#bugDlg,#aboutDlg,#eventDlg,#exitDialog,#mapUnlockDialog,#redeemDialog){background:none!important;border-style:solid!important;border-width:2px!important;border-color:transparent!important;border-radius:0!important;border-image:var(--v6Frame) 22 fill / 13px stretch!important;box-shadow:0 18px 40px rgba(0,0,0,.65)!important;color:var(--v6Txt)}
+/* buttons inside windows: amber = main action, dark gold = the rest */
+html.lb6 body dialog:not(#v6x1):not(#v6x2) :is(.acBtn:not(.danger):not(.ghost),.acTabs button.on,.rkTabs button.on,.shTabs button.on){border-style:solid!important;border-width:1px!important;border-color:transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;border-image:var(--v6Amb) 10 fill / 7px stretch!important;color:#2a1803!important;text-shadow:0 1px 0 rgba(255,240,200,.5)!important;font-family:Cinzel,Georgia,serif!important;font-weight:900!important;letter-spacing:.06em!important}
+html.lb6 body dialog:not(#v6x1):not(#v6x2) :is(.acBtn.ghost,.acTabs button:not(.on),.rkTabs button:not(.on),.shTabs button:not(.on),.rkClose,.acX){border-style:solid!important;border-width:1px!important;border-color:transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;border-image:var(--v6Btn) 10 fill / 7px stretch!important;color:var(--v6Ch)!important;font-family:Cinzel,Georgia,serif!important;font-weight:900!important}
+html.lb6 body dialog:not(#v6x1):not(#v6x2) :is(.acTabs,.rkTabs,.shTabs){background:rgba(0,0,0,.4)!important;border-radius:0!important;border:1px solid #3d2d14!important}
+html.lb6 body dialog:not(#v6x1):not(#v6x2) input:not([type=checkbox]):not([type=radio]){border-radius:2px!important;border:1px solid #6b4f22!important;background:rgba(0,0,0,.45)!important;box-shadow:none!important}
+html.lb6 body dialog:not(#v6x1):not(#v6x2) input:focus{border-color:var(--gd)!important;outline:0}
+/* ---------- small games (sideways phones, small windows) ---------- */
+html.lb6.smStage.smStage body #stage#stage.selecting :is(#lbDaily,#lbMode,#eventCard,#v6Top,#playerCard){padding:8px 9px!important;border-image-width:10px!important}
+html.lb6.smStage #playerCard .pcRk{padding:1px!important}
+html.lb6.smStage #v6Top .v6TT{font-size:9px}
+html.lb6.smStage body #playerCard .pcGuest button{font-size:9px!important;padding:.55em .15em!important;letter-spacing:.02em!important}html.lb6.smStage #playerCard .pcGuest p{font-size:9px}
+html.lb6.lbShort #v6Top .v6N small{display:none}html.lb6.lbShort #v6Top .v6Row{margin-top:3px}html.lb6.lbShort #v6Top .p1 .v6Av{width:calc(26px * var(--sk,1));height:calc(26px * var(--sk,1))}
+@media (prefers-reduced-motion:reduce){#v6Mail.has{animation:none}}
+</style>
+<script>/* ===== LOBBY v6 — see the style block above. Lobby = LEFT profile · daily tasks · events; CENTRE weekly top 3 · hero · arrows · hero plate;
+ RIGHT online/offline mode card · tutorial. No text menu: round icons (🛒 🔔 ⚙️ 📰 ? 🔊 ⛶) in the top bar, the profile opens the account,
+ the top 3 opens the full leaderboard, the rank badge next to your name opens the rank info. Columns: cols() in EVEN COLUMNS (lb6 branch). ===== */
+(()=>{const stage=document.getElementById('stage'),H=document.documentElement,nav=document.getElementById('topNav');if(!stage||!nav)return;
+H.classList.add('lb6');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const signed=()=>!!(window.sdAccount&&window.sdAccount.profile);
+const beepS=()=>{try{beep(660,.05,'triangle',.035)}catch(e){}};
+const vis=e=>!!(e&&e.offsetParent!==null&&e.getBoundingClientRect().width>0&&getComputedStyle(e).visibility!=='hidden');
+const lobby=()=>stage.classList.contains('selecting')&&stage.dataset.mode==='gate';
+
+/* ---------- top bar icons: 🛒 shop + 🔔 inbox join ⚙️ 📰 ? 🔊 ⛶ ---------- */
+const mk=(id,txt,title)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='v6Ring';b.title=title;b.setAttribute('aria-label',title);b.innerHTML=txt;stage.appendChild(b);return b};
+const shop=mk('v6Shop','🛒','Shop'),mail=mk('v6Mail','🔔<span class="ibN"></span>','Inbox: friend requests and messages');
+shop.onclick=e=>{e.stopPropagation();beepS();window.sdOpenShop&&window.sdOpenShop()};
+mail.onclick=e=>{e.stopPropagation();const b=document.getElementById('inboxBtn');if(b)b.click();else window.sdOpenInbox&&window.sdOpenInbox()};
+function icons(){['gfxBtn','updBtn','rulesBtn','mute','fsBtn'].forEach(id=>document.getElementById(id)?.classList.add('v6Ring'));
+ const S=stage.getBoundingClientRect(),g=document.getElementById('gfxBtn'),u=document.getElementById('updBtn');
+ const ok=stage.classList.contains('selecting')&&vis(g);if(!ok){shop.style.display=mail.style.display='none';return}
+ const R=g.getBoundingClientRect(),U=u&&vis(u)?u.getBoundingClientRect():null,gap=U?Math.max(4,U.left-R.right):6;
+ const ib=document.getElementById('inboxBtn'),showMail=signed()&&ib&&!ib.hidden;let x=R.left-S.left;
+ const put=(b,on)=>{if(!on){b.style.display='none';return}x-=R.width+gap;Object.assign(b.style,{display:'grid',width:R.width+'px',height:R.height+'px',top:(R.top-S.top)+'px',left:x+'px',fontSize:Math.round(R.height*.48)+'px'})};
+ put(mail,showMail);put(shop,true);
+ if(showMail){const n=ib.querySelector('.ibN'),t=n?n.textContent.trim():'';mail.querySelector('.ibN').textContent=t;mail.classList.toggle('has',!!t&&t!=='0'&&(ib.classList.contains('has')||+t>0))}}
+setInterval(icons,700);addEventListener('resize',()=>setTimeout(icons,90));addEventListener('sd-loaded',()=>setTimeout(icons,120));
+
+/* ---------- WEEKLY TOP 3 at the top centre (copies the week rows of the hidden lobby leaderboard; click = full leaderboard) ---------- */
+const top=document.createElement('div');top.id='v6Top';top.setAttribute('role','button');top.tabIndex=0;top.title='Open the full weekly leaderboard';
+top.innerHTML='<div class="v6TT">🏆 WEEKLY TOP 3 <small class="v6Hint"></small></div><div class="v6Row"></div>';
+(document.getElementById('select')||stage).appendChild(top);
+const openBoard=()=>{beepS();document.getElementById('podium')?.click()};
+top.onclick=e=>{e.stopPropagation();openBoard()};top.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBoard()}};
+function paintTop(){const lb=document.getElementById('lobbyBoard');const row=top.querySelector('.v6Row');const cells=[2,1,3].map(n=>{const r=lb&&lb.querySelector('.lbList .lbR.p'+n);
+  const ghost=!r||r.classList.contains('ghost');const av=r&&r.querySelector('.av');const nm=r&&r.querySelector('.nm>span:last-child');const sc=r&&r.querySelector('.sc b');
+  return '<div class="v6P p'+n+(ghost?' ghost':'')+'"><span class="v6Av">'+(n===1?'<i>👑</i>':'')+'<span>'+(ghost?'?':(av?av.innerHTML:'?'))+'</span><u>'+n+'</u></span><span class="v6N"><b>'+(ghost?'— open spot —':esc(nm?nm.textContent:'?'))+'</b><small>'+(ghost?'win RANKED':((sc?sc.textContent:'0')+' wins'))+'</small></span></div>'}).join('');
+ if(row._h!==cells){row._h=cells;row.innerHTML=cells}
+ const left=lb&&lb.querySelector('.lbSub b');const t=left&&left.textContent.trim()&&left.textContent.trim()!=='–'?'· resets in '+left.textContent:'';const h=top.querySelector('.v6Hint');if(h.textContent!==t)h.textContent=t}
+{const lb=document.getElementById('lobbyBoard');if(lb)new MutationObserver(()=>paintTop()).observe(lb,{childList:true,subtree:true,characterData:true})}
+function placeTop(){const on=lobby()&&H.classList.contains('lb5');top.classList.toggle('show',on);if(!on)return;
+ const S=stage.getBoundingClientRect();if(!S.width)return;const n=nav.getBoundingClientRect();
+ const L=['#accountBar','#lbDaily'].map(q=>document.querySelector(q)).filter(vis).map(e=>e.getBoundingClientRect()),R=['#lbMode','#lbTut'].map(q=>document.querySelector(q)).filter(vis).map(e=>e.getBoundingClientRect());
+ const lx=L.length?Math.max(...L.map(b=>b.right)):S.left+S.width*.27,rx=R.length?Math.min(...R.map(b=>b.left)):S.right-S.width*.27,mid=rx-lx,gap=Math.round(S.height*.016);
+ const w=Math.round(Math.min(mid-2*gap,Math.max(220,mid*.84),560*(parseFloat(getComputedStyle(stage).getPropertyValue('--sk'))||1)));
+ top.style.width=w+'px';top.style.left=Math.round((lx+rx)/2-w/2-S.left)+'px';top.style.top=Math.round((n.height&&getComputedStyle(nav).display!=='none'?n.bottom:S.top)-S.top+gap)+'px'}
+setInterval(()=>{placeTop();if(top.classList.contains('show'))paintTop()},600);addEventListener('resize',()=>setTimeout(placeTop,90));
+
+/* ---------- player card: rank badge next to the name, player level + XP, guests get LOG IN / REGISTER ---------- */
+const card=document.getElementById('playerCard');
+function heroLv(){const LV=window.sdLV?window.sdLV():{};let tot=0;for(const k in LV)tot+=LV[k].xp||0;const lvl=Math.floor(Math.sqrt(tot/40))+1;return {tot,lvl,lo:40*(lvl-1)**2,hi:40*lvl**2}}
+function cardParts(){if(!card)return null;let rk=card.querySelector('.pcRk');if(!rk){const tr=card.querySelector('.pcTopRow'),nm=card.querySelector('.pcName');if(!tr||!nm)return null;
+  rk=document.createElement('button');rk.type='button';rk.className='pcRk';rk.setAttribute('aria-label','Your rank — show rank info');nm.after(rk);
+  const lv=document.createElement('div');lv.className='pcLv';lv.innerHTML='<b></b><span class="pBar"><i></i></span><small></small>';const gm=card.querySelector('.pcGems');(gm||tr).after(lv);
+  const g=document.createElement('div');g.className='pcGuest';g.innerHTML='<p>Playing as a <b>guest</b> — log in to save crystals, rank, levels and rewards.</p><div class="v6Gbtn"><button type="button" class="gold" data-a="login">LOG IN</button><button type="button" data-a="register">REGISTER</button></div>';
+  (card.querySelector('.pcInfo')||card).appendChild(g);
+  g.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();beepS();const id=b.dataset.a==='login'?'accountLoginMenu':'demoRegister';const t=document.getElementById(id);if(t)t.click();else document.querySelector('#playerCard .pcName')?.click()})}
+ return {rk,lv:card.querySelector('.pcLv'),g:card.querySelector('.pcGuest')}}
+function paintCard(){const P=cardParts();if(!P)return;const on=signed();if(!on)return;
+ const RT=window.sdRT,m=RT?RT.mmr:(window.sdAccount.profile.mmr!=null?window.sdAccount.profile.mmr:1000),i=window.sdRankOf?window.sdRankOf(m):0,nm=window.sdRankName?window.sdRankName(m):'';
+ const sig=i+'|'+nm;if(P.rk._s!==sig){P.rk._s=sig;const st=window.sdStarOf?window.sdStarOf(m):0;P.rk.innerHTML=(window.sdRankBadge?window.sdRankBadge(i,''):'')+(st?'<em>'+'★'.repeat(st)+'</em>':(RT&&RT.legend_place?'<em>#'+RT.legend_place+'</em>':''));P.rk.setAttribute('aria-label','Your rank: '+nm+' — show rank info');P.rk.querySelector('.rkB')?.removeAttribute('title')}
+ const L=heroLv();P.lv.querySelector('b').textContent='LV '+L.lvl;P.lv.querySelector('i').style.width=Math.round((L.tot-L.lo)*100/Math.max(1,L.hi-L.lo))+'%';P.lv.querySelector('small').textContent=L.tot.toLocaleString('en')+' / '+L.hi.toLocaleString('en')+' XP';P.lv.title='Player level = all your heroes\' XP together'}
+{const _p=window.sdPaintRank;window.sdPaintRank=function(){try{_p&&_p.apply(this,arguments)}catch(e){}try{paintCard()}catch(e){}}}
+addEventListener('sd-profile',()=>setTimeout(paintCard,500));setInterval(paintCard,2500);setTimeout(paintCard,900);
+/* clicking the profile (not a button on it) opens the account; guests get the login */
+if(card)card.addEventListener('click',e=>{if(e.target.closest('button,[role=button],a,input,.pcRk'))return;beepS();if(signed())document.getElementById('accountOpen')?.click();else document.getElementById('accountLoginMenu')?.click()});
+
+/* ---------- hero arrows show heroes you don't own yet: the plate offers UNLOCK ---------- */
+const plate=document.getElementById('heroPlate');
+function platePaint(){if(!plate)return;const k=window.SD_PEEK;let lk=plate.querySelector('.hpLock'),ub=plate.querySelector('.hpUnl');
+ if(!lk){lk=document.createElement('span');lk.className='hpLock';(plate.querySelector('.hpInfo')||plate).appendChild(lk);ub=document.createElement('button');ub.type='button';ub.className='hpUnl gold';ub.textContent='🔓 UNLOCK';plate.appendChild(ub);ub.onclick=e=>{e.stopPropagation();const p=window.SD_PEEK;if(p&&window.sdHeroBuy)window.sdHeroBuy(p)}}
+ plate.classList.toggle('peek',!!k);if(!k)return;const sh=(window.SD_HERO_SHOP||{})[k];const b=plate.querySelector('.hpInfo b');if(b)b.textContent=window.sdHeroName?window.sdHeroName(k):k;
+ lk.textContent='🔒 '+(sh?sh[0]+' 💎 or '+sh[1]+' pink':'LOCKED')}
+function peekCheck(){const k=window.SD_PEEK;if(!k)return;if(!lobby()){window.SD_PEEK=null;platePaint();try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}return}
+ if(!(window.sdHeroLocked&&window.sdHeroLocked(k))){window.SD_PEEK=null;try{window.sdSetFav(k);window.dispatchEvent(new Event('sd-fav'))}catch(e){}platePaint()}}
+addEventListener('sd-peek',()=>setTimeout(platePaint,0));addEventListener('sd-fav',()=>setTimeout(platePaint,30));
+addEventListener('sd-profile',()=>{if(window.SD_PEEK){window.SD_PEEK=null;setTimeout(()=>{platePaint();try{window.dispatchEvent(new Event('sd-fav'))}catch(e){}},450)}});
+setInterval(peekCheck,1000);
+/* the RANK / SHOP / ACCOUNT tabs are gone: Esc / the logo still bring you back to the lobby */
+setTimeout(()=>{icons();placeTop();paintTop();paintCard();platePaint();window.sdColumns&&window.sdColumns()},300);
 })();
 </script>
 </html>

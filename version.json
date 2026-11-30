@@ -1,6 +1,22 @@
 {
- "current": "1.52.1",
+ "current": "1.53.0",
  "releases": [
+  {
+   "v": "1.53.0",
+   "date": "2026-11-30",
+   "title": "New gold lobby",
+   "new": [
+    "A brand new look: dark panels with gold frames and golden buttons.",
+    "The lobby is simpler: no menu tabs any more. Tap your profile for your account, the WEEKLY TOP 3 at the top for the full leaderboard, and 🛒 at the top for the shop.",
+    "Your rank badge now sits next to your name — hover or tap it to see your rating, how far the next rank is and how ranks go up and down.",
+    "Your player level and XP are shown on your profile.",
+    "The ‹ › arrows now show every hero, also the ones you don't have yet — with an UNLOCK button.",
+    "Not logged in? Your profile panel shows LOG IN and REGISTER."
+   ],
+   "fixed": [
+    "Fixed an error that happened when you resized the game window."
+   ]
+  },
   {
    "v": "1.52.1",
    "date": "2026-11-30",
