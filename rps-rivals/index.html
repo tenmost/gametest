@@ -1603,12 +1603,12 @@ for(const kind of ['jungle','factory']){
  const floor=mat(jungle?0x464b35:0x3e4138),stone=mat(0x686d55),wood=mat(0x493224),leaf=mat(0x234c2b),steel=mat(0x353c43,.5),rust=mat(0x865037),lightMat=new THREE.MeshBasicMaterial({color:0xffc67b});
  function mesh(geo,m,x,y,z){const b=new THREE.Mesh(geo,m);b.position.set(x,y,z);g.add(b);return b}
  function box(w,h,d,x,y,z,m){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
- box(16,.5,9,0,arenaY-.25,-1,floor);
+ if(jungle)box(16,.5,8.6,0,arenaY-.25,-.7,floor);else box(16,.5,9,0,arenaY-.25,-1,floor);
  for(let x=-7.5;x<8;x+=1.5)for(let z=-4.5;z<3;z+=1.5){if(jungle)continue;box(1.46,.035,1.46,x,jungle?arenaY+.025:arenaY-.018,z,jungle?stone:floor);}
  if(jungle){/* JUNGLE FLOOR (v1.44.0, Dainis): his carved stone medallion picture on the fighting floor + a normal map made from it (relief), slightly wet-shiny. Not baked (textured). */
   const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/jungle-floor'+LT+'.jpg?v=2'),fn=TL.load('assets/arenas/jungle-floor-n'+LT+'.jpg?v=2');ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;fn.anisotropy=8;
   const fm=new THREE.MeshStandardMaterial({map:ft,normalMap:fn,normalScale:new THREE.Vector2(1.1,1.1),roughness:.5,metalness:.05,color:0xd8d8d0});fm.userData.dynamic=true;
-  const fp=new THREE.Mesh(new THREE.PlaneGeometry(18.4,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);}
+  /* v1.46.0 (Dainis, ChatGPT layout): the floor ends at z −5 with an open edge — only the front 8.6 of the old 11-deep picture is used (same tile size, medallion stays put); a low stone curb runs along the edge and a cliff face drops away below it, so you look straight past it into the painted waterfalls */for(const t of [ft,fn])t.repeat.set(1,8.6/11);const fp=new THREE.Mesh(new THREE.PlaneGeometry(18.4,8.6),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-.7);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);const ct=TL.load('assets/arenas/jungle-floor'+LT+'.jpg?v=2'),cn=TL.load('assets/arenas/jungle-floor-n'+LT+'.jpg?v=2');ct.colorSpace=THREE.SRGBColorSpace;for(const t of [ct,cn]){t.repeat.set(.07,.06);t.offset.set(.02,.45)}const cm=new THREE.MeshStandardMaterial({map:ct,normalMap:cn,roughness:.6,metalness:.05,color:0xc8c8b8});cm.userData.dynamic=true;/* curb = a row of separate stone blocks (each shows one side tile of the floor picture) */for(let i=0;i<23;i++){const w=.78+(i*37%5)*.006,cb=new THREE.Mesh(new THREE.BoxGeometry(w,.24+(i*13%3)*.02,.36),cm);cb.position.set(-9.2+.4+i*.8,arenaY+.15,-4.84);cb.rotation.y=((i*29%7)-3)*.006;cb.castShadow=cb.receiveShadow=true;cb.userData.dynamic=true;g.add(cb)}const km=cm.clone();km.color.setHex(0x4a5038);km.userData.dynamic=true;const cliff=new THREE.Mesh(new THREE.BoxGeometry(18.4,4.5,.3),km);cliff.position.set(0,arenaY-2.22,-4.86);cliff.userData.dynamic=true;g.add(cliff);}
  if(jungle){
  if(!BD_MAPS.jungle)box(25,.8,13,0,arenaY-.55,-7,mat(0x303b24));
  for(let i=0;i<14;i++){if(BD_MAPS.jungle){rand();rand();continue}const x=-10+i*1.5,z=-5.5-rand()*4,h=4+rand()*4;mesh(new THREE.CylinderGeometry(.18,.45,h,8),wood,x,arenaY+h/2-.08,z);for(let r=0;r<4;r++){const ang=r*Math.PI/2+i;const root=mesh(new THREE.CylinderGeometry(.08,.23,1.1,7),wood,x+Math.cos(ang)*.43,arenaY+.22,z+Math.sin(ang)*.43);root.rotation.z=-Math.cos(ang)*1.1;root.rotation.x=Math.sin(ang)*1.1;}for(let j=0;j<4;j++)mesh(new THREE.IcosahedronGeometry(1.2+rand(),1),leaf,x+(rand()-.5)*2,arenaY+h-.8+rand()*.5,z+(rand()-.5)*1.4);}
@@ -2097,19 +2097,16 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
   for(let i=0;i<4;i++){const m=new THREE.SpriteMaterial({map:ftex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});m.userData.dynamic=true;const sp=new THREE.Sprite(m);sp.position.set((i-1.5)*.06*sc,.25*sc,(i%2-.5)*.06*sc);grp.add(sp);fl.push({sp,ph:i*1.7,h:(.55+i%2*.2)*sc})}
   const glow=glowSprite(0xff8a2a,.55);glow.scale.set(1.6*sc,1.6*sc,1);glow.position.y=.25*sc;grp.add(glow);
   const li=new THREE.PointLight(0xff8a3a,3.2,5.5,1.6);li.position.y=.5*sc;grp.add(li);g.add(grp);fires.push({fl,glow,li,ph:Math.random()*9})}
- g.userData.loadProps=()=>Promise.all(['pillar','guardian','arch','altar','plant','canopy'].map(load)).then(([pillar,guard,arch,altar,plant,canopy])=>{
+ g.userData.loadProps=()=>Promise.all(['pillar','guardian','altar','plant','canopy'].map(load)).then(([pillar,guard,altar,plant,canopy])=>{
   const J=window.SD_JUNGLE||{};/* front-corner red plants (big one left) + a mossy branch over the top-left corner */
   put(plant,J.plx??-2.75,J.plz??2.2,J.plh??1.3,.4);put(plant,J.prx??2.85,J.prz??2.25,J.prh??.9,-.9);
   {const c=put(canopy,0,0,J.cah??2.4,J.car??0);c.position.set(J.cax??-2.9,(J.cay??1.75),J.caz??1.3);c.rotation.z=J.caz2??-.1;}
-  put(arch,0,-5.2,3.3,0);
-  for(const s of [-1,1]){put(pillar,s*5.25,-3.6,3.6,s*.15);put(guard,s*3.45,-3.7,1.9,-s*.35);
-   const a=put(altar,s*1.55,-4.05,.95,0);const top=new THREE.Box3().setFromObject(a);fire(s*1.55,top.max.y-.12,-4.05,1);
-   const a2=put(altar,s*4.35,-1.2,1.0,0);const t2=new THREE.Box3().setFromObject(a2);fire(s*4.35,t2.max.y-.12,-1.2,1.05);
-   /* v1.44.2: two more fire bowls on the floor beside the doorway + extra plants on the sides */const a3=put(altar,s*2.45,-5.25,.95,0);const t3=new THREE.Box3().setFromObject(a3);fire(s*2.45,t3.max.y-.12,-5.25,1);
-   put(plant,s*5.6,.5,1.15,s*.7);put(plant,s*6.3,-2.3,1.35,-s*.4)}
-  /* v1.44.4 (Kaspars): the floor ends with a sharp edge at the back — a row of plants + two pillars stands right on that edge so it can't be seen */
-  for(let i=0;i<15;i++){const x=-9.1+i*1.3;put(plant,x,-7.05+(i%2)*.25,1.25+(i*37%5)*.12,i*1.7)}
-  for(const s of [-1,1])put(pillar,s*2.3,-6.7,3.2,s*.2);
+  /* v1.46.0 (Dainis, ChatGPT layout): no arch, no back plant wall — the back is an open edge. Along it, from the outside in on each side:
+     a tall carved pillar, a red plant at its foot, a jaguar statue, and 2 fire bowls (one in front of the statue, one inside it) = 4 lights */
+  for(const s of [-1,1]){const P=put(pillar,s*6.1,-4.3,4.4,0);put(guard,s*4.25,-4.25,2.0,-s*.35);
+   for(const [bx,bz] of [[4.65,-3.55],[2.75,-4.2]]){const a=put(altar,s*bx,bz,.95,0);const t=new THREE.Box3().setFromObject(a);fire(s*bx,t.max.y-.12,bz,1)}
+   put(plant,s*6.75,-3.5,1.35,s*.7);put(plant,s*5.35,-4.45,1.05,-s*.4);
+   if(s>0){const pt=new THREE.Box3().setFromObject(P);bird.position.set(s*6.1,pt.max.y+.02,-4.3);try{birdHome.copy(bird.position)}catch(e){}}}
  }).catch(e=>console.warn('jungle props',e))})();
 /* painted-backdrop arenas: drop the old far scenery behind the floor (the picture shows the distance now) */{const bb=new THREE.Box3();for(const k in BD_MAPS){const grp=k==='temple'?temple:alternate[k];if(!grp)continue;fightArena.updateMatrixWorld(true);const kill=[];grp.traverse(o=>{if(o===grp||!(o.isMesh||o.isPoints||o.isSprite||o.isLine))return;bb.setFromObject(o);if(isFinite(bb.max.z)&&bb.max.z<-5.2)kill.push(o)});kill.forEach(o=>o.parent&&o.parent.remove(o));console.log('[backdrop]',k,'removed far scenery:',kill.length)}}
 const bakeReport={};for(const [k,grp] of Object.entries({temple,...alternate}))bakeReport[k]=bakeStatic(grp);
@@ -7118,7 +7115,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.45.5';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.46.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
