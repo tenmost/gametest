@@ -1876,7 +1876,7 @@ for(const [kind,g] of Object.entries(alternate)){
  detail(27,.65,12,0,arenaY-.425,-8,material(0x252c39));
  detail(27,.08,12,0,arenaY-.14,-8,material(0x3b4350));
  for(let i=0;i<10;i++){const x=-11+i*2.4,z=-8-rand()*3,w=1.25+rand()*.95,d=1.2+rand()*.8,h=(3.4+rand()*3.8)*(Math.abs(x)<4?.65:1);const facade=material([0x343c52,0x253747,0x493b50,0x34494c,0x464852][i%5]);detail(w,h,d,x,arenaY+h/2,z,facade);const cols=2+i%3,wm=glow([0x8edfff,0xffc48c,0xb2a3ff,0x8ce4d2,0xffa6df][i%5]);for(let y=.35;y<h-.2;y+=.42+i%3*.11)for(let k=0;k<cols;k++)if(rand()>.3)detail(w/cols*.56,.15+i%2*.12,.035,x+w*((k+.5)/cols-.5),arenaY+y,z+d/2+.025,wm);if(i%3===0)detail(w*.65,.35,d*.65,x,arenaY+h+.175,z,facade);else if(i%3===1)detail(.1,.55,.1,x,arenaY+h+.275,z,metal);else detail(w*.8,.12,d*.8,x,arenaY+h+.06,z,metal);}
- for(const x of [-5.5,5.5]){detail(1.8,.7,.12,x,arenaY+2.2,-3.9,glow(0x2c7dff));detail(.12,2,.12,x,arenaY+1,-4,metal);detail(1.1,.65,.8,x,arenaY+.325,-3.2,dark);}
+ for(const x of (BD_MAPS.city?[]:[-5.5,5.5])){detail(1.8,.7,.12,x,arenaY+2.2,-3.9,glow(0x2c7dff));detail(.12,2,.12,x,arenaY+1,-4,metal);detail(1.1,.65,.8,x,arenaY+.325,-3.2,dark);}
  }else if(kind==='ice'){
  for(const x of [-5.5,5.5]){for(let i=0;i<5;i++)detail(1.2,.65,1,x,arenaY+.325+i*.65,-3.6,rock);detail(1.5,.15,1.3,x,arenaY+3.3,-3.6,material(0xe5f5ff));}
  for(let i=0;i<18;i++){const x=-9+rand()*18,z=-4-rand()*3;detail(.5+rand(),.12,.6+rand(),x,arenaY+.06,z,material(0xe0efff));}
@@ -1907,9 +1907,9 @@ for(const path of [[[-7,-3],[-5.9,-2.2],[-5.4,-1.1],[-4.5,-.7],[-3.1,.4],[-2.2,-
 const bird=new THREE.Group();alternate.jungle.add(bird);bird.position.set(5,arenaY+3.475,-3.5);oval(bird,0x227c65,0,.17,0,.13,.18,.13);oval(bird,0x328fbd,0,.35,0,.11,.11,.11);oval(bird,0xe9b448,0,.33,.12,.055,.035,.085);for(const s of [-1,1])oval(bird,0x195344,s*.11,.16,0,.055,.13,.12);oval(bird,0x215b83,0,.09,-.17,.06,.055,.19);ambientActors.push({g:bird,kind:'jungle',phase:0});
 for(let i=0;i<2;i++){const bat=new THREE.Group();alternate.factory.add(bat);oval(bat,0x25242c,0,0,0,.075,.095,.075);const wings=[];for(const s of [-1,1]){const wing=new THREE.Group();bat.add(wing);const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(s*.38,.13);shape.lineTo(s*.29,-.12);shape.lineTo(s*.18,-.04);shape.lineTo(s*.09,-.15);shape.closePath();wing.add(new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x302b36,side:THREE.DoubleSide})));wings.push(wing);}ambientActors.push({g:bat,kind:'factory',phase:i*2.8,wings});}
 // Additional arena-specific scenery.
-const citySign=document.createElement('canvas');citySign.width=512;citySign.height=128;const nc=citySign.getContext('2d');nc.fillStyle='#10152c';nc.fillRect(0,0,512,128);nc.strokeStyle='#ff42d7';nc.lineWidth=6;nc.strokeRect(5,5,502,118);nc.font='bold 65px sans-serif';nc.textAlign='center';nc.textBaseline='middle';nc.shadowColor='#00eaff';nc.shadowBlur=18;nc.fillStyle='#aaffff';nc.fillText('NEON CITY',256,64);const ns=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(citySign)}));ns.position.set(-5.5,arenaY+2.25,-3.77);alternate.city.add(ns);
-{const c2=document.createElement('canvas');c2.width=512;c2.height=128;const n2=c2.getContext('2d');n2.fillStyle='#10152c';n2.fillRect(0,0,512,128);n2.strokeStyle='#00eaff';n2.lineWidth=6;n2.strokeRect(5,5,502,118);n2.font='bold 62px sans-serif';n2.textAlign='center';n2.textBaseline='middle';n2.shadowColor='#ff42d7';n2.shadowBlur=18;n2.fillStyle='#ffd6f6';n2.fillText('RPS RIVALS',256,66);const t2=new THREE.CanvasTexture(c2);t2.colorSpace=THREE.SRGBColorSpace;const s2=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:t2}));s2.position.set(5.5,arenaY+2.25,-3.77);alternate.city.add(s2);}
-for(const [x,z,col] of [[-8,-4.3,0xff36bc],[8,-4.3,0x00eaff],[-3,-4.3,0x784cff],[3,-4.3,0x00ffbb]]){const m=new THREE.Mesh(new THREE.BoxGeometry(.08,1.9,.08),new THREE.MeshBasicMaterial({color:col}));m.position.set(x,arenaY+1,-4.3);alternate.city.add(m);const l=new THREE.PointLight(col,5,4);l.position.set(x,arenaY+1,z);alternate.city.add(l);}
+const citySign=document.createElement('canvas');citySign.width=512;citySign.height=128;const nc=citySign.getContext('2d');nc.fillStyle='#10152c';nc.fillRect(0,0,512,128);nc.strokeStyle='#ff42d7';nc.lineWidth=6;nc.strokeRect(5,5,502,118);nc.font='bold 65px sans-serif';nc.textAlign='center';nc.textBaseline='middle';nc.shadowColor='#00eaff';nc.shadowBlur=18;nc.fillStyle='#aaffff';nc.fillText('NEON CITY',256,64);const ns=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(citySign)}));ns.position.set(-5.5,arenaY+2.25,-3.77);if(!BD_MAPS.city)alternate.city.add(ns);
+{const c2=document.createElement('canvas');c2.width=512;c2.height=128;const n2=c2.getContext('2d');n2.fillStyle='#10152c';n2.fillRect(0,0,512,128);n2.strokeStyle='#00eaff';n2.lineWidth=6;n2.strokeRect(5,5,502,118);n2.font='bold 62px sans-serif';n2.textAlign='center';n2.textBaseline='middle';n2.shadowColor='#ff42d7';n2.shadowBlur=18;n2.fillStyle='#ffd6f6';n2.fillText('RPS RIVALS',256,66);const t2=new THREE.CanvasTexture(c2);t2.colorSpace=THREE.SRGBColorSpace;const s2=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:t2}));s2.position.set(5.5,arenaY+2.25,-3.77);if(!BD_MAPS.city)alternate.city.add(s2);}
+for(const [x,z,col] of [[-8,-4.3,0xff36bc],[8,-4.3,0x00eaff],[-3,-4.3,0x784cff],[3,-4.3,0x00ffbb]]){const m=new THREE.Mesh(new THREE.BoxGeometry(.08,1.9,.08),new THREE.MeshBasicMaterial({color:col}));m.position.set(x,arenaY+1,-4.3);if(!BD_MAPS.city)alternate.city.add(m);const l=new THREE.PointLight(col,5,4);l.position.set(x,arenaY+1,z);alternate.city.add(l);}
 const iceCrackMat=new THREE.MeshBasicMaterial({color:0x4b819e});for(const path of [[[-7,-1],[-5,.2],[-3,-.5],[-1,.7],[1,-.3],[3,1],[6,.1]], [[-3,-.5],[-2,-2],[-.8,-3]],[[1,-.3],[2,-1.6],[4,-2.5]]])for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1];const m=new THREE.Mesh(new THREE.PlaneGeometry(.035,Math.hypot(dx,dz)+.03),iceCrackMat);m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(dx,dz);m.position.set((a[0]+b[0])/2,arenaY+.025,(a[1]+b[1])/2);iceG.add(m);}
 const bear=new THREE.Group();iceG.add(bear);bear.position.set(4.1,arenaY,-2.7);bear.rotation.y=-.65;oval(bear,0xf4f2df,0,.68,0,.43,.45,.8);oval(bear,0xf4f2df,0,.9,.62,.32,.32,.36);oval(bear,0xe8e5d6,0,.8,.91,.22,.19,.25);oval(bear,0x22252a,0,.84,1.12,.09,.07,.06);for(const s of [-1,1]){oval(bear,0xf4f2df,s*.23,1.15,.58,.1,.11,.08);oval(bear,0x22252a,s*.18,.98,.87,.035,.035,.035);for(const z of [-.43,.45])oval(bear,0xf4f2df,s*.27,.3,z,.17,.33,.2);}
 const jungleG=alternate.jungle;const snake=new THREE.Group();jungleG.add(snake);snake.position.set(-4.6,arenaY+.13,-2.8);const snakePoints=[];for(let i=0;i<42;i++){const t=i/41;snakePoints.push(new THREE.Vector3(t*1.7-.85,.04+Math.max(0,t-.8)*.7,Math.sin(t*12)*.23));}animalPart(snake,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(snakePoints),48,.065,8,false),0x718b35,0,0,0);const tip=snakePoints[41];oval(snake,0x819b3c,tip.x,tip.y,tip.z,.13,.085,.09);for(const s of [-1,1])oval(snake,0x151b13,tip.x+.05,tip.y+.045,tip.z+s*.065,.018,.018,.018);
@@ -2030,6 +2030,35 @@ function drift(p,dt,sp){const a=p.geometry.attributes.position,arr=a.array,{sd,y
 /* DEBUG (?debugfloat): list static objects whose bottom hovers above the ground with nothing under them */
 if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for(const [k,grp] of Object.entries({temple,...alternate})){grp.updateMatrixWorld(true);const boxes=[];grp.traverse(o=>{if(o.isMesh&&o.geometry&&!o.isPoints){B.setFromObject(o);if(isFinite(B.min.y))boxes.push({o,b:B.clone()})}});
  const out=[];for(const x of boxes){const gap=x.b.min.y-arenaY;if(gap<.04||gap>2.5)continue;const sup=boxes.some(y=>y!==x&&y.b.max.y>=x.b.min.y-.06&&y.b.min.y<x.b.min.y&&y.b.max.x>x.b.min.x&&y.b.min.x<x.b.max.x&&y.b.max.z>x.b.min.z&&y.b.min.z<x.b.max.z);if(!sup)out.push({type:x.o.geometry.type,gap:+gap.toFixed(2),x:+((x.b.min.x+x.b.max.x)/2).toFixed(1),z:+((x.b.min.z+x.b.max.z)/2).toFixed(1),h:+(x.b.max.y-x.b.min.y).toFixed(2),parent:x.o.parent===grp?'arena':(x.o.parent.type)})}rep[k]=out}window.__floatReport=rep}
+/* NEON CITY MAKEOVER (v1.45.0, Kaspars): his neon wolf floor picture (assets/arenas/city-floor*.jpg — side panels added from its own tiles,
+   emissive map = only the bright neon lines, normal map from it) as one big shiny platform that reflects the city backdrop (envMap made
+   from city.jpg with PMREM), + his Meshy props (assets/props/neon-*.glb, optimize_glb --cell .02 --tex 1024) laid out like his
+   "Neon Wolf Cyberpunk Arena" picture: neon pillars, chevron barriers + rails along the back (they hide the floor's back edge),
+   power generators at the sides and glowing pads in the front corners. Props load 4 s after the page opens (like the jungle). */
+(()=>{const g=alternate.city;if(!g||!BD_MAPS.city)return;
+ const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/city-floor.jpg?v=1'),fe=TL.load('assets/arenas/city-floor-e.jpg?v=1'),fn=TL.load('assets/arenas/city-floor-n.jpg?v=1');
+ ft.colorSpace=THREE.SRGBColorSpace;fe.colorSpace=THREE.SRGBColorSpace;for(const t of [ft,fe,fn])t.anisotropy=8;
+ const fm=new THREE.MeshStandardMaterial({map:ft,emissiveMap:fe,emissive:0xffffff,emissiveIntensity:1.6,normalMap:fn,normalScale:new THREE.Vector2(.6,.6),roughness:.24,metalness:.55,color:0xa4a4b8,envMapIntensity:1.0});
+ fm.userData.dynamic=true;fm.userData.keep=true;g.userData.floorMat=fm;
+ TL.load('assets/arenas/city.jpg?v=1',t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;fm.envMap=pmrem.fromEquirectangular(t).texture;fm.needsUpdate=true;t.dispose()});
+ const fp=new THREE.Mesh(new THREE.PlaneGeometry(19.7,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);
+ const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/neon-'+n+'.glb?v=1')).then(r=>r.scene);
+ function put(src,x,z,h,ry){const o=src.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material){m.material.userData.dynamic=true;m.material.userData.keep=true;if(m.material.emissiveMap){m.material.emissive?.set(0xffffff);m.material.emissiveIntensity=1.5}}}});
+  const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);
+  const w=new THREE.Group();w.add(o);w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w}
+ const glowAt=(x,y,z,col,sc)=>{const l=new THREE.PointLight(col,2.2,4.5,1.6);l.position.set(x,y,z);g.add(l);const s=glowSprite(col,.35);s.scale.set(sc,sc,1);s.position.set(x,y,z);g.add(s)};
+ g.userData.loadProps=()=>Promise.all(['pillar','barrier','rail','generator','pad'].map(load)).then(([pillar,barrier,rail,gen,pad])=>{
+  const N=window.SD_NEON||{};
+  for(const s of [-1,1]){
+   put(pillar,s*(N.px??5.0),N.pz??-4.6,N.ph??2.7,0);glowAt(s*5.0,arenaY+1.6,-4.1,s<0?0xff3ad8:0x2ee8ff,2.2);
+   put(barrier,s*3.15,-5.05,.78,0);
+   put(gen,s*(N.gx??4.7),N.gz??-1.5,N.gh??1.45,-s*.5);
+   put(pad,s*(N.dx??3.0),N.dz??2.3,N.dh??.32,0);glowAt(s*3.0,arenaY+.35,2.3,0x2ee8ff,1.6);}
+  put(rail,0,-5.15,.82,0);
+  /* back edge of the floor: a row of barriers + rails right on it, so the edge can't be seen */
+  for(let i=0;i<9;i++){const x=-9.2+i*2.3;put(i%2?rail:barrier,x,-7.15,i%2?.95:.9,0)}
+  for(const s of [-1,1]){put(pillar,s*7.2,-6.9,3.1,0);put(barrier,s*7.6,-3.6,.85,s*Math.PI/2)}
+ }).catch(e=>console.warn('neon props',e))})();
 /* JUNGLE PROPS (v1.44.0, Dainis): his Meshy models (assets/props/*.glb, simplified with tools/optimize_glb.py --cell .02/.032 --tex 1024)
    placed around the fighting floor: carved pillars, jaguar statues, a moss arch at the back and fire bowls with real flickering
    flames + light. Loaded only when a match uses the Jungle (~12 MB); not baked. Fires animate in updateBackground (alternate.jungle.userData.fires). */
@@ -2170,7 +2199,7 @@ function updateBackground(dt){fightArena.visible=!st.select;const map=window.are
   MET.crater.material.opacity=Math.max(0,.9*(1-t/8))*(.8+.2*Math.sin(TIME*6));MET.crater.scale.set(2.2,1,1);
   if(t>8){MET.state='wait';MET.wait=randR(12,22);MET.flash.visible=MET.wave.visible=MET.crater.visible=false;MET.light.intensity=0}}
  else MET.light.intensity=0;
- /* v1.44.3: the old oval fight-ring lines (cyan/purple rim + grid) are hidden on the Jungle's carved floor */for(const o of (window.SD_RIMS||[]))o.visible=map!=='jungle';{const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle')||TIME>4)){J.propsAsked=true;J.loadProps()}}
+ /* v1.44.3: the old oval fight-ring lines (cyan/purple rim + grid) are hidden on the Jungle's carved floor */for(const o of (window.SD_RIMS||[]))o.visible=map!=='jungle'&&map!=='city';{const C=alternate.city.userData;if(C.loadProps&&!C.propsAsked&&(map==='city'||(window.SD_ROT||[]).includes('city')||TIME>5)){C.propsAsked=true;C.loadProps()}}{const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle')||TIME>4)){J.propsAsked=true;J.loadProps()}}
  if(map==='jungle'&&!st.select&&alternate.jungle.userData.fires)for(const f of alternate.jungle.userData.fires){const t=TIME+f.ph;f.li.intensity=2.6+Math.sin(t*9)*.5+Math.sin(t*23)*.35;f.glow.material.opacity=.45+Math.sin(t*7)*.1;f.fl.forEach((q,i)=>{const k=1+Math.sin(t*(11+i*3)+q.ph)*.18;q.sp.scale.set(q.h*.5*(2-k),q.h*k,1);q.sp.position.y=q.h*.45*k})}
  if(bdOn){/* painted backdrop: no UFOs, shooting stars, meteors or Santa in front of it */for(const u of UFOS)u.g.visible=false;for(const s2 of STARS)s2.m.visible=false;for(const k of['head','core','tail','rock','flash','wave','crater'])if(MET[k])MET[k].visible=false;MET.light.intensity=0;if(MET.state!=='wait'){MET.state='wait';MET.wait=randR(12,22)}if(SANTA)SANTA.g.visible=false;}
  updateArenaFX(dt,map);
@@ -7065,7 +7094,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.44.5';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.45.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
