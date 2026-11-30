@@ -1592,7 +1592,7 @@ for(const x of [-6,-3.9,3.9,6]){templeBlock(1.15,.3,1.1,x,arenaY+.15,-3.6,trim);
 for(const x of [-5,5]){templeBlock(2.7,.55,.9,x,arenaY+4.9,-3.6);templeBlock(.65,.45,.65,x,arenaY+.225,-2.8,trim);const flame=new THREE.Mesh(new THREE.ConeGeometry(.17,.55,12),ember);flame.position.set(x,arenaY+.725,-2.8);temple.add(flame);const light=new THREE.PointLight(0xff873c,12,5);light.position.copy(flame.position);temple.add(light);}
 for(let i=0;i<12;i++){const x=-7+i*1.25;templeBlock(1.18,.18,.5,x,arenaY+.08,-4.5);}
 /* arenas with a painted backdrop (ARENA BACKDROPS below) skip their old far scenery */const BD_MAPS=window.SD_BD_MAPS={temple:1,city:1,ice:1,lava:1,jungle:1,factory:1};
-const alternate={};for(const kind of ['city','ice','lava']){const g=new THREE.Group();fightArena.add(g);alternate[kind]=g;const palette={city:[0x222a40,0x00cfff],ice:[0x9db9d4,0x91eaff],lava:[0x35201c,0xff591b]}[kind];const mat=new THREE.MeshStandardMaterial({color:palette[0],roughness:.85});const glow=new THREE.MeshBasicMaterial({color:palette[1]});function block(w,h,d,x,y,z,m=mat){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b}block(16,.4,8,0,arenaY-.2,-1);for(let j=0;j<15;j++){const x=-9+j*1.3,h=2+rand()*6;if(kind==='city'&&!BD_MAPS.city){const ch=h*.66,w=.65+rand()*.48,d=.75+rand()*.4;const facade=new THREE.MeshStandardMaterial({color:[0x222a40,0x354052,0x28364a,0x41334a,0x253e43][j%5],roughness:.78});block(w,ch,d,x,arenaY+ch/2,-5,facade);const cols=2+j%2;const wm=new THREE.MeshBasicMaterial({color:[0x72cfff,0xffc58a,0xa5aaff,0x75e4cf][j%4]});for(let k=.35;k<ch-.15;k+=.38+j%3*.09)for(let n=0;n<cols;n++)if(rand()>.28)block(w/(cols+1)*.65,.13+j%2*.07,.035,x+w*((n+.5)/cols-.5),arenaY+k,-5+d/2+.025,wm);if(j%3===0)block(w*.65,.25,d*.7,x,arenaY+ch+.125,-5,facade)}else if(!BD_MAPS[kind]){const b=new THREE.Mesh(new THREE.ConeGeometry(.7+rand(),h,kind==='ice'?5:7),mat);b.position.set(x,arenaY+h/2,-5);g.add(b)}}if(false)for(let j=0;j<12;j++){const b=block(.035,.015,3,-6+j,arenaY+.01,-1,glow);b.rotation.y=(rand()-.5)*.8}const l=new THREE.PointLight(palette[1],18,12);l.position.set(0,arenaY+3,-2);g.add(l);g.visible=false;}
+const alternate={};for(const kind of ['city','ice','lava']){const g=new THREE.Group();fightArena.add(g);alternate[kind]=g;const palette={city:[0x222a40,0x00cfff],ice:[0x9db9d4,0x91eaff],lava:[0x35201c,0xff591b]}[kind];const mat=new THREE.MeshStandardMaterial({color:palette[0],roughness:.85});const glow=new THREE.MeshBasicMaterial({color:palette[1]});function block(w,h,d,x,y,z,m=mat){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b}if(!(kind==='city'&&BD_MAPS.city))block(16,.4,8,0,arenaY-.2,-1);for(let j=0;j<15;j++){const x=-9+j*1.3,h=2+rand()*6;if(kind==='city'&&!BD_MAPS.city){const ch=h*.66,w=.65+rand()*.48,d=.75+rand()*.4;const facade=new THREE.MeshStandardMaterial({color:[0x222a40,0x354052,0x28364a,0x41334a,0x253e43][j%5],roughness:.78});block(w,ch,d,x,arenaY+ch/2,-5,facade);const cols=2+j%2;const wm=new THREE.MeshBasicMaterial({color:[0x72cfff,0xffc58a,0xa5aaff,0x75e4cf][j%4]});for(let k=.35;k<ch-.15;k+=.38+j%3*.09)for(let n=0;n<cols;n++)if(rand()>.28)block(w/(cols+1)*.65,.13+j%2*.07,.035,x+w*((n+.5)/cols-.5),arenaY+k,-5+d/2+.025,wm);if(j%3===0)block(w*.65,.25,d*.7,x,arenaY+ch+.125,-5,facade)}else if(!BD_MAPS[kind]){const b=new THREE.Mesh(new THREE.ConeGeometry(.7+rand(),h,kind==='ice'?5:7),mat);b.position.set(x,arenaY+h/2,-5);g.add(b)}}if(false)for(let j=0;j<12;j++){const b=block(.035,.015,3,-6+j,arenaY+.01,-1,glow);b.rotation.y=(rand()-.5)*.8}const l=new THREE.PointLight(palette[1],18,12);l.position.set(0,arenaY+3,-2);g.add(l);g.visible=false;}
 
 // Two additional stages with their own solid fighting surfaces.
 for(const kind of ['jungle','factory']){
@@ -2041,7 +2041,10 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
  const fm=new THREE.MeshStandardMaterial({map:ft,emissiveMap:fe,emissive:0xffffff,emissiveIntensity:1.6,normalMap:fn,normalScale:new THREE.Vector2(.6,.6),roughness:.24,metalness:.55,color:0xa4a4b8,envMapIntensity:1.0});
  fm.userData.dynamic=true;fm.userData.keep=true;g.userData.floorMat=fm;
  TL.load('assets/arenas/city.jpg?v=1',t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;fm.envMap=pmrem.fromEquirectangular(t).texture;fm.needsUpdate=true;t.dispose()});
+ /* v1.45.1 (Kaspars): ROUND platform — the plane is cut to a circle (alphaTest, still opaque) with a glowing neon rim */const FR=5.9;{const W=1024,H=Math.round(1024*11/19.7),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.beginPath();x.ellipse(W/2,H/2,FR/19.7*W,FR/11*H,0,0,Math.PI*2);x.fill();fm.alphaMap=new THREE.CanvasTexture(c);fm.alphaTest=.5}
  const fp=new THREE.Mesh(new THREE.PlaneGeometry(19.7,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);
+ {const rm=new THREE.MeshBasicMaterial({color:0xff4ae0,toneMapped:false});rm.userData.dynamic=true;const r=new THREE.Mesh(new THREE.TorusGeometry(FR-.03,.045,8,160),rm);r.rotation.x=Math.PI/2;r.position.set(0,arenaY+.05,-1.9);r.userData.dynamic=true;g.add(r);
+  const rm2=new THREE.MeshBasicMaterial({color:0x2ee8ff,toneMapped:false,transparent:true,opacity:.55});rm2.userData.dynamic=true;const r2=new THREE.Mesh(new THREE.TorusGeometry(FR-.25,.02,6,160),rm2);r2.rotation.x=Math.PI/2;r2.position.set(0,arenaY+.045,-1.9);r2.userData.dynamic=true;g.add(r2);}
  const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/neon-'+n+'.glb?v=1')).then(r=>r.scene);
  function put(src,x,z,h,ry){const o=src.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material){m.material.userData.dynamic=true;m.material.userData.keep=true;if(m.material.emissiveMap){m.material.emissive?.set(0xffffff);m.material.emissiveIntensity=1.5}}}});
   const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);
@@ -2049,15 +2052,14 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
  const glowAt=(x,y,z,col,sc)=>{const l=new THREE.PointLight(col,2.2,4.5,1.6);l.position.set(x,y,z);g.add(l);const s=glowSprite(col,.35);s.scale.set(sc,sc,1);s.position.set(x,y,z);g.add(s)};
  g.userData.loadProps=()=>Promise.all(['pillar','barrier','rail','generator','pad'].map(load)).then(([pillar,barrier,rail,gen,pad])=>{
   const N=window.SD_NEON||{};
-  for(const s of [-1,1]){
-   put(pillar,s*(N.px??5.0),N.pz??-4.6,N.ph??2.7,0);glowAt(s*5.0,arenaY+1.6,-4.1,s<0?0xff3ad8:0x2ee8ff,2.2);
-   put(barrier,s*3.15,-5.05,.78,0);
-   put(gen,s*(N.gx??4.7),N.gz??-1.5,N.gh??1.45,-s*.5);
-   put(pad,s*(N.dx??3.0),N.dz??2.3,N.dh??.32,0);glowAt(s*3.0,arenaY+.35,2.3,0x2ee8ff,1.6);}
-  put(rail,0,-5.15,.82,0);
-  /* back edge of the floor: a row of barriers + rails right on it, so the edge can't be seen */
-  for(let i=0;i<9;i++){const x=-9.2+i*2.3;put(i%2?rail:barrier,x,-7.15,i%2?.95:.9,0)}
-  for(const s of [-1,1]){put(pillar,s*7.2,-6.9,3.1,0);put(barrier,s*7.6,-3.6,.85,s*Math.PI/2)}
+  /* v1.45.1 (Kaspars): like his picture — a ROUND fence at the back: 2 chevron barriers, 2 rails, 2 chevron barriers on an arc,
+     only 2 neon pillars (at the two ends of the arc), generators + glowing pads in front of the pillars */
+  const AR=N.ar??5.35,CZ=-1.9,D=N.da??.49,seg=[barrier,barrier,rail,rail,barrier,barrier];
+  seg.forEach((m,i)=>{const a=(i-2.5)*D;put(m,AR*Math.sin(a),CZ-AR*Math.cos(a),m===rail?.82:.8,-a)});
+  for(const s of [-1,1]){const a=s*3*D;const x=(AR+.15)*Math.sin(a),z=CZ-(AR+.15)*Math.cos(a);
+   put(pillar,x,z,N.ph??2.7,-a);glowAt(x*.93,arenaY+1.6,z+.4,s<0?0xff3ad8:0x2ee8ff,2.2);
+   put(gen,s*(N.gx??4.35),N.gz??.35,N.gh??1.35,-s*.9);
+   put(pad,s*(N.dx??2.9),N.dz??2.3,N.dh??.3,0);glowAt(s*2.9,arenaY+.35,2.3,0x2ee8ff,1.6);}
  }).catch(e=>console.warn('neon props',e))})();
 /* JUNGLE PROPS (v1.44.0, Dainis): his Meshy models (assets/props/*.glb, simplified with tools/optimize_glb.py --cell .02/.032 --tex 1024)
    placed around the fighting floor: carved pillars, jaguar statues, a moss arch at the back and fire bowls with real flickering
@@ -7094,7 +7096,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.45.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.45.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
