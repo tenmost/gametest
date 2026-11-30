@@ -1586,7 +1586,7 @@ const stone=new THREE.MeshStandardMaterial({color:0x45434b,roughness:.94,map:are
 const trim=new THREE.MeshStandardMaterial({color:0x80664b,roughness:.8,metalness:.25});
 const ember=new THREE.MeshBasicMaterial({color:0xff9a43});
 function templeBlock(w,h,d,x,y,z,mat=stone){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);temple.add(m);return m;}
-/* v1.47.0 ORBITAL TEMPLE MAKEOVER (Dainis): the old slab, block pillars, fire cones and back row are not built — his Meshy floor + props replace them (block "ORBITAL TEMPLE MAKEOVER"); ?oldtemple=1 shows the old temple */const TMK=window.SD_TMK=!/[?&]oldtemple=1/.test(location.search);
+/* v1.47.0 ORBITAL TEMPLE MAKEOVER (Dainis): the old slab, block pillars, fire cones and back row are not built — his Meshy floor + props replace them (block "ORBITAL TEMPLE MAKEOVER"); ?oldtemple=1 shows the old temple */const TMK=window.SD_TMK=!/[?&]oldtemple=1/.test(location.search);/* v1.48.0 VOLCANIC CAVERN MAKEOVER (Dainis): ?oldlava=1 shows the old cavern */const LMK=window.SD_LMK=!/[?&]oldlava=1/.test(location.search);
 if(!TMK)templeBlock(15,.4,7,0,arenaY-.24,-1.4);
 deck.visible=false;
 if(!TMK){for(const x of [-6,-3.9,3.9,6]){templeBlock(1.15,.3,1.1,x,arenaY+.15,-3.6,trim);templeBlock(.72,4.5,.72,x,arenaY+2.4,-3.6);for(let j=0;j<7;j++)templeBlock(.82,.07,.82,x,arenaY+.55+j*.56,-3.6,trim);templeBlock(1.15,.32,1.1,x,arenaY+4.65,-3.6,trim);}
@@ -1594,7 +1594,7 @@ for(const x of [-5,5]){templeBlock(2.7,.55,.9,x,arenaY+4.9,-3.6);templeBlock(.65
 for(let i=0;i<12;i++){const x=-7+i*1.25;templeBlock(1.18,.18,.5,x,arenaY+.08,-4.5);}}
 /* v1.45.5: phones/tablets (touch) load lighter arena props (-m.glb: coarser mesh, 512 px textures) + 1024 px floor pictures */const SD_LITE=window.SD_LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite=1/.test(location.search),LT=SD_LITE?'-m':'';
 /* arenas with a painted backdrop (ARENA BACKDROPS below) skip their old far scenery */const BD_MAPS=window.SD_BD_MAPS={temple:1,city:1,ice:1,lava:1,jungle:1,factory:1};
-const alternate={};for(const kind of ['city','ice','lava']){const g=new THREE.Group();fightArena.add(g);alternate[kind]=g;const palette={city:[0x222a40,0x00cfff],ice:[0x9db9d4,0x91eaff],lava:[0x35201c,0xff591b]}[kind];const mat=new THREE.MeshStandardMaterial({color:palette[0],roughness:.85});const glow=new THREE.MeshBasicMaterial({color:palette[1]});function block(w,h,d,x,y,z,m=mat){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b}if(!(kind==='city'&&BD_MAPS.city))block(16,.4,8,0,arenaY-.2,-1);for(let j=0;j<15;j++){const x=-9+j*1.3,h=2+rand()*6;if(kind==='city'&&!BD_MAPS.city){const ch=h*.66,w=.65+rand()*.48,d=.75+rand()*.4;const facade=new THREE.MeshStandardMaterial({color:[0x222a40,0x354052,0x28364a,0x41334a,0x253e43][j%5],roughness:.78});block(w,ch,d,x,arenaY+ch/2,-5,facade);const cols=2+j%2;const wm=new THREE.MeshBasicMaterial({color:[0x72cfff,0xffc58a,0xa5aaff,0x75e4cf][j%4]});for(let k=.35;k<ch-.15;k+=.38+j%3*.09)for(let n=0;n<cols;n++)if(rand()>.28)block(w/(cols+1)*.65,.13+j%2*.07,.035,x+w*((n+.5)/cols-.5),arenaY+k,-5+d/2+.025,wm);if(j%3===0)block(w*.65,.25,d*.7,x,arenaY+ch+.125,-5,facade)}else if(!BD_MAPS[kind]){const b=new THREE.Mesh(new THREE.ConeGeometry(.7+rand(),h,kind==='ice'?5:7),mat);b.position.set(x,arenaY+h/2,-5);g.add(b)}}if(false)for(let j=0;j<12;j++){const b=block(.035,.015,3,-6+j,arenaY+.01,-1,glow);b.rotation.y=(rand()-.5)*.8}const l=new THREE.PointLight(palette[1],18,12);l.position.set(0,arenaY+3,-2);g.add(l);g.visible=false;}
+const alternate={};for(const kind of ['city','ice','lava']){const g=new THREE.Group();fightArena.add(g);alternate[kind]=g;const palette={city:[0x222a40,0x00cfff],ice:[0x9db9d4,0x91eaff],lava:[0x35201c,0xff591b]}[kind];const mat=new THREE.MeshStandardMaterial({color:palette[0],roughness:.85});const glow=new THREE.MeshBasicMaterial({color:palette[1]});function block(w,h,d,x,y,z,m=mat){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b}if(!(kind==='city'&&BD_MAPS.city)&&!(kind==='lava'&&LMK))block(16,.4,8,0,arenaY-.2,-1);for(let j=0;j<15;j++){const x=-9+j*1.3,h=2+rand()*6;if(kind==='city'&&!BD_MAPS.city){const ch=h*.66,w=.65+rand()*.48,d=.75+rand()*.4;const facade=new THREE.MeshStandardMaterial({color:[0x222a40,0x354052,0x28364a,0x41334a,0x253e43][j%5],roughness:.78});block(w,ch,d,x,arenaY+ch/2,-5,facade);const cols=2+j%2;const wm=new THREE.MeshBasicMaterial({color:[0x72cfff,0xffc58a,0xa5aaff,0x75e4cf][j%4]});for(let k=.35;k<ch-.15;k+=.38+j%3*.09)for(let n=0;n<cols;n++)if(rand()>.28)block(w/(cols+1)*.65,.13+j%2*.07,.035,x+w*((n+.5)/cols-.5),arenaY+k,-5+d/2+.025,wm);if(j%3===0)block(w*.65,.25,d*.7,x,arenaY+ch+.125,-5,facade)}else if(!BD_MAPS[kind]){const b=new THREE.Mesh(new THREE.ConeGeometry(.7+rand(),h,kind==='ice'?5:7),mat);b.position.set(x,arenaY+h/2,-5);g.add(b)}}if(false)for(let j=0;j<12;j++){const b=block(.035,.015,3,-6+j,arenaY+.01,-1,glow);b.rotation.y=(rand()-.5)*.8}const l=new THREE.PointLight(palette[1],18,12);l.position.set(0,arenaY+3,-2);g.add(l);g.visible=false;}
 
 // Two additional stages with their own solid fighting surfaces.
 for(const kind of ['jungle','factory']){
@@ -1883,8 +1883,8 @@ for(const [kind,g] of Object.entries(alternate)){
  for(const x of [-5.5,5.5]){for(let i=0;i<5;i++)detail(1.2,.65,1,x,arenaY+.325+i*.65,-3.6,rock);detail(1.5,.15,1.3,x,arenaY+3.3,-3.6,material(0xe5f5ff));}
  for(let i=0;i<18;i++){const x=-9+rand()*18,z=-4-rand()*3;detail(.5+rand(),.12,.6+rand(),x,arenaY+.06,z,material(0xe0efff));}
  }else if(kind==='lava'){
- for(let i=0;i<20;i++){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+rand()*.65),rock);b.position.set(-9+rand()*18,arenaY+.3,-4-rand()*3);g.add(b);}
- for(const x of [-6,6]){detail(2,.035,2,x,arenaY+.018,-2.7,glow(0xff4a12));const l=new THREE.PointLight(0xff4a12,8,5);l.position.set(x,arenaY+.6,-2.7);g.add(l);}
+ for(let i=0;i<20;i++){if(LMK){rand();rand();rand();continue}/* v1.48.0: keep the seeded random sequence */const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+rand()*.65),rock);b.position.set(-9+rand()*18,arenaY+.3,-4-rand()*3);g.add(b);}
+ for(const x of (LMK?[]:[-6,6])){detail(2,.035,2,x,arenaY+.018,-2.7,glow(0xff4a12));const l=new THREE.PointLight(0xff4a12,8,5);l.position.set(x,arenaY+.6,-2.7);g.add(l);}
  }else if(kind==='jungle'){
  for(let i=0;i<22;i++){if(BD_MAPS.jungle){rand();rand();rand();continue}/* v1.44.5: old rock + grass tufts not on the carved floor */const x=-9+rand()*18,z=-4-rand()*5;detail(.3+rand()*.5,.2,.4,x,arenaY+.1,z,rock);for(let j=0;j<3;j++){const b=detail(.12,.5,.06,x,arenaY+.3,z,material(0x426b32));b.rotation.z=(j-1)*.65;}}
  }else if(kind==='factory'){
@@ -1904,7 +1904,7 @@ for(const x of [-6.8,6.8]){iceBlock(3.1,.35,2.2,x,.175,-5.5,0xbedce9);for(let j=
 iceBlock(5.5,.55,1.1,0,3.1,-6,0x9ebdce);for(const x of [-2.2,2.2]){for(let j=0;j<5;j++)iceBlock(.85,.55,.9,x,.275+j*.55,-6,0x8baabb);iceBlock(1.1,.2,1.1,x,2.85,-6,0xe5f5ff);}
 for(let i=0;i<3;i++){const p=new THREE.Group();iceG.add(p);p.position.set(-7+i*.8,arenaY+.35,-5.2);oval(p,0x202b35,0,.28,0,.16,.28,.14);oval(p,0xf1f4ee,0,.25,.095,.115,.19,.065);oval(p,0x202b35,0,.55,0,.13,.13,.13);oval(p,0xe7a33d,0,.52,.14,.065,.035,.09);for(const s of [-1,1]){oval(p,0xe7a33d,s*.08,.035,.06,.07,.035,.1);oval(p,0x202b35,s*.16,.28,0,.055,.17,.065).rotation.z=s*.3;}ambientActors.push({g:p,kind:'ice',x:p.position.x,phase:i});}
 const lavaG=alternate.lava;const hot=new THREE.MeshBasicMaterial({color:0xff4a12}),rim=new THREE.MeshBasicMaterial({color:0x361a12});
-function fissure(a,b,w){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);for(const [mat,width,y] of [[hot,w,arenaY+.018]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len+.025),mat);m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(dx,dz);m.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);lavaG.add(m);}}
+function fissure(a,b,w){if(LMK)return;/* v1.48.0: no old crack lines on the new lava floor */const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);for(const [mat,width,y] of [[hot,w,arenaY+.018]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len+.025),mat);m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(dx,dz);m.position.set((a[0]+b[0])/2,y,(a[1]+b[1])/2);lavaG.add(m);}}
 for(const path of [[[-7,-3],[-5.9,-2.2],[-5.4,-1.1],[-4.5,-.7],[-3.1,.4],[-2.2,-.2],[-.8,.8],[.4,.1],[1.8,1.2],[3,.4],[4.4,1.4],[6,.7],[7,1.8]],[[-3.1,.4],[-3.7,1.5],[-2.8,2.6]],[[.4,.1],[1.2,-1.2],[.6,-2.8]],[[4.4,1.4],[4.9,2.5]]])for(let i=1;i<path.length;i++)fissure(path[i-1],path[i],.045+rand()*.045);
 const bird=new THREE.Group();alternate.jungle.add(bird);bird.visible=false;/* v1.46.3 (Dainis): no bird */bird.position.set(5,arenaY+3.475,-3.5);oval(bird,0x227c65,0,.17,0,.13,.18,.13);oval(bird,0x328fbd,0,.35,0,.11,.11,.11);oval(bird,0xe9b448,0,.33,.12,.055,.035,.085);for(const s of [-1,1])oval(bird,0x195344,s*.11,.16,0,.055,.13,.12);oval(bird,0x215b83,0,.09,-.17,.06,.055,.19);ambientActors.push({g:bird,kind:'jungle',phase:0});
 for(let i=0;i<2;i++){const bat=new THREE.Group();alternate.factory.add(bat);oval(bat,0x25242c,0,0,0,.075,.095,.075);const wings=[];for(const s of [-1,1]){const wing=new THREE.Group();bat.add(wing);const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(s*.38,.13);shape.lineTo(s*.29,-.12);shape.lineTo(s*.18,-.04);shape.lineTo(s*.09,-.15);shape.closePath();wing.add(new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x302b36,side:THREE.DoubleSide})));wings.push(wing);}ambientActors.push({g:bat,kind:'factory',phase:i*2.8,wings});}
@@ -2081,6 +2081,46 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
   }
   window.dispatchEvent(new Event('sd-temple-props'));
  }).catch(e=>console.warn('temple props',e))})();
+/* VOLCANIC CAVERN MAKEOVER (v1.48.0, Dainis): laid out like his volcano picture (assets/arenas/lava.jpg = its sky) with his Meshy
+   models (assets/props/l-*.glb + -m for phones, optimize_glb --cell .018–.025 --tex 1024 (floor 2048) + a glow map from the bright
+   lava/red-crystal colours): a round molten floor with glowing rune lines and a low stone rim (l-floor, stretched wide, placed by its
+   WALKING height SURF), a crystal fence along the back (l-fence ×3 on an arc), fire bowls on stone pedestals (l-brazier, 4 with real
+   flames + light), dragon-head pillars with banners and chains at the sides (l-pillar), red crystals (l-crystal) and lava rock spikes
+   (l-spike) — both cut out of his "Ember Crystals" model — plus red mist around the edge and lava glow under the rim.
+   `window.SD_LAVA` overrides. Props load 3 s after the page opens. Not baked. */
+(()=>{const g=alternate.lava;if(!g||!LMK)return;const L=window.SD_LAVA||{};const U=g.userData;U.fires=[];
+ const FX=0,FZ=L.fz??-1.25,FSX=L.fsx??13.8,FSZ=L.fsz??9.8,SURF=-.005;
+ const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/l-'+n+LT+'.glb?v=1')).then(r=>r.scene);
+ const prep=(o,emi,rough)=>o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;const M=m.material;if(!M)return;M.userData.dynamic=true;M.userData.keep=true;M.metalness=0;M.roughness=rough??.8;if(M.emissiveMap){M.emissive.set(0xffffff);M.emissiveIntensity=emi??1.5}});
+ const grp=(x,z,ry)=>{const w=new THREE.Group();w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w};
+ function put(src,x,z,h,ry,emi){const o=src.clone(true);prep(o,emi);const b=new THREE.Box3().setFromObject(o),k=h/(b.max.y-b.min.y);o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);const w=grp(x,z,ry);w.add(o);return w}
+ const face=(x,z)=>Math.atan2(FX-x,FZ-z);
+ const ell=(a,e)=>[FX+Math.sin(a)*FSX/2*e,FZ+Math.cos(a)*FSZ/2*e];/* point on the floor's ellipse, a=0 → front, e=1 → outer edge */
+ const fc=document.createElement('canvas');fc.width=64;fc.height=128;{const x=fc.getContext('2d'),r=x.createRadialGradient(32,92,2,32,80,60);r.addColorStop(0,'rgba(255,250,210,1)');r.addColorStop(.25,'rgba(255,200,80,.95)');r.addColorStop(.55,'rgba(255,100,20,.6)');r.addColorStop(1,'rgba(255,40,0,0)');x.fillStyle=r;x.beginPath();x.moveTo(32,2);x.bezierCurveTo(64,60,60,126,32,126);x.bezierCurveTo(4,126,0,60,32,2);x.fill()}
+ const ftex=new THREE.CanvasTexture(fc);ftex.colorSpace=THREE.SRGBColorSpace;
+ function fire(x,y,z,sc){const f=new THREE.Group();f.position.set(x,y,z);f.userData.dynamic=true;const fl=[];
+  for(let i=0;i<5;i++){const m=new THREE.SpriteMaterial({map:ftex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});m.userData.dynamic=true;const sp=new THREE.Sprite(m);sp.position.set((i-2)*.08*sc,.25*sc,((i%2)-.5)*.09*sc);f.add(sp);fl.push({sp,ph:i*1.7,h:(.65+(i%3)*.2)*sc})}
+  const gl=glowSprite(0xff8a2a,.55);gl.scale.set(1.8*sc,1.8*sc,1);gl.position.y=.3*sc;f.add(gl);
+  const li=new THREE.PointLight(0xff8a3a,3.2,6,1.6);li.position.y=.55*sc;f.add(li);g.add(f);U.fires.push({fl,glow:gl,li,ph:Math.random()*9})}
+ /* red mist + lava glow around the floor's edge */
+ for(let i=0;i<64;i++){const a=rand()*Math.PI*2,[x,z]=ell(a,.98+rand()*.16);if(z>FZ+FSZ*.3&&Math.abs(x)<FSX*.3)continue;
+  const s=glowSprite(new THREE.Color().setHSL(.0+rand()*.05,.55,.42+rand()*.12),.2+rand()*.14,false);const k=1.6+rand()*1.8;s.scale.set(k*1.6,k*.55,1);s.position.set(x,arenaY-.35+rand()*.5,z);g.add(s)}
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,[x,z]=ell(a,1.04);const s=glowSprite(0xff4a10,.35);s.scale.set(3.2,1.1,1);s.position.set(x,arenaY-.55,z);g.add(s)}
+ U.loadProps=()=>Promise.all(['floor','fence','brazier','pillar','crystal','spike'].map(load)).then(([fl,fence,braz,pil,crys,spike])=>{
+  {const o=fl.clone(true);prep(o,L.fg??1.05,.45);const b=new THREE.Box3().setFromObject(o),wd=b.max.x-b.min.x,kx=FSX/wd,kz=FSZ/wd,ky=kx*.45;o.scale.set(kx,ky,kz);o.position.set(-(b.min.x+b.max.x)/2*kx,arenaY-SURF*ky,-(b.min.z+b.max.z)/2*kz);o.traverse(m=>{if(m.isMesh)m.castShadow=false});grp(FX,FZ,0).add(o)}
+  /* crystal fence: 3 pieces on an arc just inside the back rim */
+  for(const d of [-1,0,1]){const a=Math.PI+d*(L.fa??.36),[x,z]=ell(a,L.fe??.8);put(fence,x,z,L.fh??.95,face(x,z),1.8)}
+  for(const s of [-1,1]){
+   /* inner fire bowls on tall pedestals at the ends of the fence, outer ones at the sides */
+   for(const [bx,bz,bh] of [[L.bx??4.55,L.bz??-5.0,L.bh??1.55],[L.ox??5.55,L.oz??-2.05,L.oh??1.1]]){const x=s*bx;put(braz,x,bz,bh,0,1.6);fire(x,arenaY+bh*.93,bz,bh*.8)}
+   /* dragon-head pillars with banners + chains */
+   {const x=s*(L.px??6.55),z=L.pz??-4.7,ph=L.ph??3.3;put(pil,x,z,ph,s*(L.pr??-.3),1.6);const e=glowSprite(0xff5a1a,.45);e.scale.set(1,.45,1);e.position.set(x,arenaY+ph*.86,z+.42);g.add(e)}
+   /* red crystals around the rim, lava spikes at the corners */
+   for(const [a,h] of [[.5,.6],[.95,.8],[1.45,.8],[2.15,.75]]){const [x,z]=ell(s*a,.84);put(crys,x,z,h,face(x,z),2.2);const gs=glowSprite(0xff3a2a,.3);gs.scale.set(h*1.1,h*1.1,1);gs.position.set(x,arenaY+h*.6,z);g.add(gs)}
+   put(spike,s*7.3,3.4,1.9,s*.6,1.4);put(spike,s*7.6,-5.6,3.0,-s*.4,1.4);put(spike,s*8.4,-1.6,2.2,s*1.2,1.4);
+  }
+  for(const s of [-1,1]){const l=new THREE.PointLight(0xff5a1a,2.4,7,1.6);l.position.set(s*2.6,arenaY+1.2,-4.3);g.add(l)}
+ }).catch(e=>console.warn('lava props',e))})();
 /* NEON CITY MAKEOVER (v1.45.0, Kaspars): his neon wolf floor picture (assets/arenas/city-floor*.jpg — side panels added from its own tiles,
    emissive map = only the bright neon lines, normal map from it) as one big shiny platform that reflects the city backdrop (envMap made
    from city.jpg with PMREM), + his Meshy props (assets/props/neon-*.glb, optimize_glb --cell .02 --tex 1024) laid out like his
@@ -2270,7 +2310,8 @@ function updateBackground(dt){fightArena.visible=!st.select;const map=window.are
   MET.crater.material.opacity=Math.max(0,.9*(1-t/8))*(.8+.2*Math.sin(TIME*6));MET.crater.scale.set(2.2,1,1);
   if(t>8){MET.state='wait';MET.wait=randR(12,22);MET.flash.visible=MET.wave.visible=MET.crater.visible=false;MET.light.intensity=0}}
  else MET.light.intensity=0;
- /* v1.44.3: the old oval fight-ring lines (cyan/purple rim + grid) are hidden on the Jungle's carved floor */for(const o of (window.SD_RIMS||[]))o.visible=map!=='jungle'&&map!=='city'&&!(map==='temple'&&TMK);{const Q=temple.userData;if(Q.loadProps&&!Q.propsAsked&&(map==='temple'||(window.SD_ROT||[]).includes('temple')||TIME>2)){Q.propsAsked=true;Q.loadProps()}}
+ /* v1.44.3: the old oval fight-ring lines (cyan/purple rim + grid) are hidden on the Jungle's carved floor */for(const o of (window.SD_RIMS||[]))o.visible=map!=='jungle'&&map!=='city'&&!(map==='temple'&&TMK)&&!(map==='lava'&&LMK);{const Q=temple.userData;if(Q.loadProps&&!Q.propsAsked&&(map==='temple'||(window.SD_ROT||[]).includes('temple')||TIME>2)){Q.propsAsked=true;Q.loadProps()}}{const Q=alternate.lava.userData;if(Q.loadProps&&!Q.propsAsked&&(map==='lava'||(window.SD_ROT||[]).includes('lava')||TIME>3)){Q.propsAsked=true;Q.loadProps()}}
+ if(map==='lava'&&!st.select&&alternate.lava.userData.fires)for(const f of alternate.lava.userData.fires){const t=TIME+f.ph;f.li.intensity=2.8+Math.sin(t*9)*.5+Math.sin(t*23)*.35;f.glow.material.opacity=.48+Math.sin(t*7)*.1;f.fl.forEach((q,i)=>{const k=1+Math.sin(t*(11+i*3)+q.ph)*.18;q.sp.scale.set(q.h*.5*(2-k),q.h*k,1);q.sp.position.y=q.h*.45*k})}
  if(map==='temple'&&!st.select&&temple.userData.fires){for(const f of temple.userData.fires){const t=TIME+f.ph;f.li.intensity=2.6+Math.sin(t*9)*.5+Math.sin(t*23)*.35;f.glow.material.opacity=.42+Math.sin(t*7)*.1;f.fl.forEach((q,i)=>{const k=1+Math.sin(t*(11+i*3)+q.ph)*.18;q.sp.scale.set(q.h*.5*(2-k),q.h*k,1);q.sp.position.y=q.h*.45*k})}const P=temple.userData.portal;if(P){const k=.5+.5*Math.sin(TIME*1.7);P.pm.opacity=.8+.18*k;P.bm.opacity=.4+.2*k;P.gl.material.opacity=.4+.15*k;P.li.intensity=4.2+1.6*k}}{const C=alternate.city.userData;if(C.loadProps&&!C.propsAsked&&(map==='city'||(window.SD_ROT||[]).includes('city')||TIME>5)){C.propsAsked=true;C.loadProps()}}{const J=alternate.jungle.userData;if(J.loadProps&&!J.propsAsked&&(map==='jungle'||(window.SD_ROT||[]).includes('jungle')||TIME>4)){J.propsAsked=true;J.loadProps()}}
  if(map==='jungle'&&!st.select&&alternate.jungle.userData.fires)for(const f of alternate.jungle.userData.fires){const t=TIME+f.ph;f.li.intensity=2.6+Math.sin(t*9)*.5+Math.sin(t*23)*.35;f.glow.material.opacity=.45+Math.sin(t*7)*.1;f.fl.forEach((q,i)=>{const k=1+Math.sin(t*(11+i*3)+q.ph)*.18;q.sp.scale.set(q.h*.5*(2-k),q.h*k,1);q.sp.position.y=q.h*.45*k})}
  if(bdOn){/* painted backdrop: no UFOs, shooting stars, meteors or Santa in front of it */for(const u of UFOS)u.g.visible=false;for(const s2 of STARS)s2.m.visible=false;for(const k of['head','core','tail','rock','flash','wave','crater'])if(MET[k])MET[k].visible=false;MET.light.intensity=0;if(MET.state!=='wait'){MET.state='wait';MET.wait=randR(12,22)}if(SANTA)SANTA.g.visible=false;}
@@ -7166,7 +7207,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.47.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.48.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};

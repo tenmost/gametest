@@ -1,6 +1,16 @@
 {
- "current": "1.47.0",
+ "current": "1.48.0",
  "releases": [
+  {
+   "v": "1.48.0",
+   "date": "2026-11-30",
+   "title": "New Volcanic Cavern",
+   "new": [
+    "Volcanic Cavern has a whole new look: a round floor with glowing lava lines, dragon-head pillars with banners and chains, four fire bowls with real flames, a crystal fence at the back, glowing red crystals and lava rock spikes.",
+    "Red mist and lava glow now drift around the edge of the Volcanic Cavern floor."
+   ],
+   "fixed": []
+  },
   {
    "v": "1.47.0",
    "date": "2026-11-30",
