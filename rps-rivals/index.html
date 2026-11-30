@@ -1041,7 +1041,7 @@ const QGPU=(()=>{try{const c=document.createElement('canvas'),gl=c.getContext('w
 function gfxDetect(){const r=QGPU,mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;let q=QTOUCH?1:2;
  const weak=/SwiftShader|llvmpipe|Basic Render|Mali-(4\d\d|T\d|G3\d|G5[0-7])|Adreno \(TM\) ([1-5]\d\d|6[0-2]\d)\b|PowerVR|Intel\(R\) HD Graphics|GeForce (GT|MX) ?\d/i,
   strong=/Adreno \(TM\) (7[3-9]\d|[89]\d\d)|Immortalis|Mali-G7[1-9]\d|Xclipse|RTX|Radeon RX|GeForce GTX|Apple M\d/i;
- if(weak.test(r))q=QTOUCH?0:1;else if(QTOUCH&&strong.test(r)&&!(mem&&mem<6))q=2;
+ if(weak.test(r))q=QTOUCH?0:1;/* v1.50.2: phones/tablets start at most on MEDIUM in AUTO (a strong Galaxy ran a match at 3–20 fps on HIGH); HIGH stays a manual choice */
  if(mem&&mem<=2)q=0;else if(mem&&mem<=4)q=Math.min(q,QTOUCH?0:1);
  if(cores&&cores<=4)q=Math.min(q,QTOUCH?0:1);return q}
 const QDET=gfxDetect();
@@ -2011,11 +2011,12 @@ window.sdGfx={get:()=>({mode:GFX,level:QL,start:QL0,detected:QDET,gpu:QGPU,fps:w
  set(m){if(!(m in GFXK)&&m!=='auto')return;GFX=m;try{if(m==='auto'){localStorage.removeItem('sd_gfx');localStorage.removeItem('sd_q')}else localStorage.setItem('sd_gfx',m)}catch(e){}QFORCED=m!=='auto';QW.bad=0;applyQuality(m==='auto'?QDET:GFXK[m])}};
 window.sdQuality=q=>{applyQuality(q);return QL};
 /* fps watch: 3 s windows; a window with a hitch over 0.4 s (loading) doesn't count; 2 slow windows in a row → one level down */
-const QW={t:0,n:0,nh:0,bad:0};window.__sdFps=0;
-const FPSC={t:0,n:0,el:null};function qualityTick(rawDt){if(document.hidden||rawDt>5)return;FPSC.t+=rawDt;FPSC.n++;if(FPSC.t>=.5){const f=Math.round(FPSC.n/FPSC.t);window.__sdFpsNow=f;FPSC.t=0;FPSC.n=0;try{window.sdFpsShow&&window.sdFpsShow(f,QL)}catch(e){}}QW.t+=rawDt;QW.n++;if(rawDt>.4)QW.nh++;if(QW.t<3)return;const fps=QW.n/QW.t;window.__sdFps=Math.round(fps);
- /* one or two long frames = something was loading → ignore that window; many long frames = the device is just slow */
- const loadHitch=QW.nh>0&&QW.nh<=2&&QW.nh/QW.n<.3;
- if(!loadHitch&&!QFORCED&&QL>0&&performance.now()>15000){QW.bad=fps<28?QW.bad+1:0;if(QW.bad>=2){QW.bad=0;applyQuality(QL-1,true)}}QW.t=0;QW.n=0;QW.nh=0}
+const QW={t:0,n:0,nh:0,th:0,bad:0};window.__sdFps=0;
+const FPSC={t:0,n:0,el:null};function qualityTick(rawDt){if(document.hidden||rawDt>5)return;FPSC.t+=rawDt;FPSC.n++;if(FPSC.t>=.5){const f=Math.round(FPSC.n/FPSC.t);window.__sdFpsNow=f;FPSC.t=0;FPSC.n=0;try{window.sdFpsShow&&window.sdFpsShow(f,QL)}catch(e){}}QW.t+=rawDt;QW.n++;if(rawDt>.4){QW.nh++;QW.th+=rawDt}if(QW.t<3)return;
+ /* v1.50.2: frames over 0.4 s (loading) are left OUT of the count instead of throwing the whole window away; a slow window adds 1 (under 15 fps: 2)
+    and a fast one only takes .34 off, so slow clashes with fast moments in between still add up; 2 → one level down */
+ const n=QW.n-QW.nh,tt=QW.t-QW.th,fps=n>=3&&tt>.5?n/tt:60;window.__sdFps=Math.round(fps);
+ if(!QFORCED&&QL>0&&performance.now()>8000){QW.bad=fps<15?QW.bad+2:fps<28?QW.bad+1:Math.max(0,QW.bad-.34);if(QW.bad>=2){QW.bad=0;applyQuality(QL-1,true)}}QW.t=0;QW.n=0;QW.nh=0;QW.th=0}
 const glowSprite=(color,op,add=true)=>{const m=new THREE.SpriteMaterial({map:softTex,color,transparent:true,opacity:op,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});m.userData.dynamic=true;return new THREE.Sprite(m)};
 const addMat=(color,op,map)=>{const m=new THREE.MeshBasicMaterial({color,map:map||null,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});m.userData.dynamic=true;return m};
 const motes=(n,color,size,x0,x1,y0,y1,z0,z1)=>{const pos=new Float32Array(n*3),sd=new Float32Array(n);for(let i=0;i<n;i++){pos[i*3]=x0+rand()*(x1-x0);pos[i*3+1]=y0+rand()*(y1-y0);pos[i*3+2]=z0+rand()*(z1-z0);sd[i]=rand()*6.283}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const pm=new THREE.PointsMaterial({color,size,map:softTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});pm.userData.dynamic=true;const p=new THREE.Points(geo,pm);p.frustumCulled=false;p.userData={sd,base:pos.slice(),y0,y1};return p};
@@ -7302,7 +7303,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.50.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.50.2';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -7536,7 +7537,7 @@ html.tnFill:not(.navT1):not(.navT2) #topNav .tnTabs button{flex:1 1 auto!importa
 <script>(()=>{const H=document.documentElement;
 function fit(){const nav=document.getElementById('topNav'),t=nav&&nav.querySelector('.tnTabs');if(!t)return;const nr=nav.getBoundingClientRect();
  if(getComputedStyle(nav).display==='none'||nr.height<1||nr.top>innerHeight/2){t.style.removeProperty('margin-right');t.style.removeProperty('margin-left');H.classList.remove('navT1','navT2','tnFill');return}
- const ic=[...document.querySelectorAll('#updBtn,#tutBtn,#rulesBtn,#mute,#fsBtn')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.top<nr.bottom&&r.bottom>nr.top);if(!ic.length)return;
+ const ic=[...document.querySelectorAll('#gfxBtn,#updBtn,#tutBtn,#rulesBtn,#mute,#fsBtn')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.top<nr.bottom&&r.bottom>nr.top);if(!ic.length)return;
  const left=Math.min(...ic.map(r=>r.left));t.style.setProperty('margin-right',Math.max(0,nr.right-left+8)+'px','important');
  const brand=nav.querySelector('.tnBrand'),bR=brand&&brand.offsetParent?brand.getBoundingClientRect().right:nr.left;
  const ok=()=>{const r=t.getBoundingClientRect();return r.left>=bR+4&&r.right<=left-4};
@@ -9049,6 +9050,7 @@ html.sdLowFx #stage.selecting #playerCard,html.sdLowFx #select #heroCollection,h
 #gfxDialog .gBtns .gReload{background:linear-gradient(180deg,#ffd166,#f29e2e);color:#2a1600;border:0}
 #rulesDialog .rGfx{display:block;margin:6px auto 0;background:none;border:1px solid var(--ln2,#785a28);color:#9fe3ff;border-radius:8px;padding:6px 14px;font:700 12px system-ui;cursor:pointer}
 @media (max-height:560px){#gfxDialog{padding:12px 14px}#gfxDialog .gSub{display:none}#gfxDialog .gOpts{gap:5px}#gfxDialog .gOpt{padding:6px 10px;font-size:11px}#gfxDialog .gOpt b{font-size:12px}#gfxDialog .gNow{margin-top:8px}}
+#gfxBtn{position:absolute;z-index:13;display:none;place-items:center;padding:0;cursor:pointer;border:1px solid var(--ln2,#785a28);background:var(--th0,#111);color:var(--gd,#ffb627)}
 #sdFps{position:fixed;left:6px;bottom:6px;z-index:99999;pointer-events:none;background:#000a;color:#7dff9a;font:700 12px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:6px}
 #sdFps.slow{color:#ffcf5a}#sdFps.bad{color:#ff6b6b}
 </style>
@@ -9074,6 +9076,11 @@ html.sdLowFx #stage.selecting #playerCard,html.sdLowFx #select #heroCollection,h
  window.addEventListener('sd-gfx',()=>{if(d.open)paint()});setInterval(()=>{if(d.open)paint()},1000);
  /* entry points: ☰ menu + the ? window */
  const am=document.getElementById('accountMenu');if(am){const b=document.createElement('button');b.type='button';b.id='gfxMenuBtn';b.textContent='⚙️ GRAPHICS';b.onclick=e=>{e.stopPropagation();window.sdOpenGfx()};am.appendChild(b)}
+ /* v1.50.2: a round ⚙️ button on the lobby, just left of 📰, same size (players couldn't find GRAPHICS in the menus) */
+ {const st=document.getElementById('stage'),gb=document.createElement('button');gb.type='button';gb.id='gfxBtn';gb.title='Graphics settings';gb.setAttribute('aria-label','Graphics settings');gb.textContent='⚙️';gb.onclick=e=>{e.stopPropagation();window.sdOpenGfx()};
+  if(st){st.appendChild(gb);const pl=()=>{const u=document.getElementById('updBtn');if(!u||u.style.display==='none'||!u.offsetParent||!st.classList.contains('selecting')){gb.style.display='none';return}
+   const S=st.getBoundingClientRect(),R=u.getBoundingClientRect();Object.assign(gb.style,{display:'grid',width:R.width+'px',height:R.height+'px',top:(R.top-S.top)+'px',left:(R.left-S.left-R.width-6)+'px',borderRadius:getComputedStyle(u).borderRadius,fontSize:Math.round(R.height*.5)+'px'})};
+   setInterval(pl,700);addEventListener('resize',()=>setTimeout(pl,80));addEventListener('sd-loaded',()=>setTimeout(pl,100))}}
  (function addRules(n){const r=document.getElementById('rulesDialog');if(!r){if(n<40)setTimeout(()=>addRules(n+1),250);return}if(r.querySelector('.rGfx'))return;const b=document.createElement('button');b.type='button';b.className='rGfx';b.textContent='⚙️ GRAPHICS SETTINGS';b.onclick=()=>{r.close();window.sdOpenGfx()};const ok=[...r.querySelectorAll(':scope > button')].pop();r.insertBefore(b,ok||null)})(0);
 })();
 </script>
