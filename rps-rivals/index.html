@@ -663,9 +663,9 @@ function showChant(n){const c=CHANT[n];if(!c){hideChant();return}const art=windo
 function hideChant(){chant.classList.remove('show');chant.replaceChildren()}
 function stopPick(){clearInterval(pickTimer);pickTimer=null;count.classList.remove('urgent');hideChant()}
 let started=false,awaitingMatchReady=false;
-const matchReady=document.createElement('button');matchReady.textContent='▶ START ROUND 1';matchReady.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;padding:clamp(12px,2vw,24px) clamp(24px,5vw,64px);border:1px solid rgba(120,255,200,.65);border-radius:12px;background:rgba(37,40,48,.48);backdrop-filter:blur(5px);color:white;font-size:clamp(18px,3vw,34px);font-weight:900;cursor:pointer;text-shadow:0 2px 6px black;white-space:nowrap';matchReady.hidden=true;stage.appendChild(matchReady);
+const matchReady=document.createElement('button');matchReady.id='matchReady';matchReady.textContent='READY';matchReady.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;padding:clamp(12px,2vw,24px) clamp(24px,5vw,64px);border:1px solid rgba(120,255,200,.65);border-radius:12px;background:rgba(37,40,48,.48);backdrop-filter:blur(5px);color:white;font-size:clamp(18px,3vw,34px);font-weight:900;cursor:pointer;text-shadow:0 2px 6px black;white-space:nowrap';matchReady.hidden=true;stage.appendChild(matchReady);
 const readyPanel=document.createElement('div');readyPanel.id='fightReadyStatus';readyPanel.style.cssText='position:absolute;top:11%;left:50%;transform:translateX(-50%);width:min(65%,520px);display:flex;justify-content:space-between;gap:12px;z-index:30;pointer-events:none';readyPanel.hidden=true;stage.appendChild(readyPanel);
-function updateFightReady(){const online=!!(NET&&NET.live),local=online&&NET.localMatchReady,remote=!online||!!NET.remoteMatchReady[NET.round];readyPanel.hidden=!awaitingMatchReady;stage.classList.toggle('waiting-fight-ready',awaitingMatchReady);readyPanel.replaceChildren();for(const [name,ready] of [[SEL.g.name,local],[SEL.a.name,remote]]){const el=document.createElement('div');el.className='fightReadyBadge'+(ready?' isReady':'');el.textContent=ready?'✓ READY':'○ NOT READY';readyPanel.appendChild(el)}const rn=playerFights+opponentFights+1,rl=rn>=2*FW()-1?'FINAL ROUND':'ROUND '+rn;Scene3D.setFinal?.(rn>=2*FW()-1);matchReady.textContent=local?'✓ '+rl+' — WAITING':'▶ START '+rl;}
+function updateFightReady(){const online=!!(NET&&NET.live),local=online&&NET.localMatchReady,remote=!online||!!NET.remoteMatchReady[NET.round];readyPanel.hidden=!awaitingMatchReady;stage.classList.toggle('waiting-fight-ready',awaitingMatchReady);readyPanel.replaceChildren();for(const [name,ready] of [[SEL.g.name,local],[SEL.a.name,remote]]){const el=document.createElement('div');el.className='fightReadyBadge'+(ready?' isReady':'');el.textContent=ready?'✓ READY':'○ NOT READY';readyPanel.appendChild(el)}const rn=playerFights+opponentFights+1,rl=rn>=2*FW()-1?'FINAL ROUND':'ROUND '+rn;Scene3D.setFinal?.(rn>=2*FW()-1);matchReady.textContent=local?'✓ READY':'READY';stage.classList.toggle('mrCpu',!online);}
 /* AUTO-START: on the START ROUND screen a 10 s countdown runs; at 0 the round starts by itself (as if START was pressed),
    so an AFK player can't make the other one wait forever. The number grows and turns red as it gets lower. */
 const readyCount=document.createElement('div');readyCount.id='readyCount';readyCount.setAttribute('aria-live','polite');stage.appendChild(readyCount);
@@ -7117,7 +7117,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.45.3';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.45.4';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8818,4 +8818,26 @@ addEventListener('sd-hud',async e=>{const d=e.detail||{},B=d.boxes||{};if(window
  if(acc()&&!window.sdRT)await window.sdLoadRT?.();put(B.p,acc()?.profile?own():null);
  const c=d.c||{};put(B.c,null);if(c.k!=='cpu'&&c.uid){const v=await pub(c.uid);if(c===d.c)put(B.c,v)}});
 })();</script>
+<style>/* READY BUTTON (v1.45.4, Kaspars): no big START ROUND sign in the middle any more — between rounds one READY button sits exactly where the
+   3 rock/paper/scissors cards are (same box, measured by JS → --mr*), the big countdown number is hidden and a thin bar in the button
+   runs down instead (auto-start still happens at 0); vs computer the ✓ READY / NOT READY badges are hidden (stage class mrCpu, set in updateFightReady; online they stay). */
+#stage.waiting-fight-ready #matchReady.mrFit{left:var(--mrL)!important;top:var(--mrT)!important;width:var(--mrW)!important;height:var(--mrH)!important;transform:none!important;padding:0!important;display:flex;align-items:center;justify-content:center;
+ font-size:min(calc(var(--mrH)*.34),calc(var(--mrW)*.16))!important;letter-spacing:.08em;border-radius:14px!important;border:2px solid #ffe28a!important;background:linear-gradient(180deg,#ffd75e,#f0a91f)!important;color:#2a1a00!important;text-shadow:none!important;
+ box-shadow:0 0 0 3px #0006,0 8px 26px #0008,0 0 24px #ffc84a88;backdrop-filter:none!important;overflow:hidden;animation:mrPulse 1.6s ease-in-out infinite}
+#stage.waiting-fight-ready #matchReady.mrFit:hover{filter:brightness(1.08)}
+#stage.waiting-fight-ready #matchReady.mrFit:disabled{background:linear-gradient(180deg,#5d6472,#3c414c)!important;color:#d8dde6!important;border-color:#8a93a3!important;animation:none;box-shadow:0 0 0 3px #0006}
+#matchReady.mrFit::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:calc(var(--rp,1)*100%);background:#2a1a00aa;transition:width .9s linear}
+#matchReady.mrFit:disabled::after{display:none}
+@keyframes mrPulse{50%{box-shadow:0 0 0 3px #0006,0 8px 26px #0008,0 0 40px #ffd75ecc}}
+#stage.waiting-fight-ready #readyCount{display:none!important}
+#stage.waiting-fight-ready.mrCpu #fightReadyStatus{display:none!important}
+</style>
+<script>(()=>{const st=document.getElementById('stage'),b=document.getElementById('matchReady'),rc=document.getElementById('readyCount');if(!st||!b)return;
+ function fit(){if(!st.classList.contains('waiting-fight-ready')){b.classList.remove('mrFit');return}
+  const cs=[...st.querySelectorAll('.controls button[data-m]')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>4&&r.height>4);if(!cs.length){b.classList.remove('mrFit');return}
+  const S=st.getBoundingClientRect(),L=Math.min(...cs.map(r=>r.left)),T=Math.min(...cs.map(r=>r.top)),Rr=Math.max(...cs.map(r=>r.right)),B=Math.max(...cs.map(r=>r.bottom));
+  st.style.setProperty('--mrL',(L-S.left)+'px');st.style.setProperty('--mrT',(T-S.top)+'px');st.style.setProperty('--mrW',(Rr-L)+'px');st.style.setProperty('--mrH',(B-T)+'px');b.classList.add('mrFit')}
+ new MutationObserver(()=>requestAnimationFrame(fit)).observe(st,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>requestAnimationFrame(fit));
+ if(rc)new MutationObserver(()=>{const n=parseInt(rc.textContent);b.style.setProperty('--rp',isFinite(n)?Math.max(0,n/10):1)}).observe(rc,{childList:true,characterData:true,subtree:true});
+ setInterval(fit,1500);})();</script>
 </html>
