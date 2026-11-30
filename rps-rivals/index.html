@@ -72,6 +72,7 @@ main{width:min(100vw,1100px,calc((100dvh - 16px) * 16 / 9));padding:8px;box-sizi
 .overlay button{font-size:clamp(12px,2vw,24px);font-weight:900;padding:.6em 1.4em;border-radius:16px;border:2px solid #b8bcc4;background:linear-gradient(135deg,#2bab92,#ec6a13);color:#fff;cursor:pointer;box-shadow:0 0 20px #fac04c}
 
 
+.sdQm{position:absolute;left:0;top:0;z-index:3;display:none;pointer-events:none;will-change:transform}.sdQm text{fill:#fff;stroke:#1c1628;transition:fill .2s}.sdQm.gold text{fill:#ffc93a;stroke:#3a2504}
 .bubble{position:absolute;z-index:3;transform:translate(-50%,-100%) scale(.6);opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;background:#fff;color:#22252c;padding:.45em .75em;border-radius:16px;font-weight:900;font-size:clamp(10px,1.45vw,18px);max-width:26%;text-align:center;box-shadow:0 6px 18px #000a,0 0 0 3px #b8bcc4;white-space:normal}
 .bubble::after{content:'';position:absolute;bottom:-10px;left:50%;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
 .bubble.a{box-shadow:0 6px 18px #000a,0 0 0 3px #ffa04a}.bubble.g{box-shadow:0 6px 18px #000a,0 0 0 3px #ff5ad8}
@@ -692,7 +693,7 @@ matchExit.onclick=()=>{if(!awaitingMatchReady)return;let d=document.getElementBy
 /* ARENA RULES (shown on the arena cards): pick timer per arena. Since v1.28.0 every match is best of 3 (fw 2) — the old SUDDEN DEATH / BEST OF 5 rules were dropped when arenas started to rotate per fight.
    fw=1 needs the server too for signed-in players vs computer (sd_match_start2, supabase/map_rules.sql) — without it Graveyard stays best of 3. */
 const pickTime=()=>(MAP_RULES[window.arenaMap]||{t:10}).t;/* Neon City rule: only 6 seconds to pick */
-function startPick(){stopPick();pickLeft=pickTime();count.textContent=pickLeft;if(!started)return;stage.classList.add('match-active');
+function startPick(){stopPick();pickLeft=pickTime();window.__sdCpuLock=performance.now()+700+Math.random()*1800;/* v1.54.0: when the computer's ? turns gold (looks only — it still picks at the reveal) */count.textContent=pickLeft;if(!started)return;stage.classList.add('match-active');
   pickTimer=setInterval(()=>{pickLeft--;
     if(pickLeft<=0){stopPick();autoPicked=true;play(MOVES[Math.floor(Math.random()*3)]);return}
     count.textContent=pickLeft;if(pickLeft<=3){count.classList.remove('urgent');void count.offsetWidth;count.classList.add('urgent');sfx.tick();showChant(pickLeft)}},1000)}
@@ -940,6 +941,8 @@ async function startOnline(o){const net=NET;net.opp=o;$('onStatus').textContent=
   window.SD_ROT=Array.isArray(net.rot)&&net.rot.length===3?net.rot:null;net.live=true;net.round=0;lobbyTrack();onEl.classList.remove('show');sdSteps();selecting=false;selEl.classList.remove('show');stage.classList.remove('selecting');
   stats0();reset()/* v1.14.0: no automatic talking */}
 function stats0(){}
+/* v1.54.0 floating ? marks: has the rival locked in this round? online = their pick hash arrived */
+window.sdOppLocked=()=>NET&&NET.live?!!NET.oppHashes[NET.round]:performance.now()>=(window.__sdCpuLock||0);
 function oppReady(){if(!NET||!NET.live||busy)return;if(!NET.myPick){statusEl.textContent=oppName()+' HAS PICKED — YOUR TURN!';statusEl.className='win'}}
 /* commit-reveal: a move is sent as a SHA-256 seal first and only revealed after the opponent has sealed theirs */
 function randomSalt(){const b=new Uint8Array(16);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
@@ -1335,10 +1338,9 @@ function selSpot(){const m=(document.getElementById('stage')||{}).dataset?.mode;
 const LP=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
  const tex=(f)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');f(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
  const sh=tex(x=>{const r=x.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(0,0,0,.85)');r.addColorStop(.45,'rgba(0,0,0,.5)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,256,256)});
- const gl=tex(x=>{let r=x.createRadialGradient(128,128,0,128,128,128);r.addColorStop(0,'rgba(120,220,255,.42)');r.addColorStop(.5,'rgba(60,170,255,.16)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,256,256);
-  x.globalCompositeOperation='lighter';for(const [rad,w,col] of [[104,7,'rgba(255,200,90,.95)'],[104,20,'rgba(255,170,60,.35)'],[86,2.5,'rgba(140,230,255,.8)'],[118,1.5,'rgba(255,220,140,.6)']]){x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(128,128,rad,0,Math.PI*2);x.stroke()}});
+ /* v1.54.0 (Dainis): the gold/cyan glow ring was removed — the painted lobby picture already has its own ring; only the contact shadow stays */
  const mk=(t,add,s)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));m.rotation.x=-Math.PI/2;g.add(m);return m};
- const a=mk(gl,true,3.4);a.position.y=.004;const b=mk(sh,false,1.5);b.position.y=.008;g.renderOrder=-1;return g})();
+ const b=mk(sh,false,1.5);b.position.y=.008;g.renderOrder=-1;return g})();
 window.SD_LP=LP;
 function layoutSelect(){const SP=selSpot();setAstroVisible(false);for(const R of Object.values(LOADED))R.holder.visible=false;const fk=lobbyFriendKey,F=fk?(fk===previewHeroKey?LOADED[fk+'#2']:LOADED[fk]):null,R=LOADED[previewHeroKey],two=!!F,sp=PT()?.72:.95;
  LP.userData.on=!!R&&!F;if(R){LP.position.set(PT()?0:.15,FLOOR+SP.y+.01,.2);LP.scale.setScalar(SP.s/.82);}
@@ -4032,7 +4034,7 @@ function updateCards(dt,pulse){
  updateShards(dt);SIG.updateFx(dt);
  for(const[key,sgn,h]of[['g',-1,HG],['a',1,HA]]){const c=CARD[key];
   c.u=lerp(c.u,revealed?1:0,1-Math.exp(-dt*(revealed?9:6)));
-  c.g.visible=!st.select&&!c.broken&&!stage.classList.contains('waiting-fight-ready');
+  c.g.visible=revealed&&!st.select&&!c.broken&&!stage.classList.contains('waiting-fight-ready');/* v1.54.0: no floating card backs — the HTML ? marks (QM) stand there until the reveal */
   // 1-2-3: each beat throws the card higher
   let bounce=0;if(st.shaking&&st.beatN){const t=(TIME-st.beatT)/.75;if(t<1)bounce=Math.sin(t*Math.PI)*(.08+.07*st.beatN)}
   const p=SLOT[key].clone();p.y+=Math.sin(TIME*2.2+sgn)*.04*(1-c.u)+bounce+Math.sin(c.u*Math.PI)*.1;
@@ -4045,7 +4047,7 @@ function updateCards(dt,pulse){
    p.x+=dx;p.z+=dz}
   c.g.position.copy(p);c.g.lookAt(camera.position);
   if(SIG.update(key,c,p,revealed,T,revealed?st.res[key]:null,sgn,dt))continue;
-  const flip=Math.PI*(1-sstep(.35,.9,c.u));
+  const flip=0;/* v1.54.0: the card back is never shown, so the front no longer flips over */
   const res=revealed?st.res[key]:null;
   const wob=(st.shaking?Math.sin(TIME*9+sgn)*.18:Math.sin(TIME*1.5+sgn)*.06)*(1-c.u);
   c.inner.rotation.set(0,flip+wob*.6,wob+(res==='lose'?-sgn*.22*c.u:0));
@@ -4053,6 +4055,22 @@ function updateCards(dt,pulse){
   const m=c.front.material;m.emissiveIntensity=res==='win'?.6+.9*pulse:res==='tie'?.6:.45;m.color.setScalar(res==='lose'?.45:1);m.emissive.setScalar(res==='lose'?.4:1);
  }}
 
+/* v1.54.0 FLOATING ? MARKS (Dainis): before the reveal each side shows a plain white ? (thin dark outline, half a card high) where its card would float;
+   gold once that player has locked in (window.sdOppLocked for the rival); hidden at the reveal, then the Battle Signatures play. Plain HTML + SVG, no 3D, no filters. */
+const QM=(()=>{const el={},on={},gold={},hh={},V=V3(0,0,0),U=V3(0,0,0);
+ const mk=k=>{const d=document.createElement('div');d.className='sdQm';d.innerHTML='<svg viewBox="0 0 70 100" width="100%" height="100%" aria-hidden="true"><text x="35" y="86" text-anchor="middle" font-family="Lilita One,Arial Black,Arial,sans-serif" font-size="104" stroke-width="4" stroke-linejoin="round" paint-order="stroke">?</text></svg>';stage.appendChild(d);return el[k]=d};
+ function set(k,show){const d=el[k]||mk(k);if(on[k]!==show){on[k]=show;d.style.display=show?'block':'none'}return d}
+ function update(dt){const revealed=st.res&&!st.shaking,base=!st.select&&!revealed&&stage.classList.contains('match-active')&&!stage.classList.contains('waiting-fight-ready');
+  const W=stage.clientWidth,H=stage.clientHeight;
+  for(const[k,sgn]of[['g',-1],['a',1]]){const d=set(k,base&&!CARD[k].broken&&W>0);if(!on[k])continue;
+   let bounce=0;if(st.shaking&&st.beatN){const t=(TIME-st.beatT)/.75;if(t<1)bounce=Math.sin(t*Math.PI)*(.08+.07*st.beatN)}
+   V.copy(SLOT[k]);V.y+=Math.sin(TIME*2.2+sgn)*.04+bounce;U.copy(V);U.y+=CARD_H*.46;V.project(camera);U.project(camera);
+   const x=(V.x+1)/2*W,y=(1-V.y)/2*H,h=Math.max(8,Math.round(Math.abs(U.y-V.y)/2*H));/* = half the old card's height */
+   if(hh[k]!==h){hh[k]=h;d.style.height=h+'px';d.style.width=Math.round(h*.7)+'px'}
+   d.style.transform=`translate3d(${(x-h*.35).toFixed(1)}px,${(y-h/2).toFixed(1)}px,0)`;
+   const g=k==='g'?stage.classList.contains('move-resolving')||!!stage.querySelector('.controls [data-m].picked'):!!(window.sdOppLocked&&window.sdOppLocked());
+   if(gold[k]!==g){gold[k]=g;d.classList.toggle('gold',g)}}}
+ return{update}})();
 const bubbles={};
 function bubbleEl(k){let b=bubbles[k];if(!b){b=document.createElement('div');b.className='bubble '+k;stage.appendChild(b);bubbles[k]=b}return b}
 function positionBubbles(){const badges=document.querySelectorAll('#fightReadyStatus .fightReadyBadge');if(stage.classList.contains('waiting-fight-ready')){for(const [i,k] of ['g','a'].entries()){const b=badges[i];if(!b)continue;const R=SL[k]&&SL[k].R,head=R?R.B.Head:(k==='g'?hero.head:astro.head);if(!head)continue;const p=head.getWorldPosition(V3(0,0,0)).add(V3(0,.45,0)).project(camera);b.style.left=Math.min(88,Math.max(12,(p.x+1)/2*100))+'%';b.style.top=Math.min(55,Math.max(13,(1-p.y)/2*100))+'%';}}for(const k of['g','a']){const b=bubbles[k];if(!b)continue;if(st.select){b.classList.remove('show');continue}const R=SL[k]&&SL[k].R,head=R?R.B.Head:(k==='g'?hero.head:astro.head);
@@ -4120,7 +4138,7 @@ function update(dt){
  const s=st.camShake;/* v1.46.2 (Dainis): mouse sway is only a slight drift now (was .6/.3) — SD_SWAY scales it */const sw=window.SD_SWAY??.3;camera.position.set(st.smx*.6*sw+(Math.random()-.5)*s,.3-st.smy*.3*sw+(Math.random()-.5)*s,6.0);camera.lookAt(st.smx*.1*sw,PT()?(st.select?PTC.lys:PTC.ly):(st.select&&window.sdStrips?.()?(window.SD_SEL?.ly??-.9):0),0);
  /* portrait phone: keep the 16:9 horizontal view so both fighters fit, the taller picture shows more sky/floor */
  camera.fov=PT()?Math.atan(Math.tan(st.fov*Math.PI/360)*(16/9)*(st.select?PTC.ks:PTC.k)/camera.aspect)*360/Math.PI:(!st.select&&camera.aspect>WIDE_AR)?Math.atan(Math.tan(st.fov*Math.PI/360)*WIDE_AR/camera.aspect)*360/Math.PI:st.fov;/* v1.50.0 (Dainis): wide phone screens (sdFill, ~20:9) ZOOM IN during a match so they show the same width as a 16:9 computer — before, the camera saw past the arena floors at the sides (empty fog). window.SD_WIDE_AR changes the limit */
- updateBackground(dt);updateCards(dt,pulse);
+ updateBackground(dt);updateCards(dt,pulse);QM.update(dt);
  TALK.g=Math.max(0,TALK.g-dt);TALK.a=Math.max(0,TALK.a-dt);
  const live=st.select?Object.values(LOADED).filter(R=>R.holder.visible):['g','a'].map(k=>SL[k]&&SL[k].R?[SL[k].R,k]:null).filter(Boolean);
  if(st.select)live.forEach(R=>animChar(R,'g',dt,false));else live.forEach(([R,k])=>animChar(R,k,dt,anyRes));
@@ -6292,7 +6310,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.53.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.54.0';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
