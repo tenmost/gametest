@@ -4039,7 +4039,7 @@ function updateCards(dt,pulse){
  updateShards(dt);SIG.updateFx(dt);
  for(const[key,sgn,h]of[['g',-1,HG],['a',1,HA]]){const c=CARD[key];
   c.u=lerp(c.u,revealed?1:0,1-Math.exp(-dt*(revealed?9:6)));
-  c.g.visible=revealed&&!st.select&&!c.broken&&!stage.classList.contains('waiting-fight-ready');/* v1.54.0: no floating card backs — the HTML ? marks (QM) stand there until the reveal */
+  c.g.visible=!!revealed&&!st.select&&!c.broken&&!stage.classList.contains('waiting-fight-ready');/* v1.54.0: no floating card backs — the HTML ? marks (QM) stand there until the reveal */
   // 1-2-3: each beat throws the card higher
   let bounce=0;if(st.shaking&&st.beatN){const t=(TIME-st.beatT)/.75;if(t<1)bounce=Math.sin(t*Math.PI)*(.08+.07*st.beatN)}
   const p=SLOT[key].clone();p.y+=Math.sin(TIME*2.2+sgn)*.04*(1-c.u)+bounce+Math.sin(c.u*Math.PI)*.1;
@@ -6315,7 +6315,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.54.1';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.54.2';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
