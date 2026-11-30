@@ -912,7 +912,7 @@ async function joinRoom(code,host=false){leaveOnline();$('onStatus').textContent
       const others=ids.filter(k=>k!==myId).map(k=>({id:k,...ps[k][0]}));
       if(others.length&&!net.live&&!net.starting){if(ids.indexOf(myId)>1){$('onStatus').textContent='This room is full.';return}const o=others[0];if(o.uid&&window.sdAccount?.userId&&o.uid===window.sdAccount.userId){leaveOnline();window.sdSelfBlock&&window.sdSelfBlock();return}if(!net.opp)sfx.match?.();net.opp=o;showOppCard(o);const isHost=net.host!==!!o.host?net.host:myId<o.id;net.isHost=isHost;if(!maps.includes(net.map)){net.map=resolveMap($('arenaChoice').value);setTimeout(trackRoom,0)}/* both joined by link: the tie-break host had no arena yet */
         if(net.friendChar!==(o.char||null)){net.friendChar=o.char||null;Scene3D.setLobbyFriend?.(net.friendChar)}roomUI();
-        if(net.ready&&o.ready){if(isHost){net.starting=true;const a=maps.includes(net.map)?net.map:'temple',b=maps.includes(o.map)?o.map:a,fin=a===b?a:(Math.random()<.5?a:b);net.final=fin;net.flip=a!==b;window.arenaMap=fin;/* LOBBY v5 arena rotation: fight 1 = the coin-flip arena, fight 2 = the other player's, fight 3 = random from both collections */if(net.v5){const own=[...new Set([...(net.own||[a]),...(Array.isArray(o.own)?o.own:[b])])].filter(m=>maps.includes(m));net.rot=[fin,fin===a?b:a,own.length?own[Math.floor(Math.random()*own.length)]:fin]}trackRoom();startOnline(o)}
+        if(net.ready&&o.ready){if(isHost){net.starting=true;const a=maps.includes(net.map)?net.map:'temple',b=maps.includes(o.map)?o.map:a,fin=a===b?a:(Math.random()<.5?a:b);net.final=fin;net.flip=a!==b;window.arenaMap=fin;/* LOBBY v5 arena rotation: fight 1 = the coin-flip arena, fight 2 = the other player's, fight 3 = random from both collections *//* v1.46.1 (Dainis): rotation off — all fights in the one arena */net.rot=null;trackRoom();startOnline(o)}
           else if(o.go&&maps.includes(o.final)){window.arenaMap=o.final;net.flip=o.flip;net.rot=Array.isArray(o.rot)&&o.rot.length===3&&o.rot.every(m=>maps.includes(m))?o.rot:null;net.starting=true;startOnline(o)}}}
       else if(net.opp&&!others.some(o=>o.id===net.opp.id)){if(net.live||net.starting)oppLeft();else{net.opp=null;net.ready=false;showOppCard(null);Scene3D.setLobbyFriend?.(null);try{readyState()}catch(e){}trackRoom();roomUI();$('lobStatus').textContent='Your friend left the room — invite someone else.';renderLobby()}}};
     net.syncD=syncD;ch.on('presence',{event:'sync'},syncD);
@@ -7115,7 +7115,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.46.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.46.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8276,9 +8276,8 @@ function tickPB(P){if(PB!==P)return;paintPB();const now=Date.now();
 new MutationObserver(()=>{if(PB&&!stage.classList.contains('selecting'))closePB()}).observe(stage,{attributes:true,attributeFilter:['class']});
 window.sdPreBattle=o=>{try{api().stopSearch&&api().stopSearch()}catch(e){}setTab('online');openPB({online:true,title:o.title,opp:o.opp,map:o.map,duel:o.duel})};
 window.sdPreBattleCpu=()=>{if(!window.SD_PB&&onLobby())openPB({online:false})};
-function startCpu(P){const all=MAPS(),mine=P.map,cpu=P.cpuMap,first=Math.random()<.5?mine:cpu;
- const rot=[first,first===mine?cpu:mine,all[Math.floor(Math.random()*all.length)]];
- setTimeout(()=>{if(PB!==P)return;try{MODE='cpu'}catch(e){}window.SD_ROT=rot;window.arenaMap=rot[0];try{const ac=document.getElementById('arenaChoice');if(ac)ac.value=mine}catch(e){}
+function startCpu(P){const mine=MAPS().includes(P.map)?P.map:'temple';
+ setTimeout(()=>{if(PB!==P)return;try{MODE='cpu'}catch(e){}/* v1.46.1 (Dainis): no arena rotation — the whole match is in the arena you picked */window.SD_ROT=null;window.arenaMap=mine;try{const ac=document.getElementById('arenaChoice');if(ac)ac.value=mine}catch(e){}
   try{selectedKey=P.hero}catch(e){}closePB();choosePlayer(P.hero)},450)}
 /* back on the menu after a match: the arena rotation is forgotten */
 try{const _os=openSelect;openSelect=function(){window.SD_ROT=null;return _os.apply(this,arguments)}}catch(e){}
