@@ -1591,6 +1591,7 @@ deck.visible=false;
 for(const x of [-6,-3.9,3.9,6]){templeBlock(1.15,.3,1.1,x,arenaY+.15,-3.6,trim);templeBlock(.72,4.5,.72,x,arenaY+2.4,-3.6);for(let j=0;j<7;j++)templeBlock(.82,.07,.82,x,arenaY+.55+j*.56,-3.6,trim);templeBlock(1.15,.32,1.1,x,arenaY+4.65,-3.6,trim);}
 for(const x of [-5,5]){templeBlock(2.7,.55,.9,x,arenaY+4.9,-3.6);templeBlock(.65,.45,.65,x,arenaY+.225,-2.8,trim);const flame=new THREE.Mesh(new THREE.ConeGeometry(.17,.55,12),ember);flame.position.set(x,arenaY+.725,-2.8);temple.add(flame);const light=new THREE.PointLight(0xff873c,12,5);light.position.copy(flame.position);temple.add(light);}
 for(let i=0;i<12;i++){const x=-7+i*1.25;templeBlock(1.18,.18,.5,x,arenaY+.08,-4.5);}
+/* v1.45.5: phones/tablets (touch) load lighter arena props (-m.glb: coarser mesh, 512 px textures) + 1024 px floor pictures */const SD_LITE=window.SD_LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite=1/.test(location.search),LT=SD_LITE?'-m':'';
 /* arenas with a painted backdrop (ARENA BACKDROPS below) skip their old far scenery */const BD_MAPS=window.SD_BD_MAPS={temple:1,city:1,ice:1,lava:1,jungle:1,factory:1};
 const alternate={};for(const kind of ['city','ice','lava']){const g=new THREE.Group();fightArena.add(g);alternate[kind]=g;const palette={city:[0x222a40,0x00cfff],ice:[0x9db9d4,0x91eaff],lava:[0x35201c,0xff591b]}[kind];const mat=new THREE.MeshStandardMaterial({color:palette[0],roughness:.85});const glow=new THREE.MeshBasicMaterial({color:palette[1]});function block(w,h,d,x,y,z,m=mat){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b}if(!(kind==='city'&&BD_MAPS.city))block(16,.4,8,0,arenaY-.2,-1);for(let j=0;j<15;j++){const x=-9+j*1.3,h=2+rand()*6;if(kind==='city'&&!BD_MAPS.city){const ch=h*.66,w=.65+rand()*.48,d=.75+rand()*.4;const facade=new THREE.MeshStandardMaterial({color:[0x222a40,0x354052,0x28364a,0x41334a,0x253e43][j%5],roughness:.78});block(w,ch,d,x,arenaY+ch/2,-5,facade);const cols=2+j%2;const wm=new THREE.MeshBasicMaterial({color:[0x72cfff,0xffc58a,0xa5aaff,0x75e4cf][j%4]});for(let k=.35;k<ch-.15;k+=.38+j%3*.09)for(let n=0;n<cols;n++)if(rand()>.28)block(w/(cols+1)*.65,.13+j%2*.07,.035,x+w*((n+.5)/cols-.5),arenaY+k,-5+d/2+.025,wm);if(j%3===0)block(w*.65,.25,d*.7,x,arenaY+ch+.125,-5,facade)}else if(!BD_MAPS[kind]){const b=new THREE.Mesh(new THREE.ConeGeometry(.7+rand(),h,kind==='ice'?5:7),mat);b.position.set(x,arenaY+h/2,-5);g.add(b)}}if(false)for(let j=0;j<12;j++){const b=block(.035,.015,3,-6+j,arenaY+.01,-1,glow);b.rotation.y=(rand()-.5)*.8}const l=new THREE.PointLight(palette[1],18,12);l.position.set(0,arenaY+3,-2);g.add(l);g.visible=false;}
 
@@ -1605,7 +1606,7 @@ for(const kind of ['jungle','factory']){
  box(16,.5,9,0,arenaY-.25,-1,floor);
  for(let x=-7.5;x<8;x+=1.5)for(let z=-4.5;z<3;z+=1.5){if(jungle)continue;box(1.46,.035,1.46,x,jungle?arenaY+.025:arenaY-.018,z,jungle?stone:floor);}
  if(jungle){/* JUNGLE FLOOR (v1.44.0, Dainis): his carved stone medallion picture on the fighting floor + a normal map made from it (relief), slightly wet-shiny. Not baked (textured). */
-  const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/jungle-floor.jpg?v=2'),fn=TL.load('assets/arenas/jungle-floor-n.jpg?v=2');ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;fn.anisotropy=8;
+  const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/jungle-floor'+LT+'.jpg?v=2'),fn=TL.load('assets/arenas/jungle-floor-n'+LT+'.jpg?v=2');ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;fn.anisotropy=8;
   const fm=new THREE.MeshStandardMaterial({map:ft,normalMap:fn,normalScale:new THREE.Vector2(1.1,1.1),roughness:.5,metalness:.05,color:0xd8d8d0});fm.userData.dynamic=true;
   const fp=new THREE.Mesh(new THREE.PlaneGeometry(18.4,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);}
  if(jungle){
@@ -2036,7 +2037,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
    "Neon Wolf Cyberpunk Arena" picture: neon pillars, chevron barriers + rails along the back (they hide the floor's back edge),
    power generators at the sides and glowing pads in the front corners. Props load 4 s after the page opens (like the jungle). */
 (()=>{const g=alternate.city;if(!g||!BD_MAPS.city)return;
- const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/city-floor.jpg?v=1'),fe=TL.load('assets/arenas/city-floor-e.jpg?v=1'),fn=TL.load('assets/arenas/city-floor-n.jpg?v=1');
+ const TL=new THREE.TextureLoader(),ft=TL.load('assets/arenas/city-floor'+LT+'.jpg?v=1'),fe=TL.load('assets/arenas/city-floor-e'+LT+'.jpg?v=1'),fn=TL.load('assets/arenas/city-floor-n'+LT+'.jpg?v=1');
  ft.colorSpace=THREE.SRGBColorSpace;fe.colorSpace=THREE.SRGBColorSpace;for(const t of [ft,fe,fn])t.anisotropy=8;
  const fm=new THREE.MeshStandardMaterial({map:ft,emissiveMap:fe,emissive:0xffffff,emissiveIntensity:1.6,normalMap:fn,normalScale:new THREE.Vector2(.6,.6),roughness:.24,metalness:.55,color:0xa4a4b8,envMapIntensity:1.0});
  fm.userData.dynamic=true;fm.userData.keep=true;g.userData.floorMat=fm;
@@ -2045,7 +2046,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
  const fp=new THREE.Mesh(new THREE.PlaneGeometry(19.7,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.9);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);
  {const rm=new THREE.MeshBasicMaterial({color:0xff4ae0,toneMapped:false});rm.userData.dynamic=true;const r=new THREE.Mesh(new THREE.TorusGeometry(FR-.03,.045,8,160),rm);r.rotation.x=Math.PI/2;r.position.set(0,arenaY+.05,-1.9);r.userData.dynamic=true;g.add(r);
   const rm2=new THREE.MeshBasicMaterial({color:0x2ee8ff,toneMapped:false,transparent:true,opacity:.55});rm2.userData.dynamic=true;const r2=new THREE.Mesh(new THREE.TorusGeometry(FR-.25,.02,6,160),rm2);r2.rotation.x=Math.PI/2;r2.position.set(0,arenaY+.045,-1.9);r2.userData.dynamic=true;g.add(r2);}
- const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/neon-'+n+'.glb?v=1')).then(r=>r.scene);
+ const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/neon-'+n+LT+'.glb?v=1')).then(r=>r.scene);
  function put(src,x,z,h,ry){const o=src.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material){m.material.userData.dynamic=true;m.material.userData.keep=true;if(m.material.emissiveMap){m.material.emissive?.set(0xffffff);m.material.emissiveIntensity=1.5}}}});
   const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);
   const w=new THREE.Group();w.add(o);w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w}
@@ -2088,7 +2089,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
 (()=>{const g=alternate.jungle;if(!g)return;const fires=g.userData.fires=[];
  const fc=document.createElement('canvas');fc.width=64;fc.height=128;{const x=fc.getContext('2d'),r=x.createRadialGradient(32,92,2,32,80,60);r.addColorStop(0,'rgba(255,250,210,1)');r.addColorStop(.25,'rgba(255,200,80,.95)');r.addColorStop(.55,'rgba(255,100,20,.6)');r.addColorStop(1,'rgba(255,40,0,0)');x.fillStyle=r;x.beginPath();x.moveTo(32,2);x.bezierCurveTo(64,60,60,126,32,126);x.bezierCurveTo(4,126,0,60,32,2);x.fill()}
  const ftex=new THREE.CanvasTexture(fc);ftex.colorSpace=THREE.SRGBColorSpace;
- const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/'+n+'.glb?v=1')).then(r=>r.scene);
+ const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/'+n+LT+'.glb?v=1')).then(r=>r.scene);
  function put(src,x,z,h,ry){const o=src.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material){m.material.userData.dynamic=true;m.material.userData.keep=true}}});
   const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(x-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,z-(b.min.z+b.max.z)/2*k);
   const w=new THREE.Group();w.add(o);w.position.set(0,0,0);o.position.sub(new THREE.Vector3(x,0,z));w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w}
@@ -7117,7 +7118,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.45.4';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.45.5';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
@@ -8831,11 +8832,14 @@ addEventListener('sd-hud',async e=>{const d=e.detail||{},B=d.boxes||{};if(window
 @keyframes mrPulse{50%{box-shadow:0 0 0 3px #0006,0 8px 26px #0008,0 0 40px #ffd75ecc}}
 #stage.waiting-fight-ready #readyCount{display:none!important}
 #stage.waiting-fight-ready.mrCpu #fightReadyStatus{display:none!important}
+/* v1.45.5 phones: on short screens the slow-loading message pushed the RPS RIVALS logo up under the JOYJOY.GG header — hide the hands + tip and shrink the logo then */
+@media (max-height:500px){#sdBoot.err .bRps,#sdBoot.err .bTip{display:none}#sdBoot.err .bLogo{font-size:clamp(26px,9vh,46px)}#sdBoot.err{padding-top:64px;gap:8px}}
 </style>
 <script>(()=>{const st=document.getElementById('stage'),b=document.getElementById('matchReady'),rc=document.getElementById('readyCount');if(!st||!b)return;
  function fit(){if(!st.classList.contains('waiting-fight-ready')){b.classList.remove('mrFit');return}
   const cs=[...st.querySelectorAll('.controls button[data-m]')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>4&&r.height>4);if(!cs.length){b.classList.remove('mrFit');return}
-  const S=st.getBoundingClientRect(),L=Math.min(...cs.map(r=>r.left)),T=Math.min(...cs.map(r=>r.top)),Rr=Math.max(...cs.map(r=>r.right)),B=Math.max(...cs.map(r=>r.bottom));
+  const S=st.getBoundingClientRect(),L=Math.min(...cs.map(r=>r.left)),Rr=Math.max(...cs.map(r=>r.right)),B=Math.max(...cs.map(r=>r.bottom)),H=Math.max(...cs.map(r=>r.height));let T=Math.min(...cs.map(r=>r.top));
+  /* phones: the cards stand as a staircase — the READY button is one card high along the bottom instead of a huge block */if(B-T>H*1.25)T=B-H;
   st.style.setProperty('--mrL',(L-S.left)+'px');st.style.setProperty('--mrT',(T-S.top)+'px');st.style.setProperty('--mrW',(Rr-L)+'px');st.style.setProperty('--mrH',(B-T)+'px');b.classList.add('mrFit')}
  new MutationObserver(()=>requestAnimationFrame(fit)).observe(st,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>requestAnimationFrame(fit));
  if(rc)new MutationObserver(()=>{const n=parseInt(rc.textContent);b.style.setProperty('--rp',isFinite(n)?Math.max(0,n/10):1)}).observe(rc,{childList:true,characterData:true,subtree:true});
