@@ -1993,7 +1993,7 @@ const motes=(n,color,size,x0,x1,y0,y1,z0,z1)=>{const pos=new Float32Array(n*3),s
  T.dust=motes(160,0x9fe8ff,.09,-9,9,arenaY,arenaY+6,-6,1.5);g.add(T.dust)}
 // --- NEON CITY: flying cars crossing the skyline + sweeping searchlights
 {const g=new THREE.Group();alternate.city.add(g);const C=ARX.city={g,cars:[]};
- for(let i=0;i<7;i++){const car=new THREE.Group();const col=[0xff36bc,0x00eaff,0xffd54a,0x7affbb][i%4];const bm=new THREE.MeshStandardMaterial({color:0x1a2030,metalness:.6,roughness:.3,emissive:col,emissiveIntensity:.35});bm.userData.dynamic=true;
+ for(let i=0;i<7;i++){if(BD_MAPS.city){rand();rand();rand();continue}/* v1.45.3: Neon City uses 2 Meshy ships instead (NEON CITY MAKEOVER) */const car=new THREE.Group();const col=[0xff36bc,0x00eaff,0xffd54a,0x7affbb][i%4];const bm=new THREE.MeshStandardMaterial({color:0x1a2030,metalness:.6,roughness:.3,emissive:col,emissiveIntensity:.35});bm.userData.dynamic=true;
   const body=new THREE.Mesh(new THREE.BoxGeometry(.7,.16,.3),bm);car.add(body);const top=new THREE.Mesh(new THREE.BoxGeometry(.32,.12,.24),bm);top.position.set(-.05,.12,0);car.add(top);const hl=glowSprite(col,.9);hl.scale.set(.6,.6,1);hl.position.x=.4;car.add(hl);const tl=glowSprite(0xff2040,.7);tl.scale.set(.35,.35,1);tl.position.x=-.38;car.add(tl);
   g.add(car);C.cars.push({g:car,dir:i%2?1:-1,y:arenaY+4.3+(i%4)*.45+rand()*.2,z:-4.3-(i%3)*.9,sp:1.6+rand()*1.6,x:-14+rand()*28})}
  C.lights=[];for(const x of [-7,7]){const cone=new THREE.Mesh(new THREE.ConeGeometry(.9,9,16,1,true),addMat(0x9fe8ff,.08));cone.position.set(x,arenaY+4.5,-11);const piv=new THREE.Group();piv.position.set(x,arenaY,-11);cone.position.set(0,4.5,0);piv.add(cone);g.add(piv);C.lights.push(piv)}}
@@ -2021,7 +2021,7 @@ const motes=(n,color,size,x0,x1,y0,y1,z0,z1)=>{const pos=new Float32Array(n*3),s
  for(const [lx,lz] of [[-6.2,-3.4],[6.2,-3.4],[-3,-5.6],[3.4,-5.6]]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,1.5,6),new THREE.MeshStandardMaterial({color:0x2a2a30}));post.position.set(lx,arenaY+.75,lz);g.add(post);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.2,.26,.2),new THREE.MeshBasicMaterial({color:0xffc070}));lamp.material.userData.dynamic=true;lamp.position.set(lx,arenaY+1.62,lz);g.add(lamp);const gl=glowSprite(0xffa040,.6);gl.position.copy(lamp.position);gl.scale.set(1.3,1.3,1);g.add(gl);F.lanterns.push({gl,ph:rand()*6})}}
 function animateArenaExtras(dt,map){const t=TIME;
  if(map==='temple'&&ARX.temple){const T=ARX.temple;T.disk.rotation.z-=dt*.7;T.runeM.color.setHSL(.52,.9,.55+.15*Math.sin(t*2.2));T.beams.forEach((b,i)=>b.material.opacity=.22+.14*Math.sin(t*3+i*1.7));T.stones.forEach(o=>{o.a+=dt*o.s;o.m.position.set(Math.cos(o.a)*o.r*.8,arenaY+2.75+o.y+Math.sin(o.a)*o.r*.4,-4.9+Math.sin(o.a)*.6);o.m.rotation.x+=dt;o.m.rotation.y+=dt*.7});drift(T.dust,dt,.18)}
- else if(map==='city'&&ARX.city){for(const c of ARX.city.cars){c.x+=c.dir*c.sp*dt;if(c.x>15)c.x=-15;if(c.x<-15)c.x=15;c.g.position.set(c.x,c.y+Math.sin(t*1.3+c.z)*.08,c.z);c.g.rotation.y=c.dir>0?0:Math.PI}ARX.city.lights.forEach((l,i)=>{l.rotation.z=Math.sin(t*.5+i*2)*.45;l.rotation.x=Math.sin(t*.37+i)*.15})}
+ else if(map==='city'&&ARX.city){alternate.city.userData.flyShips?.(dt,t);for(const c of ARX.city.cars){c.x+=c.dir*c.sp*dt;if(c.x>15)c.x=-15;if(c.x<-15)c.x=15;c.g.position.set(c.x,c.y+Math.sin(t*1.3+c.z)*.08,c.z);c.g.rotation.y=c.dir>0?0:Math.PI}ARX.city.lights.forEach((l,i)=>{l.rotation.z=Math.sin(t*.5+i*2)*.45;l.rotation.x=Math.sin(t*.37+i)*.15})}
  else if(map==='ice'&&ARX.ice){ARX.ice.bands.forEach((b,i)=>{b.t.offset.x=(t*(.012+i*.006))%1;b.m.material.opacity=b.op*(.65+.35*Math.sin(t*.45+i*1.9));b.m.position.x=Math.sin(t*.12+i)*1.5})}
  else if(map==='lava'&&ARX.lava){const L=ARX.lava;L.crater.material.opacity=.65+.3*Math.sin(t*2.1)+.15*Math.sin(t*7.3);L.flow.material.opacity=.5+.25*Math.sin(t*1.6);L.smoke.forEach(o=>{o.t+=dt;const k=(o.t%8)/8;o.s.position.set(2.5+Math.sin(o.t*.4)*.8+k*2.5,arenaY+8+k*6,-15.8);const sc=2+k*5;o.s.scale.set(sc,sc,1);o.s.material.opacity=.55*(1-k)});drift(L.sparks,dt,.9)}
  else if(map==='jungle'&&ARX.jungle){const J=ARX.jungle;const a=J.flies.geometry.attributes.position,arr=a.array,b=J.flies.userData.base,sd=J.flies.userData.sd;for(let i=0;i<sd.length;i++){arr[i*3]=b[i*3]+Math.sin(t*.6+sd[i])*.6;arr[i*3+1]=b[i*3+1]+Math.sin(t*.9+sd[i]*2)*.35;arr[i*3+2]=b[i*3+2]+Math.cos(t*.5+sd[i])*.4}a.needsUpdate=true;J.flies.material.opacity=.7+.3*Math.sin(t*3);J.rays.forEach((r,i)=>r.material.opacity=.07+.05*Math.sin(t*.4+i*2))}
@@ -2050,7 +2050,28 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
   const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);
   const w=new THREE.Group();w.add(o);w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w}
  const glowAt=(x,y,z,col,sc)=>{const l=new THREE.PointLight(col,2.2,4.5,1.6);l.position.set(x,y,z);g.add(l);const s=glowSprite(col,.35);s.scale.set(sc,sc,1);s.position.set(x,y,z);g.add(s)};
- g.userData.loadProps=()=>Promise.all(['pillar','barrier','rail','generator','pad'].map(load)).then(([pillar,barrier,rail,gen,pad])=>{
+ g.userData.loadProps=()=>Promise.all(['pillar','barrier','rail','generator','pad','voyager'].map(load)).then(([pillar,barrier,rail,gen,pad,ship])=>{
+  /* v1.45.3 (Kaspars): two small "Neon Voyager" ships (his Meshy model, nose = −x) fly an oval behind the fence, back and forth,
+     each with a glowing exhaust tail (additive points: lightning blue → pink / pink → violet), animated in animateArenaExtras */
+  {const NN=window.SD_NEON||{},ships=[],TN=46;const L=NN.shipLen??.85;
+   [[0x7fe8ff,0xff4ae0,0,arenaY+3.7,1],[0xff5ad8,0x8a5cff,Math.PI,arenaY+4.6,-1]].forEach(([c1,c2,ph,y,dir])=>{
+    const o=ship.clone(true);o.traverse(m=>{if(m.isMesh&&m.material){m.material.userData.dynamic=true;m.material.userData.keep=true;m.castShadow=false}});
+    const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),k=L/sz.x;o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,-(b.min.y+b.max.y)/2*k,-(b.min.z+b.max.z)/2*k);
+    const w=new THREE.Group();w.add(o);w.userData.dynamic=true;g.add(w);
+    const eg=glowSprite(c1,.95);eg.scale.set(L*.55,L*.55,1);eg.position.x=L*.5;w.add(eg);
+    const pos=new Float32Array(TN*3),col=new Float32Array(TN*3),A=new THREE.Color(c1),B=new THREE.Color(c2),tmp=new THREE.Color();
+    for(let i=0;i<TN;i++){const f=i/(TN-1);tmp.copy(A).lerp(B,Math.min(1,f*1.4)).multiplyScalar(Math.pow(1-f,1.6));col.set([tmp.r,tmp.g,tmp.b],i*3)}
+    const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const tm=new THREE.PointsMaterial({size:L*.45,map:softTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});tm.userData.dynamic=true;
+    const tr=new THREE.Points(tg,tm);tr.frustumCulled=false;tr.userData.dynamic=true;g.add(tr);
+    ships.push({w,tr,pos,ph,y,dir,L,init:false})});
+   const v=new THREE.Vector3();
+   g.userData.flyShips=(dt,t)=>{for(const S of ships){const A=NN.shipA??8.2,Bz=NN.shipB??1.6,Z=NN.shipZ??-8.6,om=NN.shipW??.42;const a=S.ph+S.dir*t*om;
+     const x=A*Math.cos(a),z=Z+Bz*Math.sin(a),y=S.y+Math.sin(a*2)*.25;const vx=-A*Math.sin(a)*S.dir,vz=Bz*Math.cos(a)*S.dir;
+     S.w.position.set(x,y,z);S.w.rotation.set(0,Math.atan2(vz,-vx),Math.sin(a)*.25*S.dir);S.w.updateMatrixWorld();
+     v.set(S.L*.52,0,0).applyMatrix4(S.w.matrix);const p=S.pos;if(!S.init){for(let i=0;i<p.length;i+=3)p.set([v.x,v.y,v.z],i);S.init=true}
+     p.copyWithin(3,0,p.length-3);p[0]=v.x;p[1]=v.y;p[2]=v.z;S.tr.geometry.attributes.position.needsUpdate=true}};}
+
   const N=window.SD_NEON||{};
   /* v1.45.1 (Kaspars): like his picture — a ROUND fence at the back: 2 chevron barriers, 2 rails, 2 chevron barriers on an arc,
      only 2 neon pillars (at the two ends of the arc), generators + glowing pads in front of the pillars */
@@ -7096,7 +7117,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.45.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.45.3';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
