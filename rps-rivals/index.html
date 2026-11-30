@@ -1421,7 +1421,7 @@ HG.target=ST0.g;HA.target=ST0.a;hideBuiltInHero();setAstroVisible(false);HG.pose
 const NP=500,pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3),plist=[];
 const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
 const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.22,map:SPR,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
-function burst(pos,col,n=110,speed=3.2){for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=Math.sqrt(1-u*u),v=speed*(.4+Math.random()*.8);
+function burst(pos,col,n=110,speed=3.2){if(QL===0)n=Math.round(n*.3);for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=Math.sqrt(1-u*u),v=speed*(.4+Math.random()*.8);
  plist.push({p:pos.clone(),v:new THREE.Vector3(Math.cos(a)*r*v,u*v+.6,Math.sin(a)*r*v),c:col.map(x=>x*(1.2+Math.random()*1.3)),life:.7+Math.random()*.8,age:0});if(plist.length>NP)plist.shift()}}
 
 const randR=(a,b)=>a+Math.random()*(b-a);
@@ -2147,7 +2147,8 @@ const SIG=(()=>{
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('aCol',new THREE.BufferAttribute(col,4));geo.setAttribute('aSize',new THREE.BufferAttribute(sz,1));geo.setDrawRange(0,0);
   const mat=new THREE.ShaderMaterial({uniforms:{uTex:{value:tex},uScale:{value:600},uGrid:{value:grid||1}},vertexShader:grid?VSG:rot?VSR:VS,fragmentShader:grid?FSG:rot?FSR:FS,transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending});
   const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;pts.renderOrder=additive?16:15;scene.add(pts);const L=[];
-  return{L,add(o){o.age=0;if(L.length>=n)L.shift();L.push(o)},
+  const lowKeep=additive||rot||grid?.3:.2;/* v1.54.0 LOW graphics: only ~30 % of the sparks (20 % of the smoke) are made */
+  return{L,add(o){if(QL===0){if(Math.random()>lowKeep)return;if(!additive&&!rot&&!grid&&o.s1)o.s1*=.6}o.age=0;if(L.length>=n)L.shift();L.push(o)},
    update(dt,scale){mat.uniforms.uScale.value=scale;
     for(let i=L.length-1;i>=0;i--){const q=L[i];q.age+=dt;if(q.age>=q.life){L.splice(i,1);continue}
      const d=Math.exp(-(q.drag||0)*dt);q.vx*=d;q.vy*=d;q.vz*=d;q.vy+=(q.gy||0)*dt;
@@ -2170,7 +2171,11 @@ const SIG=(()=>{
  /* ---------- one-shot meshes (shockwaves, slashes, fire waves) ---------- */
  const ONE=[];
  function oneShot(m,life,upd){scene.add(m);ONE.push({m,life,age:0,upd})}
- function updateOne(dt){for(let i=ONE.length-1;i>=0;i--){const o=ONE[i];o.age+=dt;const t=Math.min(1,o.age/o.life);o.upd(t,dt,o.m);if(t>=1){scene.remove(o.m);o.m.traverse(n=>{if(n.material&&!n.material.userData.keep)n.material.dispose();if(n.userData.ownGeo&&n.geometry)n.geometry.dispose()});ONE.splice(i,1)}}}
+ /* v1.54.0 LOW graphics: see-through glow layers (flashes, shockwave rings, waves, slashes) are drawn at 60 % size — they cover big parts of the screen,
+    and repainting those pixels is what slows weak phones down. Solid pieces (rocks, splinters, blades) are untouched. */
+ const LOWFX=.6,isGlow=m=>(m.isSprite||m.isMesh)&&m.material&&m.material.transparent&&m.material.depthWrite===false;
+ function updateOne(dt){for(let i=ONE.length-1;i>=0;i--){const o=ONE[i];o.age+=dt;const t=Math.min(1,o.age/o.life);
+  if(QL===0&&(o.gl??=isGlow(o.m))){const b=o.m.scale.x;o.upd(t,dt,o.m);if(o.m.scale.x!==b||!o.lowDone){o.m.scale.multiplyScalar(LOWFX);o.lowDone=true}}else o.upd(t,dt,o.m);if(t>=1){scene.remove(o.m);o.m.traverse(n=>{if(n.material&&!n.material.userData.keep)n.material.dispose();if(n.userData.ownGeo&&n.geometry)n.geometry.dispose()});ONE.splice(i,1)}}}
  const addMat=(map,col,op=1)=>new THREE.MeshBasicMaterial({map,color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
  let RING=null,PLANE=null;const ringGeo=()=>RING||(RING=new THREE.RingGeometry(.9,1,72)),planeGeo=()=>PLANE||(PLANE=new THREE.PlaneGeometry(1,1));
  /* ---------- shared geometry helpers ---------- */
@@ -3264,7 +3269,7 @@ const SIG=(()=>{
   const gr=g.createLinearGradient(0,0,64,64);gr.addColorStop(0,'#fff2b8');gr.addColorStop(.5,'#d9a640');gr.addColorStop(1,'#7a5014');g.fillStyle=gr;g.fill();g.lineWidth=2;g.strokeStyle='#4a2e08';g.stroke();
   g.globalCompositeOperation='destination-out';g.beginPath();g.arc(32,32,8,0,TAU);g.fill();g.globalCompositeOperation='source-over';g.strokeStyle='rgba(74,46,8,.8)';g.lineWidth=2;g.beginPath();g.arc(32,32,15,0,TAU);g.stroke()}))}
  /* expanding rings / flashes / textured one-shot planes at a world point (q = the card's facing) */
- function ringsAt(H,q,spec,delay=0){for(const [c,s0,s1,life,op] of spec){const m=new THREE.Mesh(ringGeo(),addMat(null,c,op));m.position.copy(H);m.quaternion.copy(q);m.renderOrder=17;m.visible=false;
+ function ringsAt(H,q,spec,delay=0){if(QL===0)spec=spec.slice(0,1);/* v1.54.0 LOW: one ring instead of 2–3 */for(const [c,s0,s1,life,op] of spec){const m=new THREE.Mesh(ringGeo(),addMat(null,c,op));m.position.copy(H);m.quaternion.copy(q);m.renderOrder=17;m.visible=false;
    oneShot(m,life+delay,(t,_,mm)=>{const tt=Math.max(0,(t*(life+delay)-delay)/life);mm.visible=tt>0;const e=1-Math.pow(1-tt,3);mm.scale.setScalar(s0+(s1-s0)*e);mm.material.opacity=op*Math.pow(1-tt,1.4)})}}
  function flashAt(H,col,s0,s1,life,delay=0){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow(),color:col,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));f.position.copy(H);f.renderOrder=18;
    oneShot(f,life+delay,(t,_,s)=>{const tt=Math.max(0,(t*(life+delay)-delay)/life);s.scale.setScalar(s0+(s1-s0)*Math.min(1,tt*5));s.material.opacity=tt>0?Math.pow(1-tt,1.6):0})}
@@ -4135,7 +4140,7 @@ function update(dt){
  for(const q of plist){const f=1-q.age/q.life;pPos.set([q.p.x,q.p.y,q.p.z],n*3);pCol.set(q.c.map(v=>v*f),n*3);n++}
  pGeo.setDrawRange(0,n);pGeo.attributes.position.needsUpdate=pGeo.attributes.color.needsUpdate=true;
  /* v1.14.4 (Dainis): fights are zoomed out a bit so the heroes' feet and hands stay on screen (window.SD_FIGHT.fov = extra degrees) *//* v1.44.1 (Kaspars): no zoom-in on the reveal/clash any more — the view stays still (mouse sway kept) */const tf=42+(st.select?0:((window.SD_FIGHT&&window.SD_FIGHT.fov)??6));st.fov=lerp(st.fov,tf,1-Math.exp(-dt*4));
- const s=st.camShake;/* v1.46.2 (Dainis): mouse sway is only a slight drift now (was .6/.3) — SD_SWAY scales it */const sw=window.SD_SWAY??.3;camera.position.set(st.smx*.6*sw+(Math.random()-.5)*s,.3-st.smy*.3*sw+(Math.random()-.5)*s,6.0);camera.lookAt(st.smx*.1*sw,PT()?(st.select?PTC.lys:PTC.ly):(st.select&&window.sdStrips?.()?(window.SD_SEL?.ly??-.9):0),0);
+ const s=QL===0?0:st.camShake;/* v1.54.0: no screen shake on LOW graphics *//* v1.46.2 (Dainis): mouse sway is only a slight drift now (was .6/.3) — SD_SWAY scales it */const sw=window.SD_SWAY??.3;camera.position.set(st.smx*.6*sw+(Math.random()-.5)*s,.3-st.smy*.3*sw+(Math.random()-.5)*s,6.0);camera.lookAt(st.smx*.1*sw,PT()?(st.select?PTC.lys:PTC.ly):(st.select&&window.sdStrips?.()?(window.SD_SEL?.ly??-.9):0),0);
  /* portrait phone: keep the 16:9 horizontal view so both fighters fit, the taller picture shows more sky/floor */
  camera.fov=PT()?Math.atan(Math.tan(st.fov*Math.PI/360)*(16/9)*(st.select?PTC.ks:PTC.k)/camera.aspect)*360/Math.PI:(!st.select&&camera.aspect>WIDE_AR)?Math.atan(Math.tan(st.fov*Math.PI/360)*WIDE_AR/camera.aspect)*360/Math.PI:st.fov;/* v1.50.0 (Dainis): wide phone screens (sdFill, ~20:9) ZOOM IN during a match so they show the same width as a 16:9 computer — before, the camera saw past the arena floors at the sides (empty fog). window.SD_WIDE_AR changes the limit */
  updateBackground(dt);updateCards(dt,pulse);QM.update(dt);
@@ -6310,7 +6315,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.54.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.54.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
