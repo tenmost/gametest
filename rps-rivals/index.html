@@ -7217,6 +7217,8 @@ const pick=list=>{for(const q of list){const e=document.querySelector(q);if(vis(
 /* the steps: [where (first visible one wins), title, text]. No "where" = a bubble in the middle. */
 /* LOBBY v5 tour (v1.28.0): [where, title, text, {act: event that moves on by itself — "try it" steps}] */
 const STEPS=[
+ /* v1.50.3 (Dainis): phones/tablets see GRAPHICS first — on older phones matches only run smoothly on LOW */
+ ...((window.matchMedia&&matchMedia('(pointer:coarse)').matches)?[[['#gfxBtn'],'⚙️ PLAYING ON A PHONE?','First, tap <b>⚙️</b> to choose your GRAPHICS.<br>If the game feels slow or jumpy, pick <b>LOW</b> — matches run much smoother. You can change it any time.']]:[]),
  [[],'👋 WELCOME, RIVAL!','RPS Rivals is rock · paper · scissors with heroes.<br>🪨 Rock beats ✂️ scissors · ✂️ scissors beat 📄 paper · 📄 paper beats 🪨 rock.<br>This short tour shows you around — tap NEXT.'],
  [['#topNav .tnTabs'],'THE MENU','Every page opens here in the middle — your panels on the left and right always stay. ▶ PLAY brings you back to your hero.'],
  [['#hNext','#hPrev'],'👀 LOOK AT THE HEROES','Tap ‹ › (or swipe) to see another hero in the lobby. <b>Try it now!</b>',{act:'sd-fav'}],
@@ -7228,7 +7230,7 @@ const STEPS=[
  [['#lobbyBoard'],'📊 WEEKLY TOP 3','The best RANKED players this week. The top 3 win crystals every Monday!'],
  [['#lbMode'],'🎮 FIND A MATCH','ONLINE: 🏆 RANKED (rewards) or ⚔️ UNRANKED (just for fun), or ✉️ INVITE FRIEND. OFFLINE: 🤖 VS COMPUTER. While you search, the timer and ✕ CANCEL SEARCH show right here — and you can keep looking around.'],
  [[],'✓ GET READY','When a match is found, the middle turns into the pre-battle screen. You have <b>15 seconds</b> to pick your hero and one of your arenas, then press <b>READY</b>. The match starts as soon as both players are ready.'],
- [[],'🗺️ ARENAS TAKE TURNS','Fight 1 is played in one player\'s arena (picked at random), fight 2 in the other player\'s arena. If it is 1–1, the deciding fight 3 is in a random arena.'],
+ [[],'🗺️ ONE ARENA PER MATCH','The whole match is played in one arena. Against the computer it is the arena you pick; online it is one of the two players\' picks.'],
  [[],'⚔ HOW A MATCH WORKS','Each round you pick a card — 🪨, 📄 or ✂️ — before the timer runs out (too slow = a random card).<br>Lose a round = lose a health bar. 3 bars = one fight. Win 2 fights to win the match!<br>Only RANKED online matches give rewards.'],
  [['#lbMode'],'▶ YOUR TURN!','Press LET\'S PLAY for a practice match against the computer — you will see the pre-battle screen right away.']];
 const tour=document.createElement('div');tour.id='tour';tour.innerHTML='<div class="tHole none"></div><div class="tBub" role="dialog" aria-live="polite"><small></small><h4></h4><p></p><div class="tRow"><button type="button" class="tSkip">SKIP TOUR</button><button type="button" class="tBack">‹ BACK</button><button type="button" class="tNext">NEXT ›</button></div></div>';document.body.appendChild(tour);
@@ -7303,7 +7305,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.50.2';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.50.3';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
