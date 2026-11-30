@@ -1030,13 +1030,26 @@ const API=window.Scene3D, ST0=API._s;
 const cv=document.getElementById('gl'), stage=document.getElementById('stage');
 
 /* ---------- renderer ---------- */
-/* GRAPHICS QUALITY (v1.50.0, Kaspars's older phone): QL 2 = computer (sharp, soft shadows, bloom), 1 = phone (touch: lower resolution,
-   simple shadows, arena props don't cast shadows, other arenas' props are not preloaded), 0 = LOW (sharpness 1×, no bloom, no shadows, no
-   decoration lights — glow sprites stay). If a match runs under ~28 fps for 2 × 3 s the game steps one level down by itself and remembers it
-   on this device (localStorage sd_q). ?q=0|1|2 forces a level (?q=auto clears the saved one). window.sdQuality(level) switches live. */
-const QTOUCH=matchMedia('(pointer:coarse)').matches;
-let QL=(()=>{const m=/[?&]q=(\w+)/.exec(location.search);try{if(m&&m[1]==='auto')localStorage.removeItem('sd_q')}catch(e){}if(m&&/^[012]$/.test(m[1]))return +m[1];let s=null;try{s=localStorage.getItem('sd_q')}catch(e){}const d=QTOUCH?1:2;return s!=null&&/^[012]$/.test(s)?Math.min(d,+s):d})();
-const QFORCED=/[?&]q=[012]/.test(location.search);
+/* GRAPHICS QUALITY (v1.50.0; block "GRAPHICS SETTINGS" at the end of the file = the ⚙️ window): QL 2 = HIGH (computer: sharp, soft
+   shadows, bloom, full arena models), 1 = MEDIUM (lower resolution, simple shadows, props don't cast shadows, only the arena being played
+   loads its models), 0 = LOW (resolution 1×, no bloom, no shadows, no decoration lights, LOW arena models assets/props/*-l.glb, no
+   blurred glass panels). The player picks AUTO / LOW / MEDIUM / HIGH (localStorage sd_gfx). AUTO starts from gfxDetect() (touch or not +
+   graphics chip name + memory + cores — not just phone vs computer) and steps one level down by itself when a match or the lobby stays under
+   ~28 fps (qualityTick), remembering that in sd_q. ?q=0|1|2 forces a level for testing, ?q=auto clears sd_q, ?fps=1 shows an fps counter. */
+const QTOUCH=matchMedia('(pointer:coarse)').matches,QANDROID=/Android/i.test(navigator.userAgent);
+const QGPU=(()=>{try{const c=document.createElement('canvas'),gl=c.getContext('webgl2')||c.getContext('webgl');if(!gl)return '';const e=gl.getExtension('WEBGL_debug_renderer_info');const r=String((e&&gl.getParameter(e.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();return r}catch(e){return ''}})();
+function gfxDetect(){const r=QGPU,mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;let q=QTOUCH?1:2;
+ const weak=/SwiftShader|llvmpipe|Basic Render|Mali-(4\d\d|T\d|G3\d|G5[0-7])|Adreno \(TM\) ([1-5]\d\d|6[0-2]\d)\b|PowerVR|Intel\(R\) HD Graphics|GeForce (GT|MX) ?\d/i,
+  strong=/Adreno \(TM\) (7[3-9]\d|[89]\d\d)|Immortalis|Mali-G7[1-9]\d|Xclipse|RTX|Radeon RX|GeForce GTX|Apple M\d/i;
+ if(weak.test(r))q=QTOUCH?0:1;else if(QTOUCH&&strong.test(r)&&!(mem&&mem<6))q=2;
+ if(mem&&mem<=2)q=0;else if(mem&&mem<=4)q=Math.min(q,QTOUCH?0:1);
+ if(cores&&cores<=4)q=Math.min(q,QTOUCH?0:1);return q}
+const QDET=gfxDetect();
+const GFXK={low:0,medium:1,high:2};let GFX=(()=>{try{const v=localStorage.getItem('sd_gfx');return v in GFXK?v:'auto'}catch(e){return 'auto'}})();
+const QURL=(/[?&]q=(\w+)/.exec(location.search)||[])[1];try{if(QURL==='auto')localStorage.removeItem('sd_q')}catch(e){}
+let QFORCED=/^[012]$/.test(QURL||'')||GFX!=='auto';
+let QL=/^[012]$/.test(QURL||'')?+QURL:GFX!=='auto'?GFXK[GFX]:(()=>{let s=null;try{s=localStorage.getItem('sd_q')}catch(e){}return s!=null&&/^[012]$/.test(s)?Math.min(QDET,+s):QDET})();
+const QL0=QL;/* the level the page started with: arena model files are picked once per page load */
 const QPR=()=>Math.min(devicePixelRatio||1,QL>=2?1.75:QL===1?1.3:1);
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!QTOUCH,powerPreference:'high-performance'});
 renderer.setPixelRatio(QPR());
@@ -1600,7 +1613,7 @@ deck.visible=false;
 if(!TMK){for(const x of [-6,-3.9,3.9,6]){templeBlock(1.15,.3,1.1,x,arenaY+.15,-3.6,trim);templeBlock(.72,4.5,.72,x,arenaY+2.4,-3.6);for(let j=0;j<7;j++)templeBlock(.82,.07,.82,x,arenaY+.55+j*.56,-3.6,trim);templeBlock(1.15,.32,1.1,x,arenaY+4.65,-3.6,trim);}
 for(const x of [-5,5]){templeBlock(2.7,.55,.9,x,arenaY+4.9,-3.6);templeBlock(.65,.45,.65,x,arenaY+.225,-2.8,trim);const flame=new THREE.Mesh(new THREE.ConeGeometry(.17,.55,12),ember);flame.position.set(x,arenaY+.725,-2.8);temple.add(flame);const light=new THREE.PointLight(0xff873c,12,5);light.position.copy(flame.position);temple.add(light);}
 for(let i=0;i<12;i++){const x=-7+i*1.25;templeBlock(1.18,.18,.5,x,arenaY+.08,-4.5);}}
-/* v1.45.5: phones/tablets (touch) load lighter arena props (-m.glb: coarser mesh, 512 px textures) + 1024 px floor pictures */const SD_LITE=window.SD_LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite=1/.test(location.search),LT=SD_LITE?'-m':'';
+/* v1.45.5: phones/tablets (touch) load lighter arena props (-m.glb: coarser mesh, 512 px textures) + 1024 px floor pictures */const SD_LITE=window.SD_LITE=matchMedia('(pointer:coarse)').matches||/[?&]lite=1/.test(location.search),LT=SD_LITE||QL0===0?'-m':'',LTP=QL0===0?'-l':LT;/* v1.50.0: LOW graphics = *-l.glb arena models (optimize_glb --cell .055 --tex 512; floors = the -m file) */
 /* arenas with a painted backdrop (ARENA BACKDROPS below) skip their old far scenery */const BD_MAPS=window.SD_BD_MAPS={temple:1,city:1,ice:1,lava:1,jungle:1,factory:1};
 const alternate={};for(const kind of ['city','ice','lava']){const g=new THREE.Group();fightArena.add(g);alternate[kind]=g;const palette={city:[0x222a40,0x00cfff],ice:[0x9db9d4,0x91eaff],lava:[0x35201c,0xff591b]}[kind];const mat=new THREE.MeshStandardMaterial({color:palette[0],roughness:.85});const glow=new THREE.MeshBasicMaterial({color:palette[1]});function block(w,h,d,x,y,z,m=mat){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b}if(!(kind==='city'&&BD_MAPS.city)&&!(kind==='lava'&&LMK)&&!(kind==='ice'&&IMK))block(16,.4,8,0,arenaY-.2,-1);for(let j=0;j<15;j++){const x=-9+j*1.3,h=2+rand()*6;if(kind==='city'&&!BD_MAPS.city){const ch=h*.66,w=.65+rand()*.48,d=.75+rand()*.4;const facade=new THREE.MeshStandardMaterial({color:[0x222a40,0x354052,0x28364a,0x41334a,0x253e43][j%5],roughness:.78});block(w,ch,d,x,arenaY+ch/2,-5,facade);const cols=2+j%2;const wm=new THREE.MeshBasicMaterial({color:[0x72cfff,0xffc58a,0xa5aaff,0x75e4cf][j%4]});for(let k=.35;k<ch-.15;k+=.38+j%3*.09)for(let n=0;n<cols;n++)if(rand()>.28)block(w/(cols+1)*.65,.13+j%2*.07,.035,x+w*((n+.5)/cols-.5),arenaY+k,-5+d/2+.025,wm);if(j%3===0)block(w*.65,.25,d*.7,x,arenaY+ch+.125,-5,facade)}else if(!BD_MAPS[kind]){const b=new THREE.Mesh(new THREE.ConeGeometry(.7+rand(),h,kind==='ice'?5:7),mat);b.position.set(x,arenaY+h/2,-5);g.add(b)}}if(false)for(let j=0;j<12;j++){const b=block(.035,.015,3,-6+j,arenaY+.01,-1,glow);b.rotation.y=(rand()-.5)*.8}const l=new THREE.PointLight(palette[1],18,12);l.position.set(0,arenaY+3,-2);g.add(l);g.visible=false;}
 
@@ -1989,16 +2002,20 @@ function bakeStatic(g){
 const ARX={};
 const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const DECO_LIGHTS=[];function decoLight(...a){const l=new THREE.PointLight(...a);l.visible=QL>0;DECO_LIGHTS.push(l);return l}
-function applyQuality(q){q=Math.max(0,Math.min(2,q|0));if(q===QL)return;QL=q;renderer.setPixelRatio(QPR());composer.setPixelRatio(renderer.getPixelRatio());bloom.enabled=q>0;
+function gfxClass(){document.documentElement.classList.toggle('sdLowFx',QL===0||(QL===1&&QANDROID));document.documentElement.dataset.gfx=['low','medium','high'][QL]}gfxClass();
+function applyQuality(q,auto){q=Math.max(0,Math.min(2,q|0));if(q===QL)return;QL=q;gfxClass();renderer.setPixelRatio(QPR());composer.setPixelRatio(renderer.getPixelRatio());bloom.enabled=q>0;
  renderer.shadowMap.enabled=q>0;key.castShadow=q>0;for(const l of DECO_LIGHTS)l.visible=q>0;scene.traverse(o=>{if(o.material){for(const m of [].concat(o.material))m.needsUpdate=true}});
- try{localStorage.setItem('sd_q',String(q))}catch(e){}console.log('[quality] level',q)}
+ if(auto){try{localStorage.setItem('sd_q',String(q))}catch(e){}}console.log('[quality] level',q,auto?'(auto)':'');try{window.dispatchEvent(new Event('sd-gfx'))}catch(e){}}
+/* the ⚙️ GRAPHICS window talks to this: get() = state, set('auto'|'low'|'medium'|'high') */
+window.sdGfx={get:()=>({mode:GFX,level:QL,start:QL0,detected:QDET,gpu:QGPU,fps:window.__sdFps,url:!!(QURL&&/^[012]$/.test(QURL))}),
+ set(m){if(!(m in GFXK)&&m!=='auto')return;GFX=m;try{if(m==='auto'){localStorage.removeItem('sd_gfx');localStorage.removeItem('sd_q')}else localStorage.setItem('sd_gfx',m)}catch(e){}QFORCED=m!=='auto';QW.bad=0;applyQuality(m==='auto'?QDET:GFXK[m])}};
 window.sdQuality=q=>{applyQuality(q);return QL};
 /* fps watch: 3 s windows; a window with a hitch over 0.4 s (loading) doesn't count; 2 slow windows in a row → one level down */
 const QW={t:0,n:0,nh:0,bad:0};window.__sdFps=0;
-function qualityTick(rawDt){if(document.hidden||rawDt>5)return;QW.t+=rawDt;QW.n++;if(rawDt>.4)QW.nh++;if(QW.t<3)return;const fps=QW.n/QW.t;window.__sdFps=Math.round(fps);
+const FPSC={t:0,n:0,el:null};function qualityTick(rawDt){if(document.hidden||rawDt>5)return;FPSC.t+=rawDt;FPSC.n++;if(FPSC.t>=.5){const f=Math.round(FPSC.n/FPSC.t);window.__sdFpsNow=f;FPSC.t=0;FPSC.n=0;try{window.sdFpsShow&&window.sdFpsShow(f,QL)}catch(e){}}QW.t+=rawDt;QW.n++;if(rawDt>.4)QW.nh++;if(QW.t<3)return;const fps=QW.n/QW.t;window.__sdFps=Math.round(fps);
  /* one or two long frames = something was loading → ignore that window; many long frames = the device is just slow */
  const loadHitch=QW.nh>0&&QW.nh<=2&&QW.nh/QW.n<.3;
- if(!loadHitch&&!QFORCED&&QL>0&&performance.now()>15000){QW.bad=fps<28?QW.bad+1:0;if(QW.bad>=2){QW.bad=0;applyQuality(QL-1)}}QW.t=0;QW.n=0;QW.nh=0}
+ if(!loadHitch&&!QFORCED&&QL>0&&performance.now()>15000){QW.bad=fps<28?QW.bad+1:0;if(QW.bad>=2){QW.bad=0;applyQuality(QL-1,true)}}QW.t=0;QW.n=0;QW.nh=0}
 const glowSprite=(color,op,add=true)=>{const m=new THREE.SpriteMaterial({map:softTex,color,transparent:true,opacity:op,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});m.userData.dynamic=true;return new THREE.Sprite(m)};
 const addMat=(color,op,map)=>{const m=new THREE.MeshBasicMaterial({color,map:map||null,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});m.userData.dynamic=true;return m};
 const motes=(n,color,size,x0,x1,y0,y1,z0,z1)=>{const pos=new Float32Array(n*3),sd=new Float32Array(n);for(let i=0;i<n;i++){pos[i*3]=x0+rand()*(x1-x0);pos[i*3+1]=y0+rand()*(y1-y0);pos[i*3+2]=z0+rand()*(z1-z0);sd[i]=rand()*6.283}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const pm=new THREE.PointsMaterial({color,size,map:softTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});pm.userData.dynamic=true;const p=new THREE.Points(geo,pm);p.frustumCulled=false;p.userData={sd,base:pos.slice(),y0,y1};return p};
@@ -2062,7 +2079,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
    overrides (fx/fz/fsx/fsz floor, gz/gh gateway, …). Props load 2 s after the page opens (temple is the default arena). Not baked. */
 (()=>{const g=temple;if(!TMK)return;const T=window.SD_TEMPLE||{};const U=g.userData;U.fires=[];
  const FX=T.fx??0,FZ=T.fz??-1.25,FSX=T.fsx??13.6,FSZ=T.fsz??9.6,SURF=.0745,GZ=T.gz??-8.35,GH=T.gh??5.7;
- const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/t-'+n+LT+'.glb?v=1')).then(r=>r.scene);
+ const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/t-'+n+LTP+'.glb?v=1')).then(r=>r.scene);
  const prep=(o,emi,rough)=>o.traverse(m=>{if(!m.isMesh)return;m.castShadow=QL>=2;m.receiveShadow=QL>0;const M=m.material;if(!M)return;M.userData.dynamic=true;M.userData.keep=true;M.metalness=0;M.roughness=rough??.82;if(M.emissiveMap){M.emissive.set(0xffffff);M.emissiveIntensity=emi??1.4}});
  const grp=(x,z,ry)=>{const w=new THREE.Group();w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w};
  function put(src,x,z,h,ry,emi){const o=src.clone(true);prep(o,emi);const b=new THREE.Box3().setFromObject(o),k=h/(b.max.y-b.min.y);o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);const w=grp(x,z,ry);w.add(o);return w}
@@ -2110,7 +2127,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
    `window.SD_LAVA` overrides. Props load 3 s after the page opens. Not baked. */
 (()=>{const g=alternate.lava;if(!g||!LMK)return;const L=window.SD_LAVA||{};const U=g.userData;U.fires=[];
  const FX=0,FZ=L.fz??-1.25,FSX=L.fsx??13.8,FSZ=L.fsz??9.8,SURF=-.005;
- const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/l-'+n+LT+'.glb?v=1')).then(r=>r.scene);
+ const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/l-'+n+LTP+'.glb?v=1')).then(r=>r.scene);
  const prep=(o,emi,rough)=>o.traverse(m=>{if(!m.isMesh)return;m.castShadow=QL>=2;m.receiveShadow=QL>0;const M=m.material;if(!M)return;M.userData.dynamic=true;M.userData.keep=true;M.metalness=0;M.roughness=rough??.8;if(M.emissiveMap){M.emissive.set(0xffffff);M.emissiveIntensity=emi??1.5}});
  const grp=(x,z,ry)=>{const w=new THREE.Group();w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w};
  function put(src,x,z,h,ry,emi){const o=src.clone(true);prep(o,emi);const b=new THREE.Box3().setFromObject(o),k=h/(b.max.y-b.min.y);o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);const w=grp(x,z,ry);w.add(o);return w}
@@ -2154,7 +2171,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
    after the page opens. Not baked. */
 (()=>{const g=alternate.ice;if(!g||!IMK)return;const I=window.SD_ICE||{};const U=g.userData;U.fires=[];
  const FX=0,FZ=I.fz??-1.25,FSX=I.fsx??14.6,FSZ=I.fsz??10.2,SURF=.05;
- const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/i-'+n+LT+'.glb?v=1')).then(r=>r.scene);
+ const load=n=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/i-'+n+LTP+'.glb?v=1')).then(r=>r.scene);
  const prep=(o,emi,rough)=>o.traverse(m=>{if(!m.isMesh)return;m.castShadow=QL>=2;m.receiveShadow=QL>0;const M=m.material;if(!M)return;M.userData.dynamic=true;M.userData.keep=true;M.metalness=0;M.roughness=rough??.75;if(M.emissiveMap){M.emissive.set(0xffffff);M.emissiveIntensity=emi??1.4}});
  const grp=(x,z,ry,par)=>{const w=new THREE.Group();w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;(par||g).add(w);return w};
  /* scale a model to height h, stand it on y0 (default the ice), centred on x/z, turned ry */
@@ -2209,7 +2226,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
  const fp=new THREE.Mesh(new THREE.PlaneGeometry(19.7,11),fm);fp.rotation.x=-Math.PI/2;fp.position.set(0,arenaY+.03,-1.3);fp.receiveShadow=true;fp.userData.dynamic=true;g.add(fp);/* v1.46.3: platform, rims and fence 0.6 forward (centre z −1.3) so the heroes stand nearer its middle */
  {const rm=new THREE.MeshBasicMaterial({color:0xff4ae0,toneMapped:false});rm.userData.dynamic=true;const r=new THREE.Mesh(new THREE.TorusGeometry(FR-.03,.045,8,160),rm);r.rotation.x=Math.PI/2;r.position.set(0,arenaY+.05,-1.3);r.userData.dynamic=true;g.add(r);
   const rm2=new THREE.MeshBasicMaterial({color:0x2ee8ff,toneMapped:false,transparent:true,opacity:.55});rm2.userData.dynamic=true;const r2=new THREE.Mesh(new THREE.TorusGeometry(FR-.25,.02,6,160),rm2);r2.rotation.x=Math.PI/2;r2.position.set(0,arenaY+.045,-1.3);r2.userData.dynamic=true;g.add(r2);}
- const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/neon-'+n+LT+'.glb?v=1')).then(r=>r.scene);
+ const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/neon-'+n+LTP+'.glb?v=1')).then(r=>r.scene);
  function put(src,x,z,h,ry){const o=src.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=QL>=2;m.receiveShadow=QL>0;if(m.material){m.material.userData.dynamic=true;m.material.userData.keep=true;if(m.material.emissiveMap){m.material.emissive?.set(0xffffff);m.material.emissiveIntensity=1.5}}}});
   const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,-(b.min.z+b.max.z)/2*k);
   const w=new THREE.Group();w.add(o);w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w}
@@ -2252,7 +2269,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
 (()=>{const g=alternate.jungle;if(!g)return;const fires=g.userData.fires=[];
  const fc=document.createElement('canvas');fc.width=64;fc.height=128;{const x=fc.getContext('2d'),r=x.createRadialGradient(32,92,2,32,80,60);r.addColorStop(0,'rgba(255,250,210,1)');r.addColorStop(.25,'rgba(255,200,80,.95)');r.addColorStop(.55,'rgba(255,100,20,.6)');r.addColorStop(1,'rgba(255,40,0,0)');x.fillStyle=r;x.beginPath();x.moveTo(32,2);x.bezierCurveTo(64,60,60,126,32,126);x.bezierCurveTo(4,126,0,60,32,2);x.fill()}
  const ftex=new THREE.CanvasTexture(fc);ftex.colorSpace=THREE.SRGBColorSpace;
- const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/'+n+LT+'.glb?v=1')).then(r=>r.scene);
+ const load=(n)=>import('three/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/props/'+n+LTP+'.glb?v=1')).then(r=>r.scene);
  function put(src,x,z,h,ry){const o=src.clone(true);o.traverse(m=>{if(m.isMesh){m.castShadow=QL>=2;m.receiveShadow=QL>0;if(m.material){m.material.userData.dynamic=true;m.material.userData.keep=true}}});
   const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3());const k=h/sz.y;o.scale.setScalar(k);o.position.set(x-(b.min.x+b.max.x)/2*k,arenaY-b.min.y*k,z-(b.min.z+b.max.z)/2*k);
   const w=new THREE.Group();w.add(o);w.position.set(0,0,0);o.position.sub(new THREE.Vector3(x,0,z));w.position.set(x,0,z);w.rotation.y=ry||0;w.userData.dynamic=true;g.add(w);return w}
@@ -9006,4 +9023,54 @@ addEventListener('sd-hud',async e=>{const d=e.detail||{},B=d.boxes||{};if(window
  new MutationObserver(()=>requestAnimationFrame(fit)).observe(st,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>requestAnimationFrame(fit));
  if(rc)new MutationObserver(()=>{const n=parseInt(rc.textContent);b.style.setProperty('--rp',isFinite(n)?Math.max(0,n/10):1)}).observe(rc,{childList:true,characterData:true,subtree:true});
  setInterval(fit,1500);})();</script>
+<style>
+/* ===== GRAPHICS SETTINGS (v1.50.0): LOW (and MEDIUM on Android) = no blurred glass — blur behind see-through panels is one of the most
+   expensive things for phone GPUs. The see-through panels get a darker solid colour instead so text stays readable. ===== */
+html.sdLowFx *,html.sdLowFx *::before,html.sdLowFx *::after,html.sdLowFx dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.sdLowFx{--pnl:rgba(16,20,30,.92)}
+html.sdLowFx #stage.selecting #playerCard,html.sdLowFx #select #heroCollection,html.sdLowFx #select #selectionBottom,html.sdLowFx #select #modeBtns,html.sdLowFx #select #selHint,html.sdLowFx #podium,html.sdLowFx #stage.selecting #online .onBox,html.sdLowFx #modeGate button,html.sdLowFx #modeBack,html.sdLowFx #select #cpuInfo,html.sdLowFx #onLeft .glass,html.sdLowFx .lbPanel{background:rgba(16,20,30,.86)!important}
+#gfxDialog{width:min(440px,92vw);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#24272f,#2f333c);color:#fff;border:1px solid #bbbfc7;border-radius:14px;padding:18px 20px;box-shadow:0 0 30px #fac04c66}
+#gfxDialog::backdrop{background:#121418cc}
+#gfxDialog h3{margin:0 0 4px;color:#ffd166;font:900 18px Arial,sans-serif;letter-spacing:.06em}
+#gfxDialog .gSub{margin:0 0 12px;color:#c3c7ce;font:13px/1.4 system-ui,sans-serif}
+#gfxDialog .gOpts{display:grid;gap:8px}
+#gfxDialog .gOpt{display:block;width:100%;text-align:left;border:1px solid #5a5f6b;border-radius:10px;background:#373c48;color:#fff;padding:9px 12px;cursor:pointer;font:13px/1.35 system-ui,sans-serif}
+#gfxDialog .gOpt b{display:block;font:900 14px Arial,sans-serif;letter-spacing:.06em}
+#gfxDialog .gOpt.on{border-color:#ffd166;background:#4a4330;box-shadow:0 0 0 1px #ffd166 inset}
+#gfxDialog .gNow{margin:12px 0 4px;padding:8px 10px;border-radius:8px;background:#1b1e25;color:#c3c7ce;font:12px/1.45 system-ui,sans-serif}
+#gfxDialog .gRow{display:flex;gap:8px;align-items:center;margin-top:10px;font:13px system-ui,sans-serif;color:#d0d3d8}
+#gfxDialog .gRow input{width:18px;height:18px;accent-color:#ffd166}
+#gfxDialog .gBtns{display:flex;gap:8px;justify-content:center;margin-top:14px}
+#gfxDialog .gBtns button{border:1px solid #bbbfc7;border-radius:8px;background:#373c48;color:#fff;padding:8px 20px;font-weight:bold;cursor:pointer}
+#gfxDialog .gBtns .gReload{background:linear-gradient(180deg,#ffd166,#f29e2e);color:#2a1600;border:0}
+#rulesDialog .rGfx{display:block;margin:6px auto 0;background:none;border:1px solid var(--ln2,#785a28);color:#9fe3ff;border-radius:8px;padding:6px 14px;font:700 12px system-ui;cursor:pointer}
+@media (max-height:560px){#gfxDialog{padding:12px 14px}#gfxDialog .gSub{display:none}#gfxDialog .gOpts{gap:5px}#gfxDialog .gOpt{padding:6px 10px;font-size:11px}#gfxDialog .gOpt b{font-size:12px}#gfxDialog .gNow{margin-top:8px}}
+#sdFps{position:fixed;left:6px;bottom:6px;z-index:99999;pointer-events:none;background:#000a;color:#7dff9a;font:700 12px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:6px}
+#sdFps.slow{color:#ffcf5a}#sdFps.bad{color:#ff6b6b}
+</style>
+<script>
+/* ===== GRAPHICS SETTINGS (v1.50.0): ⚙️ GRAPHICS window (from the ☰ menu and the ? window): AUTO / LOW / MEDIUM / HIGH, saved per
+   device (window.sdGfx in the 3D script does the work). Arena model files are chosen when the page loads, so changing the level offers a
+   RELOAD. "Show FPS" (localStorage sd_fps, or ?fps=1) shows a small frames-per-second counter in the bottom-left corner. ===== */
+(()=>{const NAMES={auto:'AUTO',low:'LOW',medium:'MEDIUM',high:'HIGH'},LV=['LOW','MEDIUM','HIGH'];
+ const OPTS=[['auto','Picks the best setting for this device and lowers it by itself if the game runs slowly. Recommended.'],['low','For older or weaker phones: smooth play first, simpler arenas, no shadows or glow.'],['medium','Balanced: good-looking arenas, lighter shadows and effects.'],['high','Full quality: sharpest picture, soft shadows, glow and full-detail arenas. For strong devices.']];
+ let fpsOn=/[?&]fps=1/.test(location.search);try{fpsOn=fpsOn||localStorage.getItem('sd_fps')==='1'}catch(e){}
+ let fe=null;window.sdFpsShow=(f,ql)=>{if(!fpsOn){if(fe)fe.hidden=true;return}if(!fe){fe=document.createElement('div');fe.id='sdFps';document.body.appendChild(fe)}fe.hidden=false;fe.textContent=f+' FPS · '+LV[ql];fe.className=f<25?'bad':f<45?'slow':''};
+ const d=document.createElement('dialog');d.id='gfxDialog';d.innerHTML='<h3>⚙️ GRAPHICS</h3><p class="gSub">Only changes how the game looks on this device — never the gameplay, timers or results.</p><div class="gOpts"></div><div class="gNow"></div><label class="gRow"><input type="checkbox" class="gFps"> Show FPS counter</label><div class="gBtns"><button type="button" class="gReload" hidden>↻ RELOAD NOW</button><button type="button" class="gOk">OK</button></div>';
+ (document.querySelector('.stage')||document.body).appendChild(d);
+ const box=d.querySelector('.gOpts');for(const [k,t] of OPTS){const b=document.createElement('button');b.type='button';b.className='gOpt';b.dataset.g=k;b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=NAMES[k];b.querySelector('span').textContent=t;b.onclick=()=>{window.sdGfx&&window.sdGfx.set(k);paint()};box.appendChild(b)}
+ const fc=d.querySelector('.gFps');fc.onchange=()=>{fpsOn=fc.checked;try{localStorage.setItem('sd_fps',fpsOn?'1':'0')}catch(e){}if(!fpsOn&&fe)fe.hidden=true};
+ d.querySelector('.gOk').onclick=()=>d.close();d.querySelector('.gReload').onclick=()=>location.reload();d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ function paint(){const G=window.sdGfx?window.sdGfx.get():null;if(!G)return;d.querySelectorAll('.gOpt').forEach(b=>b.classList.toggle('on',b.dataset.g===G.mode));
+  const now=d.querySelector('.gNow');now.textContent='';const l1=document.createElement('div');l1.textContent='Now using: '+LV[G.level]+(G.mode==='auto'?' (auto)':'')+(window.__sdFpsNow?' · '+window.__sdFpsNow+' FPS':'');
+  const l2=document.createElement('div');l2.textContent='This device looks like: '+LV[G.detected]+(G.gpu?' — '+G.gpu.replace(/^ANGLE \(|\)$/g,'').slice(0,60):'');now.append(l1,l2);
+  if(G.url){const l3=document.createElement('div');l3.textContent='(forced by ?q= in the address)';now.append(l3)}
+  fc.checked=fpsOn;d.querySelector('.gReload').hidden=(G.level===0)===(G.start===0)}
+ window.sdOpenGfx=()=>{try{document.getElementById('accountMenu').hidden=true}catch(e){}paint();if(!d.open)d.showModal()};
+ window.addEventListener('sd-gfx',()=>{if(d.open)paint()});setInterval(()=>{if(d.open)paint()},1000);
+ /* entry points: ☰ menu + the ? window */
+ const am=document.getElementById('accountMenu');if(am){const b=document.createElement('button');b.type='button';b.id='gfxMenuBtn';b.textContent='⚙️ GRAPHICS';b.onclick=e=>{e.stopPropagation();window.sdOpenGfx()};am.appendChild(b)}
+ (function addRules(n){const r=document.getElementById('rulesDialog');if(!r){if(n<40)setTimeout(()=>addRules(n+1),250);return}if(r.querySelector('.rGfx'))return;const b=document.createElement('button');b.type='button';b.className='rGfx';b.textContent='⚙️ GRAPHICS SETTINGS';b.onclick=()=>{r.close();window.sdOpenGfx()};const ok=[...r.querySelectorAll(':scope > button')].pop();r.insertBefore(b,ok||null)})(0);
+})();
+</script>
 </html>
