@@ -2108,7 +2108,7 @@ if(/debugfloat/.test(location.search)){const rep={};const B=new THREE.Box3();for
  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,[x,z]=ell(a,1.04);const s=glowSprite(0xff4a10,.35);s.scale.set(3.2,1.1,1);s.position.set(x,arenaY-.55,z);g.add(s)}
  U.loadProps=()=>Promise.all(['floor','fence','brazier','pillar','crystal','spike','fangs'].map(load)).then(([fl,fence,braz,pil,crys,spike,fangs])=>{
   /* v1.49.0 (Dainis): his "Molten Fangs" = lava stalactites hanging from the cave ceiling into both top corners, like the rock edges in the picture */
-  for(const s of [-1,1]){const o=fangs.clone(true);prep(o,1.7,.85);o.traverse(m=>{if(m.isMesh)m.castShadow=false});const b=new THREE.Box3().setFromObject(o),k=(L.kw??7.5)/(b.max.x-b.min.x);o.scale.set(k*s,k,k);o.position.set(-(b.min.x+b.max.x)/2*k*s,-b.max.y*k,-(b.min.z+b.max.z)/2*k);const w=grp(s*(L.kx??5.4),L.kz??-3.0,s*(L.kr??-.35));w.position.y=arenaY+(L.ky??5.35);w.rotation.z=s*(L.kt??.12);w.add(o)}
+  for(const s of [-1,1]){const o=fangs.clone(true);prep(o,1.7,.85);o.traverse(m=>{if(m.isMesh)m.castShadow=false});const b=new THREE.Box3().setFromObject(o),k=(L.kw??8.6)/(b.max.x-b.min.x);o.scale.set(k*s,k,k);o.position.set(-(b.min.x+b.max.x)/2*k*s,-b.max.y*k,-(b.min.z+b.max.z)/2*k);const w=grp(s*(L.kx??6.5),L.kz??-3.0,s*(L.kr??0));w.position.y=arenaY+(L.ky??6.15);w.rotation.z=s*(L.kt??0);w.add(o)}
   {const o=fl.clone(true);prep(o,L.fg??1.05,.45);const b=new THREE.Box3().setFromObject(o),wd=b.max.x-b.min.x,kx=FSX/wd,kz=FSZ/wd,ky=kx*.45;o.scale.set(kx,ky,kz);o.position.set(-(b.min.x+b.max.x)/2*kx,arenaY-SURF*ky,-(b.min.z+b.max.z)/2*kz);o.traverse(m=>{if(m.isMesh)m.castShadow=false});grp(FX,FZ,0).add(o)}
   /* crystal fence: 3 pieces on an arc just inside the back rim */
   for(const d of [-1,0,1]){const a=Math.PI+d*(L.fa??.36),[x,z]=ell(a,L.fe??.8);put(fence,x,z,L.fh??.95,face(x,z),1.8)}
@@ -7209,7 +7209,7 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.49.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.49.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
