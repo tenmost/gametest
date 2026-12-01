@@ -88,9 +88,9 @@ th{color:var(--mut);font-weight:500;font-size:12px}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 .mv{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .dot{width:10px;height:10px;border-radius:50%}
-#daily{height:140px;display:flex;align-items:flex-end;gap:3px;margin-top:8px}
-#daily div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
-#daily div:hover:after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:3px 6px;border-radius:5px;font-size:11px;white-space:nowrap}
+#daily,#fDaily{height:140px;display:flex;align-items:flex-end;gap:3px;margin-top:8px}
+#daily div,#fDaily div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+#daily div:hover:after,#fDaily div:hover:after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:3px 6px;border-radius:5px;font-size:11px;white-space:nowrap}
 .empty{color:var(--mut);padding:24px;text-align:center}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d1d42;border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:40;display:none}
 .toast.show{display:block}
@@ -121,7 +121,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header>
   <h1>JOYJOY.GG <span>ADMIN</span></h1>
-  <nav id="tabs" class="hidden"><button data-t="chars" data-g="rps" class="on">🧑‍🚀 Characters</button><button data-t="stats" data-g="rps">📊 Statistics</button><button data-t="bugs" data-g="rps">🐞 Bug reports <b id="bugN" class="bugN"></b></button><button data-t="admins" data-g="site" id="tabAdmins" class="hidden">🔑 Admins</button></nav>
+  <nav id="tabs" class="hidden"><button data-t="chars" data-g="rps" class="on">🧑‍🚀 Characters</button><button data-t="stats" data-g="rps">📊 Statistics</button><button data-t="bugs" data-g="rps">🐞 Bug reports <b id="bugN" class="bugN"></b></button><button data-t="fstats" data-g="four">📊 Statistics</button><button data-t="admins" data-g="site" id="tabAdmins" class="hidden">🔑 Admins</button></nav>
   <div class="sp"></div>
   <span id="who"></span>
   <a id="playLink" href="/rps-rivals/" target="_blank"><button class="ghost">▶ Game</button></a>
@@ -164,6 +164,23 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="card" style="margin-top:14px"><h2>Most used characters</h2><div id="charStats"></div></div>
     <div class="card" style="margin-top:14px"><h2>Rounds per day</h2><div id="daily"></div></div>
+  </section>
+  <section id="pFStats" class="hidden">
+    <div class="row"><h2 style="margin:0">Statistics</h2><span class="muted" id="fLive" style="font-size:13px"></span><div class="sp"></div>
+      <select id="fDays" style="width:auto"><option value="1">Last 24 h</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="365">Last year</option><option value="3650">All time</option></select>
+      <button class="ghost" id="fReload">↻ Refresh</button></div>
+    <div class="kpis" id="fKpis"></div>
+    <div class="two">
+      <div class="card"><h2>🤖 Vs computer — who wins</h2><div id="fLevels"></div><p class="muted" style="font-size:12px;margin:10px 0 0">Player's results against each level. If players almost never beat Hard (or always beat Easy), the level may need tuning.</p></div>
+      <div class="card"><h2>🎮 Game modes</h2><div id="fModes"></div></div>
+    </div>
+    <div class="two" style="margin-top:14px">
+      <div class="card"><h2>⚡ Power-ups</h2><div id="fPow"></div></div>
+      <div class="card"><h2>🌍 Where players come from</h2><div id="fCountries"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>🎭 Most picked characters</h2><div id="fChars"></div></div>
+    <div class="card" style="margin-top:14px"><h2>Games per day</h2><div id="fDaily"></div></div>
+    <p class="muted" style="font-size:12px;margin:12px 0 0">Counting started with v1.57.0. No accounts or names — each browser has a random id. Online games are counted once (by the player who made the game). Data: fiar_* tables.</p>
   </section>
   <section id="pBugs" class="hidden">
     <div class="row"><h2 style="margin:0">Bug reports</h2><span class="muted" id="bugSum" style="font-size:13px"></span><div class="sp"></div>
@@ -236,7 +253,7 @@ async function checkAdmin(){
   const {data:owner}=await SB.rpc('sd_is_owner');IS_OWNER=!!owner;$('tabAdmins').classList.toggle('hidden',!IS_OWNER);
   renderGames();openFromHash();bugCount();setInterval(bugCount,60000);
 }
-function showLogin(msg){$('login').classList.remove('hidden');$('tabs').classList.add('hidden');$('games').classList.add('hidden');$('gameHead').classList.add('hidden');$('pSoon').classList.add('hidden');$('logout').classList.add('hidden');$('pChars').classList.add('hidden');$('pStats').classList.add('hidden');$('pBugs').classList.add('hidden');$('pAdmins').classList.add('hidden');$('who').textContent='';$('loginMsg').textContent=msg||'';$('loginMsg').style.color='var(--bad)'}
+function showLogin(msg){$('login').classList.remove('hidden');$('tabs').classList.add('hidden');$('games').classList.add('hidden');$('gameHead').classList.add('hidden');$('pSoon').classList.add('hidden');$('logout').classList.add('hidden');$('pChars').classList.add('hidden');$('pStats').classList.add('hidden');$('pBugs').classList.add('hidden');$('pAdmins').classList.add('hidden');$('pFStats').classList.add('hidden');$('who').textContent='';$('loginMsg').textContent=msg||'';$('loginMsg').style.color='var(--bad)'}
 $('doLogin').onclick=async()=>{const b=$('doLogin');b.disabled=true;$('loginMsg').textContent='';
   const {error}=await SB.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});b.disabled=false;
   if(error){$('loginMsg').style.color='var(--bad)';$('loginMsg').textContent=/invalid login/i.test(error.message)?'Wrong email or password. New admin? Ask the owner to set your password in the Admins tab.':/not confirmed/i.test(error.message)?'Please open the confirmation email first, then sign in.':error.message;return}checkAdmin()};
@@ -265,7 +282,7 @@ SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){const p=prompt('New 
    'site' = things for the whole joyjoy.gg (admins). */
 const GAMES=[
   {id:'rps',name:'RPS Rivals',icon:'✊',url:'/rps-rivals/',prefix:'sd_',tabs:['chars','stats','bugs'],desc:'3D rock-paper-scissors duels'},
-  {id:'four',name:'Four in a Row',icon:'🔴',soon:true,desc:'Drop discs, get four in a row'},
+  {id:'four',name:'Four in a Row',icon:'🔴',url:'/four-in-a-row/',prefix:'fiar_',tabs:['fstats'],desc:'Drop discs, get four in a row'},
   {id:'sea',name:'Sea Battle',icon:'🚢',soon:true,desc:'Hide your ships, sink the enemy fleet'},
   {id:'site',name:'Whole site',icon:'🌐',url:'/',tabs:['admins'],owner:true,desc:'Settings for all of joyjoy.gg'}
 ];
@@ -289,7 +306,7 @@ function showGame(id,tab){
   $('gameHead').innerHTML=`<h2>${g.icon} ${g.name}</h2><span class="muted" style="font-size:13px">${g.desc||''}</span>${g.prefix?`<span class="gid">data: ${g.prefix}*</span>`:''}`;
   $('playLink').href=g.url||'/';$('playLink').classList.toggle('hidden',!g.url);
   document.querySelectorAll('#tabs button').forEach(b=>{const own=b.dataset.g===g.id;if(b.id==='tabAdmins')b.classList.toggle('hidden',!own||!IS_OWNER);else b.classList.toggle('hidden',!own)});
-  ['pChars','pStats','pBugs','pAdmins'].forEach(x=>$(x).classList.add('hidden'));clearInterval(statsTimer);
+  ['pChars','pStats','pBugs','pAdmins','pFStats'].forEach(x=>$(x).classList.add('hidden'));clearInterval(statsTimer);fLiveOff();
   if(g.soon){
     $('pSoon').classList.remove('hidden');history.replaceState(null,'','#'+g.id);
     $('pSoon').innerHTML=`<h2 style="margin-top:0">${g.icon} ${g.name} is not built yet</h2><p class="muted">When this game is made it gets its own tabs here — its own statistics, bug reports, crystals, shop and settings, separate from the other games. Only the player login is shared.</p>`;
@@ -298,8 +315,10 @@ function showGame(id,tab){
   showTab(g.tabs.includes(tab)?tab:g.tabs[0]);
 }
 function showTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('pChars').classList.toggle('hidden',t!=='chars');$('pStats').classList.toggle('hidden',t!=='stats');$('pAdmins').classList.toggle('hidden',t!=='admins');$('pBugs').classList.toggle('hidden',t!=='bugs');history.replaceState(null,'','#'+GAME+'/'+t);
+  $('pChars').classList.toggle('hidden',t!=='chars');$('pStats').classList.toggle('hidden',t!=='stats');$('pAdmins').classList.toggle('hidden',t!=='admins');$('pBugs').classList.toggle('hidden',t!=='bugs');$('pFStats').classList.toggle('hidden',t!=='fstats');history.replaceState(null,'','#'+GAME+'/'+t);
   clearInterval(statsTimer);
+  fLiveOff();
+  if(t==='fstats'){loadFStats();fLiveOn();statsTimer=setInterval(loadFStats,30000);return}
   if(t==='chars')loadChars();else if(t==='admins')loadAdmins();else if(t==='bugs'){loadBugs();statsTimer=setInterval(loadBugs,60000)}else{loadStats();statsTimer=setInterval(loadStats,30000)}}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 $('tabs').querySelectorAll('button').forEach(b=>b.classList.add('hidden'));
@@ -502,6 +521,52 @@ async function loadStats(){
   const days=s.daily,maxD=Math.max(1,...days.map(d=>d.rounds));
   $('daily').innerHTML=days.map(d=>`<div style="height:${d.rounds/maxD*100}%" data-t="${d.day}: ${d.rounds}"></div>`).join('')}
 $('days').onchange=loadStats;$('reloadStats').onclick=loadStats;
+
+/* ---------------- FOUR IN A ROW statistics (fiar_*, supabase/fiar_stats.sql) ---------------- */
+const FCH={hana:'Hana',momo:'Momo',sora:'Sora',raiden:'Raiden',kaito:'Kaito',ren:'Ren',taro:'Taro',leo:'Leo',yuki:'Yuki',aiko:'Aiko',mei:'Mei',rin:'Rin'};
+const LVL={1:'😊 Easy',2:'🙂 Normal',3:'😈 Hard'};
+const fBar=(w,col)=>`<div class="bar" style="flex:1"><div style="width:${w}%;background:${col||'var(--acc)'}"></div></div>`;
+const fmtSecs=n=>n==null?'–':n>=60?Math.floor(n/60)+' min '+(n%60)+' s':n+' s';
+async function loadFStats(){
+  const {data:s,error}=await SB.rpc('fiar_admin_stats',{days:+$('fDays').value});
+  if(error||!s){$('fKpis').innerHTML=`<div class="empty">${esc(error?error.message:'No access')}</div>`;return}
+  const m=s.by_mode||{};
+  $('fKpis').innerHTML=[[s.games,'Games finished'],[s.players,'Players (browsers that played)'],[s.visitors,'Visitors (opened the game)'],[s.avg_moves??'–','Moves per game (avg)'],[fmtSecs(s.avg_secs),'Game length (avg)'],[pct(s.pow_on,s.games)+'%','Games with power-ups']]
+    .map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  const none='<div class="empty">No games in this period yet.</div>';
+  const L=s.levels||[];
+  $('fLevels').innerHTML=L.length?`<table><tr><th>Level</th><th style="width:40%">Player win rate</th><th class="num">Games</th><th class="num">Won</th><th class="num">Lost</th><th class="num">Draw</th></tr>${[1,2,3].map(l=>L.find(x=>x.level===l)||{level:l,games:0,wins:0,losses:0,draws:0}).map(x=>`<tr>
+    <td><b>${LVL[x.level]}</b></td><td><div class="row" style="gap:8px;flex-wrap:nowrap">${fBar(pct(x.wins,x.games),'var(--ok)')}<b>${pct(x.wins,x.games)}%</b></div></td>
+    <td class="num">${x.games}</td><td class="num">${x.wins}</td><td class="num">${x.losses}</td><td class="num">${x.draws}</td></tr>`).join('')}</table>`:none;
+  const MODES=[['ai','🤖 Vs computer'],['2p','👥 2 players, one device'],['online','🌍 Online']],tot=Math.max(1,s.games);
+  $('fModes').innerHTML=s.games?`<table><tr><th>Mode</th><th style="width:50%">Share</th><th class="num">Games</th></tr>${MODES.map(([k,n])=>`<tr><td><b>${n}</b></td>
+    <td><div class="row" style="gap:8px;flex-wrap:nowrap">${fBar(pct(m[k]||0,tot))}<b>${pct(m[k]||0,tot)}%</b></div></td><td class="num">${m[k]||0}</td></tr>`).join('')}</table>
+    ${(m['2p']||0)?`<p class="muted" style="font-size:12px;margin:10px 0 0">2 players: 🔴 Red won ${s.two_p.p1} · 🟡 Gold won ${s.two_p.p2} · draws ${s.two_p.draw}</p>`:''}`:none;
+  const P=s.powers||{},pt=Math.max(1,(P.bomb||0)+(P.stone||0)+(P.dbl||0));
+  $('fPow').innerHTML=s.games?`<p class="muted" style="margin:0 0 8px">Power-ups ON in <b style="color:var(--txt)">${s.pow_on}</b> of ${s.games} games (${pct(s.pow_on,s.games)}%), classic in ${s.games-s.pow_on}.</p>
+    <table><tr><th>Power-up</th><th style="width:50%">Times used</th><th class="num">Used</th></tr>${[['bomb','💣 Bomb','var(--bad)'],['stone','🪨 Stone','var(--mut)'],['dbl','⚡ Double','var(--warn)']].map(([k,n,c])=>`<tr><td><b>${n}</b></td>
+    <td><div class="row" style="gap:8px;flex-wrap:nowrap">${fBar(pct(P[k]||0,pt),c)}<b>${pct(P[k]||0,pt)}%</b></div></td><td class="num">${P[k]||0}</td></tr>`).join('')}</table>`:none;
+  const C=s.countries||[],ct=Math.max(1,C.reduce((a,b)=>a+b.visitors,0));
+  $('fCountries').innerHTML=C.length?`<table><tr><th>Country</th><th style="width:45%">Visitors</th><th class="num">#</th></tr>${C.slice(0,12).map((x,i)=>`<tr>
+    <td><b>${flagOf(x.country)} ${esc(countryName(x.country))}</b>${x.guessed?' *':''}${i===0?' 🏆':''}</td>
+    <td><div class="row" style="gap:8px;flex-wrap:nowrap">${fBar(pct(x.visitors,ct))}<b>${pct(x.visitors,ct)}%</b></div></td><td class="num">${x.visitors}</td></tr>`).join('')}</table>`:'<div class="empty">No visits counted yet.</div>';
+  const CS=s.chars||[],mx=Math.max(1,...CS.map(c=>c.games));
+  $('fChars').innerHTML=CS.length?`<table><tr><th>Character</th><th style="width:40%">Games played with it</th><th class="num">Games</th><th class="num">Win rate</th></tr>${CS.map((c,i)=>`<tr>
+    <td><b>${esc(FCH[c.ch]||c.ch)}</b>${i===0?' ⭐':''}</td><td>${fBar(c.games/mx*100)}</td><td class="num">${c.games}</td><td class="num">${pct(c.wins,c.games)}%</td></tr>`).join('')}</table>`:none;
+  const D=s.daily||[],md=Math.max(1,...D.map(d=>d.games));
+  $('fDaily').innerHTML=D.map(d=>`<div style="height:${d.games/md*100}%" data-t="${d.day}: ${d.games}"></div>`).join('');
+}
+$('fDays').onchange=loadFStats;$('fReload').onclick=loadFStats;
+// LIVE: who is in the Four in a Row online lobby right now (presence only listened to, never tracked)
+let fCh=null;
+function fLiveOn(){
+  if(fCh)return;$('fLive').textContent='· online now: …';
+  fCh=SB.channel('fiar-lobby',{config:{presence:{key:'admin-'+Math.random().toString(36).slice(2,8)}}});
+  fCh.on('presence',{event:'sync'},()=>{const st=fCh.presenceState(),L=Object.values(st).map(a=>a[0]||{});
+    const g=L.filter(x=>x.st==='game').length,q=L.filter(x=>x.st==='search').length;
+    $('fLive').textContent=`· 🟢 online now: ${L.length} (in a game ${g}, searching ${q})`}).subscribe();
+}
+function fLiveOff(){if(fCh){SB.removeChannel(fCh);fCh=null}$('fLive')&&($('fLive').textContent='')}
 
 /* ---------------- admins (owner only) ---------------- */
 const admMsg=(t,ok)=>{$('admMsg').style.color=ok?'var(--ok)':'var(--bad)';$('admMsg').textContent=t};

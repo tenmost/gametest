@@ -699,7 +699,9 @@ function startGame(m,level){
   scores={1:0,2:0}; starter=1;
   show("game"); resetBoard();
 }
+let GS = null;   // this board's stats for the admin (moves, time, power-ups used)
 function resetBoard(){
+  GS = {t0:Date.now(), moves:0, bomb:0, stone:0, dbl:0, logged:false};
   gid++; S=newState(starter); snaps=[]; armed=null; busy=false; lastWinner=0;
   $("btnAgain").textContent="▶ Play again"; $("btnAgain").hidden=false;
   if(pow){ S.inv[1].push(randPow()); S.inv[2].push(randPow()); }
@@ -727,6 +729,7 @@ async function act(a){
   const p=S.turn, my=gid;
   if(a.t!=="dbl" && topRow(S.g,a.c)<0) return;
   snaps.push({s:clone(S), lw:lastWinner});
+  if(GS){ GS.moves++; if(a.t!=="drop") GS[a.t]=(GS[a.t]||0)+1; }
   if(mode==="online") NET.n++;
   const before=threats(S.g);
   busy=true; ghost.classList.add("hide"); clearHl(); updateHud();
@@ -835,6 +838,7 @@ function endGame(winner,line){
   if((mode!=="online"&&winner===1) || (mode==="2p"&&winner) || (mode==="online"&&winner===NET.me)) { confetti(winner===1?["#ff6b5b","#ffffff","#f0c44e"]:["#f0c44e","#ffffff","#ff6b5b"]); fanfare(); }
   else if(winner) beep(160,.3);
   chEnd(winner);
+  try{ fiarLog(winner); }catch(e){}
   const my=gid; setTimeout(()=>{ if(my!==gid||!S.over) return; $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on"); }, 1300);
 }
 
@@ -1338,6 +1342,27 @@ menuChars();
    Power-ups use a shared seeded random generator so both screens draw the same power-ups. */
 const SB_URL = "https://mrrqfrmgblbgrvkbrwvt.supabase.co";
 const SB_KEY = "sb_publishable_DBNsVK-qmr0ojTpgZEP9ZQ_0bYg_Omw";      // public by design
+
+/* ================= ADMIN STATISTICS (v1.57.0) — supabase/fiar_stats.sql =================
+   No accounts, no names: a random browser id + game facts. 1 visit per UTC day, 1 row per finished game
+   (online: only the host logs). Plain fetch to the RPC — no library needed for vs computer / 2 players. */
+const VID = (()=>{ try{ let v=localStorage.getItem("fiar_vid"); if(!v){ v=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join(""); localStorage.setItem("fiar_vid",v); } return v; }catch(e){ return ""; } })();
+function fiarRpc(fn, body){
+  if(!VID || /^(localhost|127\.)/.test(location.hostname)) return Promise.resolve(null);   // local tests stay out of the stats
+  return fetch(SB_URL+"/rest/v1/rpc/"+fn, {method:"POST", headers:{"Content-Type":"application/json", apikey:SB_KEY, Authorization:"Bearer "+SB_KEY}, body:JSON.stringify(body), keepalive:true}).catch(()=>null);
+}
+function fiarLog(winner){
+  if(!GS || GS.logged || !GS.moves) return; GS.logged=true;
+  if(mode==="online" && !NET.host) return;
+  const me = mode==="online" ? NET.me : 1;
+  const result = mode==="2p" ? (winner?("p"+winner):"draw") : (!winner?"draw":winner===me?"win":"lose");
+  fiarRpc("fiar_log_game", {p:{vid:VID, mode, level:mode==="ai"?aiLevel:0, pow, result, moves:GS.moves,
+    secs:Math.round((Date.now()-GS.t0)/1000), ch1:CHR[me]&&CHR[me].key, ch2:CHR[3-me]&&CHR[3-me].key,
+    bombs:GS.bomb, stones:GS.stone, dbls:GS.dbl}});
+}
+(()=>{ try{ const d=new Date().toISOString().slice(0,10); if(localStorage.getItem("fiar_visit_day")===d) return;
+  localStorage.setItem("fiar_visit_day",d);
+  fiarRpc("fiar_visit", {p_vid:VID, p_guess:((navigator.language||"").split("-")[1]||"")}); }catch(e){} })();
 let sbc = null;
 async function sb(){
   if(sbc) return sbc;
