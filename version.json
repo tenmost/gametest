@@ -1,6 +1,15 @@
 {
-  "current": "1.64.0",
+  "current": "1.64.1",
   "releases": [
+    {
+      "v": "1.64.1",
+      "date": "2026-12-01",
+      "title": "Sea Battle menu",
+      "new": [],
+      "fixed": [
+        "Sea Battle: the \"2 players on one device\" mode is gone — you can't hide your ships on a shared screen. Play a friend online instead!"
+      ]
+    },
     {
       "v": "1.64.0",
       "date": "2026-12-01",

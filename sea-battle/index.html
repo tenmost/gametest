@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G"></script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sea Battle — Play Online Free | joyjoy.gg</title>
-<meta name="description" content="Play Sea Battle free in your browser: hide your ships and sink the enemy fleet. Play against the computer (easy, normal, hard) or with a friend on the same device.">
+<meta name="description" content="Play Sea Battle free in your browser: hide your ships and sink the enemy fleet. Play against the computer (easy, normal, hard) or with a friend online.">
 <link rel="canonical" href="https://joyjoy.gg/sea-battle/">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0c10">
@@ -96,7 +96,7 @@
     .menu{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:6px;width:min(680px,94vw);align-items:start}
     .menu h2{margin-top:0;font-size:12px} .btn{padding:9px 12px;font-size:16px} .diffs .btn{padding:8px 4px;font-size:14px}
     .menu>h2:nth-of-type(1){grid-column:1;grid-row:1} .diffs{grid-column:1;grid-row:2}
-    .menu>h2:nth-of-type(2){grid-column:2;grid-row:1} #btn2p{grid-column:2;grid-row:2} #btnOnline{grid-column:1/3;grid-row:3}
+    .menu>h2:nth-of-type(2){grid-column:2;grid-row:1} #btnOnline{grid-column:2;grid-row:2}
   }
   /* ---------- power-ups ---------- */
   .powT .pwI{font-size:22px;width:22px;text-align:center}
@@ -497,7 +497,6 @@
       <button class="btn" data-ai="3">😈<br>Hard</button>
     </div>
     <h2>Play with friends</h2>
-    <button class="btn" id="btn2p"><span class="pwI">👥</span><span>2 players<small>Same device, pass it between turns</small></span></button>
     <button class="btn onl" id="btnOnline"><span class="pwI">🌍</span><span>Play online<small>See who's online · invite with a link</small></span></button>
   </div>
 </section>
@@ -1323,7 +1322,8 @@ $("ppOn").onclick=()=>pickPow(true); $("ppOff").onclick=()=>pickPow(false); $("p
 $("powPop").addEventListener("click",e=>{ if(e.target.id==="powPop") closePow(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("powPop").classList.contains("on")) closePow(); });
 document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>{ unlockAudio(); const l=+b.dataset.ai; askPow(["","😊 Easy","🙂 Normal","😈 Hard"][l]+" · vs computer",()=>startGame("ai",l)); });
-$("btn2p").onclick=()=>{ unlockAudio(); askPow("👥 2 players · same device",()=>startGame("2p")); };
+// 2 players on ONE device was removed from the menu in v1.64.1 (Dainis: no hiding ships when you share a screen) — the code stays
+if($("btn2p")) $("btn2p").onclick=()=>{ unlockAudio(); askPow("👥 2 players · same device",()=>startGame("2p")); };
 $("btnHome").onclick=$("btnMenu").onclick=()=>{ if(mode==="online"){ leaveOnlineGame(); return; } gid++; busy=false; $("pop").classList.remove("on"); $("cover").classList.remove("on"); if(S) S.over=true; show("menu"); };
 $("btnRestart").onclick=()=>newRound();
 $("btnAgain").onclick=()=>{ if(mode==="online") onlineAgain(); else newRound(); };
