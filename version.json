@@ -1,6 +1,17 @@
 {
- "current": "1.57.0",
+ "current": "1.57.1",
  "releases": [
+  {
+   "v": "1.57.1",
+   "date": "2026-12-01",
+   "title": "About joyjoy.gg",
+   "new": [
+    "New ABOUT page for the whole joyjoy.gg site: what joyjoy.gg is, all our games and answers to common questions."
+   ],
+   "fixed": [
+    "The About link at the top now opens the joyjoy.gg page instead of the RPS Rivals guide. The RPS Rivals guide is still at the bottom of the RPS Rivals page."
+   ]
+  },
   {
    "v": "1.57.0",
    "date": "2026-12-01",
