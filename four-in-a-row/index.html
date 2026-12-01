@@ -311,6 +311,14 @@
   .qcMenu h4{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:0 4px 2px}
   .qcMenu button{text-align:left;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--ink)}
   .qcMenu button:hover{border-color:#5a4f34;background:#1d2230}
+  /* the 💬 button sits on YOUR character (v1.58.0, Dainis) — moved by qcPlace() */
+  .chChat{position:absolute;z-index:3;bottom:calc(1.5em + 4%);width:clamp(34px,22%,48px);aspect-ratio:1;border-radius:50%;padding:0;
+          font-size:clamp(16px,1.7vw,22px);line-height:1;background:linear-gradient(180deg,#f0cf7e,#c7962e);border:2px solid #1a1408;
+          box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 0 3px rgba(240,207,126,.25);transition:transform .1s,filter .15s}
+  .chChat:hover{filter:brightness(1.1);transform:translateY(-2px)} .chChat:active{transform:scale(.9)}
+  .ch.L .chChat{right:-4%} .ch.R .chChat{left:-4%}
+  #game.cmp .chChat{width:30px;bottom:-4px;font-size:15px;border-width:2px}
+  #game.cmp .ch.L .chChat{right:-12px} #game.cmp .ch.R .chChat{left:-12px}
   #btnChat.wait{opacity:.45}
   .olChar{display:inline-flex;align-items:center;gap:6px;margin-left:6px;background:var(--panel);border:1px solid #5a4f34;border-radius:10px;padding:2px 8px 2px 2px;font-weight:800;font-size:13px;vertical-align:middle}
   .olChar svg{width:28px;height:auto;border-radius:7px;display:block;background:#1d2434}
@@ -396,11 +404,11 @@
       <div class="pl" id="pl1"><span class="dot r"></span><span class="nm" id="nm1">You</span><span class="inv" id="inv1"></span><span class="sc" id="sc1">0</span></div>
       <div class="pl" id="pl2"><span class="dot y"></span><span class="nm" id="nm2">CPU</span><span class="inv" id="inv2"></span><span class="sc" id="sc2">0</span></div>
     </div>
-    <div class="grp"><button class="icon" id="btnChat" title="Say something">💬</button><button class="icon" id="btnRestart" title="Restart">🔄</button><button class="icon" id="btnSound" title="Sound">🔊</button></div>
+    <div class="grp"><button class="icon" id="btnRestart" title="Restart">🔄</button><button class="icon" id="btnSound" title="Sound">🔊</button></div>
   </div>
   <div class="srow" id="srow"><div class="status" id="status"></div></div>
   <div class="arena" id="arena">
-  <div class="ch L" id="chL"><div class="chArt"></div><div class="chTag"></div><div class="bub"></div></div>
+  <div class="ch L" id="chL"><div class="chArt"></div><div class="chTag"></div><div class="bub"></div><button class="chChat" id="btnChat" title="Say something" aria-label="Say something">💬</button></div>
   <div class="stage" id="stage">
     <div class="ghost-row"><div class="ghost p1" id="ghost"></div></div>
     <div class="board" id="board">
@@ -684,7 +692,7 @@ function updateHud(){
   }
   $("btnUndo").disabled = !canUndo();
   $("btnUndo").hidden = $("btnRestart").hidden = mode==="online";
-  renderInv(); chBase();
+  renderInv(); chBase(); qcPlace();
 }
 function popGain(p,k){
   const tile=$("pl"+p), b=document.createElement("span");
@@ -1711,6 +1719,7 @@ const QC_REPLY = {0:["Hi hi! 👋","Hello! 😊"], 1:["You too! 😊","Thanks! �
   4:["Take your time~","Thinking hard? 😏"], 5:["Hehe 😏","It's okay!"], 6:["Hehe~ 😎"], 7:["I'm thinking! 🤔","Okay, okay!"], 8:["GG! 🤝","Good game! 😊"]};
 let qcLast = 0;
 function qcSide(){ return mode==="ai" ? 1 : mode==="online" ? NET.me : (S ? S.turn : 1); }
+function qcPlace(){ const b=$("btnChat"), el=chEl(qcSide()); if(b && el && b.parentNode!==el){ qcClose(); el.appendChild(b); } }
 function qcPlay(p, i){ const q=QC[i]; if(q) emote(p, q[1], q[0], 2300); }
 function qcOpen(){
   const m=$("qcMenu"), b=$("btnChat");
@@ -1720,8 +1729,9 @@ function qcOpen(){
   m.querySelectorAll("button").forEach(x=>x.onclick=()=>qcSend(+x.dataset.i));
   m.classList.add("on");
   const r=b.getBoundingClientRect(), w=m.offsetWidth;
-  m.style.left = Math.max(8, Math.min(innerWidth-w-8, r.right-w))+"px";
-  m.style.top = Math.min(r.bottom+6, innerHeight-m.offsetHeight-8)+"px";
+  const h=m.offsetHeight, left = b.closest(".ch.R") ? r.right-w : r.left;
+  m.style.left = Math.max(8, Math.min(innerWidth-w-8, left))+"px";
+  m.style.top = Math.max(8, r.top-h-8>=8 ? r.top-h-8 : Math.min(r.bottom+6, innerHeight-h-8))+"px";
 }
 function qcClose(){ $("qcMenu").classList.remove("on"); }
 function qcSend(i){

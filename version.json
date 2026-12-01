@@ -1,6 +1,19 @@
 {
- "current": "1.57.1",
+ "current": "1.58.0",
  "releases": [
+  {
+   "v": "1.58.0",
+   "date": "2026-12-01",
+   "title": "Sea Battle is here!",
+   "new": [
+    "New game: SEA BATTLE! Hide your ships and sink the enemy fleet. Play the computer (Easy, Normal, Hard) or a friend on the same device.",
+    "Sea Battle power-ups: 📡 Radar finds hidden ships, 💥 Cross bomb hits 5 squares, ⚡ Extra shot gives you one more try.",
+    "The same anime characters cheer, cry and talk in Sea Battle — and you can say things with the 💬 button."
+   ],
+   "fixed": [
+    "Four in a Row: the 💬 chat button now sits right next to your character instead of at the top."
+   ]
+  },
   {
    "v": "1.57.1",
    "date": "2026-12-01",
