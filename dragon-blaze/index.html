@@ -4,12 +4,12 @@
 <meta charset="UTF-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G"></script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dragon Blaze — Play Online Free | joyjoy.gg</title>
-<meta name="description" content="Play Dragon Blaze free in your browser: fly your little dragon, blow fireballs, burn the bushes, find power-ups and be the last dragon standing. Play against the computer or with a friend online.">
+<meta name="description" content="Play Dragon Blaze free in your browser: fly your little dragon, breathe fire, burn the bushes, find power-ups and be the last dragon standing before the lava closes in. Play against the computer or with a friend online.">
 <link rel="canonical" href="https://joyjoy.gg/dragon-blaze/">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0c10">
 <meta property="og:type" content="website"><meta property="og:site_name" content="joyjoy"><meta property="og:url" content="https://joyjoy.gg/dragon-blaze/">
-<meta property="og:title" content="Dragon Blaze — joyjoy.gg"><meta property="og:description" content="Fly your dragon, blow fireballs, be the last dragon standing. Free in your browser.">
+<meta property="og:title" content="Dragon Blaze — joyjoy.gg"><meta property="og:description" content="Fly your dragon, breathe fire, be the last dragon standing. Free in your browser.">
 <meta property="og:image" content="https://joyjoy.gg/og-image.jpg?v=3">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dragon Blaze","url":"https://joyjoy.gg/dragon-blaze/","genre":["Action","Arcade"],"gamePlatform":"Web browser","playMode":["SinglePlayer","MultiPlayer"],"applicationCategory":"Game","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"joyjoy","url":"https://joyjoy.gg/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,6 +86,7 @@
         background:radial-gradient(circle at 50% 30%,#ffe27a,#ff8a2a 55%,#d9441f);color:#3a1306;border:3px solid #ffd36b;
         box-shadow:0 5px 0 #8a2a10,0 8px 20px rgba(255,120,40,.35);transition:transform .08s,filter .15s}
   .fire:active{transform:translateY(3px);box-shadow:0 2px 0 #8a2a10}
+  .fire.cool{filter:brightness(.75) saturate(.7)}
   .fire:disabled{filter:grayscale(.8) brightness(.6);cursor:default}
   .fire b{font-size:30px}
   .fire small{font:700 11px/1.1 Inter,system-ui,sans-serif;color:#5a2008;display:block;letter-spacing:0;text-transform:none}
@@ -189,7 +190,7 @@
 <section class="screen on" id="menu">
   <div class="mArt"><canvas id="menuArt"></canvas></div>
   <h1><span class="r">Dragon</span> <span class="y">Blaze</span></h1>
-  <p class="sub">Blow fireballs, burn the bushes, be the last dragon standing!</p>
+  <p class="sub">Breathe fire, burn the bushes, be the last dragon standing!</p>
   <div class="menu">
     <h2>Play vs computer</h2>
     <div class="diffs">
@@ -203,8 +204,9 @@
   </div>
   <div class="how">
     <b>👆 Tap a square</b> — your dragon flies there.<br>
-    <b>🔥 Tap your dragon</b> (or the fire button) — it blows a fireball. Fly away before it bursts!<br>
-    Burn bushes to find <b>🔥 longer fire</b>, <b>💥 more fireballs</b> and <b>⚡ faster wings</b>.
+    <b>🔥 Tap your dragon</b> (or the fire button) — it breathes fire the way it's looking. Tap a bush or rock next to you to turn to it.<br>
+    Burn bushes to find <b>🔥 longer fire</b>, <b>✚ fire in all 4 directions</b> and <b>⚡ faster wings</b>.<br>
+    <b>🌋 Halfway through, lava closes in</b> — fly to the middle!
   </div>
 </section>
 
@@ -232,7 +234,7 @@
     <div id="bw"><canvas id="cv"></canvas><div class="banner" id="banner"></div></div>
     <div id="side">
       <button class="fire" id="btnFire"><b>🔥</b><span>BLOW FIRE</span></button>
-      <div class="fHint" id="fHint">Tap your dragon to blow fire too. Keys: arrows + Space.</div>
+      <div class="fHint" id="fHint">Fire goes where the arrow points. Keys: arrows + Space.</div>
     </div>
   </div>
 </section>
@@ -262,15 +264,21 @@ const $ = id => document.getElementById(id);
 
 /* ================= DRAGON BLAZE — rules =================
    13×11 board: rocks (never burn) in a grid, bushes burn. Each dragon starts in a corner.
-   Tap a square = fly there (shortest way around rocks, bushes and fireballs). Tap your dragon / 🔥 = blow a fireball
-   on your square; it bursts after FUSE seconds in a + shape (length = fire level). Fire burns bushes (stops there),
-   sets off other fireballs, and knocks out any dragon it touches. Bushes may hide power-ups. Last dragon standing wins
-   the round; first to WIN_TO rounds wins. */
+   Tap a square = fly there. Tap your dragon / 🔥 = BREATHE FIRE: a stream shoots out of the mouth the way the dragon
+   is looking (the way it last flew; tap a bush/rock next to you to turn to it), up to its fire length.
+   Fire stops at rocks and lava, burns one bush and stops there. A dragon's own fire never hurts it.
+   ✚ Cross Fire = the breath goes all four ways. One touch of a rival's fire = out.
+   From LAVA_START seconds lava creeps in from the edges square by square (LAVA_T), so the board shrinks.
+   Last dragon standing wins the round; first to WIN_TO rounds wins. */
 const COLS = 13, ROWS = 11, N = COLS*ROWS;
-const GRASS = 0, ROCK = 1, BUSH = 2;
-const FUSE = 2.2, FLAME = .55, ROUND_SEC = 120, WIN_TO = 3, READY_SEC = 1.8, END_SEC = 2.4;
-const BASE_SPD = 3.4, SPD_STEP = .6, SPD_MAX = 4, RNG_MAX = 8, MAX_MAX = 6;
-const ITEM = { range:{ico:"🔥", name:"Fire Orb", txt:"+1 fire length"}, more:{ico:"💥", name:"Double Blaze", txt:"+1 fireball at once"}, speed:{ico:"⚡", name:"Swift Wings", txt:"faster wings"} };
+const GRASS = 0, ROCK = 1, BUSH = 2, LAVA = 3;
+const FLAME = .45, BR_SPD = 13, BR_CD = .9, BR_LOCK = .15, START_RNG = 2, RNG_MAX = 9;
+const ROUND_SEC = 120, WIN_TO = 3, READY_SEC = 1.8, END_SEC = 2.4;
+const LAVA_START = 50, LAVA_STEP = .7, LAVA_WARN = 1.6, LAVA_KEEP = 9;
+const BASE_SPD = 3.4, SPD_STEP = .6, SPD_MAX = 4;
+const ITEM = { range:{ico:"🔥", name:"Fire Orb", txt:"your fire reaches 1 square further"},
+               cross:{ico:"✚", name:"Cross Fire", txt:"you breathe fire in all 4 directions!"},
+               speed:{ico:"⚡", name:"Swift Wings", txt:"faster wings"} };
 const DCOL = [
   {n:"Red",    body:"#ff6b5b", dark:"#b8392c", belly:"#ffd9a8", wing:"#ffa07a", horn:"#fff1c9"},
   {n:"Teal",   body:"#35d6b5", dark:"#178a73", belly:"#e2fff4", wing:"#8ff0dc", horn:"#fff6d8"},
@@ -281,55 +289,65 @@ const STARTS = [[1,1],[ROWS-2,COLS-2],[1,COLS-2],[ROWS-2,1]];      // dragon 1 a
 const DIRS = [[0,1],[0,-1],[1,0],[-1,0]];
 const idx = (r,c) => r*COLS+c;
 const rc = k => [Math.floor(k/COLS), k%COLS];
+const isRock = (r,c) => r===0||c===0||r===ROWS-1||c===COLS-1||(r%2===0&&c%2===0);
 
 let mode = "menu", aiLevel = 2, sound = true, rnd = Math.random, G = null, ME = 0;
 try{ sound = localStorage.getItem("blaze_sound") !== "0"; }catch(e){}
 
+/* lava timetable: a spiral from the outer ring inwards; the last LAVA_KEEP squares in the middle stay safe.
+   The rocks never move, so every board (and both online screens) use the same timetable. */
+const LAVA_T = (()=>{
+  const t = new Float32Array(N).fill(Infinity), order = [];
+  let r0=1, r1=ROWS-2, c0=1, c1=COLS-2;
+  while(r0<=r1 && c0<=c1){
+    for(let c=c0;c<=c1;c++) order.push([r0,c]);
+    for(let r=r0+1;r<=r1;r++) order.push([r,c1]);
+    if(r1>r0) for(let c=c1-1;c>=c0;c--) order.push([r1,c]);
+    if(c1>c0) for(let r=r1-1;r>r0;r--) order.push([r,c0]);
+    r0++; r1--; c0++; c1--;
+  }
+  const open = order.filter(([r,c])=>!isRock(r,c));
+  open.slice(0, open.length-LAVA_KEEP).forEach(([r,c],i)=>{ t[idx(r,c)] = LAVA_START + i*LAVA_STEP; });
+  return t;
+})();
+
 /* ================= map ================= */
 function newMap(){
   const g = new Uint8Array(N), items = {};
-  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
-    const k = idx(r,c);
-    if(r===0||c===0||r===ROWS-1||c===COLS-1||(r%2===0&&c%2===0)) g[k]=ROCK;
-  }
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(isRock(r,c)) g[idx(r,c)]=ROCK;
   const safe = new Set();
   for(const [r,c] of STARTS){ safe.add(idx(r,c)); for(const [dr,dc] of DIRS){ const k=idx(r+dr,c+dc); if(g[k]!==ROCK) safe.add(k); } }
   const bushes = [];
   for(let k=0;k<N;k++) if(g[k]===GRASS && !safe.has(k) && rnd()<.62){ g[k]=BUSH; bushes.push(k); }
-  // shuffle and hide power-ups in about a third of the bushes (at least 3 of each kind)
   for(let i=bushes.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [bushes[i],bushes[j]]=[bushes[j],bushes[i]]; }
-  const n = Math.round(bushes.length*.32), kinds = ["range","more","speed"];
-  for(let i=0;i<n && i<bushes.length;i++) items[bushes[i]] = i<9 ? kinds[i%3] : kinds[Math.floor(rnd()*3)];
+  // about a third of the bushes hide a power-up: always a few of each, Cross Fire is the rare one
+  const n = Math.round(bushes.length*.32), first = ["range","cross","speed","range","speed","range","cross","range","speed"];
+  for(let i=0;i<n && i<bushes.length;i++){ const x = rnd(); items[bushes[i]] = i<first.length ? first[i] : x<.55 ? "range" : x<.68 ? "cross" : "speed"; }
   return {g, items};
 }
 
 function makeDragon(i, name, cpu){
-  const [r,c] = STARTS[i];
-  return {i, name, P:DCOL[i], x:c, y:r, path:[], alive:true, face: c<COLS/2?1:-1, blow:0, ko:0, moving:false,
-          rng:1, max:1, spd:0, cpu: cpu ? {lvl:cpu, t:0} : null, wins:0};
+  const [r,c] = STARTS[i], f = c<COLS/2 ? 1 : -1;
+  return {i, name, P:DCOL[i], x:c, y:r, path:[], alive:true, face:f, dir:[0,f], blow:0, ko:0, moving:false,
+          rng:START_RNG, cross:false, spd:0, cd:0, lock:0, goal:null, cpu: cpu ? {lvl:cpu, t:0} : null};
 }
 function newMatch(players){
   // players = [{name, cpu}] ; keeps wins across rounds
-  G = {round:0, players, dr:[], wins:players.map(()=>0), ph:"ready", pt:READY_SEC, time:ROUND_SEC, rw:-1, mw:-1, em:[], fl:new Map(), burn:[]};
+  G = {round:0, players, dr:[], wins:players.map(()=>0), ph:"ready", pt:READY_SEC, time:ROUND_SEC, el:0, rw:-1, mw:-1, br:[], fl:new Map(), burn:[]};
   newRound();
 }
 function newRound(){
   const m = newMap();
-  G.round++; G.grid = m.g; G.items = m.items; G.em = []; G.fl = new Map(); G.burn = [];
+  G.round++; G.grid = m.g; G.items = m.items; G.br = []; G.fl = new Map(); G.burn = [];
   G.dr = G.players.map((p,i)=>makeDragon(i, p.name, p.cpu));
-  G.ph = "ready"; G.pt = READY_SEC; G.time = ROUND_SEC; G.rw = -1; G.endWait = 0;
+  G.ph = "ready"; G.pt = READY_SEC; G.time = ROUND_SEC; G.el = 0; G.rw = -1; G.endWait = 0;
 }
 
 /* ================= movement ================= */
 const tileOf = d => [Math.round(d.y), Math.round(d.x)];
-const emberAt = (r,c) => G.em.find(e=>e.r===r&&e.c===c);
-function walk(r,c,d){
-  if(r<0||c<0||r>=ROWS||c>=COLS) return false;
-  if(G.grid[idx(r,c)]!==GRASS) return false;
-  if(emberAt(r,c)){ const [tr,tc]=tileOf(d); return tr===r&&tc===c; }
-  return true;
-}
+function walk(r,c){ return r>=0 && c>=0 && r<ROWS && c<COLS && G.grid[idx(r,c)]===GRASS; }
 const speedOf = d => BASE_SPD + SPD_STEP*d.spd;
+function turnTo(d, dr, dc){ d.dir = [dr, dc]; if(dc) d.face = dc; }
 /* path from the dragon's square to (r,c) — or to the closest square it can reach */
 function bfsPath(d, tr, tc){
   const [sr,sc] = tileOf(d), s = idx(sr,sc), prev = new Int16Array(N).fill(-1), dist = new Int16Array(N).fill(-1);
@@ -340,7 +358,7 @@ function bfsPath(d, tr, tc){
     const md = Math.abs(r-tr)+Math.abs(c-tc);
     if(md<bestH || (md===bestH && dist[k]<dist[best])){ best=k; bestH=md; }
     if(md===0) break;
-    for(const [dr,dc] of DIRS){ const nr=r+dr, nc=c+dc, nk=idx(nr,nc); if(dist[nk]<0 && walk(nr,nc,d)){ dist[nk]=dist[k]+1; prev[nk]=k; q.push(nk); } }
+    for(const [dr,dc] of DIRS){ const nr=r+dr, nc=c+dc, nk=idx(nr,nc); if(dist[nk]<0 && walk(nr,nc)){ dist[nk]=dist[k]+1; prev[nk]=k; q.push(nk); } }
   }
   const out = []; for(let k=best; k!==s; k=prev[k]) out.unshift(rc(k));
   return out;
@@ -355,97 +373,110 @@ function setPath(d, cells){
   }
   d.path = cells;
 }
-function goTo(d, r, c){ if(d && d.alive && G.ph!=="over") setPath(d, bfsPath(d, r, c)); }
+/* after flying as close as it can, a dragon turns to face the tapped square if it is straight ahead in a line */
+function faceGoal(d){
+  const g = d.goal; d.goal = null; if(!g) return;
+  const [r,c] = tileOf(d);
+  if(r===g[0] && c!==g[1]) turnTo(d, 0, Math.sign(g[1]-c));
+  else if(c===g[1] && r!==g[0]) turnTo(d, Math.sign(g[0]-r), 0);
+}
+function goTo(d, r, c){
+  if(!d || !d.alive || G.ph==="over") return;
+  setPath(d, bfsPath(d, r, c)); d.goal = [r, c];
+  if(!d.path.length) faceGoal(d);
+}
 function stepDir(d, dr, dc){
   if(!d || !d.alive) return;
   const [r,c] = tileOf(d);
-  if(walk(r+dr,c+dc,d)) setPath(d, [[r+dr,c+dc]]);
+  if(walk(r+dr,c+dc)) setPath(d, [[r+dr,c+dc]]); else turnTo(d, dr, dc);
 }
 function moveDragon(d, dt){
+  if(d.lock>0){ d.moving = false; return; }
   let left = speedOf(d)*dt, moved = false;
   while(left>1e-6 && d.path.length){
     const [r,c] = d.path[0];
-    if(!walk(r,c,d)){                                   // a fireball or bush is in the way now: stop on the nearest square
+    if(!walk(r,c)){                                     // lava or a bush is in the way now: stop on the nearest square
       const [tr,tc] = tileOf(d);
-      d.path = (Math.abs(d.x-tc)+Math.abs(d.y-tr) > .02) ? [[tr,tc]] : [];
-      if(d.path.length && d.path[0][0]===r && d.path[0][1]===c){ d.path=[]; }
+      d.path = (Math.abs(d.x-tc)+Math.abs(d.y-tr) > .02 && walk(tr,tc)) ? [[tr,tc]] : [];
+      if(d.path.length && d.path[0][0]===r && d.path[0][1]===c) d.path=[];
       break;
     }
     const dx = c-d.x, dy = r-d.y, dist = Math.abs(dx)+Math.abs(dy);
-    if(dx) d.face = Math.sign(dx);
-    if(dist<=left){ d.x=c; d.y=r; left-=dist; d.path.shift(); moved = true; }
+    if(dx) turnTo(d, 0, Math.sign(dx)); else if(dy) turnTo(d, Math.sign(dy), 0);
+    if(dist<=left){ d.x=c; d.y=r; left-=dist; d.path.shift(); moved = true; if(!d.path.length) faceGoal(d); }
     else { const ax = Math.min(left, Math.abs(dx)); d.x += Math.sign(dx)*ax; d.y += Math.sign(dy)*Math.min(left-ax, Math.abs(dy)); left = 0; moved = true; }
   }
   d.moving = moved;
 }
 
-/* ================= fire ================= */
-const activeEmbers = d => G.em.filter(e=>e.o===d.i).length;
-function blowFire(d){
-  if(!d || !d.alive || G.ph!=="play") return false;
-  const [r,c] = tileOf(d);
-  if(emberAt(r,c) || activeEmbers(d)>=d.max) return false;
-  G.em.push({r, c, t:FUSE, o:d.i, rng:d.rng});
-  d.blow = .45;
-  return true;
-}
-/* squares a fireball at (r,c) with length rng would burn (stops at rocks; a bush or another fireball is burnt and stops it) */
-function blastCells(r, c, rng, grid, ems){
-  const out = [[r,c,"c"]];
-  for(const [dr,dc] of DIRS){
-    for(let s=1;s<=rng;s++){
-      const nr=r+dr*s, nc=c+dc*s, t=grid[idx(nr,nc)];
-      if(t===ROCK) break;
-      out.push([nr,nc, dr? "v":"h", s===rng]);
-      if(t===BUSH) break;
-      if(ems && ems.some(e=>e.r===nr&&e.c===nc)) break;
-    }
+/* ================= fire breath ================= */
+/* squares a breath from (r,c) going (dr,dc) reaches: stops at rocks/lava, burns one bush and stops */
+function fireLine(r, c, dr, dc, rng){
+  const out = [];
+  for(let s=1;s<=rng;s++){
+    const nr=r+dr*s, nc=c+dc*s, t=G.grid[idx(nr,nc)];
+    if(t===undefined || t===ROCK || t===LAVA) break;
+    out.push([nr,nc,s]);
+    if(t===BUSH) break;
   }
   return out;
 }
-function addFlame(r,c,kind){
-  const k = idx(r,c), f = G.fl.get(k);
-  if(f){ f.t = FLAME; if(f.k!==kind) f.k = "c"; }
-  else G.fl.set(k, {t:FLAME, k:kind});
+const dirsOf = d => d.cross ? DIRS : [d.dir];
+function breathe(d){
+  if(!d || !d.alive || G.ph!=="play" || d.cd>0) return false;
+  const [r,c] = tileOf(d), cells = [];
+  for(const [dr,dc] of dirsOf(d)) for(const [nr,nc,s] of fireLine(r,c,dr,dc,d.rng)) cells.push([nr,nc,s, dr?"v":"h"]);
+  G.br.push({o:d.i, cells, t:0});
+  d.cd = BR_CD; d.lock = BR_LOCK; d.blow = .35; d.blowDir = d.cross ? null : d.dir;
+  return true;
 }
-function explode(e){
-  G.em.splice(G.em.indexOf(e),1);
-  for(const [r,c,kind] of blastCells(e.r, e.c, e.rng, G.grid, G.em)){
-    const k = idx(r,c);
-    if(G.grid[k]===BUSH){ G.grid[k]=GRASS; G.burn.push({r,c,t:.7}); }
-    const o = emberAt(r,c); if(o) o.t = Math.min(o.t, .06);   // chain: the other fireball bursts right after
-    addFlame(r,c,kind);
-  }
+function addFlame(r, c, kind, o){
+  const k = idx(r,c), f = G.fl.get(k);
+  if(f){ f.t = FLAME; f.m |= 1<<o; if(f.k!==kind) f.k = "c"; }
+  else G.fl.set(k, {t:FLAME, k:kind, m:1<<o});
 }
 
 /* ================= game loop (offline + online host) ================= */
 function sim(dt){
   if(!G) return;
-  for(const d of G.dr){ d.blow = Math.max(0, d.blow-dt); if(!d.alive) d.ko += dt; }
+  for(const d of G.dr){ d.blow = Math.max(0, d.blow-dt); d.cd = Math.max(0, d.cd-dt); d.lock = Math.max(0, d.lock-dt); if(!d.alive) d.ko += dt; }
   for(const b of G.burn) b.t -= dt; G.burn = G.burn.filter(b=>b.t>0);
   for(const [k,f] of G.fl){ f.t -= dt; if(f.t<=0) G.fl.delete(k); }
   if(G.ph==="ready"){ G.pt -= dt; if(G.pt<=0){ G.ph="play"; } return; }
   if(G.ph==="end"){ G.pt -= dt; if(G.pt<=0){ if(G.mw>=0) G.ph="over"; else newRound(); } return; }
   if(G.ph!=="play") return;
-  G.time -= dt;
+  G.time -= dt; G.el = ROUND_SEC - G.time;
+  // lava creeps in
+  if(G.el >= LAVA_START) for(let k=0;k<N;k++) if(LAVA_T[k]<=G.el && G.grid[k]!==LAVA){ G.grid[k]=LAVA; delete G.items[k]; }
   for(const d of G.dr) if(d.alive){ if(d.cpu) cpuTick(d, dt); moveDragon(d, dt); }
-  for(const e of G.em) e.t -= dt;
-  for(let guard=0; guard<40; guard++){ const e = G.em.find(e=>e.t<=0); if(!e) break; explode(e); }
+  // fire streams travel out of the mouths
+  for(const b of G.br){
+    b.t += dt; const reach = b.t*BR_SPD + .5;
+    for(const cell of b.cells){
+      if(cell.lit || cell[2] > reach) continue;
+      cell.lit = true;
+      const [r,c,,kind] = cell, k = idx(r,c);
+      if(G.grid[k]===LAVA) continue;
+      if(G.grid[k]===BUSH){ G.grid[k]=GRASS; G.burn.push({r,c,t:.7}); }
+      addFlame(r, c, kind, b.o);
+    }
+  }
+  G.br = G.br.filter(b=>b.cells.some(x=>!x.lit));
   for(const d of G.dr){
     if(!d.alive) continue;
-    const [r,c] = tileOf(d), k = idx(r,c);
-    if(G.fl.has(k)){ d.alive=false; d.ko=0; d.path=[]; continue; }
+    const [r,c] = tileOf(d), k = idx(r,c), f = G.fl.get(k);
+    if((f && (f.m & ~(1<<d.i))) || G.grid[k]===LAVA){ d.alive=false; d.ko=0; d.path=[]; continue; }
     const it = G.items[k];
     if(it && G.grid[k]===GRASS){
       delete G.items[k];
+      let got = it;
       if(it==="range") d.rng = Math.min(RNG_MAX, d.rng+1);
-      if(it==="more")  d.max = Math.min(MAX_MAX, d.max+1);
+      if(it==="cross"){ if(d.cross){ d.rng = Math.min(RNG_MAX, d.rng+1); got = "range"; } else d.cross = true; }
       if(it==="speed") d.spd = Math.min(SPD_MAX, d.spd+1);
-      if(d.i===ME || mode==="online") G.got = {i:d.i, it, n:(G.got?G.got.n:0)+1};
+      G.got = {i:d.i, it:got, n:(G.got?G.got.n:0)+1};
     }
   }
   const alive = G.dr.filter(d=>d.alive);
-  // vs computer with 1 rival / online: one left = round over. 4 dragons: keep going while 2+ are flying.
   if(alive.length<=1 || G.time<=0){
     G.endWait = (G.endWait||0) + dt;
     if(G.endWait>.35 || G.time<=0) endRound();
@@ -455,120 +486,111 @@ function endRound(){
   const alive = G.dr.filter(d=>d.alive);
   G.rw = (alive.length===1 && G.time>0) ? alive[0].i : -1;
   if(G.rw>=0){ G.wins[G.rw]++; if(G.wins[G.rw]>=WIN_TO) G.mw = G.rw; }
-  G.ph = "end"; G.pt = END_SEC;
+  G.ph = "end"; G.pt = END_SEC; G.br = [];
   G.dr.forEach(d=>{ d.moving=false; d.path=[]; });
 }
 
 /* ================= computer dragons ================= */
-/* danger map: when (seconds from now) fire will be on each square, counting chain reactions */
-function dangerInfo(extra){
-  const ems = G.em.map(e=>({r:e.r,c:e.c,t:e.t,rng:e.rng}));
-  if(extra) ems.push(extra);
-  for(let it=0, ch=true; ch && it<8; it++){
-    ch = false;
-    for(const a of ems) for(const [r,c] of blastCells(a.r,a.c,a.rng,G.grid,ems)){
-      const b = ems.find(e=>e.r===r&&e.c===c&&e!==a);
-      if(b && b.t > a.t+.06){ b.t = a.t+.06; ch = true; }
+/* what is dangerous for dragon d: ft = seconds until a rival's flying fire reaches a square, fn = rival flame
+   burning there now (seconds left), lv = seconds until lava, st = seconds until a rival COULD breathe on it */
+function threatInfo(d){
+  const ft = new Float32Array(N).fill(Infinity), fn = new Float32Array(N), lv = new Float32Array(N), st = new Float32Array(N).fill(Infinity);
+  for(const b of G.br) if(b.o!==d.i) for(const cell of b.cells){ if(cell.lit) continue; const k = idx(cell[0],cell[1]); ft[k] = Math.min(ft[k], Math.max(0,(cell[2]-b.t*BR_SPD)/BR_SPD)); }
+  for(const [k,f] of G.fl) if(f.m & ~(1<<d.i)) fn[k] = f.t;
+  for(let k=0;k<N;k++) lv[k] = G.grid[k]===LAVA ? -1 : LAVA_T[k] - G.el;
+  for(const o of G.dr){
+    if(o===d || !o.alive) continue;
+    const [r,c] = tileOf(o);
+    for(const [dr,dc] of DIRS){
+      const facing = o.cross || (o.dir[0]===dr && o.dir[1]===dc);
+      for(const [nr,nc,s] of fireLine(r,c,dr,dc,o.rng)){ const k = idx(nr,nc); st[k] = Math.min(st[k], o.cd + (facing?0:.3) + s/BR_SPD); }
     }
   }
-  const dt = new Float32Array(N).fill(Infinity), fn = new Float32Array(N);
-  for(const e of ems) for(const [r,c] of blastCells(e.r,e.c,e.rng,G.grid,ems)){ const k=idx(r,c); dt[k]=Math.min(dt[k], e.t); }
-  for(const [k,f] of G.fl) fn[k] = f.t;
-  return {dt, fn, ems};
+  return {ft, fn, lv, st};
 }
-/* time-aware search: shortest way to a square where goal(k) is true and no fire will ever come,
-   never passing a square while it burns */
-function safeSearch(d, D, goal, maxD=40, score=null){
+/* time-aware search: shortest way to a safe square where goal(k) is true, never flying through fire or into lava;
+   with a score it looks at every goal square and takes the best one */
+function safeSearch(d, T, goal, maxD=40, score=null){
   const [sr,sc] = tileOf(d), s = idx(sr,sc), step = 1/speedOf(d);
   const prev = new Int16Array(N).fill(-1), dist = new Int16Array(N).fill(-1);
   const q = [s]; dist[s] = 0;
-  const blockedEm = k => D.ems.some(e=>idx(e.r,e.c)===k);
   const pathTo = k => { const out=[]; for(let x=k; x!==s; x=prev[x]) out.unshift(rc(x)); return out; };
-  let best = -1, bestS = Infinity;           // with a score: look at every goal square and take the best one
+  let best = -1, bestS = Infinity;
   for(let h=0; h<q.length; h++){
     const k = q[h];
-    if(D.dt[k]===Infinity && D.fn[k]<=0 && goal(k)){
+    if(T.ft[k]===Infinity && T.fn[k]<=0 && T.lv[k]>6 && goal(k)){
       if(!score) return pathTo(k);
-      const sc = score(k, dist[k]); if(sc<bestS){ bestS=sc; best=k; }
+      const sc2 = score(k, dist[k]); if(sc2<bestS){ bestS=sc2; best=k; }
     }
     if(dist[k]>=maxD) continue;
     const [r,c] = rc(k);
     for(const [dr,dc] of DIRS){
       const nk = idx(r+dr,c+dc);
-      if(dist[nk]>=0 || G.grid[nk]!==GRASS || blockedEm(nk)) continue;
-      const tau = (dist[k]+1)*step + .05;
-      const T = D.dt[nk];
-      if(T<Infinity && tau+step*.75 > T-.12 && tau-step*.6 < T+FLAME+.12) continue;
-      if(D.fn[nk]>0 && tau-step*.6 < D.fn[nk]+.05) continue;
+      if(dist[nk]>=0 || G.grid[nk]!==GRASS) continue;
+      const tau = (dist[k]+1)*step + .05, F = T.ft[nk];
+      if(F<Infinity && tau+step*.75 > F-.1 && tau-step*.6 < F+FLAME+.1) continue;
+      if(T.fn[nk]>0 && tau-step*.6 < T.fn[nk]+.05) continue;
+      if(tau+step > T.lv[nk]-.3) continue;
       dist[nk] = dist[k]+1; prev[nk] = k; q.push(nk);
     }
   }
   return best>=0 ? pathTo(best) : null;
 }
-function enemiesHit(d, r, c, ems){
-  const cells = blastCells(r,c,d.rng,G.grid,ems);
-  return G.dr.filter(o=>o!==d && o.alive && cells.some(([a,b])=>{ const [orr,occ]=tileOf(o); return a===orr&&b===occ; })).length;
-}
-function bushesHit(d, r, c){
-  return blastCells(r,c,d.rng,G.grid,G.em).filter(([a,b])=>G.grid[idx(a,b)]===BUSH).length;
-}
+const rivalsAt = (d) => new Set(G.dr.filter(o=>o!==d && o.alive).map(o=>{ const [a,b]=tileOf(o); return idx(a,b); }));
+function lineHits(r, c, dir, rng, set){ return fireLine(r,c,dir[0],dir[1],rng).some(([a,b])=>set.has(idx(a,b))); }
+function lineBush(r, c, dir, rng){ const l = fireLine(r,c,dir[0],dir[1],rng); return l.length && G.grid[idx(l[l.length-1][0], l[l.length-1][1])]===BUSH; }
 function cpuTick(d, dt){
-  const C = d.cpu;
+  const C = d.cpu, L = C.lvl;
   C.t -= dt;
-  const think = [0,.6,.32,.16][C.lvl];
-  // between thinks: make sure the next square is still safe
+  const think = [0,.7,.4,.16][L];
   if(C.t>0){
-    if(d.path.length && C.lvl>1){
-      const D = dangerInfo(), [r,c] = d.path[0], T = D.dt[idx(r,c)];
-      if((T<Infinity && T < .5) || D.fn[idx(r,c)]>0){ const [tr,tc]=tileOf(d); if(!(D.dt[idx(tr,tc)]<Infinity)) d.path=[]; C.t = 0; }
+    // between thinks (normal/hard): stop before flying into fire or lava
+    if(d.path.length && L>1){
+      const T = threatInfo(d), k = idx(d.path[0][0], d.path[0][1]);
+      if(T.ft[k]<.45 || T.fn[k]>0 || T.lv[k]<1) { d.path = []; C.t = 0; }
     }
     return;
   }
   C.t = think*(.8+Math.random()*.4);
-  const D = dangerInfo();
-  const [r,c] = tileOf(d), k = idx(r,c);
-  // 1. in danger → fly to the nearest safe square
-  if(D.dt[k]<Infinity || D.fn[k]>0){
-    const p = safeSearch(d, D, ()=>true);
+  const T = threatInfo(d), [r,c] = tileOf(d), k = idx(r,c), R = rivalsAt(d);
+  // 1. fire or lava coming → get out
+  if(T.ft[k]<Infinity || T.fn[k]>0 || T.lv[k]<2.5){
+    const p = safeSearch(d, T, ()=>true);
     if(p) setPath(d, p);
     return;
   }
-  // 2. blow a fireball here?
-  if(activeEmbers(d)<d.max && !emberAt(r,c)){
-    const eh = enemiesHit(d, r, c, G.em), bh = bushesHit(d, r, c);
-    const arrived = !d.path.length;
-    let want = (eh>0 && Math.random() < [0,.35,.75,.95][C.lvl]) || (bh>0 && arrived && Math.random()<.9);
-    if(C.lvl===3 && !want && arrived){
-      // hard: trap a dragon that has few ways out
-      for(const o of G.dr) if(o!==d && o.alive){ const [or,oc]=tileOf(o); if(Math.abs(or-r)+Math.abs(oc-c)<=2 && Math.random()<.5) want = true; }
-    }
-    if(want){
-      const D2 = dangerInfo({r, c, t:FUSE, rng:d.rng});
-      const p = safeSearch(d, D2, k2 => k2!==k, 14);
-      if(p && p.length){ blowFire(d); setPath(d, p); C.t = think*.6; return; }
+  // 2. breathe at a rival (or get ready to)
+  if(d.cd<=0 && R.size){
+    if(dirsOf(d).some(dir=>lineHits(r,c,dir,d.rng,R)) && Math.random() < [0,.3,.6,.97][L]){ breathe(d); return; }
+    if(!d.cross) for(const dir of DIRS){
+      if((dir[0]===d.dir[0]&&dir[1]===d.dir[1]) || !lineHits(r,c,dir,d.rng,R) || Math.random() > [0,.2,.55,.95][L]) continue;
+      stepDir(d, dir[0], dir[1]); C.t = think*.4; return;          // a step that way also turns the dragon
     }
   }
-  if(d.path.length && Math.random()<.6) return;          // keep going where we were going
-  // 3. power-up in sight?
+  // 3. dodge a rival's aim (normal sometimes, hard almost always)
+  if(L>=2 && T.st[k] < .55 && Math.random() < (L===3?.85:.4)){
+    const p = safeSearch(d, T, k2=>T.st[k2]>.9, 8);
+    if(p && p.length){ setPath(d, p); return; }
+  }
+  // 4. burn a bush the dragon is looking at, or turn to one next to it
+  if(d.cd<=0 && !d.path.length){
+    if(dirsOf(d).some(dir=>lineBush(r,c,dir,d.rng))){ breathe(d); return; }
+    for(const dir of DIRS) if(G.grid[idx(r+dir[0],c+dir[1])]===BUSH){ turnTo(d, dir[0], dir[1]); C.t = think*.3; return; }
+    for(const dir of DIRS) if(lineBush(r,c,dir,d.rng)){ stepDir(d, dir[0], dir[1]); C.t = think*.4; return; }
+  }
+  if(d.path.length && Math.random()<.6) return;                 // keep going where we were going
+  // 5. power-ups, rivals, bushes — or the safe middle when lava comes
   const itemGoal = k2 => G.items[k2] && G.grid[k2]===GRASS;
-  let p = safeSearch(d, D, itemGoal, [0,6,12,20][C.lvl]);
-  // 4. hunt (normal/hard) or burn bushes
+  let p = safeSearch(d, T, itemGoal, [0,6,12,20][L]);
   const anyBush = G.grid.some(t=>t===BUSH);
-  const hunt = k2 => { const [a,b]=rc(k2); return enemiesHit(d,a,b,G.em)>0; };
-  const bush = k2 => { const [a,b]=rc(k2); return !emberAt(a,b) && bushesHit(d,a,b)>0; };
-  if(!p && C.lvl>=2 && (!anyBush || Math.random() < (C.lvl===3?.55:.25))) p = safeSearch(d, D, hunt, 30);
-  if(!p && anyBush){
-    // normal/hard burn their way TOWARDS the nearest dragon; easy just burns the closest bush
-    const o = G.dr.filter(o=>o!==d && o.alive).map(o=>tileOf(o)).sort((a,b)=>(Math.abs(a[0]-r)+Math.abs(a[1]-c))-(Math.abs(b[0]-r)+Math.abs(b[1]-c)))[0];
-    const pull = [0,0,.7,1.4][C.lvl];
-    p = safeSearch(d, D, bush, 30, (o && pull) ? (k2,dd)=>{ const [a,b]=rc(k2); return dd + pull*(Math.abs(a-o[0])+Math.abs(b-o[1])) - bushesHit(d,a,b)*.8; } : null);
-  }
-  if(!p && C.lvl>=2) p = safeSearch(d, D, hunt, 40);
-  if(!p){
-    // wander somewhere safe, closer to the others
-    const o = G.dr.find(o=>o!==d && o.alive);
-    if(o){ const [or,oc]=tileOf(o); const w = bfsPath(d, or, oc).slice(0,3); if(w.length){ const D3=D; const ok = w.every(([a,b])=>D3.dt[idx(a,b)]===Infinity && !(D3.fn[idx(a,b)]>0)); if(ok) p = w; } }
-  }
+  const hunt = k2 => { const [a,b]=rc(k2); return DIRS.some(dir=>lineHits(a,b,dir,d.rng,R)); };
+  const bush = k2 => { const [a,b]=rc(k2); return DIRS.some(dir=>lineBush(a,b,dir,d.rng)); };
+  const near = G.dr.filter(o=>o!==d && o.alive).map(o=>tileOf(o)).sort((a,b)=>(Math.abs(a[0]-r)+Math.abs(a[1]-c))-(Math.abs(b[0]-r)+Math.abs(b[1]-c)))[0];
+  const towards = (pull) => (near && pull) ? (k2,dd)=>{ const [a,b]=rc(k2); return dd + pull*(Math.abs(a-near[0])+Math.abs(b-near[1])); } : null;
+  if(!p && (L>=2 || !anyBush) && (!anyBush || Math.random() < (L===3?.6:.3))) p = safeSearch(d, T, hunt, 30, towards(.3));
+  if(!p && anyBush) p = safeSearch(d, T, bush, 30, towards([0,0,.7,1.4][L]));
+  if(!p) p = safeSearch(d, T, hunt, 40, towards(.3));
+  if(!p && G.el > LAVA_START-10) p = safeSearch(d, T, k2=>T.lv[k2]===Infinity, 40);
   if(p) setPath(d, p);
 }
 
@@ -603,31 +625,43 @@ function drawTile(x, r, c, t, s){
 function drawItem(x, r, c, it, s){
   const X = (c+.5)*s, Y = (r+.5)*s + Math.sin(TIME*4+r+c)*s*.04;
   const g = x.createRadialGradient(X,Y,0,X,Y,s*.45);
-  g.addColorStop(0, it==="speed"?"rgba(120,220,255,.9)":it==="more"?"rgba(255,140,200,.9)":"rgba(255,200,80,.9)"); g.addColorStop(1,"rgba(255,255,255,0)");
+  g.addColorStop(0, it==="speed"?"rgba(120,220,255,.9)":it==="cross"?"rgba(255,140,220,.9)":"rgba(255,200,80,.9)"); g.addColorStop(1,"rgba(255,255,255,0)");
   x.fillStyle = g; x.beginPath(); x.arc(X,Y,s*.45,0,7); x.fill();
   x.fillStyle = "#1b1f2b"; x.strokeStyle = "#ffe08a"; x.lineWidth = s*.05;
   x.beginPath(); x.arc(X,Y,s*.3,0,7); x.fill(); x.stroke();
   x.font = `${Math.round(s*.36)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign="center"; x.textBaseline="middle";
+  if(it==="cross"){ x.font = `900 ${Math.round(s*.42)}px Arial,sans-serif`; x.fillStyle = "#ff8ad8"; }
   x.fillText(ITEM[it].ico, X, Y+s*.02);
 }
-function drawEmber(x, e, s){
-  const X = (e.c+.5)*s, Y = (e.r+.5)*s;
-  const speed = 6 + (FUSE - e.t)*7, pulse = 1 + Math.sin(TIME*speed)*.08;
-  x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.ellipse(X, Y+s*.3, s*.26, s*.08, 0, 0, 7); x.fill();
-  const R = s*.3*pulse;
-  const g = x.createRadialGradient(X-R*.3, Y-R*.3, R*.1, X, Y, R);
-  const hot = e.t < .6 && Math.floor(TIME*14)%2;
-  g.addColorStop(0, hot?"#ffffff":"#fff6c0"); g.addColorStop(.35, "#ffc23a"); g.addColorStop(.75, "#ff6a1f"); g.addColorStop(1, "#c4281a");
-  x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, 7); x.fill();
-  // little flames dancing on top
-  for(let i=0;i<3;i++){
-    const a = TIME*5 + i*2.1, fx = X + Math.sin(a)*R*.5, fh = s*(.16+.06*Math.sin(TIME*11+i));
-    x.fillStyle = i%2 ? "rgba(255,210,80,.85)" : "rgba(255,120,40,.85)";
-    x.beginPath(); x.moveTo(fx-s*.06, Y-R*.6); x.quadraticCurveTo(fx, Y-R*.6-fh*1.6, fx+s*.06, Y-R*.6); x.fill();
-  }
-  // fuse ring
-  x.strokeStyle = "rgba(255,255,255,.8)"; x.lineWidth = s*.045; x.lineCap="round";
-  x.beginPath(); x.arc(X, Y, s*.42, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.max(0,e.t/FUSE)); x.stroke(); x.lineCap="butt";
+function drawLava(x, r, c, s){
+  const X = c*s, Y = r*s;
+  const g = x.createLinearGradient(X, Y, X+s, Y+s);
+  g.addColorStop(0,"#ff4a12"); g.addColorStop(.5,"#ffa224"); g.addColorStop(1,"#e8380f");
+  x.fillStyle = g; x.fillRect(X, Y, s, s);
+  x.fillStyle = "rgba(90,20,5,.55)";                                // dark crust that drifts slowly
+  for(let i=0;i<3;i++){ const a = TIME*.4 + hash(r+i,c)*6; x.beginPath();
+    x.ellipse(X+s*(.25+.5*hash(r,c+i)) + Math.sin(a)*s*.08, Y+s*(.25+.5*hash(c,r+i)) + Math.cos(a)*s*.06, s*.13, s*.08, a, 0, 7); x.fill(); }
+  const b = .5+.5*Math.sin(TIME*3 + r*1.7 + c);                     // bubbles
+  x.fillStyle = `rgba(255,240,150,${.35+.4*b})`; x.beginPath(); x.arc(X+s*(.3+.4*hash(r+5,c)), Y+s*(.3+.4*hash(c+5,r)), s*.06*(.6+b*.6), 0, 7); x.fill();
+}
+function drawWarn(x, r, c, s, left){
+  const X = c*s, Y = r*s, p = 1 - left/LAVA_WARN, fl = .5+.5*Math.sin(TIME*14);
+  x.fillStyle = `rgba(255,70,20,${.15 + .35*p*fl})`; x.fillRect(X, Y, s, s);
+  x.strokeStyle = `rgba(255,190,60,${.4+.5*p})`; x.lineWidth = Math.max(1, s*.05); x.beginPath();
+  x.moveTo(X+s*.15, Y+s*.5); x.lineTo(X+s*.4, Y+s*.42); x.lineTo(X+s*.55, Y+s*.6); x.lineTo(X+s*.85, Y+s*.5);
+  x.moveTo(X+s*.45, Y+s*.15); x.lineTo(X+s*.5, Y+s*.42); x.moveTo(X+s*.55, Y+s*.6); x.lineTo(X+s*.5, Y+s*.88); x.stroke();
+}
+/* a fire stream for the menu picture: from (x0,y) to (x1,y) */
+function drawStream(x, x0, x1, y, h){
+  const g = x.createLinearGradient(0, y-h/2, 0, y+h/2);
+  g.addColorStop(0,"rgba(220,50,20,0)"); g.addColorStop(.2,"#ff5a1f"); g.addColorStop(.42,"#ffb02e"); g.addColorStop(.5,"#fff4c2"); g.addColorStop(.58,"#ffb02e"); g.addColorStop(.8,"#ff5a1f"); g.addColorStop(1,"rgba(220,50,20,0)");
+  x.fillStyle = g;
+  x.beginPath(); x.moveTo(x0, y-h*.15);
+  const n = 8, len = x1-x0;
+  for(let i=1;i<=n;i++){ const t=i/n; x.lineTo(x0+len*t, y - h*(.15+.35*t) - Math.sin(TIME*20+i*2)*h*.06); }
+  for(let i=n;i>=0;i--){ const t=i/n; x.lineTo(x0+len*t, y + h*(.15+.35*t) + Math.sin(TIME*17+i*3)*h*.06); }
+  x.closePath(); x.fill();
+  x.fillStyle = "rgba(255,240,170,.9)"; x.beginPath(); x.arc(x1, y, h*.5*(.9+.1*Math.sin(TIME*30)), 0, 7); x.fill();
 }
 function drawFlame(x, k, f, s){
   const [r,c] = rc(k), X = c*s, Y = r*s, a = Math.min(1, f.t/FLAME*2.6);
@@ -717,11 +751,11 @@ function drawDragon(x, cx, cy, s, P, o={}){
   x.restore();
   // fire puff in front of the mouth while blowing
   if(o.blow){
-    const px = cx + face*s*.5, py = cy - bob - s*.08, a = o.blow;
+    const v = o.bdir && o.bdir[0], px = cx + (v ? face*s*.3 : face*s*.5), py = cy - bob - s*.08 + (v ? o.bdir[0]*s*.3 : 0), a = o.blow;
     for(let i=0;i<4;i++){
       x.fillStyle = ["#fff1a8","#ffc23a","#ff7a2a","#ff5a1f"][i];
-      x.globalAlpha = .9*a/.45;
-      x.beginPath(); x.arc(px + face*i*s*.07, py + Math.sin(t*30+i)*s*.03, s*(.12-i*.02), 0, 7); x.fill();
+      x.globalAlpha = Math.min(1, .9*a/.3);
+      x.beginPath(); x.arc(px + (v ? Math.sin(t*30+i)*s*.03 : face*i*s*.07), py + (v ? o.bdir[0]*i*s*.07 : Math.sin(t*30+i)*s*.03), s*(.12-i*.02), 0, 7); x.fill();
     }
     x.globalAlpha = 1;
   }
@@ -745,20 +779,30 @@ function drawParts(x, s, dt){
   x.globalAlpha = 1;
 }
 
+/* little arrows show where each dragon's fire will go (four arrows with Cross Fire) */
+function drawAim(x, d, X, Y, s){
+  const mine = d.i===ME, dirs = d.cross ? DIRS : [d.dir];
+  x.fillStyle = mine ? "rgba(255,226,122,.95)" : d.P.body; x.strokeStyle = "rgba(30,15,5,.7)"; x.lineWidth = Math.max(1, s*.025);
+  for(const [dr,dc] of dirs){
+    const cx = X + dc*s*.56, cy = Y + dr*s*.5 + (dr ? 0 : s*.05), a = Math.atan2(dr, dc), sz = s*(mine?.17:.12);
+    x.save(); x.translate(cx, cy); x.rotate(a); x.beginPath(); x.moveTo(sz, 0); x.lineTo(-sz*.7, -sz*.8); x.lineTo(-sz*.3, 0); x.lineTo(-sz*.7, sz*.8); x.closePath(); x.fill(); x.stroke(); x.restore();
+  }
+}
 let mark = null;     // where you tapped
 function render(dt){
   const s = CS;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.clearRect(0,0,COLS*s,ROWS*s);
   if(!G) return;
-  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) drawTile(ctx, r, c, G.grid[idx(r,c)], s);
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const k = idx(r,c), t = G.grid[k];
+    if(t===LAVA) drawLava(ctx, r, c, s); else drawTile(ctx, r, c, t, s); }
+  if(G.ph==="play") for(let k=0;k<N;k++){ const left = LAVA_T[k]-G.el; if(left>0 && left<=LAVA_WARN && G.grid[k]!==LAVA){ const [r,c]=rc(k); drawWarn(ctx, r, c, s, left); } }
   for(const k in G.items){ const [r,c]=rc(+k); if(G.grid[k]===GRASS) drawItem(ctx, r, c, G.items[k], s); }
   for(const b of G.burn) drawBurn(ctx, b, s);
   if(mark && mark.t>0){
     mark.t -= dt; ctx.strokeStyle = `rgba(255,236,150,${Math.min(1,mark.t*2)})`; ctx.lineWidth = s*.06;
     rr(ctx, mark.c*s+s*.1, mark.r*s+s*.1, s*.8, s*.8, s*.18); ctx.stroke();
   }
-  for(const e of G.em) drawEmber(ctx, e, s);
   for(const [k,f] of G.fl) drawFlame(ctx, k, f, s);
   const ds = [...G.dr].sort((a,b)=>a.y-b.y);
   for(const d of ds){
@@ -766,8 +810,12 @@ function render(dt){
     if(d.alive || d.ko < 2.2){
       ctx.globalAlpha = d.alive ? 1 : Math.max(0, 1 - Math.max(0,d.ko-1.4)/.8);
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(X, Y+s*.36, s*.3, s*.09, 0, 0, 7); ctx.fill();
-      if(d.i===ME && mode!=="menu" && d.alive){ ctx.strokeStyle="rgba(255,231,140,.7)"; ctx.lineWidth=s*.04; ctx.beginPath(); ctx.ellipse(X, Y+s*.36, s*.38, s*.13, 0, 0, 7); ctx.stroke(); }
-      drawDragon(ctx, X, Y-s*.04, s*1.02, d.P, {t:TIME+d.i, face:d.face, moving:d.moving && d.alive, blow:d.blow, ko:!d.alive, seed:d.i*1.3});
+      if(d.alive) drawAim(ctx, d, X, Y, s);
+      if(d.i===ME && mode!=="menu" && d.alive){
+        ctx.strokeStyle="rgba(255,231,140,.35)"; ctx.lineWidth=s*.05; ctx.beginPath(); ctx.ellipse(X, Y+s*.36, s*.38, s*.13, 0, 0, 7); ctx.stroke();
+        const ready = 1 - (d.cd||0)/BR_CD;                         // the gold ring fills up again after breathing
+        ctx.strokeStyle = ready>=1 ? "rgba(255,214,90,.95)" : "rgba(255,150,60,.9)"; ctx.beginPath(); ctx.ellipse(X, Y+s*.36, s*.38, s*.13, 0, -Math.PI/2, -Math.PI/2 + Math.PI*2*ready); ctx.stroke(); }
+      drawDragon(ctx, X, Y-s*.04, s*1.02, d.P, {t:TIME+d.i, face:d.face, moving:d.moving && d.alive, blow:d.blow, bdir:d.blowDir||d.dir, ko:!d.alive, seed:d.i*1.3});
       ctx.globalAlpha = 1;
     }
   }
@@ -782,20 +830,24 @@ function render(dt){
 }
 
 /* events seen this frame → sounds + sparks (works the same for the online guest, who only sees pictures of the state) */
-const seen = {em:new Set(), fl:new Set(), alive:[], items:new Set(), round:0, ph:""};
+const seen = {blow:[], fl:new Set(), alive:[], items:new Set(), round:0, ph:"", lava:0, lavaSaid:0};
 function watchEvents(){
   if(!G) return;
-  const emK = new Set(G.em.map(e=>idx(e.r,e.c)));
-  let blew = false; for(const k of emK) if(!seen.em.has(k)){ blew = true; const [r,c]=rc(k); burst(r,c,6,["#fff1a8","#ffb02e"],1.6,.4,.06); }
+  let blew = false; G.dr.forEach((d,i)=>{ if(d.blow > (seen.blow[i]||0) + .05) blew = true; });
   if(blew) whoosh();
-  let boomed = 0; for(const k of G.fl.keys()) if(!seen.fl.has(k)){ boomed++; const [r,c]=rc(k); burst(r,c,4,["#ffe27a","#ff8a2a","#ff5a1f"],3,.5,.07); }
-  if(boomed) boom(Math.min(.6,.25+boomed*.03));
+  let lit = 0; for(const k of G.fl.keys()) if(!seen.fl.has(k)){ lit++; const [r,c]=rc(k); burst(r,c,3,["#ffe27a","#ff8a2a","#ff5a1f"],2.4,.4,.06); }
+  if(lit && !blew) crackle();
+  let lv = 0; for(let k=0;k<N;k++) if(G.grid[k]===LAVA) lv++;
+  if(seen.round===G.round && lv > seen.lava){ sizzle(); }
+  if(G.ph==="play" && seen.lavaSaid!==G.round && G.el >= LAVA_START - LAVA_WARN - 2.5){
+    seen.lavaSaid = G.round; banner("🌋 Lava is coming!<small>Fly to the middle!</small>", 1800); rumble();
+  }
   const itK = new Set(Object.keys(G.items).filter(k=>G.grid[k]===GRASS));
   for(const k of seen.items) if(!itK.has(k) && seen.round===G.round){ const [r,c]=rc(+k); if(!G.fl.has(+k)){ burst(r,c,14,["#ffe27a","#ffffff","#7ad8ff"],2.4,.7,.06); chime(); } }
   G.dr.forEach((d,i)=>{ if(seen.alive[i] && !d.alive && seen.round===G.round){ ouch(); burst(d.y,d.x,16,["#6b6b6b","#9a9a9a","#ffcf6b"],2,1,.09);
     if(i===ME && G.dr.filter(o=>o.alive).length>1) setStatus("💫 You're out! Watch who wins the round…"); } });
   if(G.got && G.got.n !== seen.gotN && G.got.i===ME){ seen.gotN = G.got.n; toastItem(G.got.it); }
-  seen.em = emK; seen.fl = new Set(G.fl.keys()); seen.items = itK; seen.alive = G.dr.map(d=>d.alive);
+  seen.blow = G.dr.map(d=>d.blow); seen.lava = lv; seen.fl = new Set(G.fl.keys()); seen.items = itK; seen.alive = G.dr.map(d=>d.alive);
   if(seen.round!==G.round || seen.ph!==G.ph){ phaseUI(seen.ph, seen.round); seen.round = G.round; seen.ph = G.ph; }
 }
 
@@ -818,12 +870,12 @@ function buildHud(){
 let hudSig = "";
 function updateHud(){
   if(!G) return;
-  const sig = G.dr.map(d=>[d.alive,d.rng,d.max,d.spd].join()).join("|") + G.wins.join() + G.round;
+  const sig = G.dr.map(d=>[d.alive,d.rng,d.cross,d.spd].join()).join("|") + G.wins.join() + G.round;
   if(sig!==hudSig){
     hudSig = sig;
     G.dr.forEach((d,i)=>{
       const st = $("st"+i), cr = $("cr"+i), pl = $("pl"+i); if(!st) return;
-      st.textContent = `🔥${d.rng} 💥${d.max} ⚡${d.spd}`;
+      st.textContent = `🔥${d.rng}${d.cross?" ✚":""} ⚡${d.spd}`;
       cr.textContent = "👑".repeat(G.wins[i]||0);
       pl.classList.toggle("out", !d.alive);
       pl.querySelector("img").src = dragonImg(i, !d.alive);
@@ -834,6 +886,7 @@ function updateHud(){
   el.classList.toggle("low", tm<=15 && G.ph==="play");
   const me = G.dr[ME];
   $("btnFire").disabled = !(me && me.alive && G.ph==="play");
+  $("btnFire").classList.toggle("cool", !!(me && me.cd>0));
 }
 function setStatus(t){ $("status").textContent = t; }
 let banT = 0;
@@ -852,9 +905,9 @@ function phaseUI(prevPh, prevRound){
   if(G.ph==="over") showOver();
 }
 function hintText(){
-  if(mode==="online") return "Tap a square to fly · tap your dragon to blow fire";
+  if(mode==="online") return "Tap a square to fly · tap your dragon to breathe fire";
   let n = 0; try{ n = +localStorage.getItem("blaze_games")||0; }catch(e){}
-  return n<3 ? "👆 Tap a square to fly there · tap your dragon (or 🔥) to blow fire" : "Burn bushes to find 🔥 💥 ⚡";
+  return n<3 ? "👆 Tap a square to fly · tap your dragon (or 🔥) to breathe fire where the arrow points" : "Burn bushes to find 🔥 longer fire, ✚ cross fire, ⚡ speed";
 }
 function toastItem(it){ setStatus(`${ITEM[it].ico} ${ITEM[it].name}! ${ITEM[it].txt}`); clearTimeout(toastItem.t); toastItem.t = setTimeout(()=>G && G.ph==="play" && setStatus(""), 2200); }
 function showOver(){
@@ -892,7 +945,7 @@ function doGo(r, c){
 function doFire(){
   if(!G || G.ph!=="play") return;
   if(mode==="online" && !NET.host){ gSend("in", {t:"fire"}); return; }
-  blowFire(myDragon());
+  breathe(myDragon());
 }
 cv.addEventListener("pointerdown", ev=>{
   unlockAudio();
@@ -957,7 +1010,7 @@ function startCpu(level, ffa){
   newMatch(players); resetSeen(); buildHud(); show("game"); $("pop").classList.remove("on");
   $("fHint").hidden = matchMedia("(pointer:coarse)").matches;
 }
-function resetSeen(){ seen.em=new Set(); seen.fl=new Set(); seen.alive=[]; seen.items=new Set(); seen.round=0; seen.ph=""; seen.gotN=0; parts=[]; }
+function resetSeen(){ seen.blow=[]; seen.lava=0; seen.lavaSaid=0; seen.fl=new Set(); seen.alive=[]; seen.items=new Set(); seen.round=0; seen.ph=""; seen.gotN=0; parts=[]; }
 document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>{ unlockAudio(); startCpu(+b.dataset.ai, false); });
 $("btnFfa").onclick = ()=>{ unlockAudio(); startCpu(2, true); };
 $("btnHome").onclick = ()=>{ if(mode==="online") leaveOnlineGame(); else { G=null; mode="menu"; show("menu"); } };
@@ -970,7 +1023,7 @@ $("btnSound").onclick = ()=>{ sound=!sound; try{localStorage.setItem("blaze_soun
 function paintSound(){ $("btnSound").textContent = sound ? "🔊" : "🔇"; }
 paintSound();
 
-/* menu picture: two dragons and a fireball between them */
+/* menu picture: two dragons, one breathing fire at the other */
 (function menuArt(){
   const c = $("menuArt"), x = c.getContext("2d");
   function draw(){
@@ -979,11 +1032,10 @@ paintSound();
     if(c.width!==Math.round(w*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); }
     x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
     const s = h*.85;
-    drawDragon(x, w*.2, h*.55, s, DCOL[0], {t:TIME, face:1, blow: (TIME%3)<.5 ? .4 : 0});
-    drawDragon(x, w*.8, h*.55, s, DCOL[1], {t:TIME+1, face:-1, angry:true});
-    const fx = w*.5 + Math.sin(TIME*1.2)*w*.05, fy = h*.55;
-    x.save(); x.translate(fx - h*.25, fy - h*.25);
-    drawEmber(x, {r:0, c:0, t: FUSE - (TIME%FUSE)}, h*.5); x.restore();
+    const ph = TIME % 3, on = ph < 1.4, reach = Math.min(1, ph/.25);
+    if(on) drawStream(x, w*.2 + s*.42, w*.2 + s*.42 + (w*.6 - s*.85)*reach, h*.47, h*.3);
+    drawDragon(x, w*.2, h*.55, s, DCOL[0], {t:TIME, face:1, blow: on ? .3 : 0, angry:on});
+    drawDragon(x, w*.8, h*.55, s, DCOL[1], {t:TIME+1, face:-1, angry:true, moving: on && reach>=1});
     if($("menu").classList.contains("on")) requestAnimationFrame(draw); else setTimeout(()=>requestAnimationFrame(draw), 400);
   }
   requestAnimationFrame(draw);
@@ -1208,8 +1260,8 @@ function hostSend(now){
   const items = []; for(const k in G.items) if(G.grid[k]===GRASS) items.push([+k, G.items[k][0]]);
   gSend("snap", {
     s: ++NET.seq, g: G.grid.join(""), i: items,
-    d: G.dr.map(d=>[Math.round(d.x*100), Math.round(d.y*100), d.alive?1:0, d.face, d.blow>0?1:0, d.rng, d.max, d.spd, d.moving?1:0]),
-    e: G.em.map(e=>[idx(e.r,e.c), Math.round(e.t*10)]),
+    d: G.dr.map(d=>[Math.round(d.x*100), Math.round(d.y*100), d.alive?1:0, d.face, d.blow>0?1:0, d.rng, d.cross?1:0, d.spd, d.moving?1:0, d.dir[0], d.dir[1], Math.round(d.cd*10), d.blowDir?1:0]),
+    el: Math.round(G.el*10),
     f: [...G.fl].map(([k,f])=>[k, f.k, Math.round(f.t*100)]),
     ph: G.ph, rd: G.round, w: G.wins, tm: Math.round(G.time), rw: G.rw, mw: G.mw,
     got: G.got && G.got.i===1 ? [G.got.n, G.got.it] : null
@@ -1219,9 +1271,9 @@ function onGuestInput(m){
   if(!G || !m) return;
   const d = G.dr[1]; if(!d) return;
   if(m.t==="go" && Number.isInteger(m.r) && Number.isInteger(m.c)) goTo(d, m.r, m.c);
-  if(m.t==="fire") blowFire(d);
+  if(m.t==="fire") breathe(d);
 }
-const IT_OF = {r:"range", m:"more", s:"speed"};
+const IT_OF = {r:"range", c:"cross", s:"speed"};
 function onSnap(m){
   if(!G || !m || m.s<=NET.rseq) return;
   NET.rseq = m.s;
@@ -1232,15 +1284,16 @@ function onSnap(m){
   if(m.rd===G.round && !first) for(let k=0;k<N;k++) if(G.grid[k]===BUSH && ng[k]===GRASS){ const [r,c]=rc(k); G.burn.push({r,c,t:.7}); }
   G.grid = ng;
   G.items = {}; for(const [k,t] of m.i) G.items[k] = IT_OF[t];
-  G.em = m.e.map(([k,t])=>{ const [r,c]=rc(k); return {r, c, t:t/10}; });
   G.fl = new Map(m.f.map(([k,kind,t])=>[k, {t:t/100, k:kind}]));
+  G.el = m.el/10;
   m.d.forEach((a,i)=>{
     const d = G.dr[i]; if(!d) return;
     const nx = a[0]/100, ny = a[1]/100;
     const jump = Math.abs(nx-d.x)+Math.abs(ny-d.y) > 2.5 || m.rd!==G.round;
     d.px = jump ? nx : d.x; d.py = jump ? ny : d.y; d.nx = nx; d.ny = ny; d.t0 = now;
     if(d.alive && !a[2]) d.ko = 0;
-    d.alive = !!a[2]; d.face = a[3]; if(a[4]) d.blow = Math.max(d.blow, .3); d.rng=a[5]; d.max=a[6]; d.spd=a[7]; d.moving=!!a[8];
+    d.alive = !!a[2]; d.face = a[3]; d.rng=a[5]; d.cross=!!a[6]; d.spd=a[7]; d.moving=!!a[8]; d.dir=[a[9],a[10]]; d.cd=a[11]/10;
+    if(a[4] && d.blow<=0){ d.blow = .3; d.blowDir = a[12] ? d.dir : null; }
   });
   G.round = m.rd; G.wins = m.w; G.time = m.tm; G.rw = m.rw; G.mw = m.mw;
   if(m.got) G.got = {i:1, n:m.got[0], it:m.got[1]};
@@ -1255,9 +1308,10 @@ function guestTick(dt){
     d.x = d.px + (d.nx-d.px)*k; d.y = d.py + (d.ny-d.py)*k;
     d.blow = Math.max(0, d.blow-dt); if(!d.alive) d.ko += dt;
   }
-  for(const e of G.em) e.t = Math.max(0, e.t-dt);
+  for(const d of G.dr) d.cd = Math.max(0, (d.cd||0)-dt);
+  for(const [k,f] of G.fl){ f.t -= dt; if(f.t<=0) G.fl.delete(k); }
   for(const b of G.burn) b.t -= dt; G.burn = G.burn.filter(b=>b.t>0);
-  if(G.ph==="play") G.time = Math.max(0, G.time - dt);
+  if(G.ph==="play"){ G.time = Math.max(0, G.time - dt); G.el += dt; }
   if(G.ph==="wait") setStatus("Connecting to your friend…");
 }
 function onlineAgain(){
@@ -1337,7 +1391,10 @@ function boom(vol=.45){
     o.connect(og).connect(ac.destination); o.start(); o.stop(ac.currentTime+.45);
   }catch(e){}
 }
-function whoosh(){ if(!sound||!ac) return; try{ noise(.35, 1400, .25, "bandpass"); beep(220,.15,"sawtooth",.05); }catch(e){} }
+function crackle(){ if(!sound||!ac) return; try{ noise(.18, 2600, .08, "highpass"); }catch(e){} }
+function sizzle(){ if(!sound||!ac) return; try{ noise(.25, 3200, .05, "highpass"); }catch(e){} }
+function rumble(){ if(!sound||!ac) return; try{ noise(1.2, 180, .5); beep(55,.9,"sine",.25); }catch(e){} }
+function whoosh(){ if(!sound||!ac) return; try{ noise(.4, 900, .32, "bandpass"); noise(.25, 2200, .1, "bandpass"); }catch(e){} }
 function chime(){ [988,1319,1760].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*70)); }
 function ouch(){ [520,390,260].forEach((f,i)=>setTimeout(()=>beep(f,.16,"square",.06),i*110)); }
 function gong(){ beep(392,.25); setTimeout(()=>beep(587,.3),90); }
@@ -1360,7 +1417,7 @@ function confetti(colors){
 }
 
 /* test hook */
-window.__blaze = { get G(){return G}, get NET(){return NET}, startCpu, sim, blowFire, goTo, dangerInfo, safeSearch, newMap, tileOf, setRnd(f){rnd=f;} };
+window.__blaze = { get G(){return G}, get NET(){return NET}, startCpu, sim, breathe, goTo, threatInfo, safeSearch, LAVA_T, newMap, tileOf, setRnd(f){rnd=f;} };
 })();
 </script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================

@@ -1,6 +1,17 @@
 {
-  "current": "1.66.0",
+  "current": "1.67.0",
   "releases": [
+    {
+      "v": "1.67.0",
+      "date": "2026-12-01",
+      "title": "Dragon Blaze: fire breath + lava",
+      "new": [
+        "Dragon Blaze dragons now breathe fire straight from their mouths — it shoots the way your dragon is looking (follow the little arrow)!",
+        "New power-up ✚ Cross Fire: breathe fire in all 4 directions at once. 🔥 Fire Orbs make your fire reach further.",
+        "🌋 Halfway through each round lava closes in from the edges — fly to the middle and fight it out!"
+      ],
+      "fixed": ["No more hiding forever on an empty map at the end of a round."]
+    },
     {
       "v": "1.66.0",
       "date": "2026-12-01",
