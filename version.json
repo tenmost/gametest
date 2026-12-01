@@ -1,6 +1,17 @@
 {
- "current": "1.60.0",
+ "current": "1.61.0",
  "releases": [
+  {
+   "v": "1.61.0",
+   "date": "2026-12-01",
+   "title": "Aim and fire in Sea Battle",
+   "new": [
+    "Sea Battle boards now show letters A–J and numbers 1–10, so every square has a name like B7.",
+    "Type a square (for example B7) and press 🔥 FIRE — great on phones. On a computer you can also aim with the arrow keys and fire with Enter.",
+    "On phones and tablets the first tap only aims (a glowing target appears) — tap the same square again or press FIRE to shoot. No more wrong shots with big fingers!"
+   ],
+   "fixed": []
+  },
   {
    "v": "1.60.0",
    "date": "2026-12-01",

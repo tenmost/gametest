@@ -369,9 +369,9 @@
   .bd{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
   .bd.off{display:none}
   .bdHead{width:var(--bs);height:20px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-  .bdT{font:400 clamp(14px,calc(var(--bs)/22),19px)/1 "Lilita One","Arial Black",sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  .bdT{font:400 clamp(12px,calc(var(--bs)/16),19px)/1 "Lilita One","Arial Black",sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
   #bd1 .bdT{color:#ff8f7a} #bd2 .bdT{color:var(--yel)}
-  .fleet{display:flex;gap:3px;align-items:center;flex:none}
+  .fleet{display:flex;gap:2px;align-items:center;flex:none}
   .fleet i{display:block;height:7px;width:calc(var(--n)*min(6px,calc(var(--bs)/62)));border-radius:4px;background:#8fb4d4;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
   .fleet i.x{background:#ff6b5b;opacity:.35}
   .grid{position:relative;width:var(--bs);height:var(--bs);display:grid;grid-template:repeat(10,1fr)/repeat(10,1fr);
@@ -424,6 +424,31 @@
   .placeBar .btn{padding:10px 16px;font-size:16px;justify-content:center}
   .placeBar .btn:disabled{opacity:.4;cursor:default}
   .placeBar .btn.gold{padding:10px 26px}
+  /* coordinates A–J / 1–10 + aim + FIRE (v1.61.0) */
+  .boards{--lb:16px}
+  .gw{display:grid;grid-template-columns:var(--lb) var(--bs);grid-template-rows:var(--lb) var(--bs)}
+  .gw .grid{grid-column:2;grid-row:2}
+  .lbC{grid-column:2;grid-row:1;display:grid;grid-template-columns:repeat(10,1fr)}
+  .lbR{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(10,1fr)}
+  .lbC b,.lbR b{display:flex;align-items:center;justify-content:center;font:800 clamp(9px,calc(var(--bs)/26),13px)/1 Inter,system-ui,sans-serif;color:#8fb4d4}
+  .lbC b.on,.lbR b.on{color:#f0cf7e}
+  .bdHead{width:calc(var(--bs) + var(--lb));padding-left:var(--lb)}
+  .cell.tgt{background:rgba(240,207,126,.3)!important;box-shadow:inset 0 0 0 2px #f0cf7e}
+  .cell.tgtC::before{content:"";position:absolute;inset:14%;border:2px solid #fff;border-radius:50%;z-index:3;
+     box-shadow:0 0 0 2px rgba(240,207,126,.7),0 0 10px rgba(240,207,126,.9);animation:tgtP .7s ease-in-out infinite alternate}
+  .cell.tgtC::after{z-index:3}
+  @keyframes tgtP{to{transform:scale(.8)}}
+  .botBar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;width:min(900px,96vw)}
+  .botBar .pbar{width:auto}
+  .fireBar{display:flex;align-items:center;gap:6px}
+  .fireBar[hidden]{display:none}
+  .fbL{font-size:20px}
+  #coordIn{width:64px;height:44px;border-radius:12px;border:2px solid #5a4f34;background:#0b0e15;color:#f2f0ea;text-align:center;
+     font:900 20px/1 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;user-select:text}
+  #coordIn:focus{outline:none;border-color:#f0cf7e;box-shadow:0 0 0 3px rgba(240,207,126,.25)}
+  #coordIn.bad{border-color:#d9443a;animation:shake .35s}
+  #btnFire{height:44px;padding:0 16px;font-size:16px;justify-content:center;white-space:nowrap}
+  #btnFire:disabled{opacity:.4;cursor:default}
   /* pass the device */
   #cover{background:rgba(5,6,10,.94);z-index:6}
   #cover .invArt{width:120px}
@@ -431,9 +456,12 @@
     .status{display:block;font-size:14px;min-height:18px}
     #game .arena{padding-right:0}
     .placeBar{position:absolute;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);flex-direction:column;width:auto}
+    .botBar{position:absolute;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);flex-direction:column;width:auto;gap:8px}
+    .botBar .pbar{position:static;transform:none}
+    .fireBar{flex-direction:column} .fbL{display:none} #coordIn{width:72px;height:38px;font-size:17px} #btnFire{height:38px;padding:0 10px;font-size:14px}
+    #game.battle .arena{padding-right:96px}
     .placeBar .btn{padding:8px 12px;font-size:14px}
     #game.placing .arena{padding-right:145px}
-    #game.pow.battle .arena{padding-right:64px}
   }
 
 </style>
@@ -493,8 +521,8 @@
   <div class="arena" id="arena">
     <div class="ch L" id="chL"><div class="chArt"></div><div class="chTag"></div><div class="bub"></div><button class="chChat" id="btnChat" title="Say something" aria-label="Say something">💬</button></div>
     <div class="boards" id="boards">
-      <div class="bd" id="bd1"><div class="bdHead"><span class="bdT" id="bt1"></span><span class="fleet" id="fl1"></span></div><div class="grid" id="g1"></div></div>
-      <div class="bd" id="bd2"><div class="bdHead"><span class="bdT" id="bt2"></span><span class="fleet" id="fl2"></span></div><div class="grid" id="g2"></div></div>
+      <div class="bd" id="bd1"><div class="bdHead"><span class="bdT" id="bt1"></span><span class="fleet" id="fl1"></span></div><div class="gw"><i class="gwC"></i><div class="lbC"></div><div class="lbR"></div><div class="grid" id="g1"></div></div></div>
+      <div class="bd" id="bd2"><div class="bdHead"><span class="bdT" id="bt2"></span><span class="fleet" id="fl2"></span></div><div class="gw"><i class="gwC"></i><div class="lbC"></div><div class="lbR"></div><div class="grid" id="g2"></div></div></div>
     </div>
     <div class="ch R" id="chR"><div class="chArt"></div><div class="chTag"></div><div class="bub"></div></div>
   </div>
@@ -503,7 +531,14 @@
     <button class="btn" id="btnTurn">🔄 Turn ship</button>
     <button class="btn gold" id="btnReady">▶ Ready!</button>
   </div>
-  <div class="pbar" id="pbar" hidden></div>
+  <div class="botBar" id="botBar">
+    <div class="fireBar" id="fireBar" hidden>
+      <label class="fbL" for="coordIn">🎯</label>
+      <input id="coordIn" maxlength="3" placeholder="B7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Square to fire at, like B7">
+      <button class="btn gold" id="btnFire" disabled>🔥 FIRE</button>
+    </div>
+    <div class="pbar" id="pbar" hidden></div>
+  </div>
 </section>
 
 <div class="pop" id="pop">
@@ -673,6 +708,22 @@ function aiAction(){
 
 /* ================= rendering ================= */
 const gridEl = {1:$("g1"), 2:$("g2")};
+const LET = "ABCDEFGHIJ";
+document.querySelectorAll(".gw").forEach(w=>{
+  w.querySelector(".lbC").innerHTML = [...LET].map(l=>`<b>${l}</b>`).join("");
+  w.querySelector(".lbR").innerHTML = Array.from({length:N},(_,i)=>`<b>${i+1}</b>`).join("");
+});
+const coordName = (r,c) => LET[c] + (r+1);
+function parseCoord(t){
+  t = String(t||"").toUpperCase().replace(/[^A-J0-9]/g,"");
+  let m = t.match(/^([A-J])(10|[1-9])$/) || t.match(/^(10|[1-9])([A-J])$/);
+  if(!m) return null;
+  const L = /[A-J]/.test(m[1]) ? m[1] : m[2], n = +(/[A-J]/.test(m[1]) ? m[2] : m[1]);
+  return {r:n-1, c:LET.indexOf(L)};
+}
+/* aim: pick a square first (tap, type B7 or arrow keys), then FIRE — tap the same square again to fire too */
+let aim = null;
+const touchAim = matchMedia("(pointer:coarse)");
 const isHumanTurn = () => mode==="2p" || S.turn===(mode==="online" ? NET.me : 1);
 const shooterView = () => mode==="ai" ? 1 : mode==="online" ? NET.me : S.turn;       // whose eyes the screen shows
 function isTarget(p){ return S && S.phase==="battle" && !S.over && !busy && !S.cover && isHumanTurn() && p===3-S.turn; }
@@ -692,6 +743,7 @@ function renderBoard(p){
     if(B){ const v=B.shot[r][c]; if(v===1) cl+=" m"; else if(v===2) cl+=" h"; else if(showSpots && B.spot[r][c]) cl+=" sp"; }
     h += `<div class="${cl}" data-r="${r}" data-c="${c}"></div>`;
   }
+  const lw = g.parentNode; lw.querySelectorAll(".lbC b,.lbR b").forEach(b=>b.classList.remove("on"));
   const ships = place ? S.fleets[p] : B.ships;
   ships.forEach((s,i)=>{
     const sunk = !place && s.sunk;
@@ -703,6 +755,11 @@ function renderBoard(p){
     h += shipHTML(s, cls);
   });
   g.innerHTML = h;
+  if(aim && aim.p===p && isTarget(p)){
+    for(const [r,c] of aimCells(aim.r, aim.c)){ const e=g.children[r*N+c]; if(e) e.classList.add("tgt"); }
+    const e=g.children[aim.r*N+aim.c]; if(e) e.classList.add("tgtC");
+    const C=lw.querySelectorAll(".lbC b")[aim.c], R=lw.querySelectorAll(".lbR b")[aim.r]; if(C) C.classList.add("on"); if(R) R.classList.add("on");
+  }
   const bd = $("bd"+p);
   bd.classList.toggle("target", isTarget(p));
   bd.classList.toggle("off", place ? p!==S.placing : false);
@@ -710,7 +767,6 @@ function renderBoard(p){
   const mine = mode==="ai" ? p===1 : false;
   const mineP = mode==="online" ? NET.me : 1;
   let title = mode!=="2p" ? (p===mineP ? "Your fleet" : "Enemy waters") : (p===1 ? "Red's fleet" : "Gold's fleet");
-  if(isTarget(p)) title = "🎯 " + title;
   $("bt"+p).textContent = title;
   const list = (place ? S.fleets[p].map(s=>({len:s.len, sunk:false})) : B.ships).slice().sort((a,b)=>b.len-a.len);
   $("fl"+p).innerHTML = list.map(s=>`<i class="${s.sunk?"x":""}" style="--n:${s.len}"></i>`).join("");
@@ -730,9 +786,9 @@ function render(){
 function fitBoards(){
   const box = $("boards"); if(!box || !$("game").classList.contains("on")) return;
   const r = box.getBoundingClientRect(), vis = [...box.querySelectorAll(".bd:not(.off)")], n = vis.length || 1;
-  const head = 26, gap = 14;
-  const row = Math.min((r.width - gap*(n-1))/n, r.height - head);
-  const col = Math.min(r.width, (r.height - n*head - gap*(n-1))/n);
+  const lb = 16, head = 26 + lb, gap = 14;
+  const row = Math.min((r.width - gap*(n-1))/n - lb, r.height - head);
+  const col = Math.min(r.width - lb, (r.height - n*head - gap*(n-1))/n);
   const size = Math.max(120, Math.floor(Math.max(row, col)));
   box.style.flexDirection = row>=col ? "row" : "column";
   // stacked: the board you shoot at goes on top; side by side: each board stays next to its owner
@@ -757,11 +813,12 @@ function updateHud(){
     else {
       const who = mode==="ai" ? "Your" : (S.turn===1?"Red's":"Gold's");
       t = S.again ? "🔥 Hit! Shoot again!" : `${who} turn — fire at the enemy waters!`;
+      if(touchAim.matches && !aim && !S.again) t = `${who} turn — tap a square to aim, then 🔥 FIRE`;
       if(S.extra) t += " ⚡";
     }
     setStatus(t);
   }
-  renderInv(); chBase(); qcPlace();
+  renderInv(); chBase(); qcPlace(); fireBarPaint();
 }
 function renderInv(){
   for(const p of [1,2]) $("inv"+p).innerHTML = pow ? S.inv[p].map(k=>`<i title="${PW[k].n}">${PW[k].i}</i>`).join("") : "";
@@ -917,9 +974,53 @@ function onCell(p, r, c){
   if(S.phase==="place"){ if(p===S.placing && !S.cover && !(mode==="online" && NET.myFleet)) placeClick(r,c); return; }
   if(!isTarget(p)) return;
   if(!armed && S.B[p].shot[r][c]){ nope(p); return; }
-  const a = armed ? {t:armed, r, c} : {t:"shot", r, c};
-  armed = null; clearAim(); play(a);
+  // touch screens: the first tap only aims (big fingers miss squares) — tap again or press FIRE
+  if(touchAim.matches && !(aim && aim.p===p && aim.r===r && aim.c===c)){ setAim(p, r, c); beep(700,.04); return; }
+  fireAt(p, r, c);
 }
+function fireAt(p, r, c){
+  if(!isTarget(p)) return;
+  if(!armed && S.B[p].shot[r][c]){ nope(p); return; }
+  const a = armed ? {t:armed, r, c} : {t:"shot", r, c};
+  armed = null; aim = null; $("coordIn").value = ""; clearAim(); play(a);
+}
+function setAim(p, r, c, keepInput){
+  aim = {p, r, c};
+  if(!keepInput) $("coordIn").value = coordName(r, c);
+  render();
+}
+function fireBarPaint(){
+  const fb = $("fireBar"); if(!fb || !S) return;
+  const on = S.phase==="battle" && !S.over && !S.cover;
+  fb.hidden = !on;
+  const tp = on ? 3-shooterView() : 0, ok = on && isTarget(tp);
+  if(aim && (!ok || aim.p!==tp)) aim = null;
+  $("coordIn").disabled = !ok;
+  $("btnFire").disabled = !(ok && aim);
+  $("btnFire").textContent = aim ? `🔥 FIRE ${coordName(aim.r, aim.c)}` : "🔥 FIRE";
+}
+function fireBtn(){
+  if(!aim){ const c = parseCoord($("coordIn").value); if(c) aim = {p:3-shooterView(), ...c}; }
+  if(!aim){ badCoord(); return; }
+  unlockAudio(); fireAt(aim.p, aim.r, aim.c);
+}
+function badCoord(){ const i=$("coordIn"); i.classList.remove("bad"); void i.offsetWidth; i.classList.add("bad"); beep(150,.12); }
+$("btnFire").onclick = fireBtn;
+$("coordIn").addEventListener("input", ()=>{
+  const i=$("coordIn"); i.value = i.value.toUpperCase().replace(/[^A-J0-9]/g,"").slice(0,3);
+  const c = parseCoord(i.value), tp = S ? 3-shooterView() : 0;
+  if(c && isTarget(tp)) setAim(tp, c.r, c.c, true);
+  else if(aim){ aim = null; render(); }
+});
+$("coordIn").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); fireBtn(); } e.stopPropagation(); });
+/* computer keyboard: arrows move the aim, Enter / Space fires */
+document.addEventListener("keydown", e=>{
+  if(!S || !$("game").classList.contains("on") || S.phase!=="battle" || e.target.tagName==="INPUT") return;
+  const tp = 3-shooterView(); if(!isTarget(tp)) return;
+  const d = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]}[e.key];
+  if(d){ e.preventDefault(); const a = aim || {r:4, c:4}; setAim(tp, Math.max(0,Math.min(N-1,a.r+(aim?d[0]:0))), Math.max(0,Math.min(N-1,a.c+(aim?d[1]:0)))); return; }
+  if((e.key==="Enter"||e.key===" ") && aim){ e.preventDefault(); fireAt(aim.p, aim.r, aim.c); }
+});
 
 async function act(a){
   if(busy || S.over) return;
