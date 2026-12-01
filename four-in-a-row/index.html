@@ -295,11 +295,14 @@
   .mcArt svg{display:block;width:100%;height:auto}
   .mcF:hover .mcArt{opacity:1;border-color:#5a4f34}
   .mcF.on .mcArt{opacity:1;border-color:var(--red);box-shadow:0 0 0 3px rgba(255,107,87,.25),0 0 18px rgba(255,107,87,.35)}
+  .mcAll{margin-top:2px;font-weight:900;font-size:11px;letter-spacing:1px;padding:5px 12px;border-radius:999px;white-space:nowrap;
+         background:linear-gradient(180deg,#f0cf7e,#c7962e);color:#1a1408;box-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .1s}
+  .mcAll:hover{filter:brightness(1.1)} .mcAll:active{transform:scale(.95)}
   .mcF.hop{animation:hop .45s cubic-bezier(.3,1.6,.5,1)}
   .mcF b{margin-top:3px;font-weight:800;font-size:12px;white-space:nowrap;color:var(--muted)}
   .mcF.on b{color:var(--ink)}
   .mcF b small{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);text-align:center}
-  @media (max-height:520px){ .mcRow{--mcW:min(50px,calc((94vw - 114px) / 4))} .mcA{width:28px;height:28px;font-size:20px} .mcF b{font-size:10px} .mcF b small{display:none} }
+  @media (max-height:520px){ .mcRow{--mcW:min(50px,calc((94vw - 114px) / 4))} .mcA{width:28px;height:28px;font-size:20px} .mcF b{font-size:10px} .mcF b small{display:none} .mcAll{font-size:9px;padding:3px 9px;letter-spacing:.5px} }
   .olChar{display:inline-flex;align-items:center;gap:6px;margin-left:6px;background:var(--panel);border:1px solid #5a4f34;border-radius:10px;padding:2px 8px 2px 2px;font-weight:800;font-size:13px;vertical-align:middle}
   .olChar svg{width:28px;height:auto;border-radius:7px;display:block;background:#1d2434}
   .olSelf{color:#ff8f7a;font-weight:800;margin:8px 0 0}
@@ -1255,7 +1258,9 @@ function menuChars(dir){
     <div class="mcRow"><button class="mcA" data-d="-1" title="Previous" aria-label="Previous characters">‹</button>
     <div class="mcList${dir?(dir>0?" slR":" slL"):""}">${keys.map(k=>{ const on=k===myChar[1];
       return `<button class="mcF${on?" on":""}" data-k="${k}" title="${CH[k].name}"><span class="mcArt">${charSVG(k, on?"happy":"idle", true)}</span><b><small>${on?"You":"&nbsp;"}</small>${CH[k].name}</b></button>`; }).join("")}</div>
-    <button class="mcA" data-d="1" title="Next" aria-label="Next characters">›</button></div>`;
+    <button class="mcA" data-d="1" title="Next" aria-label="Next characters">›</button></div>
+    <button class="mcAll" id="mcAll">👀 SEE ALL CHARACTERS</button>`;
+  $("mcAll").onclick=()=>{ unlockAudio(); openPick(1); };
   m.querySelectorAll(".mcA").forEach(b=>b.onclick=()=>{ unlockAudio(); const d=+b.dataset.d; mcStart=(mcStart+d+N)%N; beep(660,.04); menuChars(d); });
   m.querySelectorAll(".mcF").forEach(b=>b.onclick=()=>{ unlockAudio(); if(b.dataset.k===myChar[1]) return;
     setMine(b.dataset.k); beep(880,.07); setTimeout(()=>beep(1320,.09),70); menuChars();
