@@ -876,12 +876,16 @@ const CH = {
   yuki:  {name:"Yuki",   style:"long",  hair:"#d7e9ff", hair2:"#6f8fb8", hairHi:"#ffffff", eye:"#4a7fd8", eye2:"#132e66",
           outfit:"#2b3a66", outfit2:"#18213d", collar:"sailor", acc:"#9fd8ff", accKind:"snow"},
   aiko:  {name:"Aiko",   style:"side",  hair:"#8c5ad8", hair2:"#4f2c8a", hairHi:"#d6b8ff", eye:"#b04ad8", eye2:"#45125a",
-          outfit:"#ff8fb1", outfit2:"#c25079", collar:"jacket", acc:"#ff4d8d", accKind:"ribbon"}
+          outfit:"#ff8fb1", outfit2:"#c25079", collar:"jacket", acc:"#ff4d8d", accKind:"ribbon"},
+  mei:   {name:"Mei",    style:"buns",  hair:"#1f5a5a", hair2:"#0c2e2e", hairHi:"#6fd6c4", eye:"#2fb3a0", eye2:"#0b4a40",
+          outfit:"#3fc1b0", outfit2:"#1f7f72", collar:"sailor", acc:"#ffb3cf", accKind:"flower"},
+  rin:   {name:"Rin",    style:"hpony", hair:"#8a4b2a", hair2:"#4a2412", hairHi:"#e0a274", eye:"#d0662a", eye2:"#5a2408",
+          outfit:"#6a4fc9", outfit2:"#3d2a85", collar:"hood",   acc:"#3ee6c5", accKind:"phones"}
 };
 /* who is a boy (simpler eyelashes, thicker brows) + a one-word personality for the character picker */
 const BOYS = {sora:1, raiden:1, kaito:1, ren:1, taro:1, leo:1};
-const TRAIT = {hana:"Brave", momo:"Sweet", sora:"Cool", raiden:"Proud", kaito:"Fiery", ren:"Smart", taro:"Sporty", leo:"Funny", yuki:"Calm", aiko:"Cheerful"};
-const PICK_ORDER = ["hana","kaito","yuki","ren","aiko","taro","momo","leo","sora","raiden"];
+const TRAIT = {mei:"Creative", rin:"Gamer", hana:"Brave", momo:"Sweet", sora:"Cool", raiden:"Proud", kaito:"Fiery", ren:"Smart", taro:"Sporty", leo:"Funny", yuki:"Calm", aiko:"Cheerful"};
+const PICK_ORDER = ["hana","kaito","yuki","ren","aiko","taro","mei","leo","momo","sora","rin","raiden"];  // 6 girls + 6 boys, alternating
 /* short lines per character and event (kids play this — keep them friendly) */
 const LINES = {
   hana:  {go:["Let's go!","My turn!"], threat:["Hehe, watch this!","One more…!"], block:["Blocked!","Nope~!"], scared:["Wait, what?!","Eek!"],
@@ -911,6 +915,12 @@ const LINES = {
   yuki:  {go:["Let's begin.","Gently…"], threat:["Snow falls softly…","Almost."], block:["Frozen.","Not this way."], scared:["Oh!","Brr…!"],
           mad:["That was cold.","Hmph."], boom:["Avalanche! 💥"], stone:["Ice wall."], dbl:["Blizzard ⚡"], gain:["How pretty ✨"],
           win:["A calm victory ❄️"], lose:["The snow melts…"], draw:["Peaceful."], hurt:["My snowmen!"], think:["Quiet…"]},
+  mei:   {go:["Ready, set, draw!","My turn~"], threat:["Look at my pattern!","Almost a picture!"], block:["Erased!","Nope, not there~"], scared:["Oh no!","Eep!"],
+          mad:["Hey, my plan!","Hmph!"], boom:["Splash of colour! 💥"], stone:["Stone art!"], dbl:["Double brush ⚡"], gain:["Ooh, pretty! ✨"],
+          win:["A masterpiece! 🎨"], lose:["I'll draw a better plan…"], draw:["Perfectly even!"], hurt:["My painting!"], think:["Hmm, let me see…"]},
+  rin:   {go:["Player 1, ready!","Let's play!"], threat:["Combo incoming!","Level up!"], block:["Blocked! Nice try!","Parry!"], scared:["Lag?!","Whoa!"],
+          mad:["No way!","Rematch later!"], boom:["Critical hit! 💥"], stone:["Shield up!"], dbl:["Double combo ⚡"], gain:["New item! ✨"],
+          win:["GG, easy win! 🎮"], lose:["Game over… 😢"], draw:["Tie game!"], hurt:["My score!"], think:["Loading… 🎮"]},
   aiko:  {go:["Yay, my turn!","Here I go~"], threat:["Lucky me!","Teehee~"], block:["Blocked, hehe!","Not today~"], scared:["Kyaa!","Eek!"],
           mad:["Mou~!","Hmph!"], boom:["Boom-boom! 💥"], stone:["Pebble power!"], dbl:["Double cute ⚡"], gain:["Sparkle! ✨"],
           win:["Victory pose! ✌️"], lose:["Uwaa… 😢"], draw:["Friends forever!"], hurt:["My discs!!"], think:["Hmm hmm…"]}
@@ -1022,6 +1032,13 @@ function hairBack(c){
       <path d="M140 110 C146 160 150 210 152 250" fill="none" stroke="${c.hairHi}" stroke-width="3" opacity=".6"/>`;
     case "side": return `<path d="M58 104 C52 58 74 38 100 38 C126 38 148 58 142 104 L142 124 L58 124Z" ${f}/>
       <path d="M68 70 C36 62 20 102 26 152 C30 184 24 212 32 238 L50 228 C46 198 52 170 52 142 C52 112 58 92 74 84Z" ${f}/>`;
+    case "buns": return `<circle cx="64" cy="50" r="21" ${f}/><circle cx="136" cy="50" r="21" ${f}/>
+      <path d="M52 44 Q60 36 70 40 M130 40 Q140 36 148 44" fill="none" stroke="${c.hairHi}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <path d="M58 104 C52 58 74 38 100 38 C126 38 148 58 142 104 L144 148 L56 148Z" ${f}/>`;
+    case "hpony": return `<path d="M58 104 C52 58 74 38 100 38 C126 38 148 58 142 104 L142 130 L58 130Z" ${f}/>
+      <path d="M108 38 C112 18 138 10 156 22 C182 40 184 96 174 146 C168 176 174 204 182 228 L160 222 C150 190 154 152 156 118 C158 82 150 56 128 48Z" ${f}/>
+      <path d="M160 56 C172 92 168 150 166 196" fill="none" stroke="${c.hairHi}" stroke-width="3" opacity=".7"/>
+      <ellipse cx="124" cy="36" rx="9" ry="6" fill="${c.acc}" stroke="#1d7f6e" stroke-width="1.4" transform="rotate(-25 124 36)"/>`;
   }
   return "";
 }
@@ -1065,6 +1082,14 @@ function hairFront(c){
       s = `<path d="M58 100 C56 60 78 42 100 42 C122 42 144 60 142 100 C120 92 80 92 58 100Z" ${f}/>
            <path d="M60 94 C52 140 54 190 58 236 L72 230 C68 190 68 140 70 100Z" ${f}/><path d="M140 94 C148 140 146 190 142 236 L128 230 C132 190 132 140 130 100Z" ${f}/>`;
       break;
+    case "buns":
+      s = `<path d="M58 104 C56 62 76 42 100 42 C124 42 144 62 142 104 L136 88 L128 98 L120 80 L110 96 L100 78 L90 96 L80 80 L72 98 L64 88Z" ${f}/>
+           <path d="M60 94 C54 118 56 138 62 150 L68 128 L68 102Z" ${f}/><path d="M140 94 C146 118 144 138 138 150 L132 128 L132 102Z" ${f}/>`;
+      break;
+    case "hpony":
+      s = `<path d="M58 106 C56 60 76 40 100 40 C124 40 144 60 142 106 L138 92 C126 88 114 80 106 64 C100 80 86 90 74 92 L70 104 L64 92Z" ${f}/>
+           <path d="M60 96 C56 118 58 136 64 146 L68 122 L67 102Z M140 96 C144 118 142 136 136 146 L132 122 L133 102Z" ${f}/>`;
+      break;
     case "side":
       s = `<path d="M58 104 C56 62 76 42 100 42 C124 42 144 62 142 104 L136 86 L130 100 L122 76 L112 98 L100 72 L88 98 L78 76 L70 100 L64 86Z" ${f}/>
            <path d="M140 94 C146 122 142 146 134 160 L130 134 L131 102Z" ${f}/>`;
@@ -1088,6 +1113,11 @@ function accSVG(c){
                          <path d="M125 137 v5 M131 137 v5" stroke="#c99a6e" stroke-width="1"/></g>`;
     case "snow": return `<g transform="translate(128 62)" stroke="${c.acc}" stroke-width="2.6" stroke-linecap="round"><path d="M0 -9 V9 M-8 -4.5 L8 4.5 M-8 4.5 L8 -4.5"/>
                          <circle r="2.6" fill="#fff" stroke="none"/></g>`;
+    case "flower": return `<g transform="translate(140 70)">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-7" rx="5" ry="7.5" fill="${c.acc}" stroke="#c45a7c" stroke-width="1.2" transform="rotate(${a})"/>`).join("")}<circle r="4" fill="#f0c44e" stroke="#a8791f" stroke-width="1.2"/></g>`;
+    case "phones": return `<path d="M56 112 C50 56 76 34 100 34 C124 34 150 56 144 112" fill="none" stroke="#2b3245" stroke-width="6" stroke-linecap="round"/>
+      <path d="M56 112 C50 56 76 34 100 34 C124 34 150 56 144 112" fill="none" stroke="${c.acc}" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <rect x="46" y="104" width="16" height="28" rx="7" fill="#2b3245" stroke="#151a26" stroke-width="1.6"/><rect x="138" y="104" width="16" height="28" rx="7" fill="#2b3245" stroke="#151a26" stroke-width="1.6"/>
+      <rect x="49" y="110" width="5" height="16" rx="2.5" fill="${c.acc}"/><rect x="146" y="110" width="5" height="16" rx="2.5" fill="${c.acc}"/>`;
     case "ribbon": return `<g transform="translate(66 74)"><path d="M0 0 L-16 -10 L-14 8Z M0 0 L14 -12 L16 6Z" fill="${c.acc}" stroke="#a3204f" stroke-width="1.4"/><circle r="4.5" fill="#ff7aa8" stroke="#a3204f" stroke-width="1.4"/></g>`;
   }
   return "";

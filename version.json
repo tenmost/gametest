@@ -1,6 +1,15 @@
 {
- "current": "1.55.0",
+ "current": "1.56.0",
  "releases": [
+  {
+   "v": "1.56.0",
+   "date": "2026-12-01",
+   "title": "Four in a Row: 2 new girls",
+   "new": [
+    "Four in a Row: 2 new characters — Mei (green space buns and a cherry flower) and Rin (a gamer girl with a long ponytail and headphones). Now there are 6 girls and 6 boys to choose from!"
+   ],
+   "fixed": []
+  },
   {
    "v": "1.55.0",
    "date": "2026-12-01",
