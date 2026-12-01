@@ -1,6 +1,16 @@
 {
- "current": "1.59.0",
+ "current": "1.60.0",
  "releases": [
+  {
+   "v": "1.60.0",
+   "date": "2026-12-01",
+   "title": "Turn timer",
+   "new": [
+    "Four in a Row and Sea Battle now have a turn timer: 20 seconds for each move. Watch the ⏱ in your name box — it turns red for the last 5 seconds.",
+    "If time runs out, a random move is made for you. Online Sea Battle also gives 60 seconds to hide your ships."
+   ],
+   "fixed": []
+  },
   {
    "v": "1.59.0",
    "date": "2026-12-01",

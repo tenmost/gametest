@@ -303,6 +303,14 @@
   .mcF.on b{color:var(--ink)}
   .mcF b small{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);text-align:center}
   @media (max-height:520px){ .mcRow{--mcW:min(50px,calc((94vw - 114px) / 4))} .mcA{width:28px;height:28px;font-size:20px} .mcF b{font-size:10px} .mcF b small{display:none} .mcAll{font-size:9px;padding:3px 9px;letter-spacing:.5px} }
+  /* turn timer (v1.60.0) */
+  .tm{display:none;font-weight:800;font-size:13px;line-height:1;padding:3px 7px;border-radius:999px;background:#2a2f3d;color:#f0cf7e;white-space:nowrap;flex:none}
+  .tm.on{display:inline-block}
+  .tm.low{background:#d9443a;color:#fff;animation:tmPulse .5s ease-in-out infinite alternate}
+  @keyframes tmPulse{to{transform:scale(1.12)}}
+  .pl .tmb{position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:3px;background:linear-gradient(90deg,#f0cf7e,#c7962e);transform-origin:0 50%;transform:scaleX(var(--tp,0));opacity:0;transition:opacity .2s}
+  .pl .tmb.on{opacity:1} .pl .tmb.low{background:#d9443a}
+  @media (max-width:480px){ .tm{font-size:11px;padding:2px 5px} }
   /* quick chat: pick what your character says */
   .qcMenu{position:fixed;z-index:8;display:none;flex-direction:column;gap:4px;padding:8px;width:210px;max-height:calc(100dvh - 20px);overflow-y:auto;
           background:#161a23;border:1px solid #5a4f34;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
@@ -401,8 +409,8 @@
   <div class="top">
     <div class="grp"><button class="icon" id="btnHome" title="Menu">🏠</button><button class="icon" id="btnUndo" title="Undo">↩</button></div>
     <div class="players">
-      <div class="pl" id="pl1"><span class="dot r"></span><span class="nm" id="nm1">You</span><span class="inv" id="inv1"></span><span class="sc" id="sc1">0</span></div>
-      <div class="pl" id="pl2"><span class="dot y"></span><span class="nm" id="nm2">CPU</span><span class="inv" id="inv2"></span><span class="sc" id="sc2">0</span></div>
+      <div class="pl" id="pl1"><span class="dot r"></span><span class="nm" id="nm1">You</span><span class="inv" id="inv1"></span><span class="tm" id="tm1"></span><span class="sc" id="sc1">0</span><i class="tmb" id="tmb1"></i></div>
+      <div class="pl" id="pl2"><span class="dot y"></span><span class="nm" id="nm2">CPU</span><span class="inv" id="inv2"></span><span class="tm" id="tm2"></span><span class="sc" id="sc2">0</span><i class="tmb" id="tmb2"></i></div>
     </div>
     <div class="grp"><button class="icon" id="btnRestart" title="Restart">🔄</button><button class="icon" id="btnSound" title="Sound">🔊</button></div>
   </div>
@@ -735,6 +743,7 @@ function humanCol(c){
 
 async function act(a){
   if(busy||S.over) return;
+  actN++;
   const p=S.turn, my=gid;
   if(a.t!=="dbl" && topRow(S.g,a.c)<0) return;
   snaps.push({s:clone(S), lw:lastWinner});
@@ -1768,6 +1777,42 @@ $("btnAgain").onclick=()=>{ if(mode==="online") onlineAgain(); else resetBoard()
 $("btnUndo").onclick=undo;
 $("btnSound").textContent = sound?"🔊":"🔇";
 $("btnSound").onclick=()=>{ sound=!sound; $("btnSound").textContent=sound?"🔊":"🔇"; try{localStorage.setItem("fiar_sound",sound?"1":"0");}catch(e){} };
+
+
+const TURN_SEC = 20;
+let actN = 0;
+function ttInfo(){
+  if(!S || S.over || busy || !$("game").classList.contains("on")) return null;
+  if(["pop","powPop","invPop"].some(id=>$(id).classList.contains("on"))) return null;
+  if(mode==="ai" && S.turn===2) return null;                       // the computer has no clock
+  if(mode!=="online" && document.hidden) return null;
+  const mine = mode==="online" ? S.turn===NET.me : true;
+  return {key:gid+"|"+actN+"|"+S.turn, lim:TURN_SEC, who:S.turn, mine, auto:()=>{
+    if(busy || S.over) return;
+    const cols = legal(S.g); if(!cols.length) return;
+    armed = null;
+    emote(S.turn, "sweat", "Too slow! ⏰", 1600);
+    play({t:"drop", c:cols[Math.floor(Math.random()*cols.length)]});
+  }};
+}
+
+/* ================= TURN TIMER (v1.60.0, Dainis) =================
+   Every turn has a time limit; when it runs out the game makes a random move for that player
+   (online: only the player whose turn it is moves, so both screens stay the same).
+   Shown in the active player's tile: ⏱ seconds + a bar; red + ticking for the last 5 s. */
+const TT = {key:null, end:0, lim:0, last:-1};
+function ttTick(){
+  const info = ttInfo();                                  // {key, lim, who, mine, auto} or null
+  for(const p of [1,2]){ const t=$("tm"+p), b=$("tmb"+p); if(t && (!info || info.who!==p)){ t.className="tm"; t.textContent=""; b.className="tmb"; } }
+  if(!info){ TT.key=null; return; }
+  if(info.key!==TT.key){ TT.key=info.key; TT.lim=info.lim; TT.end=Date.now()+info.lim*1000; TT.last=-1; }
+  const left = Math.max(0, (TT.end-Date.now())/1000), s = Math.ceil(left);
+  const t=$("tm"+info.who), b=$("tmb"+info.who);
+  if(t){ t.textContent="⏱ "+s; t.className="tm on"+(s<=5?" low":""); b.className="tmb on"+(s<=5?" low":""); b.parentNode.style.setProperty("--tp", (left/TT.lim).toFixed(3)); }
+  if(s<=5 && s>0 && s!==TT.last && info.mine){ TT.last=s; beep(s<=2?1175:880,.05); }
+  if(left<=0 && info.mine){ TT.key="done"+info.key; TT.end=Infinity; try{ info.auto(); }catch(e){} }
+}
+setInterval(ttTick, 200);
 
 /* ================= sound ================= */
 let ac=null;
