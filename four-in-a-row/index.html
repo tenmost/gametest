@@ -96,8 +96,7 @@
     .menu{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:6px;width:min(680px,94vw);align-items:start}
     .menu h2{margin-top:0;font-size:12px} .btn{padding:9px 12px;font-size:16px} .diffs .btn{padding:8px 4px;font-size:14px}
     .menu>h2:nth-of-type(1){grid-column:1;grid-row:1} .diffs{grid-column:1;grid-row:2}
-    .menu>h2:nth-of-type(2){grid-column:1;grid-row:3} #btn2p{grid-column:1;grid-row:4} #btnOnline{grid-column:2;grid-row:3/5;align-self:end}
-    .menu>h2:nth-of-type(3){grid-column:2;grid-row:1} #btnPow{grid-column:2;grid-row:2} .powHelp{display:none}
+    .menu>h2:nth-of-type(2){grid-column:2;grid-row:1} #btn2p{grid-column:2;grid-row:2} #btnOnline{grid-column:1/3;grid-row:3}
   }
   /* ---------- power-ups ---------- */
   .powT .pwI{font-size:22px;width:22px;text-align:center}
@@ -264,6 +263,14 @@
   @media (max-width:480px){ .olActs .btn{padding:10px;font-size:14px;gap:8px} .olActs small{font-size:11px} }
   @media (max-height:520px){ .olList{display:grid;grid-template-columns:1fr 1fr} #online{gap:8px} #online>.pickHead{margin-top:0} .olActs .btn{padding:8px 12px} }
   .powHelp{display:none!important}
+  #powPop{z-index:6}
+  .ppCard{position:relative;display:flex;flex-direction:column;gap:10px;width:min(380px,92vw)}
+  .ppCard h3{font-size:28px;text-align:center;margin:0}
+  .ppCard .sub{margin:-6px 0 4px}
+  .ppCard .btn.ppOpt{justify-content:flex-start;text-align:left}
+  .ppOpt .pwI{font-size:24px;width:26px;text-align:center}
+  .ppOpt.last{border-color:var(--yel);box-shadow:0 0 0 1px var(--yel) inset}
+  .ppX{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:10px;background:transparent;border:1px solid var(--line);color:var(--muted);font-size:16px}
 
   .menuChars{flex-wrap:wrap;column-gap:14px}
   .mcHint{flex-basis:100%;text-align:center;font-weight:800;font-size:13px;color:var(--muted);margin-bottom:2px}
@@ -328,9 +335,6 @@
     <h2>Play with friends</h2>
     <button class="btn" id="btn2p"><span class="dot r"></span><span>2 players<small>Same device, take turns</small></span></button>
     <button class="btn onl" id="btnOnline"><span class="pwI">🌍</span><span>Play online<small>See who's online · invite with a link</small></span></button>
-    <h2>Rules</h2>
-    <button class="btn powT" id="btnPow"><span class="pwI">⚡</span><span>Power-ups <b>ON</b><small>💣 Bomb · 🪨 Stone · ⚡ Double</small></span></button>
-    <p class="powHelp" id="powHelp">Get a power-up every 4 turns: 💣 <b>Bomb</b> blows up discs · 🪨 <b>Stone</b> blocks a spot · ⚡ <b>Double</b> drops 2 discs</p>
   </div>
 </section>
 
@@ -390,6 +394,15 @@
     <h3 id="invTxt"></h3>
     <button class="btn gold" id="invYes">⚔️ Let's battle!</button>
     <button class="btn" id="invNo">No thanks</button>
+  </div>
+</div>
+<div class="pop" id="powPop">
+  <div class="card ppCard">
+    <button class="ppX" id="ppX" title="Back" aria-label="Back">✕</button>
+    <h3>Power-ups?</h3>
+    <p class="sub" id="ppTitle"></p>
+    <button class="btn ppOpt" id="ppOn"><span class="pwI">⚡</span><span>With power-ups<small>💣 Bomb · 🪨 Stone · ⚡ Double — one every 4 turns</small></span></button>
+    <button class="btn ppOpt" id="ppOff"><span class="pwI">🎯</span><span>Classic<small>No power-ups, just discs</small></span></button>
   </div>
 </div>
 <canvas class="confetti" id="confetti"></canvas>
@@ -1586,11 +1599,20 @@ document.addEventListener("keydown",e=>{
 
 /* ================= UI wiring ================= */
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); }
-function paintPow(){ const b=$("btnPow"); b.querySelector("b").textContent = pow?"ON":"OFF"; b.classList.toggle("off",!pow); $("powHelp").hidden=!pow; }
-document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>{ unlockAudio(); startGame("ai",+b.dataset.ai); });
-$("btn2p").onclick=()=>{ unlockAudio(); startGame("2p"); };
-$("btnPow").onclick=()=>{ pow=!pow; try{localStorage.setItem("fiar_pow",pow?"1":"0");}catch(e){} paintPow(); };
-paintPow();
+// POWER-UP CHOICE: after picking a level / 2 players, ask "with power-ups or classic?" (last choice is highlighted, saved in fiar_pow)
+let ppGo=null;
+function askPow(title,go){
+  ppGo=go; $("ppTitle").textContent=title;
+  $("ppOn").classList.toggle("last",pow); $("ppOff").classList.toggle("last",!pow);
+  $("powPop").classList.add("on"); (pow?$("ppOn"):$("ppOff")).focus();
+}
+function closePow(){ $("powPop").classList.remove("on"); ppGo=null; }
+function pickPow(on){ pow=on; try{localStorage.setItem("fiar_pow",on?"1":"0");}catch(e){} const g=ppGo; closePow(); if(g) g(); }
+$("ppOn").onclick=()=>pickPow(true); $("ppOff").onclick=()=>pickPow(false); $("ppX").onclick=closePow;
+$("powPop").addEventListener("click",e=>{ if(e.target.id==="powPop") closePow(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("powPop").classList.contains("on")) closePow(); });
+document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>{ unlockAudio(); const l=+b.dataset.ai; askPow(["","😊 Easy","🙂 Normal","😈 Hard"][l]+" · vs computer",()=>startGame("ai",l)); });
+$("btn2p").onclick=()=>{ unlockAudio(); askPow("👥 2 players · same device",()=>startGame("2p")); };
 $("btnHome").onclick=$("btnMenu").onclick=()=>{ if(mode==="online"){ leaveOnlineGame(); return; } gid++; busy=false; $("pop").classList.remove("on"); if(S) S.over=true; show("menu"); };
 $("btnRestart").onclick=()=>resetBoard();
 $("btnAgain").onclick=()=>{ if(mode==="online") onlineAgain(); else resetBoard(); };
