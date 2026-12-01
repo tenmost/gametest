@@ -1861,5 +1861,51 @@ function confetti(colors){
 window.__fiar={ onInvite, charSVG, emote, get busy(){return busy}, get S(){return S}, set S(v){S=v;renderAll();updateHud();}, aiAction, bombResult, findLine, act };
 })();
 </script>
+<!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
+     A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
+     and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.
+     If the player leaves full screen by hand while sideways, we don't push it again until the next turn.
+     iPhones have no full screen for web pages, so nothing happens there. -->
+<style>
+  #fsPill{position:fixed;left:50%;top:10px;transform:translate(-50%,-140%);z-index:9999;pointer-events:none;
+    background:linear-gradient(180deg,#f0cf7e,#c7962e);color:#1a1408;font:800 14px/1 system-ui,Arial,sans-serif;
+    padding:9px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .25s ease;white-space:nowrap}
+  #fsPill.on{transform:translate(-50%,0)}
+</style>
+<div id="fsPill">👆 Tap for full screen</div>
+<script>
+(()=>{
+  const d = document, el = d.documentElement, pill = d.getElementById("fsPill");
+  const can = (el.requestFullscreen || el.webkitRequestFullscreen) && (d.fullscreenEnabled || d.webkitFullscreenEnabled);
+  const phone = matchMedia("(pointer:coarse)"), side = matchMedia("(orientation:landscape)");
+  if(!can) return;
+  const isFs = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+  let armed = false, ours = false;
+  const show = on => pill.classList.toggle("on", on);
+  function check(){
+    if(!phone.matches) { armed = false; show(false); return; }
+    if(side.matches){ armed = !isFs(); show(armed); }
+    else {
+      armed = false; show(false);
+      if(isFs() && ours){ ours = false; (d.exitFullscreen || d.webkitExitFullscreen).call(d).catch?.(()=>{}); }
+    }
+  }
+  function go(){
+    if(!armed || isFs() || !side.matches) return;
+    armed = false; show(false);
+    try{
+      const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, {navigationUI:"hide"});
+      ours = true;
+      if(p && p.catch) p.catch(()=>{ ours = false; });
+    }catch(_){ ours = false; }
+  }
+  d.addEventListener("pointerup", go, true);
+  d.addEventListener("touchend", go, true);
+  d.addEventListener("fullscreenchange", ()=>{ if(!isFs()){ ours = false; show(false); } });   // left by hand: wait for the next turn
+  side.addEventListener("change", check);
+  phone.addEventListener?.("change", check);
+  check();
+})();
+</script>
 </body>
 </html>
