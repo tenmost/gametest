@@ -121,7 +121,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header>
   <h1>JOYJOY.GG <span>ADMIN</span></h1>
-  <nav id="tabs" class="hidden"><button data-t="chars" data-g="rps" class="on">🧑‍🚀 Characters</button><button data-t="stats" data-g="rps">📊 Statistics</button><button data-t="bugs" data-g="rps">🐞 Bug reports <b id="bugN" class="bugN"></b></button><button data-t="fstats" data-g="four">📊 Statistics</button><button data-t="admins" data-g="site" id="tabAdmins" class="hidden">🔑 Admins</button></nav>
+  <nav id="tabs" class="hidden"><button data-t="chars" data-g="rps" class="on">🧑‍🚀 Characters</button><button data-t="stats" data-g="rps">📊 Statistics</button><button data-t="bugs" data-g="rps">🐞 Bug reports <b id="bugN" class="bugN"></b></button><button data-t="fstats" data-g="four">📊 Statistics</button><button data-t="fstats" data-g="sea">📊 Statistics</button><button data-t="admins" data-g="site" id="tabAdmins" class="hidden">🔑 Admins</button></nav>
   <div class="sp"></div>
   <span id="who"></span>
   <a id="playLink" href="/rps-rivals/" target="_blank"><button class="ghost">▶ Game</button></a>
@@ -180,7 +180,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="card" style="margin-top:14px"><h2>🎭 Most picked characters</h2><div id="fChars"></div></div>
     <div class="card" style="margin-top:14px"><h2>Games per day</h2><div id="fDaily"></div></div>
-    <p class="muted" style="font-size:12px;margin:12px 0 0">Counting started with v1.57.0. No accounts or names — each browser has a random id. Online games are counted once (by the player who made the game). Data: fiar_* tables.</p>
+    <p class="muted" style="font-size:12px;margin:12px 0 0" id="fNote"></p>
   </section>
   <section id="pBugs" class="hidden">
     <div class="row"><h2 style="margin:0">Bug reports</h2><span class="muted" id="bugSum" style="font-size:13px"></span><div class="sp"></div>
@@ -283,7 +283,7 @@ SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){const p=prompt('New 
 const GAMES=[
   {id:'rps',name:'RPS Rivals',icon:'✊',url:'/rps-rivals/',prefix:'sd_',tabs:['chars','stats','bugs'],desc:'3D rock-paper-scissors duels'},
   {id:'four',name:'Four in a Row',icon:'🔴',url:'/four-in-a-row/',prefix:'fiar_',tabs:['fstats'],desc:'Drop discs, get four in a row'},
-  {id:'sea',name:'Sea Battle',icon:'🚢',soon:true,desc:'Hide your ships, sink the enemy fleet'},
+  {id:'sea',name:'Sea Battle',icon:'🚢',url:'/sea-battle/',prefix:'sea_',tabs:['fstats'],desc:'Hide your ships, sink the enemy fleet'},
   {id:'site',name:'Whole site',icon:'🌐',url:'/',tabs:['admins'],owner:true,desc:'Settings for all of joyjoy.gg'}
 ];
 let statsTimer=null,IS_OWNER=false,GAME='rps';
@@ -527,11 +527,21 @@ const FCH={hana:'Hana',momo:'Momo',sora:'Sora',raiden:'Raiden',kaito:'Kaito',ren
 const LVL={1:'😊 Easy',2:'🙂 Normal',3:'😈 Hard'};
 const fBar=(w,col)=>`<div class="bar" style="flex:1"><div style="width:${w}%;background:${col||'var(--acc)'}"></div></div>`;
 const fmtSecs=n=>n==null?'–':n>=60?Math.floor(n/60)+' min '+(n%60)+' s':n+' s';
+/* the same Statistics tab serves Four in a Row (fiar_*) and Sea Battle (sea_*) — each game keeps its own tables */
+const FG={
+  four:{rpc:'fiar_admin_stats',lobby:'fiar-lobby',moves:'Moves per game (avg)',draw:true,since:'v1.57.0',data:'fiar_*',
+        pow:[['bomb','💣 Bomb','var(--bad)'],['stone','🪨 Stone','var(--mut)'],['dbl','⚡ Double','var(--warn)']]},
+  sea: {rpc:'sea_admin_stats',lobby:'sea-lobby',moves:'Shots per game (avg)',draw:false,since:'v1.59.0',data:'sea_*',
+        pow:[['radar','📡 Radar','var(--acc)'],['bomb','💥 Cross bomb','var(--bad)'],['extra','⚡ Extra shot','var(--warn)']]}};
+const fg=()=>FG[GAME]||FG.four;
 async function loadFStats(){
-  const {data:s,error}=await SB.rpc('fiar_admin_stats',{days:+$('fDays').value});
+  const G=fg(),my=GAME;
+  $('fNote').textContent=`Counting started with ${G.since}. No accounts or names — each browser has a random id. Online games are counted once (by the player who made the game). Data: ${G.data} tables.`;
+  const {data:s,error}=await SB.rpc(G.rpc,{days:+$('fDays').value});
+  if(my!==GAME)return;
   if(error||!s){$('fKpis').innerHTML=`<div class="empty">${esc(error?error.message:'No access')}</div>`;return}
   const m=s.by_mode||{};
-  $('fKpis').innerHTML=[[s.games,'Games finished'],[s.players,'Players (browsers that played)'],[s.visitors,'Visitors (opened the game)'],[s.avg_moves??'–','Moves per game (avg)'],[fmtSecs(s.avg_secs),'Game length (avg)'],[pct(s.pow_on,s.games)+'%','Games with power-ups']]
+  $('fKpis').innerHTML=[[s.games,'Games finished'],[s.players,'Players (browsers that played)'],[s.visitors,'Visitors (opened the game)'],[s.avg_moves??'–',G.moves],[fmtSecs(s.avg_secs),'Game length (avg)'],[pct(s.pow_on,s.games)+'%','Games with power-ups']]
     .map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
   const none='<div class="empty">No games in this period yet.</div>';
   const L=s.levels||[];
@@ -541,10 +551,10 @@ async function loadFStats(){
   const MODES=[['ai','🤖 Vs computer'],['2p','👥 2 players, one device'],['online','🌍 Online']],tot=Math.max(1,s.games);
   $('fModes').innerHTML=s.games?`<table><tr><th>Mode</th><th style="width:50%">Share</th><th class="num">Games</th></tr>${MODES.map(([k,n])=>`<tr><td><b>${n}</b></td>
     <td><div class="row" style="gap:8px;flex-wrap:nowrap">${fBar(pct(m[k]||0,tot))}<b>${pct(m[k]||0,tot)}%</b></div></td><td class="num">${m[k]||0}</td></tr>`).join('')}</table>
-    ${(m['2p']||0)?`<p class="muted" style="font-size:12px;margin:10px 0 0">2 players: 🔴 Red won ${s.two_p.p1} · 🟡 Gold won ${s.two_p.p2} · draws ${s.two_p.draw}</p>`:''}`:none;
-  const P=s.powers||{},pt=Math.max(1,(P.bomb||0)+(P.stone||0)+(P.dbl||0));
+    ${(m['2p']||0)?`<p class="muted" style="font-size:12px;margin:10px 0 0">2 players: 🔴 Red won ${s.two_p.p1} · 🟡 Gold won ${s.two_p.p2}${G.draw?' · draws '+s.two_p.draw:''}</p>`:''}`:none;
+  const P=s.powers||{},pt=Math.max(1,G.pow.reduce((a,[k])=>a+(P[k]||0),0));
   $('fPow').innerHTML=s.games?`<p class="muted" style="margin:0 0 8px">Power-ups ON in <b style="color:var(--txt)">${s.pow_on}</b> of ${s.games} games (${pct(s.pow_on,s.games)}%), classic in ${s.games-s.pow_on}.</p>
-    <table><tr><th>Power-up</th><th style="width:50%">Times used</th><th class="num">Used</th></tr>${[['bomb','💣 Bomb','var(--bad)'],['stone','🪨 Stone','var(--mut)'],['dbl','⚡ Double','var(--warn)']].map(([k,n,c])=>`<tr><td><b>${n}</b></td>
+    <table><tr><th>Power-up</th><th style="width:50%">Times used</th><th class="num">Used</th></tr>${G.pow.map(([k,n,c])=>`<tr><td><b>${n}</b></td>
     <td><div class="row" style="gap:8px;flex-wrap:nowrap">${fBar(pct(P[k]||0,pt),c)}<b>${pct(P[k]||0,pt)}%</b></div></td><td class="num">${P[k]||0}</td></tr>`).join('')}</table>`:none;
   const C=s.countries||[],ct=Math.max(1,C.reduce((a,b)=>a+b.visitors,0));
   $('fCountries').innerHTML=C.length?`<table><tr><th>Country</th><th style="width:45%">Visitors</th><th class="num">#</th></tr>${C.slice(0,12).map((x,i)=>`<tr>
@@ -561,7 +571,7 @@ $('fDays').onchange=loadFStats;$('fReload').onclick=loadFStats;
 let fCh=null;
 function fLiveOn(){
   if(fCh)return;$('fLive').textContent='· online now: …';
-  fCh=SB.channel('fiar-lobby',{config:{presence:{key:'admin-'+Math.random().toString(36).slice(2,8)}}});
+  fCh=SB.channel(fg().lobby,{config:{presence:{key:'admin-'+Math.random().toString(36).slice(2,8)}}});
   fCh.on('presence',{event:'sync'},()=>{const st=fCh.presenceState(),L=Object.values(st).map(a=>a[0]||{});
     const g=L.filter(x=>x.st==='game').length,q=L.filter(x=>x.st==='search').length;
     $('fLive').textContent=`· 🟢 online now: ${L.length} (in a game ${g}, searching ${q})`}).subscribe();
