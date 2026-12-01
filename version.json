@@ -1,6 +1,17 @@
 {
-  "current": "1.67.1",
+  "current": "1.68.0",
   "releases": [
+    {
+      "v": "1.68.0",
+      "date": "2026-12-01",
+      "title": "Dragon Blaze: cross fire + shield",
+      "new": [
+        "Dragon Blaze: your dragon now always breathes fire in all 4 directions — easy to see where it goes!",
+        "New 🛡️ SHIELD button: you're safe from fire for 1 second. You can use it every 5 seconds — time it right!",
+        "Bushes now hide just two power-ups: 🔥 longer fire and ⚡ faster wings."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.67.1",
       "date": "2026-12-01",
