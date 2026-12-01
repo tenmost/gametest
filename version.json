@@ -1,6 +1,17 @@
 {
-  "current": "1.65.0",
+  "current": "1.66.0",
   "releases": [
+    {
+      "v": "1.66.0",
+      "date": "2026-12-01",
+      "title": "New game: Dragon Blaze",
+      "new": [
+        "A brand-new game on joyjoy.gg: Dragon Blaze! 🐉 Tap where your little dragon should fly, blow fireballs and burn the bushes.",
+        "Find 🔥 longer fire, 💥 more fireballs and ⚡ faster wings hidden in the bushes — and be the last dragon standing!",
+        "Play the computer (easy, normal, hard), a 4-dragon battle, or a friend online."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.65.0",
       "date": "2026-12-01",
