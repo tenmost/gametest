@@ -1,6 +1,16 @@
 {
-  "current": "1.64.1",
+  "current": "1.65.0",
   "releases": [
+    {
+      "v": "1.65.0",
+      "date": "2026-12-01",
+      "title": "Sea Battle: cartoon crew",
+      "new": [
+        "Sea Battle has a brand-new cartoon crew with big funny faces — bearded gunner Rocco, Admiral Storm with his giant moustache, pirate Jack and more!",
+        "Your crew now really reacts: sink their ship and they go red, puff steam and shake their fists 💢, get hit and they see stars 💫, lose and they cry fountains 😭, win and they flex! 💪"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.64.1",
       "date": "2026-12-01",
