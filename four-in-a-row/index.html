@@ -303,6 +303,15 @@
   .mcF.on b{color:var(--ink)}
   .mcF b small{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);text-align:center}
   @media (max-height:520px){ .mcRow{--mcW:min(50px,calc((94vw - 114px) / 4))} .mcA{width:28px;height:28px;font-size:20px} .mcF b{font-size:10px} .mcF b small{display:none} .mcAll{font-size:9px;padding:3px 9px;letter-spacing:.5px} }
+  /* quick chat: pick what your character says */
+  .qcMenu{position:fixed;z-index:8;display:none;flex-direction:column;gap:4px;padding:8px;width:210px;max-height:calc(100dvh - 20px);overflow-y:auto;
+          background:#161a23;border:1px solid #5a4f34;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .qcMenu.on{display:flex}
+  @media (max-height:560px){ .qcMenu.on{display:grid;grid-template-columns:1fr 1fr;width:290px} .qcMenu h4{grid-column:1/3} .qcMenu button{padding:6px 8px;font-size:13px} }
+  .qcMenu h4{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:0 4px 2px}
+  .qcMenu button{text-align:left;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--ink)}
+  .qcMenu button:hover{border-color:#5a4f34;background:#1d2230}
+  #btnChat.wait{opacity:.45}
   .olChar{display:inline-flex;align-items:center;gap:6px;margin-left:6px;background:var(--panel);border:1px solid #5a4f34;border-radius:10px;padding:2px 8px 2px 2px;font-weight:800;font-size:13px;vertical-align:middle}
   .olChar svg{width:28px;height:auto;border-radius:7px;display:block;background:#1d2434}
   .olSelf{color:#ff8f7a;font-weight:800;margin:8px 0 0}
@@ -386,7 +395,7 @@
       <div class="pl" id="pl1"><span class="dot r"></span><span class="nm" id="nm1">You</span><span class="inv" id="inv1"></span><span class="sc" id="sc1">0</span></div>
       <div class="pl" id="pl2"><span class="dot y"></span><span class="nm" id="nm2">CPU</span><span class="inv" id="inv2"></span><span class="sc" id="sc2">0</span></div>
     </div>
-    <div class="grp"><button class="icon" id="btnRestart" title="Restart">🔄</button><button class="icon" id="btnSound" title="Sound">🔊</button></div>
+    <div class="grp"><button class="icon" id="btnChat" title="Say something">💬</button><button class="icon" id="btnRestart" title="Restart">🔄</button><button class="icon" id="btnSound" title="Sound">🔊</button></div>
   </div>
   <div class="srow" id="srow"><div class="status" id="status"></div></div>
   <div class="arena" id="arena">
@@ -429,6 +438,7 @@
     <button class="btn ppOpt" id="ppOff"><span class="pwI">🎯</span><span>Classic<small>No power-ups, just discs</small></span></button>
   </div>
 </div>
+<div class="qcMenu" id="qcMenu" role="menu"></div>
 <canvas class="confetti" id="confetti"></canvas>
 
 <script>
@@ -1487,6 +1497,7 @@ async function joinGame(code, host, waitForFriend){
       .on("broadcast",{event:"state"},({payload:m})=>onState(m))
       .on("broadcast",{event:"again"},()=>onAgain(3-NET.me))
       .on("broadcast",{event:"bye"},  ()=>oppLeft())
+      .on("broadcast",{event:"qc"},   ({payload:m})=>window.qcIn(m))
       .subscribe(s=>{ if(s==="SUBSCRIBED") ch.track({n:myNick, ch:myChar[1], h:host?1:0, t:Date.now(), d:DEV}); });
     if(!host){
       clearTimeout(NET.nf);
@@ -1635,7 +1646,42 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ================= UI wiring ================= */
-function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); }
+/* ================= QUICK CHAT (v1.55.0) — ready-made lines only, no typing (kids play this) ================= */
+const QC = [
+  ["Hi! 👋","happy"], ["Good luck! 🍀","happy"], ["Nice move! 👍","happy"], ["Watch this! 😎","smug"],
+  ["Hmm… 🤔","think"], ["Oops! 😅","sweat"], ["Whoa! 😮","shocked"], ["Hurry up! ⏰","angry"], ["GG! 🤝","victory"]
+];
+const QC_REPLY = {0:["Hi hi! 👋","Hello! 😊"], 1:["You too! 😊","Thanks! 🍀"], 2:["Thanks! 😄","Hehe, I know~"], 3:["Oh no… 😰","Bring it on! 😤"],
+  4:["Take your time~","Thinking hard? 😏"], 5:["Hehe 😏","It's okay!"], 6:["Hehe~ 😎"], 7:["I'm thinking! 🤔","Okay, okay!"], 8:["GG! 🤝","Good game! 😊"]};
+let qcLast = 0;
+function qcSide(){ return mode==="ai" ? 1 : mode==="online" ? NET.me : (S ? S.turn : 1); }
+function qcPlay(p, i){ const q=QC[i]; if(q) emote(p, q[1], q[0], 2300); }
+function qcOpen(){
+  const m=$("qcMenu"), b=$("btnChat");
+  if(m.classList.contains("on")) return qcClose();
+  const who = CH[CHR[qcSide()].key].name;
+  m.innerHTML = `<h4>${who} says…</h4>` + QC.map((q,i)=>`<button data-i="${i}">${q[0]}</button>`).join("");
+  m.querySelectorAll("button").forEach(x=>x.onclick=()=>qcSend(+x.dataset.i));
+  m.classList.add("on");
+  const r=b.getBoundingClientRect(), w=m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(innerWidth-w-8, r.right-w))+"px";
+  m.style.top = Math.min(r.bottom+6, innerHeight-m.offsetHeight-8)+"px";
+}
+function qcClose(){ $("qcMenu").classList.remove("on"); }
+function qcSend(i){
+  qcClose(); const now=Date.now(); if(now-qcLast<2500) return; qcLast=now;
+  const b=$("btnChat"); b.classList.add("wait"); setTimeout(()=>b.classList.remove("wait"),2500);
+  qcPlay(qcSide(), i); beep(990,.05);
+  if(mode==="online") gSend("qc",{i});
+  else if(mode==="ai" && Math.random()<.6){ const g=gid; setTimeout(()=>{ if(g===gid && mode==="ai") emote(2, "happy", pick(QC_REPLY[i]), 2300); }, 1100+Math.random()*700); }
+}
+window.qcIn = (m)=>{ if(mode==="online" && m && QC[m.i]) qcPlay(3-NET.me, m.i); };
+$("btnChat").onclick=(e)=>{ e.stopPropagation(); unlockAudio(); qcOpen(); };
+document.addEventListener("click",e=>{ if(!e.target.closest("#qcMenu,#btnChat")) qcClose(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") qcClose(); });
+addEventListener("resize", qcClose);
+
+function show(id){ qcClose(); document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id)); }
 // POWER-UP CHOICE: after picking a level / 2 players, ask "with power-ups or classic?" (last choice is highlighted, saved in fiar_pow)
 let ppGo=null;
 function askPow(title,go){

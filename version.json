@@ -1,6 +1,17 @@
 {
- "current": "1.54.5",
+ "current": "1.55.0",
  "releases": [
+  {
+   "v": "1.55.0",
+   "date": "2026-12-01",
+   "title": "Four in a Row: talk with your character",
+   "new": [
+    "Four in a Row: tap 💬 during a game and pick what your character says — Hi!, Good luck!, Nice move!, GG! and more.",
+    "Playing the computer? It sometimes answers you back!",
+    "Playing online, your friend sees what your character says."
+   ],
+   "fixed": []
+  },
   {
    "v": "1.54.5",
    "date": "2026-12-01",
