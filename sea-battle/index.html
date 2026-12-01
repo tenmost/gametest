@@ -449,6 +449,17 @@
   #coordIn.bad{border-color:#d9443a;animation:shake .35s}
   #btnFire{height:44px;padding:0 16px;font-size:16px;justify-content:center;white-space:nowrap}
   #btnFire:disabled{opacity:.4;cursor:default}
+  /* drag ships (v1.62.0) */
+  #game.placing .grid{touch-action:none;cursor:grab}
+  .ship.drag{z-index:5;transition:none}
+  .ship.drag i{box-shadow:0 0 0 3px #3ee6c5,0 6px 14px rgba(0,0,0,.5);animation:none}
+  .ship.drag.bad i{box-shadow:0 0 0 3px #d9443a,0 6px 14px rgba(0,0,0,.5);filter:saturate(.4) brightness(.9)}
+  .rotH{position:absolute;z-index:6;width:8.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+        display:flex;align-items:center;justify-content:center;font:900 calc(var(--bs)/16)/1 Arial,sans-serif;color:#1a1408;
+        background:linear-gradient(180deg,#f0cf7e,#c7962e);box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.55);cursor:grab;touch-action:none;
+        animation:rotP 1s ease-in-out infinite alternate}
+  .rotH:active{cursor:grabbing}
+  @keyframes rotP{to{box-shadow:0 0 0 4px #3ee6c5,0 3px 10px rgba(0,0,0,.55)}}
   /* pass the device */
   #cover{background:rgba(5,6,10,.94);z-index:6}
   #cover .invArt{width:120px}
@@ -751,8 +762,12 @@ function renderBoard(p){
     let cls = "o"+p;
     if(sunk) cls += " sunk";
     else if(S.over && p!==shooterView() && mode==="ai") cls += " reveal";
-    if(place && sel===i) cls += " sel";
-    h += shipHTML(s, cls);
+    let sh = s;
+    if(place && drag && drag.p===p && drag.i===i && drag.cand){ sh = drag.cand; cls += " sel drag" + (drag.cand.ok ? "" : " bad"); }
+    else if(place && sel===i) cls += " sel";
+    h += shipHTML(sh, cls);
+    // ↻ handle on the front of the chosen ship: drag it round to turn the ship
+    if(place && sel===i && s.len>1 && !drag){ const [hr,hc] = shipCells(s)[0]; h += `<div class="rotH" style="left:${(hc+.5)*10}%;top:${(hr+.5)*10}%" title="Drag to turn">↻</div>`; }
   });
   g.innerHTML = h;
   if(aim && aim.p===p && isTarget(p)){
@@ -807,7 +822,7 @@ function updateHud(){
     let t;
     if(S.cover) t = "🙈 No peeking!";
     else if(S.phase==="place" && mode==="online" && NET.myFleet) t = `✅ Ready! Waiting for ${NET.oppName||"your friend"} to hide their ships…`;
-    else if(S.phase==="place") t = (mode==="2p" ? (S.placing===1?"Red":"Gold")+": " : "") + "Place your ships (they can't touch) — tap a ship, then a new spot. Tap it again to turn it.";
+    else if(S.phase==="place") t = (mode==="2p" ? (S.placing===1?"Red":"Gold")+": " : "") + "Drag your ships into place — grab ↻ to turn one. Ships can't touch!";
     else if(armed) t = armed==="bomb" ? "💥 Pick where the cross bomb lands" : "📡 Pick a spot to scan";
     else if(!isHumanTurn()) t = mode==="online" ? `${NET.oppName||"Friend"} is aiming…` : busy ? "Computer is aiming…" : "Computer's turn…";
     else {
@@ -862,9 +877,73 @@ for(const p of [1,2]){
   g.addEventListener("pointerleave", clearAim);
   g.addEventListener("click", e=>{
     unlockAudio();
+    if(skipClick){ skipClick = false; return; }
     const cell = e.target.closest(".cell"); if(!cell) return;
     onCell(p, +cell.dataset.r, +cell.dataset.c);
   });
+}
+
+/* ================= DRAG SHIPS (v1.62.0, Dainis) =================
+   Press a ship and drag it to a new spot; grab the ↻ on the front of the chosen ship and swing it round
+   (it turns around its back end). Green = it fits, red = it doesn't (it jumps back). A plain tap still works. */
+let drag = null, skipClick = false;
+function cellAt(p, e){
+  const R = gridEl[p].getBoundingClientRect();
+  return {r:Math.max(0,Math.min(N-1,Math.floor((e.clientY-R.top)/R.height*N))), c:Math.max(0,Math.min(N-1,Math.floor((e.clientX-R.left)/R.width*N)))};
+}
+const canPlace = p => S && S.phase==="place" && p===S.placing && !S.cover && !busy && !(mode==="online" && NET.myFleet);
+for(const p of [1,2]){
+  const g = gridEl[p];
+  g.addEventListener("pointerdown", e=>{
+    if(!canPlace(p) || e.button>0) return;
+    const ships = S.fleets[p];
+    if(e.target.closest(".rotH") && sel!==null){
+      const s = ships[sel], cs = shipCells(s);
+      drag = {p, i:sel, mode:"rot", pivot:cs[cs.length-1], x:e.clientX, y:e.clientY, moved:false, cand:null};
+    } else {
+      const {r,c} = cellAt(p, e), i = shipAt(ships, r, c); if(i<0) return;
+      drag = {p, i, mode:"move", k: ships[i].v ? r-ships[i].r : c-ships[i].c, x:e.clientX, y:e.clientY, moved:false, cand:null};
+    }
+    try{ g.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault();
+  });
+  g.addEventListener("pointermove", e=>{
+    if(!drag || drag.p!==p) return;
+    if(!drag.moved && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 7) return;
+    if(!drag.moved){ drag.moved = true; unlockAudio(); }
+    const ships = S.fleets[p], s = ships[drag.i];
+    let cand;
+    if(drag.mode==="move"){
+      const {r,c} = cellAt(p, e);
+      cand = {len:s.len, v:s.v, r: s.v ? r-drag.k : r, c: s.v ? c : c-drag.k};
+      cand.r = Math.max(0, Math.min(N-(cand.v?cand.len:1), cand.r));
+      cand.c = Math.max(0, Math.min(N-(cand.v?1:cand.len), cand.c));
+    } else {
+      const R = g.getBoundingClientRect(), [pr,pc] = drag.pivot;
+      const a = Math.atan2(e.clientY-(R.top+(pr+.5)*R.height/N), e.clientX-(R.left+(pc+.5)*R.width/N));
+      const d = ((Math.round(a/(Math.PI/2)) % 4) + 4) % 4;          // 0 right, 1 down, 2 left, 3 up
+      const L = s.len;
+      cand = d===0 ? {len:L, v:false, r:pr, c:pc} : d===2 ? {len:L, v:false, r:pr, c:pc-L+1}
+           : d===1 ? {len:L, v:true, r:pr, c:pc} : {len:L, v:true, r:pr-L+1, c:pc};
+    }
+    cand.ok = fits(ships, drag.i, cand);
+    const was = drag.cand;
+    if(!was || was.r!==cand.r || was.c!==cand.c || was.v!==cand.v){ if(cand.ok) beep(520,.025); }
+    drag.cand = cand; sel = drag.i; render();
+  });
+  const end = e=>{
+    if(!drag || drag.p!==p) return;
+    const d = drag; drag = null;
+    if(!d.moved){ render(); return; }                   // a plain tap: the click handler does the rest
+    skipClick = true; setTimeout(()=>{ skipClick = false; }, 60);
+    if(d.cand && d.cand.ok){
+      S.fleets[p][d.i] = {len:d.cand.len, v:d.cand.v, r:d.cand.r, c:d.cand.c};
+      beep(880,.06); setTimeout(()=>beep(1175,.07),60);
+    } else nope(p);
+    render();
+  };
+  g.addEventListener("pointerup", end);
+  g.addEventListener("pointercancel", e=>{ if(drag && drag.p===p){ drag = null; render(); } });
 }
 
 /* ================= placing the fleet ================= */
