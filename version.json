@@ -1,6 +1,17 @@
 {
- "current": "1.54.3",
+ "current": "1.54.4",
  "releases": [
+  {
+   "v": "1.54.4",
+   "date": "2026-12-01",
+   "title": "Four in a Row: easier character pick",
+   "new": [
+    "Four in a Row: pick your character right on the title screen — 4 faces at a time, use the ‹ › arrows to see the others and tap one to choose."
+   ],
+   "fixed": [
+    "Four in a Row: on the title screen you only choose your own character now, not the other player's."
+   ]
+  },
   {
    "v": "1.54.3",
    "date": "2026-12-01",

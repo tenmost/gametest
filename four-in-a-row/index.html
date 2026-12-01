@@ -279,6 +279,27 @@
   .mcBtn{display:block;margin-top:4px;font-style:normal;font-weight:900;font-size:11px;letter-spacing:1px;padding:4px 10px;border-radius:999px;
          background:linear-gradient(180deg,#f0cf7e,#c7962e);color:#1a1408;box-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap}
   .menuChars .mc:hover .mcBtn{filter:brightness(1.1)}
+  /* title-screen character carousel */
+  .menuChars{flex-direction:column!important;flex-wrap:nowrap!important;align-items:center;gap:4px}
+  .menuChars .mcHint{flex-basis:auto}
+  .mcRow{display:flex;align-items:center;gap:6px;--mcW:min(clamp(58px,10.5vh,100px),calc((94vw - 114px) / 4))}
+  .mcList{display:flex;gap:6px}
+  .mcList.slR{animation:mcSlR .2s ease-out} .mcList.slL{animation:mcSlL .2s ease-out}
+  @keyframes mcSlR{from{transform:translateX(18px);opacity:.4}} @keyframes mcSlL{from{transform:translateX(-18px);opacity:.4}}
+  .mcA{width:34px;height:34px;flex:none;border-radius:50%;font:900 24px/1 Arial,sans-serif;padding-bottom:3px;color:#1a1408;
+       background:linear-gradient(180deg,#f0cf7e,#c7962e);box-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .1s}
+  .mcA:hover{filter:brightness(1.1)} .mcA:active{transform:scale(.9)}
+  .mcF{display:flex;flex-direction:column;align-items:center;width:var(--mcW);background:none;padding:0;cursor:pointer;transition:transform .15s}
+  .mcF:hover{transform:translateY(-3px)}
+  .mcArt{display:block;width:100%;border-radius:16px;overflow:hidden;border:2px solid #3a3f4d;background:radial-gradient(circle at 50% 40%,#2a3554,#161a23 70%);opacity:.75;transition:opacity .15s,border-color .15s}
+  .mcArt svg{display:block;width:100%;height:auto}
+  .mcF:hover .mcArt{opacity:1;border-color:#5a4f34}
+  .mcF.on .mcArt{opacity:1;border-color:var(--red);box-shadow:0 0 0 3px rgba(255,107,87,.25),0 0 18px rgba(255,107,87,.35)}
+  .mcF.hop{animation:hop .45s cubic-bezier(.3,1.6,.5,1)}
+  .mcF b{margin-top:3px;font-weight:800;font-size:12px;white-space:nowrap;color:var(--muted)}
+  .mcF.on b{color:var(--ink)}
+  .mcF b small{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);text-align:center}
+  @media (max-height:520px){ .mcRow{--mcW:min(50px,calc((94vw - 114px) / 4))} .mcA{width:28px;height:28px;font-size:20px} .mcF b{font-size:10px} .mcF b small{display:none} }
   .olChar{display:inline-flex;align-items:center;gap:6px;margin-left:6px;background:var(--panel);border:1px solid #5a4f34;border-radius:10px;padding:2px 8px 2px 2px;font-weight:800;font-size:13px;vertical-align:middle}
   .olChar svg{width:28px;height:auto;border-radius:7px;display:block;background:#1d2434}
   .olSelf{color:#ff8f7a;font-weight:800;margin:8px 0 0}
@@ -1218,13 +1239,27 @@ cmpMQ.addEventListener ? cmpMQ.addEventListener("change", chLayout) : cmpMQ.addL
 const myChar = {1:"hana", 2:"sora"};
 try{ const a=localStorage.getItem("fiar_ch1"), b=localStorage.getItem("fiar_ch2");
   if(CH[a]) myChar[1]=a; if(CH[b]) myChar[2]=b; if(myChar[1]===myChar[2]) myChar[2]=myChar[1]==="sora"?"kaito":"sora"; }catch(e){}
-function menuChars(){
+/* title screen: ONLY your own character — a carousel of 4 faces with ‹ › arrows (v1.54.4, Dainis) */
+let mcStart = -1;
+function setMine(k){
+  if(myChar[2]===k){ myChar[2]=myChar[1]; try{ localStorage.setItem("fiar_ch2", myChar[2]); }catch(e){} }  // player 2 takes your old one
+  myChar[1]=k; try{ localStorage.setItem("fiar_ch1", k); }catch(e){}
+}
+function menuChars(dir){
   const m=$("menuChars"); if(!m) return;
+  const N=PICK_ORDER.length, SHOW=4;
+  if(mcStart<0) mcStart=Math.max(0,PICK_ORDER.indexOf(myChar[1]));
   let picked=false; try{ picked=!!localStorage.getItem("fiar_ch1"); }catch(e){}
-  m.innerHTML = `<p class="mcHint${picked?"":" new"}">👇 Tap to choose your character</p>` + [1,2].map(p=>`<button class="mc p${p}" data-who="${p}" title="Choose ${p===1?"your":"player 2's"} character">
-      ${charSVG(myChar[p], p===1?"happy":"smug", true)}
-      <span><small>${p===1?"You":"Friend"}</small> ${CH[myChar[p]].name}</span><em class="mcBtn">✎ CHANGE</em></button>`).join("");
-  m.querySelectorAll(".mc").forEach(b=>b.onclick=()=>{ unlockAudio(); openPick(+b.dataset.who); });
+  const keys=[]; for(let i=0;i<SHOW;i++) keys.push(PICK_ORDER[(mcStart+i)%N]);
+  m.innerHTML = `<p class="mcHint${picked?"":" new"}">👇 Choose your character</p>
+    <div class="mcRow"><button class="mcA" data-d="-1" title="Previous" aria-label="Previous characters">‹</button>
+    <div class="mcList${dir?(dir>0?" slR":" slL"):""}">${keys.map(k=>{ const on=k===myChar[1];
+      return `<button class="mcF${on?" on":""}" data-k="${k}" title="${CH[k].name}"><span class="mcArt">${charSVG(k, on?"happy":"idle", true)}</span><b><small>${on?"You":"&nbsp;"}</small>${CH[k].name}</b></button>`; }).join("")}</div>
+    <button class="mcA" data-d="1" title="Next" aria-label="Next characters">›</button></div>`;
+  m.querySelectorAll(".mcA").forEach(b=>b.onclick=()=>{ unlockAudio(); const d=+b.dataset.d; mcStart=(mcStart+d+N)%N; beep(660,.04); menuChars(d); });
+  m.querySelectorAll(".mcF").forEach(b=>b.onclick=()=>{ unlockAudio(); if(b.dataset.k===myChar[1]) return;
+    setMine(b.dataset.k); beep(880,.07); setTimeout(()=>beep(1320,.09),70); menuChars();
+    const c=m.querySelector(`.mcF[data-k="${b.dataset.k}"]`); if(c) c.classList.add("hop"); });
 }
 let pickWho = 1, PICK_BACK = "";
 function openPick(who){
@@ -1239,10 +1274,7 @@ function openPick(who){
       <b>${CH[k].name}</b><small>${k===other?(who===1?"Player 2 now":"Player 1 now"):TRAIT[k]}</small></button>`;
   }).join("");
   $("pickGrid").querySelectorAll(".pk").forEach(b=>b.onclick=()=>{
-    const k=b.dataset.k, o=3-pickWho;
-    if(myChar[o]===k){ myChar[o]=myChar[pickWho]; try{ localStorage.setItem("fiar_ch"+o, myChar[o]); }catch(e){} }  // swap with player 2
-    myChar[pickWho]=k;
-    try{ localStorage.setItem("fiar_ch"+pickWho, b.dataset.k); }catch(e){}
+    setMine(b.dataset.k); mcStart=-1;
     beep(880,.07); setTimeout(()=>beep(1320,.09),70);
     openPick(pickWho);
     const card=$("pickGrid").querySelector(`[data-k="${b.dataset.k}"]`);
