@@ -1,6 +1,16 @@
 {
-  "current": "1.62.0",
+  "current": "1.63.0",
   "releases": [
+    {
+      "v": "1.63.0",
+      "date": "2026-12-01",
+      "title": "Sea Battle crew",
+      "new": [
+        "Sea Battle has a brand-new crew: captains, sailors, pirates, a diver, a radio operator and an admiral — each with their own hat and outfit.",
+        "Your crew talks like real sailors now: \"All hands on deck!\", \"Arr, got ye!\", \"Mayday!\"…"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.62.0",
       "date": "2026-12-01",

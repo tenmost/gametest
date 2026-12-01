@@ -1334,73 +1334,78 @@ $("btnSound").onclick=()=>{ sound=!sound; $("btnSound").textContent=sound?"🔊"
    Original characters drawn as SVG in code (no outside art). One on each side of the board;
    they react to the game with faces + short speech bubbles. */
 const CH = {
-  hana:  {name:"Hana",   style:"twin",  hair:"#ff6b5b", hair2:"#b93a33", hairHi:"#ffc2b8", eye:"#e0475a", eye2:"#7a1424",
-          outfit:"#ff6b5b", outfit2:"#b8392f", collar:"sailor", acc:"#f0c44e", accKind:"star"},
-  momo:  {name:"Momo",   style:"bob",   hair:"#f6c35a", hair2:"#b9821c", hairHi:"#fff0c2", eye:"#e08a2a", eye2:"#6a3a08",
-          outfit:"#f0c44e", outfit2:"#a87a16", collar:"sailor", acc:"#ff8fb1", accKind:"cat"},
-  sora:  {name:"Sora",   style:"spiky", hair:"#f0c44e", hair2:"#a8791f", hairHi:"#fff3c4", eye:"#3a8fd8", eye2:"#123a66",
-          outfit:"#2b3a66", outfit2:"#18213d", collar:"hood",   acc:"#ffffff", accKind:"band"},
-  raiden:{name:"Raiden", style:"pony",  hair:"#2c2640", hair2:"#120f1c", hairHi:"#f0c44e", eye:"#f0c44e", eye2:"#7a5a08",
-          outfit:"#1c1c28", outfit2:"#0d0d14", collar:"coat",   acc:"#f0c44e", accKind:"ear"},
-  kaito: {name:"Kaito",  style:"messy", hair:"#2a3550", hair2:"#121a2e", hairHi:"#7d93d0", eye:"#e04848", eye2:"#5a0e14",
-          outfit:"#c0392b", outfit2:"#7d1f16", collar:"jacket", acc:"#ffffff", accKind:"none"},
-  ren:   {name:"Ren",    style:"neat",  hair:"#dfe3ee", hair2:"#7f889e", hairHi:"#ffffff", eye:"#3aa58a", eye2:"#0e4a3a",
-          outfit:"#1f2a44", outfit2:"#111829", collar:"blazer", acc:"#3ee6c5", accKind:"glasses"},
-  taro:  {name:"Taro",   style:"cap",   hair:"#6b4226", hair2:"#3a2210", hairHi:"#a9764e", eye:"#7a4a22", eye2:"#2e1606",
-          outfit:"#3fc1b0", outfit2:"#1f7f72", collar:"tee",    acc:"#ff6b5b", accKind:"cap"},
-  leo:   {name:"Leo",    style:"fluffy",hair:"#ff9a3c", hair2:"#b55a12", hairHi:"#ffd09a", eye:"#2f9a52", eye2:"#0c3e1e",
-          outfit:"#6a4fc9", outfit2:"#3d2a85", collar:"scarf",  acc:"#ff4d5d", accKind:"bandage"},
-  yuki:  {name:"Yuki",   style:"long",  hair:"#d7e9ff", hair2:"#6f8fb8", hairHi:"#ffffff", eye:"#4a7fd8", eye2:"#132e66",
-          outfit:"#2b3a66", outfit2:"#18213d", collar:"sailor", acc:"#9fd8ff", accKind:"snow"},
-  aiko:  {name:"Aiko",   style:"side",  hair:"#8c5ad8", hair2:"#4f2c8a", hairHi:"#d6b8ff", eye:"#b04ad8", eye2:"#45125a",
-          outfit:"#ff8fb1", outfit2:"#c25079", collar:"jacket", acc:"#ff4d8d", accKind:"ribbon"},
-  mei:   {name:"Mei",    style:"buns",  hair:"#1f5a5a", hair2:"#0c2e2e", hairHi:"#6fd6c4", eye:"#2fb3a0", eye2:"#0b4a40",
-          outfit:"#3fc1b0", outfit2:"#1f7f72", collar:"sailor", acc:"#ffb3cf", accKind:"flower"},
-  rin:   {name:"Rin",    style:"hpony", hair:"#8a4b2a", hair2:"#4a2412", hairHi:"#e0a274", eye:"#d0662a", eye2:"#5a2408",
-          outfit:"#6a4fc9", outfit2:"#3d2a85", collar:"hood",   acc:"#3ee6c5", accKind:"phones"}
+  /* SEA CREW (v1.63.0, Dainis): the same 12 keys as Four in a Row (saved choices + online keep working),
+     but dressed for the sea — captains, sailors, pirates, a diver, a radio operator … (hat = drawn on top) */
+  hana:  {name:"Marina", style:"twin",  hair:"#ff6b5b", hair2:"#b93a33", hairHi:"#ffc2b8", eye:"#e0475a", eye2:"#7a1424",
+          outfit:"#1f2a55", outfit2:"#111a38", collar:"captcoat", acc:"#f0c44e", accKind:"none", hat:"capt"},
+  momo:  {name:"Sunny",  style:"bob",   hair:"#f6c35a", hair2:"#b9821c", hairHi:"#fff0c2", eye:"#e08a2a", eye2:"#6a3a08",
+          outfit:"#ffffff", outfit2:"#c9ccd6", stripe:"#2f7fd0", collar:"stripes", acc:"#3ec1d8", accKind:"none", hat:"sun"},
+  sora:  {name:"Finn",   style:"spiky", hair:"#f0c44e", hair2:"#a8791f", hairHi:"#fff3c4", eye:"#3a8fd8", eye2:"#123a66",
+          outfit:"#2b4a8a", outfit2:"#18284d", collar:"sailor", acc:"#d63a3a", accKind:"none", hat:"dixie"},
+  raiden:{name:"Storm",  style:"pony",  hair:"#2c2640", hair2:"#120f1c", hairHi:"#f0c44e", eye:"#f0c44e", eye2:"#7a5a08",
+          outfit:"#141a30", outfit2:"#0a0e1c", collar:"captcoat", acc:"#f0c44e", accKind:"ear", hat:"bicorne"},
+  kaito: {name:"Jack",   style:"messy", hair:"#2a3550", hair2:"#121a2e", hairHi:"#7d93d0", eye:"#e04848", eye2:"#5a0e14",
+          outfit:"#8e2a2a", outfit2:"#5a1414", collar:"vest", acc:"#f0c44e", accKind:"none", hat:"tricorn", patch:1},
+  ren:   {name:"Max",    style:"neat",  hair:"#dfe3ee", hair2:"#7f889e", hairHi:"#ffffff", eye:"#3aa58a", eye2:"#0e4a3a",
+          outfit:"#1f2a44", outfit2:"#111829", collar:"blazer", acc:"#3ee6c5", accKind:"glasses", hat:"officer"},
+  taro:  {name:"Rocco",  style:"messy", hair:"#6b4226", hair2:"#3a2210", hairHi:"#a9764e", eye:"#7a4a22", eye2:"#2e1606",
+          outfit:"#ffffff", outfit2:"#c9ccd6", stripe:"#d63a3a", collar:"stripes", acc:"#ff6b5b", accKind:"none", hat:"beanie"},
+  leo:   {name:"Kai",    style:"fluffy",hair:"#ff9a3c", hair2:"#b55a12", hairHi:"#ffd09a", eye:"#2f9a52", eye2:"#0c3e1e",
+          outfit:"#3a6fc4", outfit2:"#1f437f", collar:"lifevest", acc:"#2f7fd0", accKind:"bandage", hat:"bandana"},
+  yuki:  {name:"Pearl",  style:"long",  hair:"#d7e9ff", hair2:"#6f8fb8", hairHi:"#ffffff", eye:"#4a7fd8", eye2:"#132e66",
+          outfit:"#2b3a66", outfit2:"#18213d", collar:"sailor", acc:"#3ec1d8", accKind:"none", hat:"dixie"},
+  aiko:  {name:"Ruby",   style:"side",  hair:"#8c5ad8", hair2:"#4f2c8a", hairHi:"#d6b8ff", eye:"#b04ad8", eye2:"#45125a",
+          outfit:"#2a2236", outfit2:"#15111c", collar:"vest", acc:"#d63a3a", accKind:"hoops", hat:"bandana"},
+  mei:   {name:"Shelly", style:"buns",  hair:"#1f5a5a", hair2:"#0c2e2e", hairHi:"#6fd6c4", eye:"#2fb3a0", eye2:"#0b4a40",
+          outfit:"#16505a", outfit2:"#0b2c33", collar:"wetsuit", acc:"#ff8a5c", accKind:"starfish", hat:"goggles"},
+  rin:   {name:"Echo",   style:"hpony", hair:"#8a4b2a", hair2:"#4a2412", hairHi:"#e0a274", eye:"#d0662a", eye2:"#5a2408",
+          outfit:"#2f4f3a", outfit2:"#18301f", collar:"radio", acc:"#3ee6c5", accKind:"phones", mic:1}
 };
-/* who is a boy (simpler eyelashes, thicker brows) + a one-word personality for the character picker */
+/* who is a boy (simpler eyelashes, thicker brows) + their job on the ship for the character picker */
 const BOYS = {sora:1, raiden:1, kaito:1, ren:1, taro:1, leo:1};
-const TRAIT = {mei:"Creative", rin:"Gamer", hana:"Brave", momo:"Sweet", sora:"Cool", raiden:"Proud", kaito:"Fiery", ren:"Smart", taro:"Sporty", leo:"Funny", yuki:"Calm", aiko:"Cheerful"};
+const TRAIT = {hana:"Captain", momo:"Deckhand", sora:"Sailor", raiden:"Admiral", kaito:"Pirate", ren:"Navigator",
+               taro:"Gunner", leo:"Cabin boy", yuki:"Sailor", aiko:"Pirate", mei:"Diver", rin:"Radio"};
 const PICK_ORDER = ["hana","kaito","yuki","ren","aiko","taro","mei","leo","momo","sora","rin","raiden"];  // 6 girls + 6 boys, alternating
-/* short lines per character and event (kids play this — keep them friendly) */
+/* short lines per character (kids play this — keep them friendly).
+   go = your turn · threat = you hit · scared = you got hit · block = the rival missed · boom = you sank a ship
+   mad = your ship sank · gain = new power · dbl = extra shot · think = computer thinking */
 const LINES = {
-  hana:  {go:["Let's go!","My turn!"], threat:["Hehe, watch this!","One more…!"], block:["Blocked!","Nope~!"], scared:["Wait, what?!","Eek!"],
-          mad:["Hey!!","No fair!"], boom:["BOOM! 💥","Kaboom!"], stone:["Blocked~ 🪨"], dbl:["Double time! ⚡"], gain:["Power up! ✨","Yay, a power!"],
-          win:["I did it!! 🎉","Victory!"], lose:["Waaah… 😭","So close…"], draw:["A draw?!"], hurt:["My discs!!"]},
-  momo:  {go:["Hmm, here?","Okie!"], threat:["Ooh, I see it!","Teehee~"], block:["Got you!","Safe!"], scared:["Uh-oh…","Eeep!"],
-          mad:["Meanie!","Hmph!"], boom:["Pop! 💥"], stone:["Pebble time~"], dbl:["Two for me!"], gain:["Sparkly! ✨"],
-          win:["I won? Yay!!"], lose:["Good game… 🥺"], draw:["Tie! Hehe"], hurt:["Nooo!"], think:["Hmmm…","Thinking…"]},
-  sora:  {go:["Bring it.","Your move."], threat:["Checkmate soon.","Too easy."], block:["Not today.","Saw that coming."], scared:["Tch!","Wait—"],
-          mad:["Annoying…","You…!"], boom:["Boom. 💥"], stone:["Wall up."], dbl:["Double strike ⚡"], gain:["Nice."],
-          win:["As expected.","GG!"], lose:["…Rematch!"], draw:["Even, huh."], hurt:["Ugh!"], think:["Calculating…","…"]},
-  raiden:{go:["Hah!","Is that all?"], threat:["You're finished!","Mwahaha!"], block:["Pathetic!","Denied!"], scared:["Impossible!","What?!"],
-          mad:["You dare?!","Grrr!"], boom:["KA-BOOM! 💥"], stone:["A wall of stone!"], dbl:["Twice the power! ⚡"], gain:["MORE POWER!"],
-          win:["Bow before me!","Too strong!"], lose:["This can't be…!","Next time…!"], draw:["Hmph. A tie."], hurt:["My army!"], think:["I see all…","Heh…"]},
-  kaito: {go:["Let's do this!","I'm fired up!"], threat:["Gotcha now!","Feel the heat!"], block:["No way through!","Blocked!"], scared:["Whoa!","Not good!"],
-          mad:["Argh!","You're on!"], boom:["BURN IT UP! 💥"], stone:["Rock solid!"], dbl:["Double fire! ⚡"], gain:["Power!! 🔥"],
-          win:["YEAH! I won!"], lose:["I'll train harder…"], draw:["Next round decides!"], hurt:["Hey, my discs!"], think:["Hmm…!"]},
-  ren:   {go:["Let me think.","Logical."], threat:["As calculated.","Four… almost."], block:["Predictable.","Blocked."], scared:["That's… unexpected.","Hm?!"],
-          mad:["Irritating.","Clever…"], boom:["Explosive logic 💥"], stone:["Strategic wall."], dbl:["Efficiency ⚡"], gain:["Useful."],
-          win:["Q.E.D. 📘"], lose:["I miscalculated…"], draw:["A perfect balance."], hurt:["My formation!"], think:["Calculating…","Analysing…"]},
-  taro:  {go:["Game on!","Let's play!"], threat:["Score incoming!","Hehe!"], block:["Saved it!","Nice defence!"], scared:["Uh oh!","Whoa there!"],
-          mad:["Foul!","Not fair!"], boom:["Slam dunk! 💥"], stone:["Defence!"], dbl:["Double play! ⚡"], gain:["Bonus!"],
-          win:["Champion! 🏆"], lose:["Good game!"], draw:["Overtime?!"], hurt:["My team!"], think:["Hmm…"]},
-  leo:   {go:["Rawr! My turn!","Heehee!"], threat:["Sneaky sneaky~","Ta-daa!"], block:["Nope-nope!","Ha! Blocked!"], scared:["Yikes!","Eep!"],
-          mad:["Hey, meanie!","Grrr!"], boom:["KABLAMMO! 💥"], stone:["Boulder buddy!"], dbl:["Zoom zoom! ⚡"], gain:["Ooh, shiny!"],
-          win:["I'm the king! 👑"], lose:["Aww, nooo…"], draw:["Everybody wins!"], hurt:["My discs went boom!"], think:["Hmmmmm…"]},
-  yuki:  {go:["Let's begin.","Gently…"], threat:["Snow falls softly…","Almost."], block:["Frozen.","Not this way."], scared:["Oh!","Brr…!"],
-          mad:["That was cold.","Hmph."], boom:["Avalanche! 💥"], stone:["Ice wall."], dbl:["Blizzard ⚡"], gain:["How pretty ✨"],
-          win:["A calm victory ❄️"], lose:["The snow melts…"], draw:["Peaceful."], hurt:["My snowmen!"], think:["Quiet…"]},
-  mei:   {go:["Ready, set, draw!","My turn~"], threat:["Look at my pattern!","Almost a picture!"], block:["Erased!","Nope, not there~"], scared:["Oh no!","Eep!"],
-          mad:["Hey, my plan!","Hmph!"], boom:["Splash of colour! 💥"], stone:["Stone art!"], dbl:["Double brush ⚡"], gain:["Ooh, pretty! ✨"],
-          win:["A masterpiece! 🎨"], lose:["I'll draw a better plan…"], draw:["Perfectly even!"], hurt:["My painting!"], think:["Hmm, let me see…"]},
-  rin:   {go:["Player 1, ready!","Let's play!"], threat:["Combo incoming!","Level up!"], block:["Blocked! Nice try!","Parry!"], scared:["Lag?!","Whoa!"],
-          mad:["No way!","Rematch later!"], boom:["Critical hit! 💥"], stone:["Shield up!"], dbl:["Double combo ⚡"], gain:["New item! ✨"],
-          win:["GG, easy win! 🎮"], lose:["Game over… 😢"], draw:["Tie game!"], hurt:["My score!"], think:["Loading… 🎮"]},
-  aiko:  {go:["Yay, my turn!","Here I go~"], threat:["Lucky me!","Teehee~"], block:["Blocked, hehe!","Not today~"], scared:["Kyaa!","Eek!"],
-          mad:["Mou~!","Hmph!"], boom:["Boom-boom! 💥"], stone:["Pebble power!"], dbl:["Double cute ⚡"], gain:["Sparkle! ✨"],
-          win:["Victory pose! ✌️"], lose:["Uwaa… 😢"], draw:["Friends forever!"], hurt:["My discs!!"], think:["Hmm hmm…"]}
+  hana:  {go:["All hands on deck!","Captain's orders: fire!"], threat:["Direct hit!","Bullseye, crew!"], block:["Ha, missed us!","Steady as she goes!"],
+          scared:["We're hit!","Patch that hole!"], mad:["Not my ship!!","Abandon ship! 😭"], boom:["Sunk it! ⚓","Down she goes!"],
+          dbl:["Fire again! ⚡"], gain:["New gear aboard! ✨"], win:["Victory at sea!! 🎉","Best crew ever!"], lose:["The sea wins today… 😢"]},
+  momo:  {go:["Ahoy! My turn~","Okie, firing!"], threat:["I hit something!","Splash— no, a hit!"], block:["Plop! Just water~","Safe!"],
+          scared:["Eeep! A hole!","Uh-oh…"], mad:["My little boat! 🥺"], boom:["Bye-bye boat! 💥"], dbl:["Two splashes!"], gain:["Shiny! ✨"],
+          win:["I won? Yay!! 🌞"], lose:["Good game… 🥺"], think:["Hmm, where…","Looking at the waves…"]},
+  sora:  {go:["Aye aye!","Cannons ready."], threat:["Hit confirmed.","Too easy."], block:["Just a splash.","Saw that coming."],
+          scared:["Tch! Hit!","Hold the line!"], mad:["You…!","Lost one."], boom:["Ship down. ⚓"], dbl:["Double shot ⚡"], gain:["Nice."],
+          win:["Smooth sailing. GG!"], lose:["…Rematch!"], think:["Plotting a course…","…"]},
+  raiden:{go:["Fleet, fire at will!","Admiral's turn."], threat:["As planned.","Target struck."], block:["Your aim is poor.","Ha!"],
+          scared:["Impossible!","A lucky shot."], mad:["My flagship?!"], boom:["Sink them all. ⚓"], dbl:["Broadside! ⚡"], gain:["Excellent."],
+          win:["The sea is mine. 👑"], lose:["…Well fought."], think:["Calculating…","Studying the map…"]},
+  kaito: {go:["Arr, my turn!","Load the cannons!"], threat:["Yo-ho, a hit!","Arr! Got ye!"], block:["Ye missed, matey!","Har har!"],
+          scared:["Blimey!","Shiver me timbers!"], mad:["Me ship!!","Arrgh!"], boom:["To the bottom! 🏴‍☠️","Walk the plank!"],
+          dbl:["Double cannon ⚡"], gain:["Treasure! 💰"], win:["The treasure be mine! 🏴‍☠️"], lose:["Arr… next time."]},
+  ren:   {go:["Coordinates set.","Charting my shot…"], threat:["My map was right!","Hit, as predicted."], block:["Wrong square.","Logic wins."],
+          scared:["That's statistically rude!","Hit?!"], mad:["Recalculating…"], boom:["Sunk. ⚓"], dbl:["Second shot ⚡"], gain:["Useful."],
+          win:["Course complete. GG"], lose:["I need a better map."], think:["Calculating…"]},
+  taro:  {go:["Fire in the hole!","Boom time!"], threat:["Yeah! Hit!","Nailed it!"], block:["Woohoo, missed!","Not even close!"],
+          scared:["Ouch!","Hey!"], mad:["No way!!"], boom:["KA-BOOM! 💥"], dbl:["Again! Again! ⚡"], gain:["Power up!"],
+          win:["Champion of the sea! 🏆"], lose:["Argh, rematch!"], think:["Hmm…"]},
+  leo:   {go:["My turn, hehe!","Here goes!"], threat:["I hit it?! I hit it!","Wahoo!"], block:["Ha! Missed me!","Splash!"],
+          scared:["Yikes!","Bail the water!"], mad:["Noooo! 😭"], boom:["Glub glub! 💥"], dbl:["Bonus shot ⚡"], gain:["Ooh, a gift!"],
+          win:["Best cabin boy ever! 🎉"], lose:["I'll swab the deck… 😢"], think:["Uhh…"]},
+  yuki:  {go:["My turn, calmly.","Aim… fire."], threat:["A hit.","Gently done."], block:["Only water.","Calm seas."],
+          scared:["Oh!","A wave hit us…"], mad:["My ship…"], boom:["Sunk. ⚓"], dbl:["Once more ⚡"], gain:["How pretty ✨"],
+          win:["Smooth sailing~ 🎉"], lose:["Next tide, then."], think:["Hmm…"]},
+  aiko:  {go:["Pirate time~!","Yo-ho, my turn!"], threat:["Got you, matey!","Hehe, a hit!"], block:["Missed, teehee!","Not today~"],
+          scared:["Kyaa! Hit!","Eek!"], mad:["My pretty ship!"], boom:["Boom-boom! 🏴‍☠️"], dbl:["Double cute ⚡"], gain:["Treasure! 💎"],
+          win:["Pirate queen! 👑"], lose:["Uwaa… 😢"], think:["Hmm hmm…"]},
+  mei:   {go:["Diving in!","Let me look…"], threat:["Found one down there!","Hit!"], block:["Just fishes here~","Bubbles!"],
+          scared:["Oh no!","A leak!"], mad:["My boat! 🐚"], boom:["To the coral reef! 💥"], dbl:["Another dive ⚡"], gain:["A pearl! ✨"],
+          win:["Treasure from the deep! 🐚"], lose:["Back to the surface…"], think:["Swimming around…"]},
+  rin:   {go:["Radio check, firing!","Over!"], threat:["Hit confirmed, over!","Signal strong!"], block:["Nothing on radar~","Miss, over!"],
+          scared:["Mayday!","We're hit, over!"], mad:["Mayday, mayday! 😢"], boom:["Target gone, over! 📡"], dbl:["Repeat, fire again ⚡"], gain:["New signal! ✨"],
+          win:["Victory, over and out! 🎉"], lose:["Signal lost… 😢"], think:["Scanning… 📡"]}
 };
 const pick = a => a && a.length ? a[Math.floor(Math.random()*a.length)] : "";
 
@@ -1595,9 +1600,69 @@ function accSVG(c){
       <path d="M56 112 C50 56 76 34 100 34 C124 34 150 56 144 112" fill="none" stroke="${c.acc}" stroke-width="2" stroke-linecap="round" opacity=".8"/>
       <rect x="46" y="104" width="16" height="28" rx="7" fill="#2b3245" stroke="#151a26" stroke-width="1.6"/><rect x="138" y="104" width="16" height="28" rx="7" fill="#2b3245" stroke="#151a26" stroke-width="1.6"/>
       <rect x="49" y="110" width="5" height="16" rx="2.5" fill="${c.acc}"/><rect x="146" y="110" width="5" height="16" rx="2.5" fill="${c.acc}"/>`;
+    case "hoops": return `<circle cx="61" cy="132" r="6" fill="none" stroke="#f0c44e" stroke-width="2.4"/><circle cx="139" cy="132" r="6" fill="none" stroke="#f0c44e" stroke-width="2.4"/>`;
+    case "starfish": return `<g transform="translate(140 84) rotate(12)">${[0,72,144,216,288].map(a=>`<path d="M0 0 L-3.5 -2 L0 -11 L3.5 -2Z" fill="${c.acc}" stroke="#b5502c" stroke-width="1" transform="rotate(${a})"/>`).join("")}<circle r="3.4" fill="${c.acc}"/></g>`;
     case "ribbon": return `<g transform="translate(66 74)"><path d="M0 0 L-16 -10 L-14 8Z M0 0 L14 -12 L16 6Z" fill="${c.acc}" stroke="#a3204f" stroke-width="1.4"/><circle r="4.5" fill="#ff7aa8" stroke="#a3204f" stroke-width="1.4"/></g>`;
   }
   return "";
+}
+/* ---------- SEA CREW hats (v1.63.0) ---------- */
+function hatSVG(c){
+  let s = "";
+  if(c.patch) s += `<path d="M58 92 L140 80" stroke="#15131a" stroke-width="3"/><ellipse cx="82" cy="113" rx="15" ry="12.5" fill="#1a1820" stroke="#000" stroke-width="1.2"/>
+                    <path d="M74 108 q4 -3 9 -2" stroke="#55505e" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  if(c.mic) s += `<path d="M52 126 Q56 150 80 152" fill="none" stroke="#2b3245" stroke-width="3.2" stroke-linecap="round"/><rect x="79" y="147" width="11" height="8" rx="4" fill="#2b3245"/>`;
+  const anchor = (x,y,col)=>`<g transform="translate(${x} ${y})" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"><circle cy="-5" r="2"/><path d="M0 -3 V6 M-4 -1 H4 M-6 3 Q0 9 6 3"/></g>`;
+  switch(c.hat){
+    case "capt": case "officer": {
+      const top = c.hat==="capt" ? "#ffffff" : "#24335a", edge = c.hat==="capt" ? "#b9c0cf" : "#0f1730";
+      s += `<path d="M48 62 C46 32 154 32 152 62 Q100 74 48 62Z" fill="${top}" stroke="${edge}" stroke-width="1.8"/>
+            <path d="M60 60 Q100 68 140 60 L140 74 Q100 82 60 74Z" fill="#141c33"/><path d="M60 63 Q100 71 140 63" stroke="#f0c44e" stroke-width="2" fill="none"/>
+            <path d="M62 74 Q100 96 138 74 Q100 84 62 74Z" fill="#0b0d14"/><path d="M74 79 Q100 88 120 80" stroke="#fff" stroke-width="1.6" opacity=".35" fill="none"/>
+            <ellipse cx="100" cy="50" rx="11" ry="9" fill="#f0c44e" stroke="#a8791f" stroke-width="1.4"/>${anchor(100,51,"#7a5208")}`;
+      break; }
+    case "dixie":
+      s += `<g transform="rotate(-9 100 58)"><path d="M70 64 Q68 38 100 36 Q132 38 130 64Z" fill="#fff" stroke="#c9ccd6" stroke-width="1.6"/>
+            <path d="M56 66 Q56 56 100 56 Q144 56 144 66 Q144 76 100 74 Q56 76 56 66Z" fill="#fff" stroke="#c9ccd6" stroke-width="1.6"/>
+            <path d="M71 58 Q100 54 129 58" stroke="#2b4a8a" stroke-width="4" fill="none"/></g>`;
+      break;
+    case "bandana":
+      s += `<path d="M57 88 C54 52 78 36 100 36 C122 36 146 52 143 88 Q100 72 57 88Z" fill="${c.acc}" stroke="rgba(0,0,0,.35)" stroke-width="1.6"/>
+            ${[[78,56],[98,48],[120,56],[90,70],[112,68],[134,74],[68,74]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#fff" opacity=".9"/>`).join("")}
+            <path d="M140 78 L160 82 L154 96Z M140 82 L150 102 L138 100Z" fill="${c.acc}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><circle cx="141" cy="82" r="5" fill="${c.acc}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>`;
+      break;
+    case "tricorn":
+      s += `<path d="M66 62 C66 30 134 30 134 62Z" fill="#26222e" stroke="#0e0c12" stroke-width="1.6"/>
+            <path d="M38 66 Q62 44 100 52 Q138 44 162 66 Q130 60 100 78 Q70 60 38 66Z" fill="#2e2a38" stroke="#f0c44e" stroke-width="2.6"/>
+            <g transform="translate(100 46)"><path d="M-9 7 L9 -3 M-9 -3 L9 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cy="0" r="6.5" fill="#fff"/><circle cx="-2.4" cy="-.5" r="1.7" fill="#26222e"/><circle cx="2.4" cy="-.5" r="1.7" fill="#26222e"/></g>`;
+      break;
+    case "bicorne":
+      s += `<path d="M30 74 Q44 30 100 28 Q156 30 170 74 Q100 56 30 74Z" fill="#161a2c" stroke="#f0c44e" stroke-width="3"/>
+            <path d="M48 66 Q100 50 152 66" stroke="#f0c44e" stroke-width="1.4" fill="none" opacity=".6"/>
+            <circle cx="100" cy="48" r="9" fill="#2b4a8a" stroke="#f0c44e" stroke-width="2"/><circle cx="100" cy="48" r="3.5" fill="#fff"/>
+            <path d="M108 40 Q120 24 116 14" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+      break;
+    case "beanie":
+      s += `<path d="M53 80 C49 32 76 18 100 18 C124 18 151 32 147 80Z" fill="#2b3a66" stroke="#141d3a" stroke-width="1.6"/>
+            ${[70,85,100,115,130].map(x=>`<path d="M${x} 28 V66" stroke="#3d4f86" stroke-width="3" opacity=".7"/>`).join("")}
+            <circle cx="100" cy="17" r="9" fill="#d63a3a" stroke="#8e1f1f" stroke-width="1.4"/>
+            <rect x="55" y="66" width="90" height="17" rx="7" fill="#3d4f86" stroke="#141d3a" stroke-width="1.6"/>
+            ${[64,74,84,94,104,114,124,134].map(x=>`<path d="M${x} 69 V80" stroke="#2b3a66" stroke-width="2"/>`).join("")}`;
+      break;
+    case "sun":
+      s += `<path d="M72 66 C70 36 130 36 128 66Z" fill="#f5dc96" stroke="#b89448" stroke-width="1.6"/>
+            <ellipse cx="100" cy="68" rx="62" ry="12" fill="#f5dc96" stroke="#b89448" stroke-width="1.8"/>
+            <path d="M72 60 Q100 66 128 60 L128 66 Q100 72 72 66Z" fill="${c.acc}"/>
+            <g transform="translate(128 63)"><path d="M0 0 L-10 -7 L-9 6Z M0 0 L10 -7 L9 6Z" fill="${c.acc}" stroke="#1f8296" stroke-width="1.2"/><circle r="3.4" fill="${c.acc}" stroke="#1f8296" stroke-width="1.2"/></g>`;
+      break;
+    case "goggles":
+      s += `<path d="M58 80 Q100 62 142 80" stroke="#1d2430" stroke-width="7" fill="none"/>
+            ${[80,120].map(x=>`<ellipse cx="${x}" cy="${x===80?72:72}" rx="15" ry="11" fill="#7fe3ff" stroke="#f0a43a" stroke-width="4"/><path d="M${x-8} ${68} q5 -4 11 -3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>`).join("")}
+            <rect x="95" y="68" width="10" height="6" rx="2" fill="#f0a43a"/>`;
+      break;
+  }
+  return s;
 }
 function bodySVG(c){
   let s = `<path d="M90 156 L90 184 Q100 190 110 184 L110 156Z" fill="#f2c7b2"/>
@@ -1619,6 +1684,25 @@ function bodySVG(c){
       <path d="M116 202 L124 246 L110 246 L106 206Z" fill="${c.acc}" stroke="#a3222e" stroke-width="1.6"/><path d="M110 236 h14 M108 226 h14" stroke="#a3222e" stroke-width="1.5"/>`;
   if(c.collar==="coat") s += `<path d="M80 184 L100 212 L120 184 L128 196 L100 228 L72 196Z" fill="${c.outfit2}" stroke="#f0c44e" stroke-width="2"/>
       <path d="M100 228 L100 262" stroke="#f0c44e" stroke-width="2"/><circle cx="100" cy="240" r="3" fill="#f0c44e"/>`;
+  if(c.collar==="stripes") s += `<g clip-path="url(#bd${c.id})">${[206,218,230,242,254].map(y=>`<rect x="20" y="${y}" width="160" height="6" fill="${c.stripe}"/>`).join("")}</g>
+      <path d="M84 190 Q100 202 116 190" fill="none" stroke="${c.stripe}" stroke-width="4"/>`;
+  if(c.collar==="captcoat") s += `<path d="M86 190 L100 216 L114 190Z" fill="#fff"/><path d="M100 200 L96 206 L100 228 L104 206Z" fill="#111"/>
+      <path d="M80 190 L100 230 L120 190 L126 196 L100 246 L74 196Z" fill="${c.outfit2}" stroke="#f0c44e" stroke-width="1.6"/>
+      ${[[90,236],[110,236],[90,252],[110,252]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#f0c44e" stroke="#a8791f" stroke-width="1"/>`).join("")}
+      ${[-1,1].map(k=>`<g transform="translate(${100+k*58} 206) rotate(${k*24})"><rect x="-14" y="-5" width="28" height="10" rx="5" fill="#f0c44e" stroke="#a8791f" stroke-width="1.2"/>
+        ${[-10,-5,0,5,10].map(x=>`<path d="M${x} 5 v7" stroke="#f0c44e" stroke-width="2"/>`).join("")}</g>`).join("")}`;
+  if(c.collar==="vest") s += `<path d="M82 190 L100 206 L118 190 L120 262 L80 262Z" fill="#f4f1ea"/>
+      <path d="M86 196 Q100 214 114 196" fill="none" stroke="#d9d3c3" stroke-width="3"/>
+      <path d="M80 190 L94 262 L60 262 C62 230 68 208 80 190Z M120 190 L106 262 L140 262 C138 230 132 208 120 190Z" fill="${c.outfit2}" stroke="#f0c44e" stroke-width="1.6"/>
+      <path d="M62 238 Q100 250 138 238 L138 250 Q100 262 62 250Z" fill="${c.acc}"/>`;
+  if(c.collar==="wetsuit") s += `<path d="M100 192 L100 262" stroke="#c9d4dc" stroke-width="3"/><path d="M96 196 h8" stroke="#c9d4dc" stroke-width="3"/>
+      <path d="M40 232 Q70 214 84 196 L88 200 Q74 222 44 242Z M160 232 Q130 214 116 196 L112 200 Q126 222 156 242Z" fill="${c.acc}"/>`;
+  if(c.collar==="lifevest") s += `<path d="M76 192 L96 206 L96 262 L62 262 C62 232 66 208 76 192Z M124 192 L104 206 L104 262 L138 262 C138 232 134 208 124 192Z" fill="#ff8a1e" stroke="#b5560a" stroke-width="1.8"/>
+      ${[224,246].map(y=>`<path d="M64 ${y} H136" stroke="#1d2430" stroke-width="4"/><rect x="94" y="${y-4}" width="12" height="8" rx="1.5" fill="#cfd6e0" stroke="#1d2430" stroke-width="1.2"/>`).join("")}
+      <path d="M70 212 h18 M112 212 h18" stroke="#fff" stroke-width="3" opacity=".8"/>`;
+  if(c.collar==="radio") s += `<path d="M84 190 L100 208 L116 190" fill="none" stroke="${c.outfit2}" stroke-width="4"/>
+      <rect x="114" y="220" width="22" height="16" rx="3" fill="${c.outfit2}" stroke="#0c1810" stroke-width="1.2"/><path d="M118 226 h10" stroke="${c.acc}" stroke-width="2.4"/>
+      <path d="M124 220 Q122 210 128 204" stroke="#2b3245" stroke-width="2" fill="none"/><circle cx="72" cy="230" r="7" fill="#f0c44e" stroke="#a8791f" stroke-width="1.2"/>`;
   return s;
 }
 function extrasSVG(emo, boy){
@@ -1638,11 +1722,12 @@ function extrasSVG(emo, boy){
   return s;
 }
 function charSVG(key, emo, compact){
-  const c = Object.assign({boy:!!BOYS[key]}, CH[key]), id = ++svgN;
+  const id = ++svgN, c = Object.assign({boy:!!BOYS[key], id}, CH[key]);
   const vb = compact ? "36 12 128 148" : "0 0 200 262";
   return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
     <linearGradient id="ir${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.eye2}"/><stop offset=".55" stop-color="${c.eye}"/><stop offset="1" stop-color="#fff6c8"/></linearGradient>
+    <clipPath id="bd${id}"><path d="M24 262 C26 222 50 198 80 190 L100 198 L120 190 C150 198 174 222 176 262Z"/></clipPath>
     <radialGradient id="sk${id}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffeadf"/><stop offset="1" stop-color="#ffd9c6"/></radialGradient>
   </defs>
   ${hairBack(c)}
@@ -1655,6 +1740,7 @@ function charSVG(key, emo, compact){
   ${mouthSVG(emo)}
   ${hairFront(c)}
   ${accSVG(c)}
+  ${hatSVG(c)}
   </svg>`;
 }
 
