@@ -1,6 +1,18 @@
 {
-  "current": "1.69.1",
+  "current": "1.70.0",
   "releases": [
+    {
+      "v": "1.70.0",
+      "date": "2026-12-02",
+      "title": "Moving Day: wrap, take apart & build again",
+      "new": [
+        "Moving Day: the 🛡️ Wrap button is always there for things that need protection — it tells you what to buy if you have nothing to wrap with.",
+        "Moving Day: the rental van now comes with a small starter kit: blankets, covers, bubble wrap, stretch wrap and wardrobe boxes.",
+        "Moving Day: take apart beds, wardrobes, tables, desks, shelves and corner sofas even without a toolkit (an old screwdriver is slow but works).",
+        "Moving Day: at the new home you build the furniture again — and the client pays you for it!"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.69.1",
       "date": "2026-12-02",

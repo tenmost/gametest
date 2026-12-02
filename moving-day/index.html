@@ -230,6 +230,14 @@
   .card .rows{display:grid;grid-template-columns:1fr auto;gap:5px 14px;text-align:left;font-size:15px;background:#f2f7fb;border-radius:14px;padding:10px 14px}
   .card .rows b{text-align:right} .card .rows .neg{color:#d63b2f} .card .rows .pos{color:#2f9e44}
   .card .rows .tot{border-top:2px dashed #c9d8e6;padding-top:6px;font:400 20px "Lilita One",sans-serif}
+  .card .bld{display:flex;flex-direction:column;gap:8px}
+  .card .bldB{height:auto;white-space:normal;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;padding:10px 14px;font-size:16px;text-align:left}
+  .card .bldB small{font-size:12px;font-weight:700;opacity:.8}
+  .card .bldB:disabled{opacity:1} .card .bldB.done{background:#d9f5df;border-color:#2f9e44}
+  .card .bldB i{position:absolute;left:0;bottom:0;height:5px;width:0;background:#f2b705}
+  .card .bldB.busy i{animation:bldBar var(--d) linear forwards}
+  @keyframes bldBar{to{width:100%}}
+  .tbtn.off{opacity:.55;filter:grayscale(.6);animation:none}
   .card .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
   .card .new{background:#fff7e8;border:2px solid #ffd59a;border-radius:14px;padding:10px 12px;text-align:left;font-size:14px;line-height:1.5}
   .card .row1{display:flex;gap:10px;align-items:center;justify-content:center}
@@ -403,7 +411,7 @@ const BIG=new Set(["sofaL","piano","wardrobe","bed","table","fridge"]);      // 
 
 /* ================= VEHICLES ================= */
 const V=[
-  {n:"Rental van",      W:5, H:3, price:0,    rent:25, fuel:8,  k:"van old", logo:"RENT-A-VAN", body:"#eef0f3", cab:["#c7ccd4","#9aa3b0"], cw:1.7, ch:2.1, d:"Short wheelbase. $25 rent every job."},
+  {n:"Rental van",      W:5, H:3, price:0,    rent:25, fuel:8,  k:"van old", logo:"RENT-A-VAN", body:"#eef0f3", cab:["#c7ccd4","#9aa3b0"], cw:1.7, ch:2.1, d:"Short wheelbase. $25 rent every job — comes with a small kit of blankets, covers & wrap."},
   {n:"Old SWB van",     W:5, H:3, price:120,  fuel:8,  k:"van old", body:"#ffffff", cab:["#4fc3f7","#2196d8"], cw:1.7, ch:2.1, d:"Rusty, but yours — no more rent!"},
   {n:"LWB van",         W:6, H:4, price:320,  fuel:10, k:"van",   body:"#fff4d6", cab:["#ffb347","#f08a1c"], cw:1.9, ch:2.4, d:"Long wheelbase, high roof."},
   {n:"Luton van",       W:7, H:4, peak:2, price:700,  fuel:14, k:"luton", body:"#e8f6ff", cab:["#7ad97f","#3fb954"], cw:0, ch:2.5, d:"Box body + the Luton peak over the cab — perfect for fragile things."},
@@ -441,7 +449,7 @@ const SHOP=[
   {k:"tail",   e:"⬆️", req:3, lv:[{n:"No tail lift",d:"Needs a Luton or bigger."},{n:"Tail lift",p:500,d:"Heavy things (●●●+) 40% faster."}]},
  ]],
  ["🧰 Tools",[
-  {k:"tools",  e:"🔧", lv:[{n:"No tools",d:"Big furniture goes in one piece."},{n:"Toolkit & Allen keys",p:40,d:"🔧 Take apart beds, wardrobes, tables, desks, shelves & corner sofas (12 s)."},{n:"Cordless drill",p:120,d:"Take apart in 5 s."}]},
+  {k:"tools",  e:"🔧", lv:[{n:"Old screwdriver",d:"Take apart & rebuild furniture slowly (20 s)."},{n:"Toolkit & Allen keys",p:40,d:"Take apart beds, wardrobes, tables, desks, shelves & corner sofas in 12 s."},{n:"Cordless drill",p:120,d:"Take apart in 5 s."}]},
   {k:"tape",   e:"📝", lv:[{n:"No labels",d:""},{n:"Tape gun & markers",p:25,d:"Labelled boxes: clients tip 5%."}]},
  ]],
  ["💼 Business",[
@@ -559,7 +567,7 @@ const NEWRULE={
   money:`<b>💰 Running a business:</b> each job costs fuel (and rent while you hire the van). Helpers, parking permits and insurance cost money too. Your pay minus your costs = your profit!`,
   peak:`<b>🚚 Luton peak:</b> the little space <b>over the cab</b>. Real movers put fragile, light things up there.`,
   piano:`<b>🎹 Pianos</b> need 3 people — or 2 with a <b>piano board & hump straps</b>.`,
-  narrow:`<b>🚧 Narrow stairs:</b> big furniture and the fridge won't fit! <b>Take it apart</b> (🔧 toolkit) or <b>rent a furniture hoist</b> to lift it out through the window.`,
+  narrow:`<b>🚧 Narrow stairs:</b> big furniture and the fridge won't fit! <b>Take it apart</b> (🔧) or <b>rent a furniture hoist</b> to lift it out through the window.`,
   door:`<span class="tag d">OPEN FIRST</span> bag = what the client needs first. Load it <b>last, by the door</b> (◀ DOOR) for a bonus!`,
 };
 
@@ -584,6 +592,7 @@ const store={get:(k,d)=>{try{const v=localStorage.getItem("move_"+k);return v==n
 let P=Object.assign({money:0,own:0,stars:[],done:[],gear:{},prep:{crew:0,permit:0,ins:0}},store.get("p2",{}));
 const save=()=>store.set("p2",P);
 const G=k=>(P.gear&&P.gear[k])||0;
+const apartT=()=>[20,12,5][G("tools")]||5;
 let sound=store.get("sound",true);
 let S=null, timerId=0;
 
@@ -594,9 +603,9 @@ function capOf(type,it){
   if(pr.includes("dish")&&type==="kitchen") c=2;
   return c;
 }
-const has=k=>k==="blanket"?G("blanket")&&S&&S.pads>0:!!G(k);
+const has=k=>k==="blanket"?S&&S.pads>0:!!G(k);
 function missingOf(it){ return needOf(it.type).filter(m=>!(it.prot||[]).includes(m)); }
-function canWrap(it){ return missingOf(it).filter(m=>m==="blanket"?G("blanket"):G(m)); }
+function canWrap(it){ return missingOf(it).filter(m=>m==="blanket"?S&&S.pads>0:G(m)||(S&&S.kit&&S.kit[m]>0)); }
 function peopleFor(type,s=S){           // how many people this thing needs
   let n=1;
   if(APPL.has(type)) n=G("appl")?1:2;
@@ -675,7 +684,7 @@ function startJob(i){
   const j=J[i], vi=j.v===0?Math.min(P.own,1):j.v, v=V[vi], items=[], {W,H,g}=newGrid(v);
   j.rooms.forEach(([room,list],ri)=>list.forEach(type=>items.push({type,room:ri,done:false,broken:false,x:0,y:0,rot:0,prot:[]})));
   S={i,j,v,vi,W,H,W0:v.W,g,items,sel:-1,rot:0,cx:0,time:j.t,undo:[],undos:3,over:false,started:false,ended:false,
-     rent:v.rent||0,pads:[0,4,12,30][G("blanket")],need:[.5,.34,.01][G("straps")],crew:0,permit:0,ins:0,climber:0,hoist:G("hoist")?1:0,
+     rent:v.rent||0,pads:[0,4,12,30][G("blanket")]+(v.rent?3:0),kit:v.rent?{covers:2,bubble:2,wbox:2,wrap:2}:{},need:[.5,.34,.01][G("straps")],crew:0,permit:0,ins:0,climber:0,hoist:G("hoist")?1:0,
      scuff:0,scuffN:0,saved:0,warned:{}};
   show("game"); $("ttl").innerHTML=`${j.home}<small>${C[j.c].n} · ${v.n}</small>`;
   $("vehBox").innerHTML=vehHTML(vi,true); bindCargo();
@@ -697,8 +706,8 @@ function prep(){
   const draw=()=>{
     const types=S.items.map(i=>i.type);
     const need=Math.max(...types.map(t=>peopleFor(t))), have=CREW[S.crew].p;
-    const blocked=[...new Set(types.filter(t=>blockedNarrow(t)&&!(G("tools")&&T[t].apart)))];
-    const apartOnly=[...new Set(types.filter(t=>blockedNarrow(t)&&G("tools")&&T[t].apart))];
+    const blocked=[...new Set(types.filter(t=>blockedNarrow(t)&&!T[t].apart))];
+    const apartOnly=[...new Set(types.filter(t=>blockedNarrow(t)&&T[t].apart))];
     const fuel=Math.round(S.v.fuel*[1,.75][G("satnav")]);
     const cost=S.rent+fuel+CREW[S.crew].c+(S.permit?j.permit:0)+(S.ins?Math.round(j.pay*.06):0)+(S.climber?25:0)+(S.hoist&&!G("hoist")?70:0);
     const est=Math.round(S.items.reduce((a,it)=>a+carryOf(it.type),0));
@@ -712,9 +721,10 @@ function prep(){
         <b>🅿️ Parking</b><div class="opts">${opt(!S.permit,`Street — walk ${j.walk} m`,"per0")}${opt(S.permit,`Parking permit at the door <small>$${j.permit}</small>`,"per1")}</div>
         <b>🛡️ Insurance</b><div class="opts">${opt(!S.ins,"No cover","ins0")}${opt(S.ins,`Goods-in-transit <small>$${Math.round(j.pay*.06)}</small> — pays 80% of breakages`,"ins1")}</div>
       </div>
+      ${S.rent?`<div class="tipBox">🧰 The rental desk gave you a starter kit: 🧣 3 blankets, 🛋️ 2 covers, 🫧 2 bubble wrap, 🎞️ 2 stretch wrap, 👔 2 wardrobe boxes. Pick a thing and tap 🛡️ Wrap!</div>`:""}
       ${need>have?`<div class="warnBox">⚠ Some things need <b>${need} people</b> (${[...new Set(types.filter(t=>peopleFor(t)>have))].map(t=>T[t].e+" "+T[t].n).join(", ")}). You have ${have} — those would stay behind!</div>`:""}
-      ${blocked.length?`<div class="warnBox">🚧 Won't fit the narrow stairs: ${blocked.map(t=>T[t].e+" "+T[t].n).join(", ")}. Rent a hoist${apartOnly.length?"":", or buy a toolkit to take furniture apart"}!</div>`:""}
-      ${apartOnly.length?`<div class="tipBox">🔧 Narrow stairs: take apart ${apartOnly.map(t=>T[t].n.toLowerCase()).join(", ")} with your toolkit (or rent the hoist).</div>`:""}
+      ${blocked.length?`<div class="warnBox">🚧 Won't fit the narrow stairs: ${blocked.map(t=>T[t].e+" "+T[t].n).join(", ")}. Rent a hoist!</div>`:""}
+      ${apartOnly.length?`<div class="tipBox">🔧 Narrow stairs: take apart ${apartOnly.map(t=>T[t].n.toLowerCase()).join(", ")} (🔧 Take apart) or rent the hoist.</div>`:""}
       <div class="rows"><span>💼 Job pay</span><b>$${j.pay}</b><span>💸 Costs today${S.rent?" (incl. van rent)":""}</span><b class="neg">−$${cost}</b>
         <span>⏱ Time limit</span><b>${fmt(j.t)}</b><span>🚶 Carrying will take about</span><b>${fmt(est)}</b></div>
       <div class="acts"><button class="btn green" id="prepGo">🚚 Start the job</button></div>`;
@@ -756,7 +766,7 @@ function hud(){
   if(!S) return;
   $("pTime").textContent="⏱ "+fmt(S.time); $("pTime").classList.toggle("warn",S.time<=15&&!S.over);
   $("pBrk").textContent="💥 "+S.items.filter(it=>it.broken).length;
-  $("pBl").hidden=!G("blanket"); $("pBl").textContent="🧣 "+S.pads;
+  $("pBl").hidden=!G("blanket")&&!S.rent; $("pBl").textContent="🧣 "+S.pads;
   $("pCrew").textContent="👷 "+CREW[S.crew].p;
   $("btnUndo").textContent="↶ "+S.undos; $("btnUndo").disabled=!S.undos||!S.undo.length||S.over;
   $("btnGo").disabled=S.over;
@@ -821,37 +831,38 @@ function bestSpot(){
   S.cx=best?best.x:Math.max(0,Math.min(S.W-cellsOf(it.type,S.rot).w,S.cx));
 }
 function canCarry(type){ if(peopleFor(type)>CREW[S.crew].p) return `👥 Needs ${peopleFor(type)} people — you have ${CREW[S.crew].p}.`;
-  if(blockedNarrow(type)) return T[type].apart&&G("tools")?"🚧 Won't fit the narrow stairs — take it apart first!":"🚧 Won't fit the narrow stairs!"; return ""; }
+  if(blockedNarrow(type)) return T[type].apart?"🚧 Won't fit the narrow stairs — take it apart first!":"🚧 Won't fit the narrow stairs!"; return ""; }
 function renderHold(){
   const h=$("hold");
   if(S.sel<0){ h.innerHTML=`<span class="hTxt">${S.items.some(live)?"👈 Pick something from the house":"All loaded! 🎉"}</span>`; return; }
-  const it=S.items[S.sel], t=T[it.type], why=canCarry(it.type), ap=t.apart&&G("tools");
+  const it=S.items[S.sel], t=T[it.type], why=canCarry(it.type), ap=!!t.apart;
   const miss=missingOf(it), cw=canWrap(it), lack=miss.filter(m=>!cw.includes(m));
   const pline=needOf(it.type).length?`<br><span class="pl">🛡️ ${needOf(it.type).map(m=>`<i class="${(it.prot||[]).includes(m)?"ok":cw.includes(m)?"can":"no"}">${MAT[m].e} ${MAT[m].n}</i>`).join(" ")}</span>`:"";
   h.innerHTML=`<span class="e">${t.e}</span><span class="hTxt"><b>${t.n}</b> ${wDots(t.w)} 🚶${carryOf(it.type)}s ${tagsOf(it.type,it)}${pline}${why?`<br><span style="color:#d63b2f;font-weight:800">${why}</span>`:""}</span>
-    ${cw.length&&(!cw.includes("blanket")||S.pads>0||cw.length>1)?`<button class="tbtn wrapB" id="hWrap" title="Wrap it (W)">🛡️ Wrap ${wrapTime(it)}s</button>`:""}
-    ${ap?`<button class="tbtn" id="hApart" title="Take apart">🔧 Apart ${G("tools")>=2?5:12}s</button>`:""}
+    ${miss.length?`<button class="tbtn wrapB${cw.length?"":" off"}" id="hWrap" title="Wrap it (W)">🛡️ Wrap${cw.length?" "+wrapTime(it)+"s":""}</button>`:""}
+    ${ap?`<button class="tbtn" id="hApart" title="Take apart">🔧 Take apart ${apartT()}s</button>`:""}
     ${t.up?"":`<button class="tbtn" id="hRot" title="Turn (R / ↑ / right click / mouse wheel)">⟲ Turn</button>`}<button class="tbtn" id="hPut" title="Put back (Esc)">✕</button>`;
   if($("hRot")) $("hRot").onclick=rotate; $("hPut").onclick=()=>pick(S.sel);
   if($("hApart")) $("hApart").onclick=takeApart;
   if($("hWrap")) $("hWrap").onclick=wrapIt;
 }
-function wrapTime(it){ return Math.round(canWrap(it).filter(m=>m!=="blanket"||S.pads>0).length*2*CREW[S.crew].sp*2)/2||1; }
+function wrapTime(it){ return Math.round(canWrap(it).length*2*CREW[S.crew].sp*2)/2||1; }
 function wrapIt(){
   if(!S||S.sel<0) return; const it=S.items[S.sel]; let mats=canWrap(it);
-  if(mats.includes("blanket")&&S.pads<=0){ mats=mats.filter(m=>m!=="blanket"); say("🧣 No blankets left for this job!",1300); }
-  if(!mats.length) return;
+  if(!mats.length){ const m=missingOf(it); if(!m.length) return;
+    say(`🛡️ You have no ${m.map(x=>MAT[x].e+" "+MAT[x].n+(x==="blanket"?"s left":"")).join(" or ")} — buy ${m.length>1?"them":"it"} in 🚚 Garage & Shop after this job!`,3200); beep(300,.1,"square",.06); return; }
   const tm=wrapTime(it); S.time-=tm; floatTxt(`🛡️ −${tm}s`);
   it.prot=[...(it.prot||[]),...mats]; if(mats.includes("blanket")) S.pads--;
+  for(const m of mats) if(m!=="blanket"&&!G(m)&&S.kit[m]>0) S.kit[m]--;
   beep(700,.04); beep(900,.05,"sine",.1,.07); say(`🛡️ ${T[it.type].n}: ${mats.map(m=>MAT[m].e+" "+MAT[m].n).join(" + ")}`,1300);
   renderHouse(); renderHold(); ghost(); hud();
 }
 function takeApart(){
-  const k=S.sel, it=S.items[k], parts=T[it.type].apart; if(!parts||!G("tools")) return;
-  const tm=G("tools")>=2?5:12; S.time-=tm; floatTxt(`🔧 −${tm}s`);
+  const k=S.sel, it=S.items[k], parts=T[it.type].apart; if(!parts) return;
+  const tm=apartT(); S.time-=tm; floatTxt(`🔧 −${tm}s`);
   it.gone=true; S.sel=-1;
-  for(const p of parts) S.items.push({type:p,room:it.room,done:false,broken:false,x:0,y:0,rot:0,prot:[]});
-  beep(300,.05,"square",.06); beep(420,.05,"square",.06,.12); say(`🔧 ${T[it.type].n} taken apart!`,1200);
+  for(const p of parts) S.items.push({type:p,of:k,room:it.room,done:false,broken:false,x:0,y:0,rot:0,prot:(it.prot||[]).filter(m=>needOf(p).includes(m))});
+  beep(300,.05,"square",.06); beep(420,.05,"square",.06,.12); say(`🔧 ${T[it.type].n} taken apart — you'll build it again at the new home!`,1800);
   renderHouse(); renderHold(); ghost(); hud(); checkStuck();
 }
 
@@ -920,7 +931,7 @@ function drop(){
   const y=land(S.g,S.W,S.H,it.type,S.rot,S.cx);
   if(y==null){ say("✖ It doesn't fit there",1100); beep(180,.12,"sawtooth"); return; }
   if(!stable(S.g,S.W,S.H,it.type,S.rot,S.cx,y,S.need)){ say("✖ Too wobbly — it would fall over on the drive",1500); beep(180,.12,"sawtooth"); return; }
-  if(canWrap(it).filter(m=>m!=="blanket"||S.pads>0).length&&!S.warned[k]){ S.warned[k]=1; say("⚠ Not wrapped yet! Tap 🛡️ Wrap — or drop again to load it bare",2300); talk("Aren't you going to wrap that?! 😟","shock",1800); beep(300,.1,"square",.06); return; }
+  if(canWrap(it).length&&!S.warned[k]){ S.warned[k]=1; say("⚠ Not wrapped yet! Tap 🛡️ Wrap — or drop again to load it bare",2300); talk("Aren't you going to wrap that?! 😟","shock",1800); beep(300,.1,"square",.06); return; }
   let br=breaksOf(S.g,S.W,S.H,S.items,it.type,S.rot,S.cx,y);
   const saved=br.filter(o=>(S.items[o].prot||[]).includes("blanket")&&!S.items[o].padUsed); br=br.filter(o=>!saved.includes(o)); saved.forEach(o=>S.items[o].padUsed=1); S.saved+=saved.length;
   const ct=carryOf(it.type); S.time-=ct; if(ct) floatTxt(`🚶 −${ct}s`);
@@ -963,7 +974,7 @@ function undo(){
 }
 function canPlaceAny(){
   return S.items.some(it=>live(it) && !canCarry(it.type) && rotsOf(it.type).some(r=>{ for(let x=0;x<S.W;x++) if(placeOk(it.type,r,x)!=null) return true; return false; }))
-      || S.items.some(it=>live(it)&&T[it.type].apart&&G("tools")&&blockedNarrow(it.type));
+      || S.items.some(it=>live(it)&&T[it.type].apart&&blockedNarrow(it.type));
 }
 function checkStuck(){
   const st=$("stuck");
@@ -974,6 +985,25 @@ function checkStuck(){
 }
 
 /* ================= finish + money ================= */
+function builtOf(){
+  return S.items.map((it,k)=>({it,k})).filter(o=>o.it.gone&&T[o.it.type].apart).map(({it,k})=>{
+    const parts=S.items.filter(p=>p.of===k); return {type:it.type,ok:parts.every(p=>p.done&&!p.broken)}; });
+}
+function buildStep(R,next){
+  if(!R.pass||!R.builds.length){ next(); return; }
+  const B=R.builds, st=B.map(b=>b.ok?0:-1);
+  const draw=()=>{
+    $("card").innerHTML=`<div class="row1"><div class="av">${face(S.j.c,"happy")}</div><p style="text-align:left"><b>${C[S.j.c].n}:</b> We're here! Can you put my furniture back together?</p></div>
+      <h2>🏡 At the new home</h2><p>Tap each one to build it again 🔧</p>
+      <div class="bld">${B.map((b,i)=>`<button class="tbtn bldB ${st[i]===2?"done":st[i]===1?"busy":""}" data-i="${i}" ${st[i]!==0?"disabled":""}>${T[b.type].e} ${T[b.type].n}<small>${st[i]===-1?"❌ a part broke or was left behind":st[i]===2?"✅ built!":st[i]===1?"🔧 building…":"🔧 tap to build"}</small><i style="--d:${Math.min(1.6,apartT()/8)}s"></i></button>`).join("")}</div>
+      <div class="acts"><button class="btn green" id="bNext" ${st.includes(0)||st.includes(1)?"disabled":""}>See the results ▶</button></div>`;
+    $("card").querySelectorAll(".bldB").forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(st[i]) return; st[i]=1; draw();
+      beep(300,.05,"square",.06); beep(420,.05,"square",.06,.15); beep(360,.05,"square",.06,.3);
+      setTimeout(()=>{ st[i]=2; beep(880,.08,"sine",.1); draw(); },Math.min(1.6,apartT()/8)*1000); });
+    $("bNext").onclick=next;
+  };
+  draw(); $("ovCard").classList.add("on");
+}
 function grade(){
   const all=S.items.filter(i=>!i.gone), done=all.filter(i=>i.done), leftL=all.filter(i=>!i.done);
   // the drive: bare fragile things may break, bare furniture gets dusty / scratched / dented
@@ -995,6 +1025,7 @@ function grade(){
   const pay=pass?Math.round(S.j.pay*[1,1.05,1.12][G("brand")]):0;
   const time=pass&&!leftL.length?Math.min(Math.ceil(S.time),Math.round(S.j.pay*.2)):0;
   const tip=pass&&G("tape")?Math.round(S.j.pay*.05):0;
+  const builds=builtOf(), built=pass?builds.filter(b=>b.ok).length*12:0;
   const live_=done.filter(i=>!i.broken);
   const dusty=live_.filter(i=>missingOf(i).includes("covers")).length*4;
   const scratch=live_.filter(i=>missingOf(i).includes("wrap")).reduce((a,i)=>a+(i.type==="piano"?15:4),0);
@@ -1003,10 +1034,10 @@ function grade(){
   const fuel=Math.round(S.v.fuel*[1,.75][G("satnav")]);
   const costs={rent:S.rent,fuel,crew:CREW[S.crew].c,permit:S.permit?S.j.permit:0,ins:S.ins?Math.round(S.j.pay*.06):0,
     climber:S.climber&&!G("stairs")?25:0,hoist:S.hoist&&!G("hoist")?70:0,damage:pass?damage+leftCost:0,dusty:pass?dusty:0,scratch:pass?scratch:0,dent:pass?dent:0,crease:pass?crease:0,scuff:S.scuff};
-  const income=pay+time+(pass?front+door:0)+tip;
+  const income=pay+time+(pass?front+door:0)+tip+built;
   const spent=Object.values(costs).reduce((a,b)=>a+b,0);
   const fill=Math.round(S.g.filter(v=>v>=0).length/S.g.filter(v=>v!==-2).length*100);
-  return {proOk,pN:needP.length,pOk:okP.length,drive:S.drive,stars,left:leftL.length,broken:brokenL.length,insured,front,frontOk,door,doorOk,time,tip,pay,fill,pass,costs,income,spent,
+  return {builds,built,proOk,pN:needP.length,pOk:okP.length,drive:S.drive,stars,left:leftL.length,broken:brokenL.length,insured,front,frontOk,door,doorOk,time,tip,pay,fill,pass,costs,income,spent,
           total:income-spent,loaded:done.length,all:all.length};
 }
 function finish(){
@@ -1017,8 +1048,8 @@ function finish(){
   P.money=Math.max(0,P.money+R.total);
   if(R.pass){ if(R.stars>(P.stars[i]||0)) P.stars[i]=R.stars; if(!P.done.includes(i)) P.done.push(i); }
   save(); const myS=S;
-  setTimeout(()=>{
-    if(S!==myS) return;
+  setTimeout(()=>{ if(S===myS) buildStep(R,()=>{ if(S===myS) showResult(); }); },1600);
+  function showResult(){
     const starTxt=[0,1,2].map(k=>`<i>${k<R.stars?"⭐":"☆"}</i>`).join("");
     const mood=R.pass?(R.stars===3?"joy":"happy"):"sad";
     const line=R.pass?(R.stars===3?"Everything arrived perfectly! You're the best movers in town!":R.broken?"Thank you… but a few things broke. 😕":"Thank you! We got there!")
@@ -1029,7 +1060,7 @@ function finish(){
       <div class="stars">${starTxt}</div>
       <div class="rows"><span>📦 Loaded</span><b>${R.loaded} / ${R.all}</b><span>🚚 Truck space used</span><b>${R.fill}%</b>
       ${R.pass?`<span>💼 Job pay${G("brand")?" (your brand)":""}</span><b class="pos">+$${R.pay}</b>`:`<span>💼 Job pay</span><b class="neg">$0</b>`}
-      ${row("⏱ Fast bonus",R.time,"pos")}${R.pass?row("🚛 Heavy low & at the front",R.front,"pos"):""}${R.pass&&R.doorOk?row("🧳 Open-first bag by the door",R.door,"pos"):""}${row("📝 Tip for labelled boxes",R.tip,"pos")}
+      ${row("⏱ Fast bonus",R.time,"pos")}${R.pass?row("🚛 Heavy low & at the front",R.front,"pos"):""}${R.pass&&R.doorOk?row("🧳 Open-first bag by the door",R.door,"pos"):""}${row("📝 Tip for labelled boxes",R.tip,"pos")}${row(`🔧 Built again at the new home (${R.builds.filter(b=>b.ok).length})`,R.built,"pos")}
       ${row("🔑 Van rent",c.rent,"neg")}${row("⛽ Fuel",c.fuel,"neg")}${row("👷 Crew wages",c.crew,"neg")}${row("🅿️ Parking permit",c.permit,"neg")}
       ${row("🛡️ Insurance",c.ins,"neg")}${row("🪜 Stair climber rent",c.climber,"neg")}${row("🏗️ Hoist rent",c.hoist,"neg")}
       ${row(`💥 Broken / left behind${R.insured?` (insurance paid $${R.insured})`:""}`,c.damage,"neg")}${row("🛋️ Dusty sofas & beds",c.dusty,"neg")}${row("🔨 Dents (no blankets)",c.dent,"neg")}${row("🪵 Scratched wood",c.scratch,"neg")}
@@ -1049,7 +1080,7 @@ function finish(){
     $("eRetry").onclick=()=>{ close(); startJob(i); };
     if($("eNext")) $("eNext").onclick=()=>{ close(); startJob(i+1); };
     if($("eGar")) $("eGar").onclick=()=>{ close(); garage(); };
-  },1600);
+  }
 }
 
 /* ================= input ================= */
