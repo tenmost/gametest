@@ -1,6 +1,15 @@
 {
-  "current": "1.68.0",
+  "current": "1.68.1",
   "releases": [
+    {
+      "v": "1.68.1",
+      "date": "2026-12-02",
+      "title": "Privacy page",
+      "new": [
+        "New Privacy page: read in plain words what joyjoy.gg uses when you play. Find it in the footer of every page."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.68.0",
       "date": "2026-12-01",
@@ -20,7 +29,9 @@
         "Dragon Blaze: you have 3 fires — use them fast, then they refill one by one (watch the 🔥 dots under your dragon).",
         "Collect enough 🔥 Fire Orbs and your fire reaches right across the whole map!"
       ],
-      "fixed": ["Your dragon no longer breathes fire by mistake when you tap where it's flying."]
+      "fixed": [
+        "Your dragon no longer breathes fire by mistake when you tap where it's flying."
+      ]
     },
     {
       "v": "1.67.0",
@@ -31,7 +42,9 @@
         "New power-up ✚ Cross Fire: breathe fire in all 4 directions at once. 🔥 Fire Orbs make your fire reach further.",
         "🌋 Halfway through each round lava closes in from the edges — fly to the middle and fight it out!"
       ],
-      "fixed": ["No more hiding forever on an empty map at the end of a round."]
+      "fixed": [
+        "No more hiding forever on an empty map at the end of a round."
+      ]
     },
     {
       "v": "1.66.0",
