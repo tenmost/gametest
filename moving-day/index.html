@@ -106,6 +106,8 @@
   .room.pav{--wall:#e9eef3;--floor:#8d96a3;border-color:#5b6b80} .room.pav h3{color:#3d4c66}
   .chip.wet{background:#dff1ff;border-color:#5aa7e8}
   .job.store{background:#eaf6ff;border-color:#9cc8ee} .job.store.wait{opacity:.85}
+  .cond{width:100%;font:800 12px Inter,system-ui,sans-serif;color:#3a4a63;margin:2px 0 4px}
+  .cond i{display:block;height:7px;border-radius:9px;background:#e6dcc8;overflow:hidden;margin-top:3px} .cond u{display:block;height:100%}
   .job.day{background:#fff3d6;border-color:#f0b84a} .job.day.wait{opacity:.85;box-shadow:none}
   #play.rain #yard::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.55;
     background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(120,170,230,.55) 14px 16px);background-size:60px 60px;animation:rainfall .5s linear infinite}
@@ -611,6 +613,7 @@ const J=[
    rooms:[["Gallery",["art","art","art","vase","vase"]],["Treasures",["safe","safe","piano","mirror"]],["Office",["cabinet","cabinet","desk","pc","books","books"]],["Gift shop",["bigbox","bigbox","toys","toys"]]], nw:["finale"]},
 ];
 const NEWRULE={
+  van:`<b>🔧 Your van wears out:</b> every job makes your own van a bit older — old vans wear out faster. A worn van can <b>break down</b> on the road (tow + repair costs a lot!). <b>Service it</b> in 🚚 Garage & Shop. Watch out for traffic jams, broken lifts, extra boxes and traffic wardens too!`,
   office:`<b>💼 Office moves:</b> computers are <span class="tag f">FRAGILE</span> — bubble wrap them. Filing cabinets are full of paper: very heavy, 2 people.`,
   far:`<b>🌍 Long drive:</b> moving abroad means days on the road — <b>fuel costs 4× more</b>. A satnav saves fuel. Unwrapped fragile things have a long way to break!`,
   finale:`<b>🏛️ The big one:</b> the city museum! Only movers with their <b>own warehouse</b> (and enough storage crates) get this job.`,
@@ -749,6 +752,7 @@ function startJob(i,dj){
      scuff:0,scuffN:0,saved:0,warned:{},del:dj?dj.del:-1,
      rain:Math.random()<.5?{at:Math.round(j.t*(.25+Math.random()*.35)),on:false,warn:false}:null,el:0};
   $("play").classList.remove("rain");
+  rollEvents();
   show("game"); $("ttl").innerHTML=`${j.home}<small>${C[j.c].n} · ${v.n}${v.hired?" (hired)":""}</small>`;
   $("vehBox").innerHTML=vehHTML(vi,true); bindCargo();
   $("cAv").innerHTML=face(j.c); $("cBub").classList.remove("on");
@@ -756,10 +760,42 @@ function startJob(i,dj){
   renderHouse(); renderHold(); layout(); hud();
   storyThen(j.c,j.say,`🏠 ${j.home} · ${accessTxt(j)} · ${S.items.length} things · 💰 $${j.pay}`+(j.store&&!dj?`<br>📦 Storage job: the new home isn't ready — keep their things for ${j.store.h} hours, then deliver them`:""),()=>{
     const go=()=>prep();
-    const nw=[...(dj?[]:j.nw||[]),...(j.store&&!dj&&!P.seenStore?["storage"]:[]),...(!P.seenRain?["rain"]:[])];
+    const nw=[...(dj?[]:j.nw||[]),...(j.store&&!dj&&!P.seenStore?["storage"]:[]),...(!P.seenRain?["rain"]:[]),...(ownVan()&&!P.seenVan?["van"]:[])];
+    if(ownVan()) P.seenVan=1;
     if(j.store&&!dj) P.seenStore=1; P.seenRain=1; save();
-    if(nw.length && (dj||!(P.done||[]).includes(i)||nw.includes("storage")||nw.includes("rain"))) ruleCard(nw,go); else go();
+    if(nw.length && (dj||!(P.done||[]).includes(i)||nw.includes("storage")||nw.includes("rain")||nw.includes("van"))) ruleCard(nw,go); else go();
   });
+}
+/* ================= RANDOM EVENTS + VAN WEAR (v1.74.0, Dainis: "the van can break down etc.") =================
+   Own vans wear out every job (old ones faster). A worn van can break down on the drive (tow + repair),
+   any van can get a flat tyre. Jobs can start with a broken lift, a traffic jam, extra boxes the client forgot,
+   and a traffic warden may ticket a van parked on the street. Service your van in the garage. */
+const WEAR=[0,14,9,8,7,6,5];
+const wearOf=vi=>Math.round((P.wear&&P.wear[vi])||0);
+const serviceCost=vi=>Math.round(wearOf(vi)*(.6+vi*.3));
+function ownVan(){ return S&&!S.v.rent&&S.vi>0; }
+function rollEvents(){
+  const j=S.j, ev=S.ev={notes:[]}, rnd=Math.random;
+  if(j.lift&&rnd()<.2){ S.j={...j,lift:0}; ev.notes.push("🛗 The lift is <b>out of order</b> today — everything goes down the stairs!"); }
+  if(rnd()<.18){ ev.traffic=Math.round(j.t*.12); ev.notes.push(`🚦 <b>Traffic jam</b> on the way — you arrive ${ev.traffic} s late.`); }
+  const cells=S.W*S.H, used=S.items.reduce((a,it)=>a+cellsOf(it.type,0).cs.length,0);
+  if(rnd()<.15&&used+2<=cells*.78){ const last=j.rooms.length-1, ex=[["clothes","books","bigbox","toys"][rnd()*4|0],["clothes","books","pillows"][rnd()*3|0]];
+    ex.forEach(type=>S.items.push({type,room:last,done:false,broken:false,x:0,y:0,rot:0,prot:[],extra:1}));
+    ev.notes.push(`📦 Surprise! The client <b>forgot ${ex.length} more boxes</b>.`); }
+  if(rnd()<.3) ev.warden=Math.round(j.t*(.3+rnd()*.35));
+  if(ownVan()&&wearOf(S.vi)>=60) ev.notes.push(`⚠️ Your ${S.v.n} is <b>${100-wearOf(S.vi)}%</b> fit — it could break down on the road! Service it in 🚚 Garage & Shop.`);
+}
+function eventsTick(){
+  const ev=S.ev; if(!ev||ev.wardenDone||!ev.warden||S.el<ev.warden) return;
+  ev.wardenDone=1; if(S.permit) return;
+  S.ticket=30; beep(220,.25,"square",.06); say("🅿️ A traffic warden put a ticket on your van! −$30 (a parking permit stops this)",3200); talk("Oh no, a parking ticket! 😬","shock",2000);
+}
+function roadEvents(){            // on the drive to the new home
+  S.repair=0; S.tyre=0; S.wearBefore=wearOf(S.vi);
+  if(ownVan()){ const w=wearOf(S.vi);
+    if(Math.random()<Math.max(0,w-30)/130) S.repair=Math.round(40+w*1.2+S.vi*12);
+    P.wear=P.wear||{}; P.wear[S.vi]=Math.min(100,w+WEAR[S.vi]*(S.j.far?1.6:1)); }
+  if(!S.repair&&Math.random()<.05) S.tyre=25;
 }
 function accessTxt(j){ return (j.fl?`🏢 ${j.fl}${["","st","nd","rd"][j.fl]||"th"} floor`+(j.lift?" · lift":" · no lift"):"🏡 ground floor")+(j.narrow?" · narrow stairs":"")+` · 🚶 ${j.walk} m from parking`; }
 
@@ -786,6 +822,7 @@ function prep(){
         <b>🅿️ Parking</b><div class="opts">${opt(!S.permit,`Street — walk ${j.walk} m`,"per0")}${opt(S.permit,`Parking permit at the door <small>$${j.permit}</small>`,"per1")}</div>
         <b>🛡️ Insurance</b><div class="opts">${opt(!S.ins,"No cover","ins0")}${opt(S.ins,`Goods-in-transit <small>$${Math.round(j.pay*.06)}</small> — pays 80% of breakages`,"ins1")}</div>
       </div>
+      ${S.ev&&S.ev.notes.length?`<div class="warnBox">📢 <b>Today:</b><br>${S.ev.notes.join("<br>")}</div>`:""}
       <div class="${S.rain?"warnBox":"tipBox"}">${S.rain?`🌦️ Forecast: <b>rain</b> in about ${fmt(S.rain.at)}. Don't leave things outside unwrapped!`:"☀️ Forecast: dry all day."}</div>
       ${S.j.store&&S.del<0?`<div class="tipBox">📦 After loading, these things go into ${G("ware")>=2&&CRATES[G("crates")]-cratesUsed()>=Math.ceil(S.items.length/6)?"<b>your warehouse</b>":`a <b>self-storage unit</b> ($${SELF_STORE})`}. Deliver them in ${S.j.store.h} hours for +$${S.j.store.fee+Math.round(S.j.pay*.4)}.</div>`:""}
       ${S.v.hired?`<div class="tipBox">🔑 You hired a <b>${S.v.n}</b> for this job ($${S.rent}). Buy your own in 🚚 Garage & Shop to stop paying hire!</div>`:""}${S.rent?`<div class="tipBox">🧰 The rental desk gave you a starter kit: 🧣 3 blankets, 🛋️ 2 covers, 🫧 2 bubble wrap, 🎞️ 2 stretch wrap, 👔 2 wardrobe boxes. Pick a thing and tap 🛡️ Wrap!</div>`:""}
@@ -804,7 +841,7 @@ function prep(){
   };
   $("ovCard").classList.add("on"); draw();
 }
-function begin(){ S.started=true; renderHouse(); hud(); tick(); talk(["Let's go!","Ready when you are!","Thank you so much!"][Math.random()*3|0]); if(S.i===0) say("👆 Tap something in the house",2600); }
+function begin(){ if(S.ev&&S.ev.traffic){ S.time=Math.max(30,S.time-S.ev.traffic); setTimeout(()=>say(`🚦 Stuck in traffic — you lost ${S.ev.traffic} seconds!`,2600),300); } S.started=true; renderHouse(); hud(); tick(); talk(["Let's go!","Ready when you are!","Thank you so much!"][Math.random()*3|0]); if(S.i===0) say("👆 Tap something in the house",2600); }
 function storyThen(ck,text,meta,cb){
   $("story").innerHTML=`<div class="big">${face(ck,"joy")}</div><div class="sb"><div class="nmT">${C[ck].n}</div><div class="tx">${text}</div>${meta?`<div class="meta">${meta}</div>`:""}</div>`;
   const ov=$("ovStory"); ov.classList.add("on");
@@ -823,7 +860,7 @@ function tick(){
   timerId=setInterval(()=>{
     const now=performance.now(), dt=(now-last)/1000; last=now;
     if(!S||S.over||!S.started||document.hidden||$("ovCard").classList.contains("on")) return;
-    const before=Math.ceil(S.time); S.time-=dt; S.el+=dt; weather(dt); hud();
+    const before=Math.ceil(S.time); S.time-=dt; S.el+=dt; weather(dt); eventsTick(); hud();
     if(S.time<=10 && Math.ceil(S.time)!==before) beep(880,.06,"square",.05);
     if(S.time<=20 && before>20) talk("Hurry, the truck has to leave soon! ⏰","shock");
     if(S.time<=0){ S.time=0; say("⏰ Time's up — the truck is leaving!",2000); finish(); }
@@ -1142,7 +1179,7 @@ function grade(){
   if(S.j.store&&S.del<0&&pass){ storeOwn=G("ware")>=2&&CRATES[G("crates")]-cratesUsed()>=crN; if(!storeOwn) storeCost=SELF_STORE; }
   const fuel=Math.round(S.v.fuel*(S.j.far||1)*[1,.75][G("satnav")]);
   const costs={rent:S.rent,fuel,crew:CREW[S.crew].c,permit:S.permit?S.j.permit:0,ins:S.ins?Math.round(S.j.pay*.06):0,
-    climber:S.climber&&!G("stairs")?25:0,hoist:S.hoist&&!G("hoist")?70:0,damage:pass?damage+leftCost:0,dusty:pass?dusty:0,scratch:pass?scratch:0,dent:pass?dent:0,crease:pass?crease:0,scuff:S.scuff,wet:pass?wet:0,store:storeCost};
+    climber:S.climber&&!G("stairs")?25:0,hoist:S.hoist&&!G("hoist")?70:0,damage:pass?damage+leftCost:0,dusty:pass?dusty:0,scratch:pass?scratch:0,dent:pass?dent:0,crease:pass?crease:0,scuff:S.scuff,wet:pass?wet:0,store:storeCost,repair:S.repair||0,tyre:S.tyre||0,ticket:S.ticket||0};
   const income=pay+time+(pass?front+door:0)+tip+built;
   const spent=Object.values(costs).reduce((a,b)=>a+b,0);
   const fill=Math.round(S.g.filter(v=>v>=0).length/S.g.filter(v=>v!==-2).length*100);
@@ -1153,6 +1190,7 @@ function finish(){
   if(!S||S.ended) return; S.ended=S.over=true; clearInterval(timerId);
   $("gl").innerHTML=""; $("stuck").classList.remove("on"); hud();
   horn(); $("veh").classList.add("leave");
+  roadEvents();
   const R=grade(), i=S.i;
   // repeat jobs: no endless money — they only pay what you still need for the next truck
   const isDel=S.del>=0, isDay=!!S.j.daily, again=!isDel&&!isDay&&P.done.includes(i);
@@ -1187,7 +1225,7 @@ function finish(){
       ${row("🔑 Van rent",c.rent,"neg")}${row("⛽ Fuel",c.fuel,"neg")}${row("👷 Crew wages",c.crew,"neg")}${row("🅿️ Parking permit",c.permit,"neg")}
       ${row("🛡️ Insurance",c.ins,"neg")}${row("🪜 Stair climber rent",c.climber,"neg")}${row("🏗️ Hoist rent",c.hoist,"neg")}
       ${row(`💥 Broken / left behind${R.insured?` (insurance paid $${R.insured})`:""}`,c.damage,"neg")}${row("🛋️ Dusty sofas & beds",c.dusty,"neg")}${row("🔨 Dents (no blankets)",c.dent,"neg")}${row("🪵 Scratched wood",c.scratch,"neg")}
-      ${row("👔 Creased clothes",c.crease,"neg")}${row("🚪 Scuffed the house",c.scuff,"neg")}${row(`💧 Wet in the rain (${R.wetN})`,c.wet,"neg")}${row("🔐 Self-storage unit hire",c.store,"neg")}
+      ${row("👔 Creased clothes",c.crease,"neg")}${row("🚪 Scuffed the house",c.scuff,"neg")}${row(`💧 Wet in the rain (${R.wetN})`,c.wet,"neg")}${row("🔐 Self-storage unit hire",c.store,"neg")}${row("🔧 Broke down on the road — tow & repair",c.repair,"neg")}${row("🛞 Flat tyre",c.tyre,"neg")}${row("🅿️ Parking ticket",c.ticket,"neg")}
       <span class="tot">💰 Profit</span><b class="tot ${R.total>=0?"pos":"neg"}">${R.total<0?"−":""}$${Math.abs(R.total)}</b>
       ${R.again&&R.total>0?`<span>🔁 Repeat job — you keep</span><b class="${R.got?"pos":""}">$${R.got}</b>`:""}</div>
       ${R.again&&R.total>0?`<p style="font-size:13px">🔁 You already did this job. Repeat jobs only pay what you still need for your next truck — new jobs pay more!</p>`:""}
@@ -1196,6 +1234,8 @@ function finish(){
       ${R.pass?"":`<p>Each broken or left-behind thing costs a star. Heavy low and at the front, fragile on top!</p>`}
       ${(c.dusty||c.scratch||c.dent||c.crease)&&R.pass?`<p style="font-size:13px">💡 Pick a thing and tap 🛡️ Wrap before loading. Missing materials? Buy them in the shop.</p>`:""}
       ${stored?`<div class="tipBox">📦 ${stored.types.length} things are now in ${stored.own?`<b>your warehouse</b> (${stored.crates} crates)`:"a <b>self-storage unit</b>"}. Come back in <b>${S.j.store.h} hours</b> to deliver them to the new home!</div>`:""}
+      ${c.repair?`<div class="warnBox">🔧 Your ${S.v.n} <b>broke down</b> on the way! A tow truck brought everything to the new home. Old, worn vans break more — <b>service it</b> in 🚚 Garage & Shop.</div>`:""}
+      ${!c.repair&&ownVan()&&wearOf(S.vi)>=60?`<p style="font-size:13px">🔧 Your ${S.v.n} is only <b>${100-wearOf(S.vi)}%</b> fit. Service it soon!</p>`:""}
       ${R.wetN?`<p style="font-size:13px">💧 Things left on the pavement in the rain got wet. Wrap them, or keep them inside!</p>`:""}
       ${needCar?`<p>Next job needs a <b>${V[J[i+1].v].n}</b>: hire one for $${HIRE[J[i+1].v]}, or buy it for $${V[J[i+1].v].price} (you have <b>$${P.money}</b>).</p>`:""}
       ${nWare?`<p>🏛️ The last job needs <b>your own warehouse</b>. Buy the land ($1500) and build it ($3000) in 🚚 Garage & Shop — and some storage crates!</p>`:""}
@@ -1342,6 +1382,11 @@ function startDelivery(id){
     rooms:[[x.own?"Your warehouse":"Self-storage unit",x.types]]};
   startJob(-1,dj);
 }
+function condHTML(i){
+  const w=wearOf(i), fit=100-w, col=fit>=60?"#2f9e44":fit>=35?"#e0a100":"#d6453a", c=serviceCost(i);
+  return `<div class="cond"><span>🔧 Condition <b style="color:${col}">${fit}%</b></span><i><u style="width:${fit}%;background:${col}"></u></i></div>
+    ${w>0?`<button class="btn ${P.money>=c?"gold":""}" ${P.money>=c?"":"disabled"}>🔧 Service $${c}</button>`:`<span style="font-weight:800;color:#2f9e44">✓ Yours · just serviced</span>`}`;
+}
 function garage(){
   show("garage"); $("wallet2").textContent=money();
   const L=$("cars"); L.innerHTML="";
@@ -1352,9 +1397,10 @@ function garage(){
         <span style="font-weight:800;color:${P.own?"#7a6440":"#2f9e44"}">${P.own?"Returned ✓":"🔑 Rented"}</span>`; L.appendChild(d); return; }
     d.className="car"+(own?" own":"");
     d.innerHTML=`<div class="pic">${vehHTML(i,false)}</div><b>${v.n}</b><small>Cargo ${v.W}×${v.H}${v.peak?" + peak":""} · fuel $${v.fuel}/job · ${v.d}</small>
-      ${own?`<span style="font-weight:800;color:#2f9e44">✓ Yours</span>`:`<button class="btn ${nextBuy&&P.money>=v.price?"gold":""}" ${nextBuy&&P.money>=v.price?"":"disabled"}>Buy $${v.price}</button>`}`;
+      ${own?(i===P.own?condHTML(i):`<span style="font-weight:800;color:#2f9e44">✓ Yours</span>`):`<button class="btn ${nextBuy&&P.money>=v.price?"gold":""}" ${nextBuy&&P.money>=v.price?"":"disabled"}>Buy $${v.price}</button>`}`;
     const b=d.querySelector("button");
-    if(b) b.onclick=()=>{ P.money-=v.price; P.own=i; save(); fanfare(); garage(); };
+    if(b&&!own) b.onclick=()=>{ P.money-=v.price; P.own=i; P.wear=P.wear||{}; P.wear[i]=0; save(); fanfare(); garage(); };
+    if(b&&own) b.onclick=()=>{ const c=serviceCost(i); if(P.money<c) return; P.money-=c; P.wear[i]=0; save(); fanfare(); garage(); };
     L.appendChild(d);
   });
   const Gd=$("gear"); Gd.innerHTML="";
@@ -1374,7 +1420,7 @@ function garage(){
   });
 }
 $("gBack").onclick=menu; $("btnGarage").onclick=garage;
-$("btnRules").onclick=()=>ruleCard(["protect","weight","fragile","upright","careful","carry","stairs","crew","narrow","peak","money","front","door"]);
+$("btnRules").onclick=()=>ruleCard(["protect","weight","fragile","upright","careful","carry","stairs","crew","narrow","peak","money","front","door","van"]);
 $("btnSnd").onclick=()=>{ sound=!sound; store.set("sound",sound); $("btnSnd").textContent=sound?"🔊":"🔇"; };
 $("btnSnd").textContent=sound?"🔊":"🔇";
 $("btnReset").onclick=()=>ask("Start the whole game again from the beginning? Your money, vans, gear and stars will be gone.","↺ Yes, start over",()=>{
@@ -1396,7 +1442,7 @@ function fanfare(){ [523,659,784,1047].forEach((f,i)=>beep(f,.22,"triangle",.12,
 
 /* test hook + level checker (random greedy mover, bare-hand caps: heaviest first, nothing breaks, nothing wobbles) */
 const baseCap=t=>T[t].cap??T[t].w;
-window.__md={T,J,V,get P(){return P;},startDelivery,takeOut,putOutside,SHOP,GEAR,CREW,cellsOf,rotsOf,land,stable,breaksOf,carryOf,peopleFor,get S(){return S;},startJob,drop,pick,rotate,finish,grade,menu,garage,prep,takeApart,
+window.__md={T,J,V,get P(){return P;},rollEvents,roadEvents,wearOf,serviceCost,startDelivery,takeOut,putOutside,SHOP,GEAR,CREW,cellsOf,rotsOf,land,stable,breaksOf,carryOf,peopleFor,get S(){return S;},startJob,drop,pick,rotate,finish,grade,menu,garage,prep,takeApart,
   solve(i,tries=600){ const j=J[i]; return this.solveTypes(j.rooms.flatMap(r=>r[1]),V[j.v],tries); },
   dailyJob,nextNeed,
   solveTypes(types,v,tries=600){
