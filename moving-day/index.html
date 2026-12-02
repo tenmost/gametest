@@ -293,7 +293,7 @@
 <section class="screen on" id="menu">
   <h1><span class="a">Moving</span> <span class="b">Day</span></h1>
   <p class="sub">Start with a rented van and bare hands — grow into a real removal company!</p>
-  <div class="mRow"><div class="wallet" id="wallet"></div><button class="btn gold" id="btnPlay">▶ Next job</button><button class="btn" id="btnGarage">🚚 Garage & Shop</button><button class="btn" id="btnRules">📖 Rules</button><button class="btn" id="btnSnd">🔊</button></div>
+  <div class="mRow"><div class="wallet" id="wallet"></div><button class="btn gold" id="btnPlay">▶ Next job</button><button class="btn" id="btnGarage">🚚 Garage & Shop</button><button class="btn" id="btnRules">📖 Rules</button><button class="btn" id="btnSnd">🔊</button><button class="btn" id="btnReset" title="Start the whole game again">↺ Start over</button></div>
   <div class="panelW"><h2>📋 Jobs <span class="sp"></span><small id="jobHint" style="font:800 12px Inter;color:#5a6b85"></small></h2><div class="jobs" id="jobs"></div></div>
 </section>
 
@@ -1190,6 +1190,8 @@ $("gBack").onclick=menu; $("btnGarage").onclick=garage;
 $("btnRules").onclick=()=>ruleCard(["protect","weight","fragile","upright","careful","carry","stairs","crew","narrow","peak","money","front","door"]);
 $("btnSnd").onclick=()=>{ sound=!sound; store.set("sound",sound); $("btnSnd").textContent=sound?"🔊":"🔇"; };
 $("btnSnd").textContent=sound?"🔊":"🔇";
+$("btnReset").onclick=()=>ask("Start the whole game again from the beginning? Your money, vans, gear and stars will be gone.","↺ Yes, start over",()=>{
+  P={money:0,own:0,stars:[],done:[],gear:{},prep:{crew:0,permit:0,ins:0},intro:0}; save(); menu(); });
 function floatTxt(t,bad){ const f=document.createElement("div"); f.className="flt"+(bad?" bad":""); f.textContent=t; $("yard").appendChild(f); setTimeout(()=>f.remove(),1200); }
 let msgT=0;
 function say(t,ms=1500){ const m=$("msg"); m.textContent=t; m.classList.add("on"); clearTimeout(msgT); msgT=setTimeout(()=>m.classList.remove("on"),ms); }

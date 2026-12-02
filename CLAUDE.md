@@ -261,6 +261,7 @@ RPS Rivals (formerly "Space Duel") is a 3D rock-paper-scissors browser game. Nam
 - v1.70.1 (Dainis: no endless money): a REPEAT job (already in `P.done`) adds only `min(profit, price of the next needed vehicle − money)` (`R.got`, shown as "🔁 Repeat job — you keep"); when no vehicle is needed (or all jobs done) repeats pay $0. Losses still count.
 - v1.70.2 (Dainis): UNDO is unlimited (`S.undos` removed) but each one costs time `undoT()` = half the item's carry time, min 2 s (button shows "↶ Ns").
 - v1.71.0 (Dainis was stuck with $13 and no LWB): HIRE — a job whose vehicle you don't own starts with a hired copy (`{...V[vi],rent:HIRE[vi],hired:1}`, `HIRE`=[0,0,60,100,170,260,380] next to `GEAR`), shown on the job card ("🔑 hire $N"), the prep card and the title; hired vehicles also get the rental kit. Jobs are never locked by vehicle any more, only by finishing the job before. Repeat-job pay cap (v1.70.1) still uses the next vehicle's PRICE.
+- v1.71.1 (Dainis): ↺ Start over button `#btnReset` on the menu row (confirm via `ask`) resets `P` to a fresh save (intro shows again).
 - Spreadsheet "Moving Day — vehicles, gear & jobs" (Sheets artifact) lists vehicles, all equipment and job access.
 
 ## LAYOUT RULE (Dainis, Nov 2026 — both brothers' Claudes MUST follow)

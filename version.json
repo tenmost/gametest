@@ -1,6 +1,15 @@
 {
-  "current": "1.71.0",
+  "current": "1.71.1",
   "releases": [
+    {
+      "v": "1.71.1",
+      "date": "2026-12-02",
+      "title": "Moving Day: start over",
+      "new": [
+        "Moving Day: new ↺ Start over button on the jobs page — play the whole game again from the beginning."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.71.0",
       "date": "2026-12-02",
