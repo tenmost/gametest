@@ -313,7 +313,7 @@
     <div class="ttl" id="ttl"></div>
     <div class="pill" id="pTime">⏱ 1:30</div>
     <div class="pill" id="pCrew" title="Crew">👷 1</div><div class="pill" id="pBl" title="Blankets left" hidden>🧣 0</div><div class="pill" id="pBrk" title="Broken">💥 0</div>
-    <button class="tbtn" id="btnUndo" title="Undo (Z)">↶ 3</button>
+    <button class="tbtn" id="btnUndo" title="Take the last thing back out (Z) — costs time">↶</button>
     <button class="tbtn go" id="btnGo" title="Send the truck now">🚚 Go</button>
   </div>
   <div id="play">
@@ -683,7 +683,7 @@ function startJob(i){
   $("ovCard").classList.remove("on");
   const j=J[i], vi=j.v===0?Math.min(P.own,1):j.v, v=V[vi], items=[], {W,H,g}=newGrid(v);
   j.rooms.forEach(([room,list],ri)=>list.forEach(type=>items.push({type,room:ri,done:false,broken:false,x:0,y:0,rot:0,prot:[]})));
-  S={i,j,v,vi,W,H,W0:v.W,g,items,sel:-1,rot:0,cx:0,time:j.t,undo:[],undos:3,over:false,started:false,ended:false,
+  S={i,j,v,vi,W,H,W0:v.W,g,items,sel:-1,rot:0,cx:0,time:j.t,undo:[],over:false,started:false,ended:false,
      rent:v.rent||0,pads:[0,4,12,30][G("blanket")]+(v.rent?3:0),kit:v.rent?{covers:2,bubble:2,wbox:2,wrap:2}:{},need:[.5,.34,.01][G("straps")],crew:0,permit:0,ins:0,climber:0,hoist:G("hoist")?1:0,
      scuff:0,scuffN:0,saved:0,warned:{}};
   show("game"); $("ttl").innerHTML=`${j.home}<small>${C[j.c].n} · ${v.n}</small>`;
@@ -768,7 +768,7 @@ function hud(){
   $("pBrk").textContent="💥 "+S.items.filter(it=>it.broken).length;
   $("pBl").hidden=!G("blanket")&&!S.rent; $("pBl").textContent="🧣 "+S.pads;
   $("pCrew").textContent="👷 "+CREW[S.crew].p;
-  $("btnUndo").textContent="↶ "+S.undos; $("btnUndo").disabled=!S.undos||!S.undo.length||S.over;
+  $("btnUndo").textContent=S.undo.length?"↶ "+undoT()+"s":"↶"; $("btnUndo").disabled=!S.undo.length||S.over;
   $("btnGo").disabled=S.over;
 }
 let talkT=0;
@@ -961,14 +961,17 @@ function drop(){
   if(!S.items.some(live)){ S.over=true; setTimeout(()=>finish(),dt*1000+600); return; }
   checkStuck();
 }
+// taking something back out of the truck: unlimited, but it costs time (like in real life)
+function undoT(){ const u=S&&S.undo[S.undo.length-1]; return u?Math.max(2,Math.round(carryOf(S.items[u.k].type)*.5)):0; }
 function undo(){
-  if(!S||S.over||!S.undos||!S.undo.length) return;
+  if(!S||S.over||!S.undo.length) return;
+  const tm=undoT();
   const {k,br,saved,sc}=S.undo.pop(), it=S.items[k]; (saved||[]).forEach(o=>S.items[o].padUsed=0); S.saved-=(saved||[]).length;
   if(sc){ S.scuff-=sc; S.scuffN--; }
   for(let i=0;i<S.g.length;i++) if(S.g[i]===k) S.g[i]=-1;
   it.done=false; for(const o of br){ S.items[o].broken=false; $("layer").querySelector(`[data-k="${o}"]`)?.classList.remove("broken","crush"); }
   $("layer").querySelector(`[data-k="${k}"]`)?.remove();
-  S.undos--; S.sel=k; S.rot=it.rot; S.cx=it.x;
+  S.time-=tm; floatTxt(`↶ −${tm}s`); S.sel=k; S.rot=it.rot; S.cx=it.x;
   $("stuck").classList.remove("on");
   beep(400,.06); renderHouse(); renderHold(); ghost(); hud();
 }
@@ -981,7 +984,7 @@ function checkStuck(){
   if(!S.items.some(live)||canPlaceAny()){ st.classList.remove("on"); return; }
   const left=S.items.filter(live).length;
   $("stuckT").textContent=`Nothing else can go in — ${left} thing${left>1?"s":""} left!`;
-  $("stUndo").disabled=!S.undos; st.classList.add("on");
+  $("stUndo").disabled=!S.undo.length; st.classList.add("on");
 }
 
 /* ================= finish + money ================= */
