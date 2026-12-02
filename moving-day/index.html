@@ -1045,7 +1045,11 @@ function finish(){
   $("gl").innerHTML=""; $("stuck").classList.remove("on"); hud();
   horn(); $("veh").classList.add("leave");
   const R=grade(), i=S.i;
-  P.money=Math.max(0,P.money+R.total);
+  // repeat jobs: no endless money — they only pay what you still need for the next truck
+  const again=P.done.includes(i), nj=J.find((_,k)=>!P.done.includes(k));
+  const need=nj&&nj.v>P.own?Math.max(0,V[nj.v].price-P.money):0;
+  R.again=again; R.got=again&&R.total>0?Math.min(R.total,need):R.total;
+  P.money=Math.max(0,P.money+R.got);
   if(R.pass){ if(R.stars>(P.stars[i]||0)) P.stars[i]=R.stars; if(!P.done.includes(i)) P.done.push(i); }
   save(); const myS=S;
   setTimeout(()=>{ if(S===myS) buildStep(R,()=>{ if(S===myS) showResult(); }); },1600);
@@ -1065,7 +1069,9 @@ function finish(){
       ${row("🛡️ Insurance",c.ins,"neg")}${row("🪜 Stair climber rent",c.climber,"neg")}${row("🏗️ Hoist rent",c.hoist,"neg")}
       ${row(`💥 Broken / left behind${R.insured?` (insurance paid $${R.insured})`:""}`,c.damage,"neg")}${row("🛋️ Dusty sofas & beds",c.dusty,"neg")}${row("🔨 Dents (no blankets)",c.dent,"neg")}${row("🪵 Scratched wood",c.scratch,"neg")}
       ${row("👔 Creased clothes",c.crease,"neg")}${row("🚪 Scuffed the house",c.scuff,"neg")}
-      <span class="tot">💰 Profit</span><b class="tot ${R.total>=0?"pos":"neg"}">${R.total<0?"−":""}$${Math.abs(R.total)}</b></div>
+      <span class="tot">💰 Profit</span><b class="tot ${R.total>=0?"pos":"neg"}">${R.total<0?"−":""}$${Math.abs(R.total)}</b>
+      ${R.again&&R.total>0?`<span>🔁 Repeat job — you keep</span><b class="${R.got?"pos":""}">$${R.got}</b>`:""}</div>
+      ${R.again&&R.total>0?`<p style="font-size:13px">🔁 You already did this job. Repeat jobs only pay what you still need for your next truck — new jobs pay more!</p>`:""}
       <div class="proBox ${R.proOk?"ok":""}">🛡️ Wrapped properly: <b>${R.pOk} / ${R.pN}</b> ${R.proOk?"— a real pro! ⭐⭐⭐ possible":"— 3 ⭐ only when EVERYTHING is wrapped"}
         ${R.drive.length?`<br>🚚 On the drive, unwrapped: ${R.drive.map(i=>T[i.type].e+" "+T[i.type].n.toLowerCase()).join(", ")} broke!`:""}</div>
       ${R.pass?"":`<p>Each broken or left-behind thing costs a star. Heavy low and at the front, fragile on top!</p>`}
@@ -1140,7 +1146,7 @@ function menu(){
     L.appendChild(b);
   });
   const nj=nextI<0?null:J[nextI];
-  $("jobHint").textContent=nj&&nj.v>P.own?`Save $${V[nj.v].price} for a ${V[nj.v].n} — do old jobs again!`:"";
+  $("jobHint").textContent=nj&&nj.v>P.own?`Save $${V[nj.v].price} for a ${V[nj.v].n} — repeat jobs pay only what you still need!`:"";
   if(!P.intro){ P.intro=1; save(); storyThen("joe","So you want to be a mover, kid? All you've got is a rented van and your bare hands. Do good work, save your money, buy real gear — and one day you'll run a whole truck company!","Tip: 🚚 Garage & Shop has gloves, sack trucks, blankets, straps, hoists — and your own van.",()=>{}); }
   $("btnPlay").onclick=()=>{ if(nextI<0) startJob(J.length-1); else if(J[nextI].v>P.own) garage(); else startJob(nextI); };
 }
