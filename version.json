@@ -1,6 +1,16 @@
 {
-  "current": "1.68.1",
+  "current": "1.69.0",
   "releases": [
+    {
+      "v": "1.69.0",
+      "date": "2026-12-02",
+      "title": "New game: Moving Day",
+      "new": [
+        "New game: Moving Day! Start with a rented van and bare hands, wrap everything, stack the truck like a real mover and grow into a big removal company.",
+        "12 jobs, 7 vehicles from a rental van to an 18-tonne lorry, and a shop full of real moving gear."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.68.1",
       "date": "2026-12-02",

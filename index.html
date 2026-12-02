@@ -11,7 +11,7 @@ var h=location.hash||'';if(keep||/access_token=|refresh_token=|type=recovery|err
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>joyjoy.gg — Enjoy Good Games | Free browser games</title>
-<meta name="description" content="joyjoy.gg — free games in your browser. Play RPS Rivals, 3D rock-paper-scissors duels with heroes, arenas and ranked online matches, Four in a Row, Sea Battle and Dragon Blaze. One account for every game.">
+<meta name="description" content="joyjoy.gg — free games in your browser. Play RPS Rivals, 3D rock-paper-scissors duels with heroes, arenas and ranked online matches, Four in a Row, Sea Battle, Dragon Blaze and Moving Day. One account for every game.">
 <link rel="canonical" href="https://joyjoy.gg/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -22,7 +22,7 @@ var h=location.hash||'';if(keep||/access_token=|refresh_token=|type=recovery|err
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="joyjoy.gg — Enjoy Good Games"><meta name="twitter:image" content="https://joyjoy.gg/og-image.jpg?v=3">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","name":"joyjoy","alternateName":["JOYJOY.GG","joyjoy.gg"],"url":"https://joyjoy.gg/"},
 {"@context":"https://schema.org","@type":"Organization","name":"joyjoy","url":"https://joyjoy.gg/","logo":"https://joyjoy.gg/icon-512.png","slogan":"Enjoy Good Games"},
-{"@context":"https://schema.org","@type":"ItemList","name":"joyjoy.gg games","itemListElement":[{"@type":"ListItem","position":1,"name":"RPS Rivals","url":"https://joyjoy.gg/rps-rivals/"},{"@type":"ListItem","position":2,"name":"Four in a Row","url":"https://joyjoy.gg/four-in-a-row/"},{"@type":"ListItem","position":3,"name":"Sea Battle","url":"https://joyjoy.gg/sea-battle/"},{"@type":"ListItem","position":4,"name":"Dragon Blaze","url":"https://joyjoy.gg/dragon-blaze/"}]}]</script>
+{"@context":"https://schema.org","@type":"ItemList","name":"joyjoy.gg games","itemListElement":[{"@type":"ListItem","position":1,"name":"RPS Rivals","url":"https://joyjoy.gg/rps-rivals/"},{"@type":"ListItem","position":2,"name":"Four in a Row","url":"https://joyjoy.gg/four-in-a-row/"},{"@type":"ListItem","position":3,"name":"Sea Battle","url":"https://joyjoy.gg/sea-battle/"},{"@type":"ListItem","position":4,"name":"Dragon Blaze","url":"https://joyjoy.gg/dragon-blaze/"},{"@type":"ListItem","position":5,"name":"Moving Day","url":"https://joyjoy.gg/moving-day/"}]}]</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Cinzel:wght@700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -80,6 +80,10 @@ h2{margin:0;font-family:Cinzel,serif;font-weight:900;letter-spacing:.06em}
 .sea{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:8px;border-radius:10px;border:2px solid #3f7fa8;background:#0f2a3e}
 .sea i{width:18px;height:18px;border-radius:3px;background:#143a54;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:900;color:#8fd0ff}
 .sea i.s{background:#4b5d6e}.sea i.h{background:#ff6b5b;color:#fff}.sea i.m{color:#5f98c0}
+.mdv{display:flex;align-items:flex-end;gap:8px;font-size:34px}.mdv .a{font-size:20px;margin-bottom:14px}
+.mdv .tr{display:flex;align-items:flex-end}.mdv .bx{display:grid;grid-template-columns:repeat(3,26px);gap:2px;padding:4px;background:#3a4252;border:4px solid #fff;border-radius:8px 4px 4px 4px}
+.mdv .bx i{width:26px;height:26px;border-radius:4px;font-style:normal;font-size:15px;display:flex;align-items:center;justify-content:center}
+.mdv .cb{width:30px;height:40px;background:linear-gradient(180deg,#ff8a3d,#e5642a);border-radius:4px 14px 4px 4px;margin-left:2px}
 .blz{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;padding:7px;border-radius:10px;border:2px solid #d8b25a;background:#4aa349}
 .blz i{width:19px;height:19px;border-radius:4px;background:#5cb85a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;line-height:1}
 .blz i.r{background:#8a8d9a}.blz i.b{background:radial-gradient(circle at 40% 35%,#4dbb5d,#23753a 70%);border-radius:50%}.blz i.f{background:#ffb02e;font-size:11px}.blz i.e{background:#1b1f2b;border-radius:50%;font-size:11px}
@@ -184,6 +188,17 @@ footer{border-top:1px solid #2e2a20}
           <p>Fly your little dragon, breathe fire, burn the bushes and find power-ups. Lava closes in — be the last dragon standing, vs the computer or a friend online.</p>
           <div class="sp"></div>
           <a class="btn gold" href="/dragon-blaze/">PLAY</a>
+        </div>
+      </article>
+      <article class="card live">
+        <div class="pic" style="background:linear-gradient(180deg,#7ec8f0,#bfe6f7 60%,#7cc25e 60%)">
+          <div class="mdv" aria-hidden="true"><span class="h">🏠</span><span class="a">➡️</span><div class="tr"><div class="bx"><i style="background:#d7e3ee">🧊</i><i style="background:#5e8fd6">🛋️</i><i style="background:#c8925a">📦</i><i style="background:#5b6475">📺</i><i style="background:#c8925a">📦</i><i style="background:#9b7fd1">🛏️</i></div><div class="cb"></div></div></div>
+        </div>
+        <div class="body">
+          <div class="row"><h3>Moving Day</h3><span class="pill go">NEW</span></div>
+          <p>Start with a rented van and bare hands. Wrap everything, stack the truck like a real mover, beat the clock — and grow into a big removal company.</p>
+          <div class="sp"></div>
+          <a class="btn gold" href="/moving-day/">PLAY</a>
         </div>
       </article>
     </div>
