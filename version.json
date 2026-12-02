@@ -1,6 +1,18 @@
 {
-  "current": "1.71.1",
+  "current": "1.72.0",
   "releases": [
+    {
+      "v": "1.72.0",
+      "date": "2026-12-02",
+      "title": "Moving Day: pavement, rain & storage",
+      "new": [
+        "Moving Day: tap anything in the truck to take it out again (if nothing is on top of it) — it costs a few seconds.",
+        "Moving Day: put things outside on the pavement while you plan the truck — but watch the weather! Rain makes unwrapped things wet, and wet things cost money.",
+        "Moving Day: storage jobs! Some clients' new homes aren't ready, so their things go into storage. Come back hours later (or the next day) to deliver them for extra pay.",
+        "Moving Day: rent self-storage units at first, then buy land, build your own warehouse and buy storage crates."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.71.1",
       "date": "2026-12-02",
