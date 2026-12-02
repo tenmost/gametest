@@ -458,6 +458,8 @@ const SHOP=[
  ]],
 ];
 const GEAR=SHOP.flatMap(c=>c[1]);
+// a bigger vehicle you don't own yet can be HIRED for one job (like real movers do)
+const HIRE=[0,0,60,100,170,260,380];
 const CREW=[
   {n:"Just you",                 c:0,  p:1, sp:1},
   {n:"+ Your cousin",            c:15, p:2, sp:.75},
@@ -681,12 +683,12 @@ function vehHTML(vi,withCargo){
 /* ================= start a job ================= */
 function startJob(i){
   $("ovCard").classList.remove("on");
-  const j=J[i], vi=j.v===0?Math.min(P.own,1):j.v, v=V[vi], items=[], {W,H,g}=newGrid(v);
+  const j=J[i], vi=j.v===0?Math.min(P.own,1):j.v, v=j.v>P.own?{...V[vi],rent:HIRE[vi],hired:1}:V[vi], items=[], {W,H,g}=newGrid(v);
   j.rooms.forEach(([room,list],ri)=>list.forEach(type=>items.push({type,room:ri,done:false,broken:false,x:0,y:0,rot:0,prot:[]})));
   S={i,j,v,vi,W,H,W0:v.W,g,items,sel:-1,rot:0,cx:0,time:j.t,undo:[],over:false,started:false,ended:false,
      rent:v.rent||0,pads:[0,4,12,30][G("blanket")]+(v.rent?3:0),kit:v.rent?{covers:2,bubble:2,wbox:2,wrap:2}:{},need:[.5,.34,.01][G("straps")],crew:0,permit:0,ins:0,climber:0,hoist:G("hoist")?1:0,
      scuff:0,scuffN:0,saved:0,warned:{}};
-  show("game"); $("ttl").innerHTML=`${j.home}<small>${C[j.c].n} · ${v.n}</small>`;
+  show("game"); $("ttl").innerHTML=`${j.home}<small>${C[j.c].n} · ${v.n}${v.hired?" (hired)":""}</small>`;
   $("vehBox").innerHTML=vehHTML(vi,true); bindCargo();
   $("cAv").innerHTML=face(j.c); $("cBub").classList.remove("on");
   $("stuck").classList.remove("on");
@@ -721,7 +723,7 @@ function prep(){
         <b>🅿️ Parking</b><div class="opts">${opt(!S.permit,`Street — walk ${j.walk} m`,"per0")}${opt(S.permit,`Parking permit at the door <small>$${j.permit}</small>`,"per1")}</div>
         <b>🛡️ Insurance</b><div class="opts">${opt(!S.ins,"No cover","ins0")}${opt(S.ins,`Goods-in-transit <small>$${Math.round(j.pay*.06)}</small> — pays 80% of breakages`,"ins1")}</div>
       </div>
-      ${S.rent?`<div class="tipBox">🧰 The rental desk gave you a starter kit: 🧣 3 blankets, 🛋️ 2 covers, 🫧 2 bubble wrap, 🎞️ 2 stretch wrap, 👔 2 wardrobe boxes. Pick a thing and tap 🛡️ Wrap!</div>`:""}
+      ${S.v.hired?`<div class="tipBox">🔑 You hired a <b>${S.v.n}</b> for this job ($${S.rent}). Buy your own in 🚚 Garage & Shop to stop paying hire!</div>`:""}${S.rent?`<div class="tipBox">🧰 The rental desk gave you a starter kit: 🧣 3 blankets, 🛋️ 2 covers, 🫧 2 bubble wrap, 🎞️ 2 stretch wrap, 👔 2 wardrobe boxes. Pick a thing and tap 🛡️ Wrap!</div>`:""}
       ${need>have?`<div class="warnBox">⚠ Some things need <b>${need} people</b> (${[...new Set(types.filter(t=>peopleFor(t)>have))].map(t=>T[t].e+" "+T[t].n).join(", ")}). You have ${have} — those would stay behind!</div>`:""}
       ${blocked.length?`<div class="warnBox">🚧 Won't fit the narrow stairs: ${blocked.map(t=>T[t].e+" "+T[t].n).join(", ")}. Rent a hoist!</div>`:""}
       ${apartOnly.length?`<div class="tipBox">🔧 Narrow stairs: take apart ${apartOnly.map(t=>T[t].n.toLowerCase()).join(", ")} (🔧 Take apart) or rent the hoist.</div>`:""}
@@ -1079,9 +1081,9 @@ function finish(){
         ${R.drive.length?`<br>🚚 On the drive, unwrapped: ${R.drive.map(i=>T[i.type].e+" "+T[i.type].n.toLowerCase()).join(", ")} broke!`:""}</div>
       ${R.pass?"":`<p>Each broken or left-behind thing costs a star. Heavy low and at the front, fragile on top!</p>`}
       ${(c.dusty||c.scratch||c.dent||c.crease)&&R.pass?`<p style="font-size:13px">💡 Pick a thing and tap 🛡️ Wrap before loading. Missing materials? Buy them in the shop.</p>`:""}
-      ${needCar?`<p>Next job needs a <b>${V[J[i+1].v].n}</b> ($${V[J[i+1].v].price}). You have <b>$${P.money}</b>.</p>`:""}
+      ${needCar?`<p>Next job needs a <b>${V[J[i+1].v].n}</b>: hire one for $${HIRE[J[i+1].v]}, or buy it for $${V[J[i+1].v].price} (you have <b>$${P.money}</b>).</p>`:""}
       <div class="acts"><button class="btn" id="eMenu">🏠 Jobs</button><button class="btn" id="eRetry">↻ Again</button>
-      ${needCar?`<button class="btn gold" id="eGar">🚚 Garage</button>`:canNext?`<button class="btn green" id="eNext">Next job ▶</button>`:""}</div>`;
+      ${needCar?`<button class="btn gold" id="eGar">🚚 Garage</button>`:""}${canNext?`<button class="btn green" id="eNext">Next job ▶</button>`:""}</div>`;
     $("ovCard").classList.add("on");
     if(R.stars===3) fanfare();
     const close=()=>$("ovCard").classList.remove("on");
@@ -1138,20 +1140,20 @@ function menu(){
   const L=$("jobs"); L.innerHTML="";
   const nextI=J.findIndex((_,i)=>!P.done.includes(i));
   J.forEach((j,i)=>{
-    const opened=i===0||P.done.includes(i-1), car=j.v<=P.own, can=opened&&car;
+    const opened=i===0||P.done.includes(i-1), car=j.v<=P.own, can=opened;
     const vn=j.v===0?V[Math.min(P.own,1)].n:V[j.v].n;
     const b=document.createElement("button"); b.className="job"+(can?"":" lock")+(i===nextI?" next":"");
     const s=P.stars[i]||0;
     b.innerHTML=`<div class="av">${face(j.c,can?"happy":"sad")}</div><div><b>${j.home}</b><i>${C[j.c].n} · 🚚 ${vn}<br>${j.fl?`🏢 ${j.fl}F${j.lift?" lift":""}${j.narrow?" · narrow":""}`:"🏡 ground"}</i>
-      <span class="pay">${!opened?"🔒 Finish the job before":!car?`🔒 Needs ${V[j.v].n} ($${V[j.v].price})`:"💰 $"+j.pay}</span></div>
+      <span class="pay">${!opened?"🔒 Finish the job before":"💰 $"+j.pay+(car?"":` · 🔑 hire $${HIRE[j.v]}`)}</span></div>
       <span class="st">${s?"⭐".repeat(s):""}</span>`;
-    b.onclick=()=>{ if(can) startJob(i); else if(opened&&!car) garage(); else beep(200,.08); };
+    b.onclick=()=>{ if(can) startJob(i); else beep(200,.08); };
     L.appendChild(b);
   });
   const nj=nextI<0?null:J[nextI];
-  $("jobHint").textContent=nj&&nj.v>P.own?`Save $${V[nj.v].price} for a ${V[nj.v].n} — repeat jobs pay only what you still need!`:"";
+  $("jobHint").textContent=nj&&nj.v>P.own?`Next job: hire a ${V[nj.v].n} ($${HIRE[nj.v]}) — or save $${V[nj.v].price} to buy one`:"";
   if(!P.intro){ P.intro=1; save(); storyThen("joe","So you want to be a mover, kid? All you've got is a rented van and your bare hands. Do good work, save your money, buy real gear — and one day you'll run a whole truck company!","Tip: 🚚 Garage & Shop has gloves, sack trucks, blankets, straps, hoists — and your own van.",()=>{}); }
-  $("btnPlay").onclick=()=>{ if(nextI<0) startJob(J.length-1); else if(J[nextI].v>P.own) garage(); else startJob(nextI); };
+  $("btnPlay").onclick=()=>{ startJob(nextI<0?J.length-1:nextI); };
 }
 function garage(){
   show("garage"); $("wallet2").textContent=money();
