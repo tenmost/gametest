@@ -831,7 +831,7 @@ function renderHold(){
   h.innerHTML=`<span class="e">${t.e}</span><span class="hTxt"><b>${t.n}</b> ${wDots(t.w)} 🚶${carryOf(it.type)}s ${tagsOf(it.type,it)}${pline}${why?`<br><span style="color:#d63b2f;font-weight:800">${why}</span>`:""}</span>
     ${cw.length&&(!cw.includes("blanket")||S.pads>0||cw.length>1)?`<button class="tbtn wrapB" id="hWrap" title="Wrap it (W)">🛡️ Wrap ${wrapTime(it)}s</button>`:""}
     ${ap?`<button class="tbtn" id="hApart" title="Take apart">🔧 Apart ${G("tools")>=2?5:12}s</button>`:""}
-    ${t.up?"":`<button class="tbtn" id="hRot" title="Turn (R / ↑)">⟲</button>`}<button class="tbtn" id="hPut" title="Put back (Esc)">✕</button>`;
+    ${t.up?"":`<button class="tbtn" id="hRot" title="Turn (R / ↑ / right click / mouse wheel)">⟲ Turn</button>`}<button class="tbtn" id="hPut" title="Put back (Esc)">✕</button>`;
   if($("hRot")) $("hRot").onclick=rotate; $("hPut").onclick=()=>pick(S.sel);
   if($("hApart")) $("hApart").onclick=takeApart;
   if($("hWrap")) $("hWrap").onclick=wrapIt;
@@ -908,6 +908,9 @@ function rotate(){
   if(t.up){ say(`⬆ The ${t.n.toLowerCase()} must stay upright!`,1300); beep(220,.08,"square",.05); return; }
   const rs=rotsOf(S.items[S.sel].type); if(rs.length<2){ say("This one looks the same turned",900); return; }
   S.rot=rs[(rs.indexOf(S.rot)+1)%rs.length]; beep(660,.04); ghost();
+  const {w,h}=cellsOf(S.items[S.sel].type,S.rot);
+  if(h>S.H) say(`Standing up the ${t.n.toLowerCase()} is ${h} high — this van is only ${S.H} high. A bigger truck can take it on its side!`,2600);
+  else if(w>S.W) say(`Lying down it's ${w} long — too long for this van!`,2200);
 }
 function move(dx){ if(!S||S.sel<0) return; S.cx+=dx; ghost(); }
 function drop(){
