@@ -184,6 +184,7 @@ AD_CLIENT = 'ca-pub-1739201069289779'
 AD_SLOTS = {'side': '', 'bottom': ''}
 
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
+MINW = {'rps-rivals': 900}  # games that need at least this many px on a computer: the frame is SCALED down below it
 ICON = {'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
 GENRE_LINE = {'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
@@ -247,6 +248,11 @@ SCRIPT = r'''<script>
   var box=document.getElementById('frameBox'),f=document.createElement('iframe');
   f.id='gameFrame';f.title=box.getAttribute('data-title');f.setAttribute('allow','fullscreen; autoplay; clipboard-write; web-share; gamepad');
   f.setAttribute('allowfullscreen','');f.src='game.html'+location.search+location.hash;box.appendChild(f);
+  var MINW=+box.getAttribute('data-minw')||0;
+  function fit(){var w=box.clientWidth,h=box.clientHeight,fine=matchMedia('(pointer:fine)').matches&&!document.fullscreenElement;
+    if(MINW&&fine&&w<MINW){var k=w/MINW;f.style.width=MINW+'px';f.style.height=(h/k)+'px';f.style.transform='scale('+k+')';f.style.transformOrigin='0 0';}
+    else{f.style.width=f.style.height=f.style.transform='';}}
+  fit();addEventListener('resize',fit);document.addEventListener('fullscreenchange',function(){setTimeout(fit,50)});
   f.addEventListener('load',function(){try{if(matchMedia('(pointer:fine)').matches)f.contentWindow.focus()}catch(e){}});
   try{if(matchMedia('(pointer:coarse) and (orientation:landscape)').matches)setTimeout(function(){box.scrollIntoView({block:'start'})},300)}catch(e){}
   var fs=document.getElementById('gFs');
@@ -309,7 +315,7 @@ def page(slug, g):
 </div></header>
 <main class="gp">
   <div class="gmain">
-    <div class="frameBox" id="frameBox" data-title="{e(g['name'])}"><noscript><iframe src="game.html" title="{e(g['name'])}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
+    <div class="frameBox" id="frameBox" data-title="{e(g['name'])}" data-minw="{MINW.get(slug, 0)}"><noscript><iframe src="game.html" title="{e(g['name'])}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
     <div class="gbar">
       <div><h1>{g['name']}</h1><span class="genre">{GENRE_LINE[slug]} · free, no download</span></div>
       <div class="acts"><button class="gbtn" id="gFs" type="button">⛶ Full screen</button><button class="gbtn" id="gShare" type="button">🔗 Share</button><a class="gbtn" href="#how-to-play">❓ How to play</a></div>

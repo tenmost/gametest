@@ -76,7 +76,7 @@ footer.site{border-top:1px solid #2e2a20;color:#a8a294;font-size:13px}
 </div></header>
 <main class="gp">
   <div class="gmain">
-    <div class="frameBox" id="frameBox" data-title="RPS Rivals"><noscript><iframe src="game.html" title="RPS Rivals" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
+    <div class="frameBox" id="frameBox" data-title="RPS Rivals" data-minw="900"><noscript><iframe src="game.html" title="RPS Rivals" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
     <div class="gbar">
       <div><h1>RPS Rivals</h1><span class="genre">Strategy · 3D duels · ranked online · free, no download</span></div>
       <div class="acts"><button class="gbtn" id="gFs" type="button">⛶ Full screen</button><button class="gbtn" id="gShare" type="button">🔗 Share</button><a class="gbtn" href="#how-to-play">❓ How to play</a></div>
@@ -114,6 +114,11 @@ footer.site{border-top:1px solid #2e2a20;color:#a8a294;font-size:13px}
   var box=document.getElementById('frameBox'),f=document.createElement('iframe');
   f.id='gameFrame';f.title=box.getAttribute('data-title');f.setAttribute('allow','fullscreen; autoplay; clipboard-write; web-share; gamepad');
   f.setAttribute('allowfullscreen','');f.src='game.html'+location.search+location.hash;box.appendChild(f);
+  var MINW=+box.getAttribute('data-minw')||0;
+  function fit(){var w=box.clientWidth,h=box.clientHeight,fine=matchMedia('(pointer:fine)').matches&&!document.fullscreenElement;
+    if(MINW&&fine&&w<MINW){var k=w/MINW;f.style.width=MINW+'px';f.style.height=(h/k)+'px';f.style.transform='scale('+k+')';f.style.transformOrigin='0 0';}
+    else{f.style.width=f.style.height=f.style.transform='';}}
+  fit();addEventListener('resize',fit);document.addEventListener('fullscreenchange',function(){setTimeout(fit,50)});
   f.addEventListener('load',function(){try{if(matchMedia('(pointer:fine)').matches)f.contentWindow.focus()}catch(e){}});
   try{if(matchMedia('(pointer:coarse) and (orientation:landscape)').matches)setTimeout(function(){box.scrollIntoView({block:'start'})},300)}catch(e){}
   var fs=document.getElementById('gFs');
