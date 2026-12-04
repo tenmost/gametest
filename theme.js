@@ -10,7 +10,7 @@
    and any rule/element inside [data-light-keep] or class .jjKeep keeps its colours. */
 (function(){
   var KEY='jj_theme', D=document, H=D.documentElement;
-  var PATH=location.pathname.replace(/index\.html$/,''), CK='jj_lt:'+PATH, VER='4';
+  var PATH=location.pathname.replace(/index\.html$/,''), CK='jj_lt:'+PATH, VER='5';
   function get(){try{return localStorage.getItem(KEY)==='light'?'light':'dark'}catch(e){return 'dark'}}
   function set(v){try{localStorage.setItem(KEY,v)}catch(e){}}
   var mode=get(); H.setAttribute('data-jjtheme',mode);

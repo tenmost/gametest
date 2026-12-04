@@ -105,6 +105,7 @@ footer{border-top:1px solid #2e2a20}
 .cats{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .cats a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#161a23;border:1px solid #2e2a20;color:#f2f0ea;text-decoration:none;font-weight:700;font-size:14px}
 .cats a:hover{border-color:#d8b25a}
+.cats a.on{background:#2a2414;border-color:#d8b25a;color:#f5d98a}
 .sbk>div{position:relative;width:100%;height:100%}.sbk .rp{position:absolute;left:52%;bottom:42%;width:34%;height:14%;background:#8a5a34;clip-path:polygon(0 100%,100% 0,100% 100%);border-top:3px solid #6fd25a}.sbk .bk{position:absolute;left:30%;top:16%;font-size:52px;transform:rotate(-18deg);filter:drop-shadow(0 4px 2px rgba(0,0,0,.3))}
 .card.tile{text-decoration:none;color:#f2f0ea;transition:transform .15s,border-color .15s,box-shadow .15s}.card.tile:hover{transform:translateY(-3px);border-color:#d8b25a;box-shadow:0 10px 26px rgba(0,0,0,.35)}.card.tile h3{padding:14px 16px;text-align:center;font-size:18px}
 .card .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch}.card .acts .how{text-align:center;font-size:13px;font-weight:700;color:#c9c3b2;text-decoration:none;padding:4px}.card .acts .how:hover{color:#f0cf7e}
@@ -113,29 +114,19 @@ footer{border-top:1px solid #2e2a20}
 .ftr nav{justify-content:center}
 @media (max-width:560px){#games .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card.tile h3{font-size:15px;padding:10px 8px}.card.tile .pic>div{transform:scale(.62)}header{position:static}.logo b{font-size:26px}nav a{padding:8px 10px}.gem{padding:6px 9px}}
 </style>
+<link rel="stylesheet" href="/site.css?v=1"><script src="/site.js?v=1"></script>
 </head>
 <body>
-<header><div class="wrap hdr">
-  <a class="logo" href="/" aria-label="joyjoy.gg home"><b><span class="y">JOY</span><span class="p">JOY</span><span class="t">.GG</span></b><small><span class="y">EN</span><span class="p">JOY</span> <span class="t">GOOD GAMES</span></small></a>
-  <nav aria-label="Main"><a class="on" href="#games">Games</a><a href="#top3">Leaderboard</a><a href="/about/">About</a></nav>
-  <div class="sp"></div>
-  <div class="me" id="me">
-    <a class="btn tline" href="/account/">LOG IN</a>
-  </div>
-</div></header>
+<!--JJ-CHROME-->
+<header class="jjHdr"><div class="jjBar"><button class="jjBurger" id="jjBurger" type="button" aria-label="Menu" aria-controls="jjSide" aria-expanded="false"><span></span><span></span><span></span></button><a class="jjLogo" href="/" aria-label="joyjoy.gg home"><b><span class="y">JOY</span><span class="p">JOY</span><span class="t">.GG</span></b><small><span class="y">EN</span><span class="p">JOY</span> <span class="t">GOOD GAMES</span></small></a><nav class="jjNav" aria-label="Main"><a href="/">Games</a><a href="/#top3">Leaderboard</a><a href="/about/">About</a></nav><span class="jjTheme" data-theme-slot></span><span class="jjSp"></span><span class="jjMe" id="jjMe"><a class="jjLogin" href="/account/">LOG IN</a></span></div></header>
+<aside class="jjSide" id="jjSide" aria-label="Site menu"><nav><a href="/" title="Home"><i aria-hidden="true">🏠</i><span>Home</span></a><a href="/#games" title="All games"><i aria-hidden="true">🎮</i><span>All games</span></a><div class="jjH">Categories</div><a href="/#racing" title="Racing"><i aria-hidden="true">🏍️</i><span>Racing</span></a><a href="/#action" title="Action"><i aria-hidden="true">🔥</i><span>Action</span></a><a href="/#board" title="Board games"><i aria-hidden="true">🎲</i><span>Board games</span></a><a href="/#puzzle" title="Puzzle & strategy"><i aria-hidden="true">🧩</i><span>Puzzle & strategy</span></a><a href="/#simulation" title="Simulation"><i aria-hidden="true">🚚</i><span>Simulation</span></a><a href="/#online" title="Play online"><i aria-hidden="true">👥</i><span>Play online</span></a><div class="jjH">Games</div><a href="/stunt-bike/" title="Stunt Bike"><i aria-hidden="true">🏍️</i><span>Stunt Bike</span><b class="jjNew">NEW</b></a><a href="/moving-day/" title="Moving Day"><i aria-hidden="true">🚚</i><span>Moving Day</span></a><a href="/dragon-blaze/" title="Dragon Blaze"><i aria-hidden="true">🐉</i><span>Dragon Blaze</span></a><a href="/sea-battle/" title="Sea Battle"><i aria-hidden="true">🚢</i><span>Sea Battle</span></a><a href="/four-in-a-row/" title="Four in a Row"><i aria-hidden="true">🔴</i><span>Four in a Row</span></a><a href="/rps-rivals/" title="RPS Rivals"><i aria-hidden="true">✊</i><span>RPS Rivals</span></a><div class="jjH">joyjoy.gg</div><a href="/account/" title="My account"><i aria-hidden="true">👤</i><span>My account</span></a><a href="/about/" title="About us"><i aria-hidden="true">ℹ️</i><span>About us</span></a><a href="/privacy/" title="Privacy"><i aria-hidden="true">🔒</i><span>Privacy</span></a></nav></aside><div class="jjShade" id="jjShade"></div>
+<!--/JJ-CHROME-->
 
 <main class="wrap">
   <section class="intro" aria-labelledby="pageTitle">
     <h1 id="pageTitle">Free online games — play right in your browser</h1>
     <p>joyjoy.gg is a home for good games you can play for free on your phone, tablet or computer. No download and no install: pick a game and start playing in seconds. Jump and flip a stunt bike, pack a moving truck like a real removal crew, fly a fire-breathing dragon, sink a pirate fleet, line up four in a row or win 3D rock-paper-scissors duels. Play against the computer, with a friend, or online against players from all over the world.</p>
-    <nav class="cats" aria-label="Game types">
-      <a href="#games">🎮 All games</a>
-      <a href="/four-in-a-row/">🎲 Board games</a>
-      <a href="/dragon-blaze/">🔥 Action</a>
-      <a href="/stunt-bike/">🏍️ Racing</a>
-      <a href="/moving-day/">🚚 Simulation</a>
-      <a href="/rps-rivals/">🏆 Ranked online</a>
-    </nav>
+    <!--JJ-CATS--><nav class="cats" aria-label="Game types"><a href="#games" data-cat="">🎮 All games</a><a href="#racing" data-cat="racing">🏍️ Racing</a><a href="#action" data-cat="action">🔥 Action</a><a href="#board" data-cat="board">🎲 Board games</a><a href="#puzzle" data-cat="puzzle">🧩 Puzzle & strategy</a><a href="#simulation" data-cat="simulation">🚚 Simulation</a><a href="#online" data-cat="online">👥 Play online</a></nav><script>/* catalog category filter (made by tools/site_chrome.py): #racing etc. shows only those games */(function(){var C={"racing": ["Racing", ["stunt-bike"]], "action": ["Action", ["dragon-blaze", "stunt-bike"]], "board": ["Board games", ["four-in-a-row", "sea-battle"]], "puzzle": ["Puzzle & strategy", ["moving-day", "four-in-a-row", "sea-battle", "rps-rivals"]], "simulation": ["Simulation", ["moving-day"]], "online": ["Play online", ["dragon-blaze", "sea-battle", "four-in-a-row", "rps-rivals"]]};function run(){var h=location.hash.slice(1),c=C[h],g=document.getElementById("games");if(!g)return;g.querySelectorAll(".grid>a").forEach(function(a){var s=a.getAttribute("href").replace(/\//g,"");a.style.display=!c||c[1].indexOf(s)>=0?"":"none";});var t=document.getElementById("gamesTitle");if(t)t.textContent=c?c[0].toUpperCase()+" GAMES":"ALL GAMES";document.querySelectorAll(".cats a").forEach(function(a){a.classList.toggle("on",(a.dataset.cat||"")===(c?h:""));});if(c)g.scrollIntoView({block:"start"});}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();window.addEventListener("hashchange",run);})();</script><!--/JJ-CATS-->
   </section>
 
   <section id="games" aria-labelledby="gamesTitle">
@@ -248,7 +239,7 @@ try{
     let p=(await sb.from('sd_player_profiles').select('username').eq('id',session.user.id).maybeSingle()).data;
     {const u=session.user;p=p||{username:(u.user_metadata&&u.user_metadata.username)||u.email.split('@')[0]};
       const nm=esc(p.username||'Player');
-      document.getElementById('me').innerHTML=`<a class="who" href="/account/" title="My account"><span class="av">${esc((p.username||'?')[0].toUpperCase())}</span>${nm}</a>`;
+      window.jjSetMe&&window.jjSetMe(p.username||'Player');
       document.getElementById('acctBtns').innerHTML=`<span class="mut" style="align-self:center">Logged in as <b style="color:#f2f0ea">${nm}</b></span><a class="btn gold" href="/account/">MY ACCOUNT</a>`;
     }
   }

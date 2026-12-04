@@ -1,6 +1,21 @@
 {
-  "current": "1.79.1",
+  "current": "1.80.0",
   "releases": [
+    {
+      "v": "1.80.0",
+      "game": "site",
+      "date": "2026-12-04",
+      "title": "New site menu",
+      "new": [
+        "A menu on the left side of every page, like big game sites: home, game categories and all games one click away.",
+        "Pick a category — Racing, Action, Board games and more — to see just those games.",
+        "The About page is shorter and simpler."
+      ],
+      "fixed": [
+        "The top bar now looks the same on every page, also when you open a game.",
+        "Stunt Bike: the signs no longer show behind the menu."
+      ]
+    },
     {
       "v": "1.79.1",
       "game": "stunt-bike",

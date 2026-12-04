@@ -1,0 +1,74 @@
+/* joyjoy.gg SITE CHROME (v1.80.0): the same header + y8-style left menu on every site page
+   (catalog, game pages, /about/, /privacy/, /account/). Markup comes from tools/site_chrome.py, behaviour from /site.js.
+   Never load this in a game.html. Every rule is scoped to .jjHdr / .jjSide so page CSS (nav a, header …) can't change it. */
+:root{--jjH:64px;--jjSW:228px}
+body.jjHasSide [id]{scroll-margin-top:calc(var(--jjH) + 12px)}
+html.jjMini{--jjSW:72px}
+.jjHdr{position:sticky;top:0;z-index:60;height:var(--jjH);margin:0;padding:0;border:0;border-bottom:1px solid #2e2a20;background:rgba(11,12,16,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.jjHdr .jjBar{display:flex;align-items:center;gap:14px;height:100%;padding:0 clamp(10px,1.6vw,22px);max-width:none;margin:0}
+.jjHdr .jjBurger{flex:0 0 auto;width:42px;height:42px;border-radius:12px;border:1px solid #2e3240;background:#151821;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:0}
+.jjHdr .jjBurger span{display:block;width:18px;height:2px;border-radius:2px;background:#e8e2d2;transition:transform .2s,opacity .2s}
+.jjHdr .jjBurger:hover{border-color:#5a4f34;background:#1b1e27}
+html.jjDrawer .jjHdr .jjBurger span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+html.jjDrawer .jjHdr .jjBurger span:nth-child(2){opacity:0}
+html.jjDrawer .jjHdr .jjBurger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.jjHdr .jjLogo{flex:0 0 auto;text-decoration:none;display:flex;flex-direction:column;line-height:1;padding:0;background:none}
+.jjHdr .jjLogo b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:29px;letter-spacing:.02em}
+.jjHdr .jjLogo small{font-size:9px;font-weight:800;letter-spacing:.32em;margin-top:4px}
+.jjHdr .y,.jjSide .y{color:#f5c542}.jjHdr .p,.jjSide .p{color:#ff6fa8}.jjHdr .t,.jjSide .t{color:#3fd0c0}
+.jjHdr .jjNav{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin:0;padding:0}
+.jjHdr .jjNav a{padding:9px 13px;border-radius:10px;color:#c9c3b2;text-decoration:none;font-weight:700;font-size:14px;background:none;white-space:nowrap}
+.jjHdr .jjNav a:hover,.jjHdr .jjNav a.on{background:#1b1e27;color:#f2f0ea}
+.jjHdr .jjTheme{display:flex;align-items:center}
+.jjHdr .jjTheme #jjThemeBtn{margin:0}
+.jjHdr .jjSp{flex:1}
+.jjHdr .jjMe{display:flex;align-items:center;gap:8px}
+.jjHdr .jjLogin{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid #3fc1b0;color:#7fe3d4;text-decoration:none;font-weight:900;letter-spacing:.06em;font-size:14px;background:transparent;white-space:nowrap}
+.jjHdr .jjLogin:hover{background:rgba(63,193,176,.12);color:#a6f0e5}
+.jjHdr .jjWho{display:flex;align-items:center;gap:9px;padding:4px 14px 4px 4px;border-radius:999px;background:#1b1e27;border:1px solid #5a4f34;text-decoration:none;color:#f2f0ea;font-weight:800;font-size:14px;max-width:220px}
+.jjHdr .jjWho .jjAv{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3a3420,#1f1c14);border:2px solid #d8b25a;display:flex;align-items:center;justify-content:center;color:#d8b25a;font-weight:900}
+.jjHdr .jjWho .jjNm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* LEFT MENU */
+.jjSide{position:fixed;left:0;top:var(--jjH);bottom:0;z-index:55;width:var(--jjSW);background:#0e1016;border-right:1px solid #22252f;overflow-y:auto;overflow-x:hidden;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;scrollbar-width:thin;scrollbar-color:#2e3240 transparent;transition:width .18s,transform .22s}
+.jjSide nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:10px 10px 24px;margin:0}
+.jjSide a{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 12px;border-radius:12px;color:#d6d0c0;text-decoration:none;font-weight:700;font-size:14px;background:none;white-space:nowrap;overflow:hidden}
+.jjSide a i{flex:0 0 26px;width:26px;font-style:normal;font-size:20px;text-align:center;line-height:1}
+.jjSide a span{overflow:hidden;text-overflow:ellipsis}
+.jjSide a:hover{background:#1b1e27;color:#fff}
+.jjSide a.on{background:linear-gradient(90deg,rgba(216,178,90,.22),rgba(216,178,90,.06));color:#f5d98a;box-shadow:inset 3px 0 0 #d8b25a}
+.jjSide .jjH{margin:14px 12px 6px;font-size:11px;font-weight:800;letter-spacing:.16em;color:#7d7868;text-transform:uppercase;white-space:nowrap}
+.jjSide .jjLine{height:1px;background:#22252f;margin:10px 6px}
+.jjSide .jjNew{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.08em;color:#0b0c10;background:#3fd0c0;border-radius:999px;padding:2px 7px}
+/* mini rail (icons only, desktop) */
+html.jjMini .jjSide .jjH,html.jjMini .jjSide a span,html.jjMini .jjSide .jjNew{display:none}
+html.jjMini .jjSide .jjH+a{margin-top:6px}
+html.jjMini .jjSide a{justify-content:center;padding:0;gap:0}
+html.jjMini .jjSide .jjH{display:block;height:1px;margin:10px 6px;font-size:0;background:#22252f}
+.jjShade{display:none}
+
+/* desktop: the page sits to the right of the menu */
+@media (min-width:1101px){
+  body.jjHasSide{padding-left:var(--jjSW);transition:padding-left .18s}
+  body.jjHasSide .jjHdr{margin-left:calc(-1 * var(--jjSW));transition:margin-left .18s}
+}
+/* tablets / phones: the menu is a drawer that slides in over the page */
+@media (max-width:1100px){
+  .jjSide{width:260px;transform:translateX(-102%);box-shadow:none}
+  html.jjMini .jjSide .jjH,html.jjMini .jjSide a span{display:revert}
+  html.jjMini .jjSide a{justify-content:flex-start;padding:0 12px;gap:12px}
+  html.jjMini .jjSide .jjH{height:auto;margin:14px 12px 6px;font-size:11px;background:none}
+  html.jjDrawer .jjSide{transform:none;box-shadow:12px 0 40px rgba(0,0,0,.55)}
+  html.jjDrawer .jjShade{display:block;position:fixed;inset:var(--jjH) 0 0 0;z-index:54;background:rgba(0,0,0,.5)}
+  html.jjDrawer body{overflow:hidden}
+}
+@media (max-width:760px){
+  .jjHdr .jjNav{display:none}
+  .jjHdr .jjBar{gap:10px}
+  .jjHdr .jjLogo b{font-size:25px}
+  .jjHdr .jjLogin{min-height:36px;padding:0 12px;font-size:12px}
+  .jjHdr .jjWho .jjNm{max-width:90px}
+}
+@media (max-width:380px){.jjHdr .jjLogo small{display:none}}
+html[data-jjtheme="light"] .jjHdr .jjBurger span{background:#3a3a44}
+html[data-jjtheme="light"] .jjHdr .jjBurger{background:#fff;border-color:#d6d3cb}

@@ -418,7 +418,7 @@ if (typeof module !== 'undefined') module.exports = SB;
       ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#3f8f3a'; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = '#6fd25a'; ctx.lineWidth = 5; ctx.stroke();
     }
     T.cps.forEach((x, i) => { const gy = SB.groundY(T, x); if (!gy) return; const y = gy.y, ok = R.cp >= i; ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 70); ctx.stroke(); ctx.fillStyle = ok ? '#4cd964' : '#ff6b5b'; ctx.beginPath(); ctx.moveTo(x, y - 70); ctx.lineTo(x + 34, y - 60); ctx.lineTo(x, y - 50); ctx.closePath(); ctx.fill(); });
-    for (const [x, txt] of SB.LEVELS[R.li].signs || []) { if (x < vx0 - 200 || x > vx1 + 200) continue; const gy = SB.groundY(T, x); if (!gy) continue; const y = gy.y, ln = txt.split('|');
+    for (const [x, txt] of (mode === 'menu' ? [] : SB.LEVELS[R.li].signs || [])) { if (x < vx0 - 200 || x > vx1 + 200) continue; const gy = SB.groundY(T, x); if (!gy) continue; const y = gy.y, ln = txt.split('|');
       ctx.font = '400 17px "Lilita One",sans-serif'; const w = Math.max(...ln.map(t => ctx.measureText(t).width)) + 22, h = ln.length * 20 + 12, top = y - 62 - h;
       ctx.fillStyle = '#6b4424'; ctx.fillRect(x - 4, top + h - 4, 8, y - top - h + 4); ctx.fillStyle = '#d9a35c'; ctx.strokeStyle = '#6b4424'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, h, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#3b2412'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ln.forEach((t, i) => ctx.fillText(t, x, top + 16 + i * 20)); }

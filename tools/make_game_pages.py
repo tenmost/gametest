@@ -3,7 +3,10 @@ under the game, all on one page"). For every game: /<game>/index.html = page wit
 title bar (full screen, share), side column (ad + more games), About / How to play / modes / extras / tips / FAQ under it,
 JSON-LD (Breadcrumb + VideoGame + FAQPage). /<game>/about/ = redirect to /<game>/#how-to-play (old links keep working).
 Edit the texts below and run from the repo root:  python3 tools/make_game_pages.py"""
-import json, html
+import json, html, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from site_chrome import chrome, head_links
+CHROME, SITE_LINKS = chrome(), head_links()
 B = 'https://www.joyjoy.gg'
 HEADLINE = open('tools/site_head.html').read().rstrip('\n')  # adsense meta + consent defaults + GTM + consent.js + theme.js + ad loader
 
@@ -338,12 +341,10 @@ def page(slug, g):
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
 <style>{CSS}</style>
+{SITE_LINKS}
 </head>
 <body>
-<header class="site"><div class="hdr">
-  <a class="logo" href="/" aria-label="joyjoy.gg home"><b><span class="y">JOY</span><span class="p">JOY</span><span class="t">.GG</span></b><small><span class="y">EN</span><span class="p">JOY</span> <span class="t">GOOD GAMES</span></small></a>
-  <nav class="main" aria-label="Main"><a href="/#games">Games</a><a href="/#top3">Leaderboard</a><a href="/about/">About</a></nav>
-</div></header>
+{CHROME}
 <main class="gp">
   <div class="gmain">
     <div class="frameBox" id="frameBox" data-title="{e(g['name'])}" data-minw="{MINW.get(slug, 0)}"><noscript><iframe src="game.html" title="{e(g['name'])}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
