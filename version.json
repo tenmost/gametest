@@ -1,6 +1,15 @@
 {
-  "current": "1.77.0",
+  "current": "1.77.1",
   "releases": [
+    {
+      "v": "1.77.1",
+      "date": "2026-12-04",
+      "title": "Light mode for the site",
+      "new": [],
+      "fixed": [
+        "Light mode is now only for the joyjoy.gg pages (start page, About, How to play, Privacy). The games always keep their own colours."
+      ]
+    },
     {
       "v": "1.77.0",
       "date": "2026-12-04",
