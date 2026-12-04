@@ -1,6 +1,16 @@
 {
-  "current": "1.76.1",
+  "current": "1.77.0",
   "releases": [
+    {
+      "v": "1.77.0",
+      "date": "2026-12-04",
+      "title": "Light mode",
+      "new": [
+        "joyjoy.gg now has a light mode! Tap the ☀️ button at the top to switch to a bright look, and 🌙 to go back to dark. Your choice is remembered.",
+        "Light mode works on the start page, the How to play pages and in Four in a Row, Sea Battle, Dragon Blaze and Moving Day. In RPS Rivals it changes the top and bottom bars — the 3D arenas keep their own colours."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.76.1",
       "date": "2026-12-04",
