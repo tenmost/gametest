@@ -1,0 +1,367 @@
+"""Builds the joyjoy.gg GAME PAGES (v1.78.0, Dainis: "like y8.com — game in a frame, ads at the side, About and How to play
+under the game, all on one page"). For every game: /<game>/index.html = page with the game in an iframe (/<game>/game.html),
+title bar (full screen, share), side column (ad + more games), About / How to play / modes / extras / tips / FAQ under it,
+JSON-LD (Breadcrumb + VideoGame + FAQPage). /<game>/about/ = redirect to /<game>/#how-to-play (old links keep working).
+Edit the texts below and run from the repo root:  python3 tools/make_game_pages.py"""
+import json, html
+B = 'https://www.joyjoy.gg'
+HEADLINE = open('tools/site_head.html').read().rstrip('\n')  # adsense meta + consent defaults + GTM + consent.js + theme.js + ad loader
+
+GAMES = {
+ 'four-in-a-row': dict(
+  name='Four in a Row', emoji='🔴🟡',
+  title='Four in a Row — Free Connect 4 Game Online | joyjoy.gg',
+  desc='Play Four in a Row free in your browser: drop your discs and connect four. Play the computer (easy, normal, hard), a friend on the same device or online. Learn the rules, power-ups and tips.',
+  sub='FREE CONNECT-FOUR GAME ONLINE',
+  genre=['Board game', 'Puzzle', 'Strategy'], modes=['SinglePlayer', 'MultiPlayer'],
+  lead='Four in a Row is the classic “connect four” board game, made for your browser. Drop your coloured discs into the board and be the first to line up four — across, up and down or diagonally. Play against the computer on three levels, with a friend on the same device, or online against a friend or a random player. Funny anime characters cheer, worry and cry along with every move.',
+  rules=['The board has <b>7 columns and 6 rows</b>. Pick a column and your disc drops to the lowest free square.',
+         'Players take turns. You have <b>20 seconds</b> for each move — if time runs out, a random move is made for you.',
+         '<b>Line up four of your discs</b> in a row — across, up and down or diagonally — to win.',
+         'If the board fills up and nobody has four, the game is a draw. The other player starts the next game.'],
+  keys='On a computer you can also use the arrow keys and Enter, or the number keys 1–7.',
+  modes_cards=[('🤖 VS Computer', 'Three levels: Easy for little players, Normal for a fair fight and Hard for real thinkers.'),
+               ('👥 2 players', 'Play with a friend or family member on the same phone, tablet or computer.'),
+               ('🌍 Online', 'Send a friend a link, pick someone from the players list or find a random player.'),
+               ('🎯 Classic or ⚡ power-ups', 'Before each game choose the classic rules or the version with power-ups.')],
+  extra_title='Power-ups',
+  extra_intro='In the power-up version each player starts with one random power and gets a new one every 4 turns (you can hold up to 3).',
+  extra_cards=[('💣 Bomb', 'Lands on top of a column and clears the 3×3 squares around it. Discs above fall down.'),
+               ('🪨 Stone', 'Drops a stone that belongs to nobody and blocks lines.'),
+               ('⚡ Double', 'Drop two discs in a row.')],
+  tips=['Take the middle column early — it is part of the most lines.',
+        'Look for two ways to win at once: your rival can only block one.',
+        'Before you drop a disc, check that you do not give your rival the square on top of it.',
+        'Keep a bomb for when your rival is about to win.'],
+  faq=[('Is Four in a Row free?', 'Yes. Four in a Row on joyjoy.gg is free to play, with no download and no account needed.'),
+       ('Can I play Four in a Row online with a friend?', 'Yes. Open ONLINE, send your friend the invite link or pick them from the players list. You can also find a random player.'),
+       ('Can two people play on one device?', 'Yes. Choose 2 PLAYERS and take turns on the same phone, tablet or computer.'),
+       ('Is it the same as Connect 4?', 'It is the same classic idea — four in a row wins — with our own characters and optional power-ups.'),
+       ('Does it work on phones?', 'Yes. It runs in the browser on phones, tablets and computers. Turn your phone sideways and tap once to play full screen.')]),
+ 'sea-battle': dict(
+  name='Sea Battle', emoji='🚢',
+  title='Sea Battle — Free Battleship Game Online | joyjoy.gg',
+  desc='Play Sea Battle free in your browser: hide your ships and sink the enemy fleet. Play the computer (easy, normal, hard) or a friend online, with power-ups and a funny pirate crew.',
+  sub='FREE BATTLESHIP-STYLE GAME ONLINE',
+  genre=['Board game', 'Strategy'], modes=['SinglePlayer', 'MultiPlayer'],
+  lead='Sea Battle is the classic battleship game for your browser. Hide your fleet on the sea, then take turns firing at your rival’s board. Find their ships, sink them one by one and be the first to send the whole enemy fleet to the bottom of the sea. Play against the computer or a friend online, with power-ups and a cartoon crew of captains, sailors and pirates.',
+  rules=['Each player has a <b>10×10 sea</b> with squares from A1 to J10.',
+         'Hide your <b>fleet of 10 ships</b>: one of 4 squares, two of 3, three of 2 and four of 1. Ships may not touch each other, not even at the corners. Drag a ship to move it and use ↻ to turn it.',
+         'Take turns firing at a square on your rival’s sea. A <b>hit lets you shoot again</b>; a miss ends your turn.',
+         'When a ship sinks, every square around it is marked, because no other ship can be there.',
+         '<b>Sink all 10 enemy ships to win.</b> You have 20 seconds for each shot.'],
+  keys='Type a square like B7 and press FIRE, tap a square twice on a phone, or aim with the arrow keys and fire with Enter on a computer.',
+  modes_cards=[('🤖 VS Computer', 'Easy, Normal and Hard. The Hard admiral really hunts your ships!'),
+               ('🌍 Online', 'Invite a friend with a link, pick someone from the players list or find a random player. Both hide their ships at the same time.'),
+               ('🎯 Classic or ⚡ power-ups', 'Before each game choose the classic rules or the version with power-ups.')],
+  extra_title='Power-ups',
+  extra_intro='With power-ups on, each player starts with one and gets a new one every 3 turns (up to 3).',
+  extra_cards=[('📡 Radar', 'Scans 3×3 squares and shows hidden ship parts. It does not end your turn.'),
+               ('💥 Cross bomb', 'Hits 5 squares at once in a + shape.'),
+               ('⚡ Extra shot', 'Gives you one more try — one miss is forgiven.')],
+  tips=['After a hit, try the squares next to it to find which way the ship goes.',
+        'While hunting, shoot every second square like a chessboard — every ship of 2 or more squares will be found.',
+        'Spread your own ships out and use the edges — your rival will look in the middle first.',
+        'Use the radar while you are still searching, and the bomb when you already have a hit.'],
+  faq=[('Is Sea Battle free?', 'Yes. Sea Battle on joyjoy.gg is free, with no download and no account needed.'),
+       ('Is it the same as Battleship?', 'It is the same classic idea — hide your ships and sink the enemy fleet — with our own crew and optional power-ups.'),
+       ('Can I play Sea Battle online with friends?', 'Yes. Open ONLINE and send your friend the link, pick them from the players list or find a random player.'),
+       ('Why can’t two people play on one device?', 'In Sea Battle your ships must stay hidden, so each player needs their own screen. Play a friend online instead.'),
+       ('Does it work on phones?', 'Yes. It runs in the browser on phones, tablets and computers. On touch screens the first tap only aims, so big fingers don’t fire by mistake.')]),
+ 'dragon-blaze': dict(
+  name='Dragon Blaze', emoji='🐉',
+  title='Dragon Blaze — Free Dragon Battle Game Online | joyjoy.gg',
+  desc='Play Dragon Blaze free in your browser: fly your little dragon, breathe fire, burn the bushes and be the last dragon standing before the lava closes in. Vs the computer, 4 dragons or a friend online.',
+  sub='FREE FIRE-BREATHING ARENA GAME',
+  genre=['Action', 'Arcade'], modes=['SinglePlayer', 'MultiPlayer'],
+  lead='Dragon Blaze is a fast action game for your browser. Fly your little dragon around a maze of rocks and bushes, breathe fire in all four directions and burn your way to the other dragons. Bushes hide power-ups, and halfway through each round lava starts to close in from the edges. Be the last dragon standing to win the round!',
+  rules=['Tap or click where your dragon should fly (on a computer you can also use the arrow keys).',
+         'Press <b>FIRE</b> (or tap your dragon) to breathe fire in <b>all 4 directions</b>. You have 3 fires — they refill one by one.',
+         'Fire burns bushes and stops at rocks. If a rival’s fire touches your dragon, you are out of the round.',
+         'Press <b>SHIELD</b> to be safe from fire for 1 second. You can use it every 5 seconds — time it right!',
+         'After 50 seconds <b>lava</b> closes in from the edges. Fly to the middle! The last dragon standing wins the round; <b>win 3 rounds</b> to win the game.'],
+  keys='On a computer: arrow keys to fly, Space to breathe fire, Shift or Q/E for the shield.',
+  modes_cards=[('🤖 VS Computer', 'One rival dragon on Easy, Normal or Hard.'),
+               ('🐉 4 dragon battle', 'You against three computer dragons at once.'),
+               ('🌍 Online', 'Play a friend with a link, pick someone from the players list or find a random player.')],
+  extra_title='Power-ups',
+  extra_intro='Burn bushes to find hidden power-ups.',
+  extra_cards=[('🔥 Fire Orb', 'Your fire reaches one square further. Collect enough and it reaches right across the map!'),
+               ('⚡ Swift Wings', 'Your dragon flies faster.')],
+  tips=['Burn bushes early to find power-ups before your rivals.',
+        'Never stop in a straight line with a rival who still has fire.',
+        'Keep one fire for when a rival comes close, and the shield for when you can’t get away.',
+        'Watch the glowing squares — that is where the lava comes next.'],
+  faq=[('Is Dragon Blaze free?', 'Yes. Dragon Blaze on joyjoy.gg is free, with no download and no account needed.'),
+       ('Can I play Dragon Blaze with friends?', 'Yes. Open ONLINE to play a friend, or try the 4 dragon battle against three computer dragons.'),
+       ('Is it like Bomberman?', 'It is a maze battle too, but our dragons breathe fire instead of dropping bombs, and the lava makes every round end in a showdown.'),
+       ('Does it work on phones?', 'Yes. Just tap where your dragon should fly. Turn your phone sideways and tap once to play full screen.')]),
+ 'moving-day': dict(
+  name='Moving Day', emoji='🚚',
+  title='Moving Day — Free Truck Packing Game Online | joyjoy.gg',
+  desc='Play Moving Day free in your browser: start with a rented van, wrap everything, stack the truck like a real mover and grow into a big removal company. 20 jobs, 7 vans and lorries.',
+  sub='FREE MOVING TRUCK PACKING GAME',
+  genre=['Simulation', 'Puzzle', 'Strategy'], modes=['SinglePlayer'],
+  lead='Moving Day is a packing and business game made with help from a real removal worker. You start with a rented van, bare hands and no money. Wrap the furniture, load the truck the way real movers do and beat the clock. Every job pays — buy better gear and bigger vans, from a small van all the way to an 18-tonne lorry, and grow into a big moving company.',
+  rules=['Tap a thing in the house and it drops into the truck, like falling blocks. Plan where it lands!',
+         '<b>Heavy things go low and near the cab</b>, light and fragile things on top. Too much weight on a fragile thing breaks it.',
+         '<b>Wrap everything</b> that needs protection — blankets, covers, bubble wrap, boxes. Things left bare can get scratched or break on the drive.',
+         'Stairs, lifts, narrow hallways and parking all matter. Hire helpers, rent a stair climber or a hoist when the job needs it.',
+         'Finish before the clock runs out. You get paid for the job, minus breakages, fuel and rent — then spend it in the shop and the garage.'],
+  keys='Your progress is saved in your browser, so you can come back and carry on.',
+  modes_cards=[('📦 20 jobs', 'From a tiny flat to an office, a hotel penthouse, a move abroad and the big city museum finale.'),
+               ('🚛 7 vehicles', 'From a rented van to an 18-tonne lorry. Hire a bigger one for a job, or buy your own.'),
+               ('📅 Job of the day', 'After your first 3 jobs there is a new random job every day, sized for your van.')],
+  extra_title='Real removal life',
+  extra_intro='Moving Day is full of things real movers deal with every day.',
+  extra_cards=[('🌧️ Rain', 'Things waiting outside on the pavement get wet if they aren’t wrapped.'),
+               ('🏬 Storage jobs', 'Some things go into storage and are delivered hours later — later you can build your own warehouse.'),
+               ('🔧 Breakdowns', 'Your own vans wear out. Service them in the garage or risk a breakdown on the road.'),
+               ('🚧 Surprises', 'Traffic jams, broken lifts, forgotten boxes and traffic wardens with parking tickets.')],
+  tips=['Load the heaviest things first, right behind the cab.',
+        'Wrap before you load — it is faster than paying for breakages.',
+        'Keep the bag the client needs first near the door.',
+        'Buy a sack truck and blankets early — they pay for themselves.'],
+  faq=[('Is Moving Day free?', 'Yes. Moving Day on joyjoy.gg is free, with no download and no account needed.'),
+       ('Is my progress saved?', 'Yes, your money, vans and finished jobs are saved in your browser on this device.'),
+       ('Is Moving Day realistic?', 'It was made with tips from an experienced removal worker: real loading rules, real protection, stairs, lifts, parking and helpers.'),
+       ('Does it work on phones?', 'Yes. Moving Day is light and loads fast on phones, tablets and computers.')]),
+}
+GAMES['rps-rivals'] = dict(
+  name='RPS Rivals', emoji='✊✋✌️',
+  title='RPS Rivals — Free 3D Rock Paper Scissors Game Online | joyjoy.gg',
+  desc='Play RPS Rivals free in your browser: 3D rock-paper-scissors duels with heroes and arenas. Battle the computer, challenge friends or climb the weekly leaderboard in ranked matches.',
+  sub='FREE 3D ROCK · PAPER · SCISSORS GAME ONLINE',
+  genre=['Casual', 'Strategy', 'Multiplayer'], modes=['SinglePlayer', 'MultiPlayer'],
+  lead='RPS Rivals turns the classic hand game into a 3D battle. Pick a hero, choose an arena and play your card — then watch your hero fight for it. Duel the computer, challenge your friends or play ranked matches online against players from around the world. Win matches to earn crystals, level up your heroes and unlock new arenas.',
+  rules=['<b>Find a match</b>, then pick a hero and one of your arenas and press READY.',
+         '<b>Choose your card</b> — rock, paper or scissors — before the timer runs out. Rock beats scissors, scissors beat paper, paper beats rock. If you wait too long, a random card is played for you.',
+         '<b>Win the round</b> and your rival loses a piece of health. Same card? It’s a tie.',
+         '<b>Win two fights to win the match.</b> Each fight has three health segments.'],
+  keys='On a computer you can click the cards or use the keys 1, 2, 3 (or R, P, S).',
+  modes_cards=[('🏆 Ranked', 'The game finds you an opponent online. Ranked matches give crystals, rank and hero XP — log in to play.'),
+               ('⚔️ Unranked', 'Play anyone online just for fun.'),
+               ('✉️ Invite a friend', 'Challenge a friend to a 1 vs 1 duel.'),
+               ('🤖 VS Computer', 'Practice against the computer and earn blue crystals with every match you finish.'),
+               ('📅 Weekly leaderboard', 'Win ranked matches to climb the board. The top three each week win crystal prizes.')],
+  extra_title='Heroes',
+  extra_intro='Every hero shows rock, paper and scissors in their own magical way when the cards are revealed, and levels up as you play.',
+  extra_cards=[('👹 Neon Oni Warlord', 'A cursed demon samurai with magenta neon magic.'),
+               ('🦊 Gearfox', 'A clockwork inventor with brass gears and glowing blueprints.'),
+               ('🌿 Verdant Guardian', 'A living forest spirit with roots, leaves and thorns.'),
+               ('🪨 Stone Sentinel', 'An ancient stone golem who shakes the ground.'),
+               ('❄️ Frostbound', 'A warrior of ancient ice and blizzards.'),
+               ('🐸 Frog Ronin', 'A wandering frog samurai with fire magic.'),
+               ('🪓 Ironclad Warlord', 'A Nordic iron warrior with runes and frost axes.'),
+               ('🐰 Skyforge', 'A sky engineer with wind and lightning.'),
+               ('🌌 Voidwalker', 'A cosmic wanderer with stars and black holes.')],
+  extra2_title='Arenas',
+  extra2_intro='Each arena has its own pick timer. Three are free for everyone; the others are unlocked with crystals.',
+  extra2_cards=[('Orbital Temple', '10 seconds to pick. Free.'), ('Neon City', 'Only 6 seconds — think fast! Free.'),
+                ('Frozen Temple', '8 seconds, with falling snow. Free.'), ('Lost Jungle', '8 seconds to pick.'),
+                ('Volcanic Cavern', '7 seconds, with flying embers.'), ('Forgotten Graveyard', '10 seconds, in violet mist.')],
+  tips=['Watch your rival’s last cards on the left — many players repeat their favourite.',
+        'In fast arenas like Neon City, decide before the timer gets red.',
+        'Log in: only then your crystals, hero levels and rank are saved.',
+        'Do the daily tasks every day for extra crystals.'],
+  faq=[('Is RPS Rivals free?', 'Yes. Arenas, avatars and card skins are unlocked with crystals you earn by playing.'),
+       ('Do I need an account?', 'No. You can play straight away as a guest. A free account saves your crystals, wins, hero levels and unlocks, and lets you play ranked.'),
+       ('How do I play with my friends?', 'Open ONLINE, press INVITE FRIEND and pick your friend. Friend matches are just for fun — rewards come from RANKED matches.'),
+       ('Can I play on my phone?', 'Yes. RPS Rivals runs in the browser on computers, tablets and phones. Turn your phone sideways to play.'),
+       ('What are crystals?', 'Blue crystals come from matches, daily tasks and login rewards. Pink crystals are rare: inviting friends, social tasks and events.')])
+
+ORDER = ['moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
+BLURB = {'moving-day': 'Pack the truck like a real mover.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+         'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
+         'rps-rivals': '3D rock · paper · scissors duels.'}
+
+
+# ---------------------------------------------------------------- ADS
+# AdSense display ad units for the game pages. Create two "Display ads" units in AdSense (Ads → By ad unit → Display ads,
+# "Responsive"), paste their data-ad-slot numbers here and re-run. Empty = no ad box (the page still works).
+AD_CLIENT = 'ca-pub-1739201069289779'
+AD_SLOTS = {'side': '', 'bottom': ''}
+
+OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
+ICON = {'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
+              'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
+              'rps-rivals': 'Strategy · 3D duels · ranked online'}
+
+CSS = r'''*{box-sizing:border-box}
+html,body{margin:0;background:#0b0c10;color:#f2f0ea;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1f2a40 0%,#12161f 45%,#0b0c10 100%) fixed}
+a{color:#d8b25a}a:hover{color:#f0cf7e}
+header.site{border-bottom:1px solid #2e2a20;background:rgba(11,12,16,.85)}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px clamp(12px,2vw,24px);max-width:1560px;margin:0 auto}
+.logo{text-decoration:none;display:flex;flex-direction:column;line-height:1}
+.logo b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:28px;letter-spacing:.02em}
+.logo small{font-size:9px;font-weight:800;letter-spacing:.32em;margin-top:4px}
+.y{color:#f5c542}.p{color:#ff6fa8}.t{color:#3fd0c0}
+nav.main{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+nav.main a{padding:9px 13px;border-radius:10px;color:#c9c3b2;text-decoration:none;font-weight:700;font-size:14px}
+nav.main a:hover{background:#1b1e27;color:#f2f0ea}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;max-width:1560px;margin:0 auto;padding:16px clamp(10px,2vw,24px) 40px;align-items:start}
+.frameBox{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 150px);min-height:420px;background:#000;border:1px solid #2e2a20;border-bottom:0;border-radius:16px 16px 0 0;overflow:hidden}
+.frameBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.frameBox:fullscreen{border:0;border-radius:0;max-height:none}
+.gbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;background:#13161d;border:1px solid #2e2a20;border-radius:0 0 16px 16px}
+.gbar h1{margin:0;font-family:'Lilita One',sans-serif;font-weight:400;font-size:26px;line-height:1.1}
+.gbar .genre{display:block;font-size:13px;color:#a8a294;font-weight:700;margin-top:3px}
+.gbar .acts{display:flex;gap:8px;flex-wrap:wrap}
+.gbtn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid #5a4f34;background:#1b1e27;color:#f2f0ea;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.gbtn:hover{border-color:#d8b25a;color:#f2f0ea}
+.gbtn.gold{background:linear-gradient(180deg,#f0cf7e,#c7962e);color:#1a1408;border:0}
+.adBox{margin:18px 0;text-align:center}.adBox small{display:block;font-size:10px;letter-spacing:.14em;color:#6f6a60;margin-bottom:4px}
+.side .adBox{margin-top:0}
+.info{margin-top:24px;padding:4px clamp(14px,2.5vw,28px) 20px;background:#11141b;border:1px solid #23262f;border-radius:16px;line-height:1.65;color:#d9d4c6}
+.info h2{font-family:'Lilita One',sans-serif;font-weight:400;font-size:26px;color:#f0cf7e;margin:26px 0 10px}
+.info h2:first-child{margin-top:22px}
+.info .sub{font-weight:800;letter-spacing:.12em;font-size:12px;color:#3fd0c0;margin:-4px 0 10px}
+.info ol,.info ul{padding-left:22px}.info li{margin:6px 0}
+.info .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.info .card{background:#181c25;border:1px solid #2c313b;border-radius:14px;padding:13px 15px}
+.info .card h3{margin:0 0 4px;font-size:16px;color:#f2f0ea}.info .card p{margin:0;font-size:14px;color:#b9b4a6}
+.info details{background:#181c25;border:1px solid #2c313b;border-radius:12px;padding:11px 15px;margin:9px 0}
+.info summary{cursor:pointer;font-weight:800;color:#f2f0ea}.info details p{margin:8px 0 0;color:#b9b4a6}
+.side h2{font-family:'Lilita One',sans-serif;font-weight:400;font-size:22px;margin:4px 0 12px;color:#f0cf7e}
+.mg{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:10px;border-radius:14px;background:#13161d;border:1px solid #262a33;text-decoration:none;color:#f2f0ea}
+.mg:hover{border-color:#d8b25a;color:#f2f0ea}.mg .e{font-size:26px;width:44px;text-align:center;flex:0 0 44px}
+.mg b{display:block;font-size:15px}.mg span{display:block;font-size:12.5px;color:#a8a294}
+.allg{display:block;text-align:center;font-weight:700;margin-top:6px}
+footer.site{border-top:1px solid #2e2a20;color:#a8a294;font-size:13px}
+.ftr{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;padding:20px clamp(12px,2vw,24px);max-width:1560px;margin:0 auto}
+.ftr nav a{color:#c9c3b2;text-decoration:none;font-weight:700;margin-left:14px}
+@media (max-width:1100px){.gp{grid-template-columns:minmax(0,1fr)}.side{order:2}}
+@media (pointer:coarse),(max-width:760px){
+ .gp{padding:0 0 30px;gap:14px}
+ .frameBox{aspect-ratio:auto;height:100svh;max-height:none;min-height:0;border-radius:0;border-left:0;border-right:0}
+ .gbar{border-radius:0;border-left:0;border-right:0}
+ .info,.side{margin-left:10px;margin-right:10px}
+}
+'''
+
+SCRIPT = r'''<script>
+(function(){
+  var box=document.getElementById('frameBox'),f=document.createElement('iframe');
+  f.id='gameFrame';f.title=box.getAttribute('data-title');f.setAttribute('allow','fullscreen; autoplay; clipboard-write; web-share; gamepad');
+  f.setAttribute('allowfullscreen','');f.src='game.html'+location.search+location.hash;box.appendChild(f);
+  f.addEventListener('load',function(){try{if(matchMedia('(pointer:fine)').matches)f.contentWindow.focus()}catch(e){}});
+  try{if(matchMedia('(pointer:coarse) and (orientation:landscape)').matches)setTimeout(function(){box.scrollIntoView({block:'start'})},300)}catch(e){}
+  var fs=document.getElementById('gFs');
+  if(!(box.requestFullscreen||box.webkitRequestFullscreen))fs.style.display='none';
+  fs.onclick=function(){var r=box.requestFullscreen||box.webkitRequestFullscreen;try{r.call(box)}catch(e){}};
+  document.getElementById('gShare').onclick=function(){var u=location.origin+location.pathname,t=document.title;
+    if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return}
+    try{navigator.clipboard.writeText(u);this.textContent='✓ Link copied'}catch(e){prompt('Copy this link',u)}};
+})();
+</script>'''
+
+def ad(slot_key):
+    slot = AD_SLOTS.get(slot_key)
+    if not slot: return ''
+    return (f'<div class="adBox"><small>ADVERTISEMENT</small><ins class="adsbygoogle" style="display:block" data-ad-client="{AD_CLIENT}" '
+            f'data-ad-slot="{slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
+            '<script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
+
+def page(slug, g):
+    url = f'{B}/{slug}/'; og = B + OG.get(slug, '/og-image.jpg?v=3'); e = html.escape
+    ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "joyjoy.gg", "item": B + "/"},
+            {"@type": "ListItem", "position": 2, "name": g['name'], "item": url}]},
+          {"@context": "https://schema.org", "@type": "VideoGame", "name": g['name'], "url": url, "image": og,
+           "description": g['desc'], "genre": g['genre'], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "Game",
+           "operatingSystem": "Any (web browser)", "playMode": g['modes'], "inLanguage": "en", "isAccessibleForFree": True, "isFamilyFriendly": True,
+           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "joyjoy", "url": B + "/"}},
+          {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in g['faq']]}]
+    cards = lambda L: ''.join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in L)
+    extra2 = ''
+    if g.get('extra2_title'):
+        extra2 = f'<h2 id="{g["extra2_title"].lower()}">{g["extra2_title"]}</h2><p>{g["extra2_intro"]}</p><div class="grid">{cards(g["extra2_cards"])}</div>'
+    more = ''.join(f'<a class="mg" href="/{k}/"><span class="e" aria-hidden="true">{ICON[k]}</span><span><b>{NAMES[k]}</b><span>{BLURB[k]}</span></span></a>'
+                   for k in ORDER if k != slug)
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+{HEADLINE}
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{e(g['title'])}</title>
+<meta name="description" content="{e(g['desc'])}">
+<link rel="canonical" href="{url}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0b0c10">
+<meta property="og:type" content="website"><meta property="og:site_name" content="joyjoy"><meta property="og:url" content="{url}">
+<meta property="og:title" content="{e(g['name'])} — play free on joyjoy.gg"><meta property="og:description" content="{e(g['desc'])}">
+<meta property="og:image" content="{og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{og}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False, separators=(',', ':'))}</script>
+<style>{CSS}</style>
+</head>
+<body>
+<header class="site"><div class="hdr">
+  <a class="logo" href="/" aria-label="joyjoy.gg home"><b><span class="y">JOY</span><span class="p">JOY</span><span class="t">.GG</span></b><small><span class="y">EN</span><span class="p">JOY</span> <span class="t">GOOD GAMES</span></small></a>
+  <nav class="main" aria-label="Main"><a href="/#games">Games</a><a href="/#top3">Leaderboard</a><a href="/about/">About</a></nav>
+</div></header>
+<main class="gp">
+  <div class="gmain">
+    <div class="frameBox" id="frameBox" data-title="{e(g['name'])}"><noscript><iframe src="game.html" title="{e(g['name'])}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
+    <div class="gbar">
+      <div><h1>{g['name']}</h1><span class="genre">{GENRE_LINE[slug]} · free, no download</span></div>
+      <div class="acts"><button class="gbtn" id="gFs" type="button">⛶ Full screen</button><button class="gbtn" id="gShare" type="button">🔗 Share</button><a class="gbtn" href="#how-to-play">❓ How to play</a></div>
+    </div>
+    {ad('bottom')}
+    <article class="info">
+      <h2 id="about">About {g['name']}</h2>
+      <p class="sub">{g['sub']}</p>
+      <p>{g['lead']}</p>
+      <h2 id="how-to-play">How to play</h2>
+      <ol>{''.join(f'<li>{r}</li>' for r in g['rules'])}</ol>
+      <p>{g['keys']}</p>
+      <h2 id="modes">Game modes</h2>
+      <div class="grid">{cards(g['modes_cards'])}</div>
+      <h2 id="extras">{g['extra_title']}</h2>
+      <p>{g['extra_intro']}</p>
+      <div class="grid">{cards(g['extra_cards'])}</div>
+      {extra2}
+      <h2 id="tips">Tips to win</h2>
+      <ul>{''.join(f'<li>{t}</li>' for t in g['tips'])}</ul>
+      <h2 id="faq">FAQ</h2>
+      {''.join(f'<details{" open" if i == 0 else ""}><summary>{q}</summary><p>{a}</p></details>' for i, (q, a) in enumerate(g['faq']))}
+    </article>
+  </div>
+  <aside class="side">
+    {ad('side')}
+    <h2>More games</h2>
+    {more}
+    <a class="allg" href="/">See all games →</a>
+  </aside>
+</main>
+<footer class="site"><div class="ftr"><span>© joyjoy.gg · Enjoy Good Games</span><nav aria-label="Footer"><a href="/">All games</a><a href="/about/">About</a><a href="/privacy/">Privacy</a></nav></div></footer>
+{SCRIPT}
+</body>
+</html>
+'''
+
+def redirect(slug, g):
+    url = f'{B}/{slug}/'
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{html.escape(g['name'])} — how to play | joyjoy.gg</title>
+<link rel="canonical" href="{url}"><meta name="robots" content="noindex,follow">
+<meta http-equiv="refresh" content="0;url=/{slug}/#how-to-play">
+<script>location.replace('/{slug}/#how-to-play')</script></head>
+<body><p>How to play {html.escape(g['name'])} is now on the game page: <a href="/{slug}/#how-to-play">/{slug}/</a></p></body></html>
+'''
+
+if __name__ == '__main__':
+    import os
+    for slug in ORDER:
+        g = GAMES[slug]
+        open(f'{slug}/index.html', 'w').write(page(slug, g))
+        os.makedirs(f'{slug}/about', exist_ok=True)
+        open(f'{slug}/about/index.html', 'w').write(redirect(slug, g))
+        print('wrote', slug)

@@ -3,7 +3,7 @@
 
 The game shows these ready-made pictures on every arena card (ARENAS page, pre-battle, offline list).
 They are rendered by the game itself (Scene3D.previewArena with every Meshy prop loaded), so they look
-exactly like the arena. Run it again after changing an arena, then bump THUMB_V in rps-rivals/index.html
+exactly like the arena. Run it again after changing an arena, then bump THUMB_V in rps-rivals/game.html
 (next to ARENA_THUMBS) so browsers fetch the new pictures. A NEW arena: add its key to ARENA_THUMBS and run this.
 
   python3 tools/make_arena_thumbs.py                    # all arenas in ARENA_THUMBS
@@ -32,7 +32,7 @@ async def main():
     three = None
     if '--three' in args:
         i = args.index('--three'); three = args[i + 1]; del args[i:i + 2]
-    html = open(os.path.join(ROOT, 'rps-rivals', 'index.html'), encoding='utf-8').read()
+    html = open(os.path.join(ROOT, 'rps-rivals', 'game.html'), encoding='utf-8').read()
     m = re.search(r'ARENA_THUMBS=window\.SD_ARENA_THUMBS=\{([^}]*)\}', html)
     keys = re.findall(r'(\w+):1', m.group(1)) if m else []
     if args:

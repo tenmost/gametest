@@ -47,7 +47,8 @@
     document.body.appendChild(bar);
   }
   window.jjConsent={open:show,get:read};
-  if(!saved&&inEurope()){
+  var framed=false;try{framed=window.top!==window.self}catch(e){framed=true}
+  if(!saved&&inEurope()&&!framed){
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show);else show();
   }
 })();
