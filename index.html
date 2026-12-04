@@ -7,7 +7,7 @@
 /* Old game links (invites ?ref=, rooms ?room=, password-reset links, test flags) used to open the game at joyjoy.gg/.
    The game lives at /rps-rivals/ now, so forward them there BEFORE anything else runs (the reset token is in the hash). */
 (function(){try{var q=new URLSearchParams(location.search),keep=false;q.forEach(function(v,k){if(!/^(utm_|fbclid$|gclid$|msclkid$)/.test(k))keep=true});
-var h=location.hash||'';if(keep||/access_token=|refresh_token=|type=recovery|error=|error_description=/.test(h)){location.replace('/rps-rivals/'+location.search+h)}}catch(e){}})();
+var h=location.hash||'';if(/access_token=|refresh_token=|type=recovery|error=|error_description=/.test(h)){location.replace('/account/'+location.search+h)}else if(keep){location.replace('/rps-rivals/'+location.search+h)}}catch(e){}})();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>joyjoy.gg — Free Online Games in Your Browser | Enjoy Good Games</title>
@@ -119,7 +119,7 @@ footer{border-top:1px solid #2e2a20}
   <nav aria-label="Main"><a class="on" href="#games">Games</a><a href="#top3">Leaderboard</a><a href="/about/">About</a></nav>
   <div class="sp"></div>
   <div class="me" id="me">
-    <a class="btn tline" href="/rps-rivals/?account=login">LOG IN</a>
+    <a class="btn tline" href="/account/">LOG IN</a>
   </div>
 </div></header>
 
@@ -209,8 +209,8 @@ footer{border-top:1px solid #2e2a20}
         <li>Guests can play too — an account keeps your rewards</li>
       </ul>
       <div id="acctBtns" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-        <a class="btn teal" href="/rps-rivals/?account=login">LOG IN</a>
-        <a class="btn tline" href="/rps-rivals/?account=register">CREATE ACCOUNT</a>
+        <a class="btn teal" href="/account/">LOG IN</a>
+        <a class="btn tline" href="/account/?tab=register">CREATE ACCOUNT</a>
       </div>
     </div>
     <div class="box" id="top3">
@@ -239,11 +239,11 @@ try{
   const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
   const {data:{session}}=await sb.auth.getSession();
   if(session&&session.expires_at*1000>Date.now()){
-    const {data:p}=await sb.from('sd_player_profiles').select('username,crystals,pink_crystals').eq('id',session.user.id).maybeSingle();
-    if(p){
+    let p=(await sb.from('sd_player_profiles').select('username').eq('id',session.user.id).maybeSingle()).data;
+    {const u=session.user;p=p||{username:(u.user_metadata&&u.user_metadata.username)||u.email.split('@')[0]};
       const nm=esc(p.username||'Player');
-      document.getElementById('me').innerHTML=`<span title="Your RPS Rivals crystals" style="display:contents">`+gem('b',p.crystals??0)+gem('k',p.pink_crystals??0)+`</span>`+`<a class="who" href="/rps-rivals/"><span class="av">${esc((p.username||'?')[0].toUpperCase())}</span>${nm}</a>`;
-      document.getElementById('acctBtns').innerHTML=`<span class="mut" style="align-self:center">Logged in as <b style="color:#f2f0ea">${nm}</b></span><a class="btn gold" href="/rps-rivals/">PLAY</a>`;
+      document.getElementById('me').innerHTML=`<a class="who" href="/account/" title="My account"><span class="av">${esc((p.username||'?')[0].toUpperCase())}</span>${nm}</a>`;
+      document.getElementById('acctBtns').innerHTML=`<span class="mut" style="align-self:center">Logged in as <b style="color:#f2f0ea">${nm}</b></span><a class="btn gold" href="/account/">MY ACCOUNT</a>`;
     }
   }
   const {data:lb,error}=await sb.rpc('sd_leaderboard',{p_limit:3,p_period:'week'});

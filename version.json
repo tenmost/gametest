@@ -1,8 +1,22 @@
 {
-  "current": "1.78.0",
+  "current": "1.78.1",
   "releases": [
     {
+      "v": "1.78.1",
+      "game": "site",
+      "date": "2026-12-04",
+      "title": "My account page",
+      "new": [
+        "New My account page for the whole joyjoy.gg site: log in, create an account, change your password and see all your games in one place."
+      ],
+      "fixed": [
+        "Tapping your name on the start page now opens your account page instead of RPS Rivals.",
+        "RPS Rivals' What's New window now shows only RPS Rivals updates."
+      ]
+    },
+    {
       "v": "1.78.0",
+      "game": "site",
       "date": "2026-12-04",
       "title": "New game pages",
       "new": [
@@ -14,6 +28,7 @@
     },
     {
       "v": "1.77.2",
+      "game": "site",
       "date": "2026-12-04",
       "title": "Cleaner start page",
       "new": [],
@@ -23,6 +38,7 @@
     },
     {
       "v": "1.77.1",
+      "game": "site",
       "date": "2026-12-04",
       "title": "Light mode for the site",
       "new": [],
@@ -32,6 +48,7 @@
     },
     {
       "v": "1.77.0",
+      "game": "site",
       "date": "2026-12-04",
       "title": "Light mode",
       "new": [
@@ -42,6 +59,7 @@
     },
     {
       "v": "1.76.1",
+      "game": "four-in-a-row",
       "date": "2026-12-04",
       "title": "Four in a Row fix",
       "new": [],
@@ -51,6 +69,7 @@
     },
     {
       "v": "1.76.0",
+      "game": "site",
       "date": "2026-12-04",
       "title": "New joyjoy.gg start page",
       "new": [
@@ -61,6 +80,7 @@
     },
     {
       "v": "1.75.0",
+      "game": "site",
       "date": "2026-12-04",
       "title": "Cookie choice",
       "new": [
@@ -70,6 +90,7 @@
     },
     {
       "v": "1.74.0",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: breakdowns & surprises",
       "new": [
@@ -81,6 +102,7 @@
     },
     {
       "v": "1.73.0",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: 8 new jobs & job of the day",
       "new": [
@@ -94,6 +116,7 @@
     },
     {
       "v": "1.72.0",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: pavement, rain & storage",
       "new": [
@@ -106,6 +129,7 @@
     },
     {
       "v": "1.71.1",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: start over",
       "new": [
@@ -115,6 +139,7 @@
     },
     {
       "v": "1.71.0",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: hire a bigger van",
       "new": [
@@ -124,6 +149,7 @@
     },
     {
       "v": "1.70.2",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: take things back out",
       "new": [
@@ -133,6 +159,7 @@
     },
     {
       "v": "1.70.1",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: repeat jobs",
       "new": [],
@@ -142,6 +169,7 @@
     },
     {
       "v": "1.70.0",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: wrap, take apart & build again",
       "new": [
@@ -154,6 +182,7 @@
     },
     {
       "v": "1.69.1",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "Moving Day: clearer Turn button",
       "new": [],
@@ -163,6 +192,7 @@
     },
     {
       "v": "1.69.0",
+      "game": "moving-day",
       "date": "2026-12-02",
       "title": "New game: Moving Day",
       "new": [
@@ -173,6 +203,7 @@
     },
     {
       "v": "1.68.1",
+      "game": "site",
       "date": "2026-12-02",
       "title": "Privacy page",
       "new": [
@@ -182,6 +213,7 @@
     },
     {
       "v": "1.68.0",
+      "game": "dragon-blaze",
       "date": "2026-12-01",
       "title": "Dragon Blaze: cross fire + shield",
       "new": [
@@ -193,6 +225,7 @@
     },
     {
       "v": "1.67.1",
+      "game": "dragon-blaze",
       "date": "2026-12-01",
       "title": "Dragon Blaze: 3 fires + mega fire",
       "new": [
@@ -205,6 +238,7 @@
     },
     {
       "v": "1.67.0",
+      "game": "dragon-blaze",
       "date": "2026-12-01",
       "title": "Dragon Blaze: fire breath + lava",
       "new": [
@@ -218,6 +252,7 @@
     },
     {
       "v": "1.66.0",
+      "game": "dragon-blaze",
       "date": "2026-12-01",
       "title": "New game: Dragon Blaze",
       "new": [
@@ -229,6 +264,7 @@
     },
     {
       "v": "1.65.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Sea Battle: cartoon crew",
       "new": [
@@ -239,6 +275,7 @@
     },
     {
       "v": "1.64.1",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Sea Battle menu",
       "new": [],
@@ -248,6 +285,7 @@
     },
     {
       "v": "1.64.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Full screen on phones",
       "new": [
@@ -257,6 +295,7 @@
     },
     {
       "v": "1.63.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Sea Battle crew",
       "new": [
@@ -267,6 +306,7 @@
     },
     {
       "v": "1.62.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Drag your ships",
       "new": [
@@ -277,6 +317,7 @@
     },
     {
       "v": "1.61.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Aim and fire in Sea Battle",
       "new": [
@@ -288,6 +329,7 @@
     },
     {
       "v": "1.60.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Turn timer",
       "new": [
@@ -298,6 +340,7 @@
     },
     {
       "v": "1.59.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Sea Battle online",
       "new": [
@@ -310,6 +353,7 @@
     },
     {
       "v": "1.58.0",
+      "game": "sea-battle",
       "date": "2026-12-01",
       "title": "Sea Battle is here!",
       "new": [
@@ -323,6 +367,7 @@
     },
     {
       "v": "1.57.1",
+      "game": "site",
       "date": "2026-12-01",
       "title": "About joyjoy.gg",
       "new": [
@@ -334,6 +379,7 @@
     },
     {
       "v": "1.57.0",
+      "game": "four-in-a-row",
       "date": "2026-12-01",
       "title": "Four in a Row: game statistics",
       "new": [
@@ -343,6 +389,7 @@
     },
     {
       "v": "1.56.0",
+      "game": "four-in-a-row",
       "date": "2026-12-01",
       "title": "Four in a Row: 2 new girls",
       "new": [
@@ -352,6 +399,7 @@
     },
     {
       "v": "1.55.0",
+      "game": "four-in-a-row",
       "date": "2026-12-01",
       "title": "Four in a Row: talk with your character",
       "new": [
@@ -363,6 +411,7 @@
     },
     {
       "v": "1.54.5",
+      "game": "four-in-a-row",
       "date": "2026-12-01",
       "title": "Four in a Row: see all characters",
       "new": [
@@ -372,6 +421,7 @@
     },
     {
       "v": "1.54.4",
+      "game": "four-in-a-row",
       "date": "2026-12-01",
       "title": "Four in a Row: easier character pick",
       "new": [
@@ -383,6 +433,7 @@
     },
     {
       "v": "1.54.3",
+      "game": "four-in-a-row",
       "date": "2026-12-01",
       "title": "Four in a Row: choose power-ups",
       "new": [
@@ -392,6 +443,7 @@
     },
     {
       "v": "1.54.2",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Card fix",
       "new": [],
@@ -401,6 +453,7 @@
     },
     {
       "v": "1.54.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Smoother battles on LOW",
       "new": [],
@@ -410,6 +463,7 @@
     },
     {
       "v": "1.54.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Cleaner arena",
       "new": [
@@ -422,6 +476,7 @@
     },
     {
       "v": "1.53.2",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Lobby polish",
       "new": [
@@ -437,6 +492,7 @@
     },
     {
       "v": "1.53.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Golden lobby, part 2",
       "new": [
@@ -453,6 +509,7 @@
     },
     {
       "v": "1.53.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "New gold lobby",
       "new": [
@@ -469,6 +526,7 @@
     },
     {
       "v": "1.52.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Real arena pictures",
       "new": [],
@@ -479,6 +537,7 @@
     },
     {
       "v": "1.52.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Big clean-up",
       "new": [
@@ -492,6 +551,7 @@
     },
     {
       "v": "1.51.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Arena pictures + graveyard tidy-up",
       "new": [],
@@ -502,6 +562,7 @@
     },
     {
       "v": "1.51.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "New Forgotten Graveyard",
       "new": [
@@ -514,6 +575,7 @@
     },
     {
       "v": "1.50.3",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Phone tip in the tutorial",
       "new": [
@@ -525,6 +587,7 @@
     },
     {
       "v": "1.50.2",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Smoother matches on phones",
       "new": [
@@ -537,6 +600,7 @@
     },
     {
       "v": "1.50.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Frozen Temple animals fixed",
       "new": [],
@@ -547,6 +611,7 @@
     },
     {
       "v": "1.50.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "New Frozen Temple + smoother phones",
       "new": [
@@ -560,6 +625,7 @@
     },
     {
       "v": "1.49.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Lava fangs fix",
       "new": [],
@@ -569,6 +635,7 @@
     },
     {
       "v": "1.49.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Lava fangs",
       "new": [
@@ -578,6 +645,7 @@
     },
     {
       "v": "1.48.2",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Orbital Temple statues",
       "new": [],
@@ -587,6 +655,7 @@
     },
     {
       "v": "1.48.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Orbital Temple archways",
       "new": [],
@@ -596,6 +665,7 @@
     },
     {
       "v": "1.48.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "New Volcanic Cavern",
       "new": [
@@ -606,6 +676,7 @@
     },
     {
       "v": "1.47.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "New Orbital Temple",
       "new": [
@@ -616,6 +687,7 @@
     },
     {
       "v": "1.46.3",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Heroes in the middle",
       "new": [],
@@ -627,6 +699,7 @@
     },
     {
       "v": "1.46.2",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Calmer camera",
       "new": [],
@@ -636,6 +709,7 @@
     },
     {
       "v": "1.46.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "One arena per match",
       "new": [],
@@ -645,6 +719,7 @@
     },
     {
       "v": "1.46.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Jungle cliff edge",
       "new": [
@@ -657,6 +732,7 @@
     },
     {
       "v": "1.45.5",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Faster on phones",
       "new": [
@@ -669,6 +745,7 @@
     },
     {
       "v": "1.45.4",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Ready button",
       "new": [
@@ -680,6 +757,7 @@
     },
     {
       "v": "1.45.3",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Neon ships",
       "new": [
@@ -691,6 +769,7 @@
     },
     {
       "v": "1.45.2",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Neon City clean-up",
       "new": [],
@@ -700,6 +779,7 @@
     },
     {
       "v": "1.45.1",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Round Neon City",
       "new": [
@@ -711,6 +791,7 @@
     },
     {
       "v": "1.45.0",
+      "game": "rps",
       "date": "2026-11-30",
       "title": "Neon City makeover",
       "new": [
@@ -721,6 +802,7 @@
     },
     {
       "v": "1.44.5",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Jungle clean-up",
       "new": [],
@@ -730,6 +812,7 @@
     },
     {
       "v": "1.44.4",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Jungle wall of plants",
       "new": [
@@ -741,6 +824,7 @@
     },
     {
       "v": "1.44.3",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Smooth jungle edge",
       "new": [],
@@ -750,6 +834,7 @@
     },
     {
       "v": "1.44.2",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Bigger jungle floor",
       "new": [
@@ -761,6 +846,7 @@
     },
     {
       "v": "1.44.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Steady camera",
       "new": [],
@@ -771,6 +857,7 @@
     },
     {
       "v": "1.44.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New Lost Jungle arena",
       "new": [
@@ -780,6 +867,7 @@
     },
     {
       "v": "1.43.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New lobby look",
       "new": [
@@ -789,6 +877,7 @@
     },
     {
       "v": "1.42.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New arena skies",
       "new": [
@@ -799,6 +888,7 @@
     },
     {
       "v": "1.41.2",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "No playing against yourself",
       "new": [],
@@ -808,6 +898,7 @@
     },
     {
       "v": "1.41.1",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "Easier to pick your character",
       "new": [
@@ -818,6 +909,7 @@
     },
     {
       "v": "1.41.0",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "Four in a Row: play online!",
       "new": [
@@ -831,6 +923,7 @@
     },
     {
       "v": "1.40.0",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "Four in a Row: pick your character!",
       "new": [
@@ -842,6 +935,7 @@
     },
     {
       "v": "1.39.0",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "Four in a Row: anime rivals!",
       "new": [
@@ -853,6 +947,7 @@
     },
     {
       "v": "1.38.0",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "Four in a Row: power-ups!",
       "new": [
@@ -867,6 +962,7 @@
     },
     {
       "v": "1.37.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New rank emblems",
       "new": [
@@ -877,6 +973,7 @@
     },
     {
       "v": "1.36.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New ranks with a rating",
       "new": [
@@ -889,6 +986,7 @@
     },
     {
       "v": "1.35.2",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Tidier player card",
       "new": [],
@@ -898,6 +996,7 @@
     },
     {
       "v": "1.35.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "No more squashed game on computers",
       "new": [],
@@ -907,6 +1006,7 @@
     },
     {
       "v": "1.35.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Share the game, get rewards",
       "new": [
@@ -925,6 +1025,7 @@
     },
     {
       "v": "1.34.0",
+      "game": "four-in-a-row",
       "date": "2026-11-29",
       "title": "New game: Four in a Row",
       "new": [
@@ -936,6 +1037,7 @@
     },
     {
       "v": "1.33.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Crystal Wheel coming soon",
       "new": [
@@ -945,6 +1047,7 @@
     },
     {
       "v": "1.33.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Fair play: the server is the referee",
       "new": [
@@ -957,6 +1060,7 @@
     },
     {
       "v": "1.32.1",
+      "game": "site",
       "date": "2026-11-29",
       "title": "One account, separate game progress",
       "new": [],
@@ -966,6 +1070,7 @@
     },
     {
       "v": "1.32.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "joyjoy.gg menu in the game",
       "new": [
@@ -976,6 +1081,7 @@
     },
     {
       "v": "1.31.2",
+      "game": "site",
       "date": "2026-11-29",
       "title": "Wider games page menu",
       "new": [],
@@ -985,6 +1091,7 @@
     },
     {
       "v": "1.31.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Crystal Wheel fix",
       "new": [],
@@ -994,6 +1101,7 @@
     },
     {
       "v": "1.31.0",
+      "game": "site",
       "date": "2026-11-29",
       "title": "joyjoy.gg games page",
       "new": [
@@ -1007,6 +1115,7 @@
     },
     {
       "v": "1.30.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Crystal Wheel",
       "new": [
@@ -1016,6 +1125,7 @@
     },
     {
       "v": "1.29.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Tidier match buttons and a smoother scroll",
       "new": [
@@ -1029,6 +1139,7 @@
     },
     {
       "v": "1.29.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Getting ready for free crystals",
       "new": [
@@ -1038,6 +1149,7 @@
     },
     {
       "v": "1.28.2",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Lobby tidy-up and practice without a timer",
       "new": [
@@ -1051,6 +1163,7 @@
     },
     {
       "v": "1.28.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Tutorial button and calmer fight texts",
       "new": [
@@ -1064,6 +1177,7 @@
     },
     {
       "v": "1.28.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New lobby and pre-battle screen",
       "new": [
@@ -1081,6 +1195,7 @@
     },
     {
       "v": "1.27.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Behind the scenes",
       "new": [
@@ -1090,6 +1205,7 @@
     },
     {
       "v": "1.26.2",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Hero arrows stay + lobby fits",
       "new": [],
@@ -1100,6 +1216,7 @@
     },
     {
       "v": "1.26.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "New heroes are free for now",
       "new": [
@@ -1109,6 +1226,7 @@
     },
     {
       "v": "1.26.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Three new heroes: Ironclad Warlord, Skyforge and Voidwalker",
       "new": [
@@ -1124,6 +1242,7 @@
     },
     {
       "v": "1.25.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "PLAY is back",
       "new": [
@@ -1134,6 +1253,7 @@
     },
     {
       "v": "1.24.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Pick your hero with arrows",
       "new": [
@@ -1145,6 +1265,7 @@
     },
     {
       "v": "1.23.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Battle Signatures for three new heroes",
       "new": [
@@ -1159,6 +1280,7 @@
     },
     {
       "v": "1.22.4",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Tidier top menu",
       "new": [],
@@ -1168,6 +1290,7 @@
     },
     {
       "v": "1.22.3",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Weekly top 3 is back",
       "new": [
@@ -1177,6 +1300,7 @@
     },
     {
       "v": "1.22.2",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Beta + tidier lobby",
       "new": [
@@ -1188,6 +1312,7 @@
     },
     {
       "v": "1.22.1",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Cleaner lobby",
       "new": [],
@@ -1198,6 +1323,7 @@
     },
     {
       "v": "1.22.0",
+      "game": "rps",
       "date": "2026-11-29",
       "title": "Ranked & Unranked + new lobby",
       "new": [
@@ -1213,6 +1339,7 @@
     },
     {
       "v": "1.21.3",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "No more playing against yourself",
       "new": [],
@@ -1222,6 +1349,7 @@
     },
     {
       "v": "1.21.2",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Bell and daily buttons fit everywhere",
       "new": [],
@@ -1231,6 +1359,7 @@
     },
     {
       "v": "1.21.1",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "New full screen button",
       "new": [],
@@ -1240,6 +1369,7 @@
     },
     {
       "v": "1.21.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Full screen on phones and tablets",
       "new": [
@@ -1250,6 +1380,7 @@
     },
     {
       "v": "1.20.4",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Play sideways on phones",
       "new": [
@@ -1259,6 +1390,7 @@
     },
     {
       "v": "1.20.3",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Tidier lobby on phones",
       "new": [],
@@ -1269,6 +1401,7 @@
     },
     {
       "v": "1.20.2",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Daily missions fixed on phones",
       "new": [],
@@ -1278,6 +1411,7 @@
     },
     {
       "v": "1.20.1",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "joyjoy.gg is easier to find",
       "new": [
@@ -1289,6 +1423,7 @@
     },
     {
       "v": "1.20.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Neon Oni Warlord's cursed techniques",
       "new": [
@@ -1300,6 +1435,7 @@
     },
     {
       "v": "1.19.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Stone Sentinel moves mountains",
       "new": [
@@ -1311,6 +1447,7 @@
     },
     {
       "v": "1.18.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Frostbound freezes the arena",
       "new": [
@@ -1322,6 +1459,7 @@
     },
     {
       "v": "1.17.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Verdant Guardian's living forest",
       "new": [
@@ -1332,6 +1470,7 @@
     },
     {
       "v": "1.16.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Gearfox's mechanical inventions",
       "new": [
@@ -1342,6 +1481,7 @@
     },
     {
       "v": "1.15.1",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Fire signatures now belong to Frog Ronin",
       "new": [
@@ -1353,6 +1493,7 @@
     },
     {
       "v": "1.15.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Hero Battle Signatures (test: Gearfox)",
       "new": [
@@ -1363,6 +1504,7 @@
     },
     {
       "v": "1.14.4",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Heroes fit the screen",
       "new": [],
@@ -1372,6 +1514,7 @@
     },
     {
       "v": "1.14.3",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Tidier match screen",
       "new": [],
@@ -1383,6 +1526,7 @@
     },
     {
       "v": "1.14.2",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "Better match screen",
       "new": [
@@ -1397,6 +1541,7 @@
     },
     {
       "v": "1.14.1",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "The computer comes alive",
       "new": [
@@ -1407,6 +1552,7 @@
     },
     {
       "v": "1.14.0",
+      "game": "rps",
       "date": "2026-11-28",
       "title": "New match layout + quick chat",
       "new": [
@@ -1423,6 +1569,7 @@
     },
     {
       "v": "1.13.3",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Stone Sentinel breathes",
       "new": [],
@@ -1432,6 +1579,7 @@
     },
     {
       "v": "1.13.2",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Calmer heroes in a match",
       "new": [],
@@ -1442,6 +1590,7 @@
     },
     {
       "v": "1.13.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Classic match loading screen",
       "new": [],
@@ -1451,6 +1600,7 @@
     },
     {
       "v": "1.13.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Battle intro video",
       "new": [
@@ -1460,6 +1610,7 @@
     },
     {
       "v": "1.12.3",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "See all your hero's moves",
       "new": [
@@ -1469,6 +1620,7 @@
     },
     {
       "v": "1.12.2",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Logo takes you home",
       "new": [
@@ -1478,6 +1630,7 @@
     },
     {
       "v": "1.12.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Real social icons",
       "new": [],
@@ -1487,6 +1640,7 @@
     },
     {
       "v": "1.12.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Follow us",
       "new": [
@@ -1496,6 +1650,7 @@
     },
     {
       "v": "1.11.2",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "JOYJOY.GG in your browser tab",
       "new": [
@@ -1505,6 +1660,7 @@
     },
     {
       "v": "1.11.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "JOYJOY.GG when loading",
       "new": [
@@ -1516,6 +1672,7 @@
     },
     {
       "v": "1.11.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "New hero: Neon Oni Warlord",
       "new": [
@@ -1526,6 +1683,7 @@
     },
     {
       "v": "1.10.3",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Colourful motto",
       "new": [
@@ -1535,6 +1693,7 @@
     },
     {
       "v": "1.10.2",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "JOYJOY.GG logo",
       "new": [
@@ -1544,6 +1703,7 @@
     },
     {
       "v": "1.10.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Bigger top menu",
       "new": [],
@@ -1553,6 +1713,7 @@
     },
     {
       "v": "1.10.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "10 new moves for every hero",
       "new": [
@@ -1563,6 +1724,7 @@
     },
     {
       "v": "1.9.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "More moves + match loading screen",
       "new": [
@@ -1575,6 +1737,7 @@
     },
     {
       "v": "1.8.3",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Heroes face each other",
       "new": [],
@@ -1585,6 +1748,7 @@
     },
     {
       "v": "1.8.2",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Your hero, your moves",
       "new": [],
@@ -1595,6 +1759,7 @@
     },
     {
       "v": "1.8.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Smooth hero moves",
       "new": [],
@@ -1605,6 +1770,7 @@
     },
     {
       "v": "1.8.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "New hero + many more moves",
       "new": [
@@ -1616,6 +1782,7 @@
     },
     {
       "v": "1.7.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Hero moves you choose",
       "new": [
@@ -1630,6 +1797,7 @@
     },
     {
       "v": "1.6.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Phone fixes",
       "new": [],
@@ -1642,6 +1810,7 @@
     },
     {
       "v": "1.6.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "New hero: Frostbound",
       "new": [
@@ -1651,6 +1820,7 @@
     },
     {
       "v": "1.5.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "New hero: Frog Ronin",
       "new": [
@@ -1662,6 +1832,7 @@
     },
     {
       "v": "1.4.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Loading screen + About & FAQ",
       "new": [
@@ -1674,6 +1845,7 @@
     },
     {
       "v": "1.3.1",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Heroes stand on the floor",
       "new": [],
@@ -1686,6 +1858,7 @@
     },
     {
       "v": "1.3.0",
+      "game": "rps",
       "date": "2026-11-27",
       "title": "Two brand-new heroes",
       "new": [
@@ -1697,6 +1870,7 @@
     },
     {
       "v": "1.2.4",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Arena prices on the cards",
       "new": [
@@ -1706,6 +1880,7 @@
     },
     {
       "v": "1.2.3",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Full PLAY button",
       "new": [],
@@ -1715,6 +1890,7 @@
     },
     {
       "v": "1.2.2",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Top menu fits full screen",
       "new": [],
@@ -1724,6 +1900,7 @@
     },
     {
       "v": "1.2.1",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Clearer rewards at the end of a match",
       "new": [],
@@ -1735,6 +1912,7 @@
     },
     {
       "v": "1.2.0",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Report a bug",
       "new": [
@@ -1745,6 +1923,7 @@
     },
     {
       "v": "1.1.3",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Smaller PLAY button + fair rewards",
       "new": [],
@@ -1756,6 +1935,7 @@
     },
     {
       "v": "1.1.2",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Tutorial steps work again",
       "new": [],
@@ -1766,6 +1946,7 @@
     },
     {
       "v": "1.1.1",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "Daily moved to your player card",
       "new": [
@@ -1776,6 +1957,7 @@
     },
     {
       "v": "1.1.0",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "One GAME MODE button",
       "new": [
@@ -1787,6 +1969,7 @@
     },
     {
       "v": "1.0.0",
+      "game": "rps",
       "date": "2026-11-26",
       "title": "The big lobby update",
       "new": [

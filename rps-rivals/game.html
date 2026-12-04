@@ -6315,24 +6315,27 @@ html.lb5 #tutBtn{visibility:hidden!important;pointer-events:none!important}
 <script>
 (()=>{
 /* Every update players can notice: raise SD_VERSION here AND add the same number on top of version.json (see CLAUDE.md "UPDATES"). */
-const SD_VERSION='1.78.0';window.SD_VERSION=SD_VERSION;
+const SD_VERSION='1.78.1';window.SD_VERSION=SD_VERSION;
 const stage=document.getElementById('stage')||document.querySelector('.stage');if(!stage)return;
 const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let DATA=null;
-async function load(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(r.ok)DATA=await r.json()}catch(e){}return DATA}
+/* v1.78.1 (Dainis: "stop showing every site update in RPS — it makes the site look like RPS is the main game"): version.json holds the WHOLE site's
+   releases; each has "game" (rps | site | four-in-a-row | sea-battle | dragon-blaze | moving-day). RPS shows, counts and announces ONLY game "rps". */
+const RPS=r=>r&&r.game==='rps';let RV=null; // RV = newest RPS release number
+async function load(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){DATA=await r.json();const top=(DATA.releases||[]).find(RPS);if(top)RV=top.v}}catch(e){}return DATA}
 /* ---- WHAT'S NEW window ---- */
 const dlg=document.createElement('dialog');dlg.id='updDlg';document.body.appendChild(dlg);
 let showAll=false;
-function render(){const rel=(DATA&&DATA.releases)||[];const list=showAll?rel:rel.slice(0,3);
- dlg.innerHTML='<div class="uHead"><h3>📰 WHAT\'S NEW</h3><small>v'+SD_VERSION+'</small><button class="uX" type="button" aria-label="Close">✕</button></div><div class="uBody">'+
- (list.length?list.map(r=>'<div class="uRel'+(r.v===SD_VERSION?' cur':'')+'"><h4><b>v'+esc(r.v)+'</b> '+esc(r.title||'')+' <span>'+esc(r.date||'')+'</span></h4>'+
+function render(){const rel=((DATA&&DATA.releases)||[]).filter(RPS);const list=showAll?rel:rel.slice(0,3);
+ dlg.innerHTML='<div class="uHead"><h3>📰 WHAT\'S NEW</h3><small>v'+(RV||'')+'</small><button class="uX" type="button" aria-label="Close">✕</button></div><div class="uBody">'+
+ (list.length?list.map(r=>'<div class="uRel'+(r.v===RV?' cur':'')+'"><h4><b>v'+esc(r.v)+'</b> '+esc(r.title||'')+' <span>'+esc(r.date||'')+'</span></h4>'+
   (r.new&&r.new.length?'<span class="uTag n">✨ NEW</span><ul>'+r.new.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
   (r.fixed&&r.fixed.length?'<span class="uTag f">🔧 FIXED</span><ul>'+r.fixed.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div>').join(''):'<p style="color:#aab">Could not load the update list. Try again later.</p>')+
  (!showAll&&rel.length>3?'<div class="uOld"><button type="button">SHOW OLDER UPDATES</button></div>':'')+'</div>';
  dlg.querySelector('.uX').onclick=()=>dlg.close();const o=dlg.querySelector('.uOld button');if(o)o.onclick=()=>{showAll=true;render()}}
-async function openUpd(){if(!DATA)await load();showAll=false;render();SS('sd_seen_ver',SD_VERSION);paint();try{dlg.showModal()}catch(e){dlg.show()}}
+async function openUpd(){if(!DATA)await load();showAll=false;render();if(RV)SS('sd_seen_ver',RV);paint();try{dlg.showModal()}catch(e){dlg.show()}}
 window.sdOpenUpdates=openUpd;
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 /* ---- 📰 button left of 🎓 ---- */
@@ -6347,27 +6350,27 @@ const dot=(b,on)=>{let d=b.querySelector('.uDot');if(on&&!d){d=document.createEl
 function paint(){const lobby=stage.classList.contains('selecting');
  const tb=document.getElementById('tutBtn');if(tb){const on=lobby&&!LS('sd_tut_done');tb.classList.toggle('sdShine',on);tb.title=on?'Tutorial — not done yet!':'Tutorial — how to play'}
  const lt=document.querySelector('#lbTut .lmTut');if(lt)lt.classList.toggle('sdShine',lobby&&!LS('sd_tut_done'));
- const upNew=LS('sd_seen_ver')!==SD_VERSION;ub.classList.toggle('sdShine',lobby&&upNew);dot(ub,lobby&&upNew);
+ const sv=LS('sd_seen_ver'),upNew=!!RV&&!!sv&&cmp(sv,RV)<0;ub.classList.toggle('sdShine',lobby&&upNew);dot(ub,lobby&&upNew);
  const db=document.getElementById('dailyBtn'),dt=document.querySelector('#topNav [data-tab="daily"]');
  const dOn=lobby&&!!db&&(db.classList.contains('has')||db.classList.contains('todo'));if(dt)dt.classList.toggle('sdShine',dOn);const dc=document.getElementById('dailyCardBtn');if(dc)dc.classList.toggle('sdShine',dOn)}
 setInterval(()=>{place();paint()},700);addEventListener('resize',()=>setTimeout(place,120));
 /* ---- show WHAT'S NEW once after an update (not for brand-new players, not during a match) ---- */
 const newPlayer=!LS('sd_seen_ver')&&!LS('sd_wiz_seen')&&!LS('sd_tut_done');
-if(newPlayer)SS('sd_seen_ver',SD_VERSION);
+if(newPlayer)load().then(()=>{if(RV)SS('sd_seen_ver',RV)});
 let autoTried=false;
 function busy(){return !stage.classList.contains('selecting')||stage.classList.contains('wizOn')||document.querySelector('#tour.show,#tutWel.show,#tutWel[open],dialog[open]:not(.sdPage)')}
-const autoT=setInterval(()=>{if(autoTried)return clearInterval(autoT);if(LS('sd_seen_ver')===SD_VERSION){autoTried=true;return}if(busy())return;autoTried=true;openUpd()},2500);
+const autoT=setInterval(()=>{if(autoTried)return clearInterval(autoT);if(!RV)return;const sv=LS('sd_seen_ver');if(!sv||cmp(sv,RV)>=0){autoTried=true;return}if(busy())return;autoTried=true;openUpd()},2500);
 /* ---- live check: a newer version was pushed while the game is open ---- */
 const bar=document.createElement('div');bar.id='updBar';document.body.appendChild(bar);let barFor=null,barHide=null;
-async function check(){const d=await load();if(!d||!d.current||cmp(d.current,SD_VERSION)<=0||barHide===d.current)return;
- barFor=d.current;const top=(d.releases||[]).find(r=>r.v===d.current);
- bar.innerHTML='<span>🆕 Update v'+esc(d.current)+' is ready'+(top&&top.title?' — '+esc(top.title):'')+'</span><button type="button" class="ubR">RELOAD</button><button type="button" class="ubX" aria-label="Later">✕</button>';
+async function check(){const d=await load();if(!d||!RV||cmp(RV,SD_VERSION)<=0||barHide===RV)return;
+ barFor=RV;const top=(d.releases||[]).find(r=>r.v===RV);
+ bar.innerHTML='<span>🆕 Update v'+esc(RV)+' is ready'+(top&&top.title?' — '+esc(top.title):'')+'</span><button type="button" class="ubR">RELOAD</button><button type="button" class="ubX" aria-label="Later">✕</button>';
  bar.querySelector('.ubR').onclick=()=>location.reload();bar.querySelector('.ubX').onclick=()=>{barHide=barFor;bar.style.display='none'};
  bar.style.display=stage.classList.contains('selecting')?'flex':'none'}
 setInterval(()=>{if(barFor&&barHide!==barFor)bar.style.display=stage.classList.contains('selecting')?'flex':'none'},1500);
 load().then(()=>check());setInterval(check,3*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 /* ---- button in the ? window ---- */
-setInterval(()=>{const d=document.getElementById('rulesDialog');if(!d||d.querySelector('.rUpd'))return;const b=document.createElement('button');b.type='button';b.className='rUpd';b.textContent="📰 WHAT'S NEW · v"+SD_VERSION;b.onclick=()=>{try{d.close()}catch(e){}openUpd()};const t=d.querySelector('.rTut');if(t)t.after(b);else d.insertBefore(b,d.firstChild.nextSibling||null)},1500);
+setInterval(()=>{const d=document.getElementById('rulesDialog');if(!d||d.querySelector('.rUpd'))return;const b=document.createElement('button');b.type='button';b.className='rUpd';b.textContent="📰 WHAT'S NEW"+(RV?' · v'+RV:'');b.onclick=()=>{try{d.close()}catch(e){}openUpd()};const t=d.querySelector('.rTut');if(t)t.after(b);else d.insertBefore(b,d.firstChild.nextSibling||null)},1500);
 })();
 </script>
 <style>/* ===== PLAY SIZE (v1.1.3): smaller PLAY on wide screens, never wider than the middle between the side columns ===== */
