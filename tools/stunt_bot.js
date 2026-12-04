@@ -1,4 +1,4 @@
-// Stunt Bike test bot (v1.79.0). Drives every level with every bike using the REAL game code from stunt-bike/game.html
+// Stunt Bike test bot (v1.79.1). Drives every level with every bike using the REAL game code from stunt-bike/game.html
 // (the "STUNT BIKE CORE" script block) and prints time, crashes and where it crashed. Run after changing levels or physics:
 //   node tools/stunt_bot.js            → table          node tools/stunt_bot.js --stars → suggested STARS array
 // A level is OK when every bike finishes. STARS = 3★ ≈ Dirt Rider bot time × 1.06, 2★ = 3★ × 1.35 (rounded to .5 s).
@@ -10,11 +10,7 @@ const SB = new Function(html.slice(a, b) + '\nreturn SB;')();
 function drive(li, bi) {
   const S = SB.newRun(li, bi), crashX = [];
   while (S.state !== 'done' && S.t < 150 && crashX.length < 25) {
-    const P = S.p, R = P[0], F = P[1], ang = Math.atan2(F.y - R.y, F.x - R.x), onG = S.ground[0] > 0 || S.ground[1] > 0;
-    const g0 = SB.groundY(S.T, R.x + 40), g1 = SB.groundY(S.T, R.x + 40 + SB.WB), target = g0 && g1 ? Math.atan2(g1.y - g0.y, SB.WB) : 0;
-    const inp = { gas: true };
-    if (onG) { if (ang - target < -0.3) inp.fwd = true; else if (ang - target > 0.45) inp.back = true; }
-    else { if (ang < target - 0.12) inp.fwd = true; else if (ang > target + 0.12) inp.back = true; }
+    const P = S.p, inp = { gas: true };   // v1.79.1: the bike balances itself — the bot only holds GAS
     SB.step(S, inp); for (const e of S.events) if (e === 'crash') crashX.push(Math.round(P[2].x));
   }
   return { done: S.finished, t: +SB.time(S).toFixed(2), crashes: S.crashes, crashX };

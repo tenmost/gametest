@@ -87,7 +87,8 @@
   .tb{width:clamp(64px,11vw,92px);height:clamp(64px,11vw,92px);border-radius:50%;background:rgba(14,18,28,.55);border:3px solid rgba(255,255,255,.35);font-size:clamp(24px,4vw,34px);display:grid;place-items:center;touch-action:none}
   .tb.on{background:rgba(240,196,78,.55);border-color:#fff}
   .tb.gas{width:clamp(80px,14vw,118px);height:clamp(80px,14vw,118px);font:400 clamp(18px,3vw,26px) "Lilita One",sans-serif;background:rgba(60,170,90,.55)}
-  .tb.brk{font:400 clamp(14px,2.2vw,18px) "Lilita One",sans-serif;background:rgba(200,70,60,.5)}
+  .tb.brk{width:clamp(80px,14vw,118px);height:clamp(80px,14vw,118px);font:400 clamp(16px,2.6vw,22px) "Lilita One",sans-serif;background:rgba(200,70,60,.5);line-height:1;align-content:center;gap:3px}
+  .tb.brk small{display:block;font-size:.55em;opacity:.9}
   /* done */
   #doneStars{font-size:clamp(46px,8vw,72px);letter-spacing:6px}
   #doneStars i{font-style:normal;color:#3a4256;display:inline-block;transform:scale(.4);opacity:.4;transition:transform .35s cubic-bezier(.3,1.8,.5,1),opacity .3s}
@@ -112,14 +113,14 @@
   <div id="hud"><div class="l" id="hudL">Level 1<small>First Ride</small></div><div id="tm">0.0<small id="fl"></small></div><div class="r"><button class="rb" id="bRestart" title="Restart (R)" aria-label="Restart">↺</button><button class="rb" id="bPause" title="Pause (Esc)" aria-label="Pause">⏸</button></div></div>
   <div id="toast"></div>
   <div id="hint">Hold GAS to ride ➜</div>
-  <div id="touch"><div class="g"><button class="tb" data-k="back" aria-label="Lean back">⟲</button><button class="tb" data-k="fwd" aria-label="Lean forward">⟳</button></div><div class="g"><button class="tb brk" data-k="brake" aria-label="Brake">BRAKE</button><button class="tb gas" data-k="gas" aria-label="Gas">GAS</button></div></div>
+  <div id="touch"><div class="g"><button class="tb brk" data-k="brake" aria-label="Brake, in the air: flip">BRAKE<small>in air: FLIP</small></button></div><div class="g"><button class="tb gas" data-k="gas" aria-label="Gas">GAS</button></div></div>
 
   <section class="ov on" id="oMenu">
     <div class="logo"><span class="a">STUNT</span> <span class="b">BIKE</span></div>
     <div class="tag">RIDE · JUMP · FLIP · BEAT THE CLOCK</div>
     <button class="big" id="bPlay">▶ PLAY</button>
     <div class="row"><button class="pill" id="bLevels">🏁 Levels</button><button class="pill" id="bBikes">🏍️ Bikes</button><button class="pill" id="bSound">🔊 Sound</button></div>
-    <div class="keys" id="keysTxt"><kbd>↑</kbd> gas · <kbd>↓</kbd> brake · <kbd>←</kbd> <kbd>→</kbd> lean back / forward — flip in the air to save time!</div>
+    <div class="keys" id="keysTxt">Hold <kbd>↑</kbd> or <kbd>Space</kbd> to ride — jumps happen by themselves · <kbd>↓</kbd> brakes · in the air hold <kbd>↓</kbd> to FLIP, let go to land</div>
   </section>
   <section class="ov dim" id="oLevels"><div class="panel"><div class="ttl">Levels</div><div class="sub" id="lvSub"></div><div id="lvGrid"></div><div class="row" style="margin-top:14px"><button class="pill" data-back>← Back</button></div></div></section>
   <section class="ov dim" id="oBikes"><div class="panel"><div class="ttl">Bikes</div><div class="sub">Earn stars to unlock new bikes.</div><div id="bkGrid"></div><div class="row" style="margin-top:14px"><button class="pill" data-back>← Back</button></div></div></section>
@@ -146,21 +147,21 @@ const SB = (() => {
   /* Level parts:  ['flat',L]  ['slope',L,dy] (dy<0 = up)  ['hill',L,h]  ['bumps',L,n,h]  ['ramp',L,h] (straight kicker)
      ['gap',L,dy] (hole: fall = crash)  ['drop',L,dy] (steep smooth drop)  ['cp'] checkpoint                     */
   const LEVELS = [
-    { name: 'First Ride', sky: 0, parts: [['flat', 700], ['slope', 500, -60], ['flat', 300], ['bumps', 700, 4, 14], ['slope', 600, 80], ['cp'], ['flat', 300], ['hill', 600, 70], ['flat', 300], ['slope', 500, -90], ['flat', 250], ['slope', 450, 90], ['flat', 300]] },
-    { name: 'Little Jumps', sky: 0, parts: [['flat', 500], ['ramp', 170, 45], ['gap', 120, 45], ['flat', 450], ['bumps', 600, 4, 16], ['cp'], ['flat', 400], ['ramp', 190, 60], ['gap', 160, 60], ['flat', 350], ['hill', 600, 110], ['flat', 350], ['ramp', 160, 50], ['gap', 140, 50], ['flat', 350]] },
+    { name: 'First Ride', sky: 0, signs: [[180, 'Hold GAS ➜'], [1650, 'Bumps? Keep|holding GAS!']], parts: [['flat', 700], ['slope', 500, -60], ['flat', 300], ['bumps', 700, 4, 14], ['slope', 600, 80], ['cp'], ['flat', 300], ['hill', 600, 70], ['flat', 300], ['slope', 500, -90], ['flat', 250], ['slope', 450, 90], ['flat', 300]] },
+    { name: 'Little Jumps', sky: 0, signs: [[200, 'Ramps make|you JUMP!'], [1250, 'The bike lands|by itself']], parts: [['flat', 500], ['ramp', 170, 45], ['gap', 120, 45], ['flat', 450], ['bumps', 600, 4, 16], ['cp'], ['flat', 400], ['ramp', 190, 60], ['gap', 160, 60], ['flat', 350], ['hill', 600, 110], ['flat', 350], ['ramp', 160, 50], ['gap', 140, 50], ['flat', 350]] },
     { name: 'Rolling Hills', sky: 1, parts: [['flat', 400], ['hill', 800, 140], ['hill', 700, 110], ['flat', 200], ['slope', 600, -120], ['cp'], ['flat', 200], ['slope', 600, 180], ['hill', 600, 90], ['flat', 200], ['bumps', 800, 5, 15], ['cp'], ['flat', 200], ['slope', 600, -150], ['flat', 250], ['drop', 500, 150], ['flat', 400]] },
     { name: 'Canyon Hop', sky: 1, parts: [['flat', 500], ['ramp', 200, 60], ['gap', 160, 60], ['flat', 350], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 300], ['cp'], ['flat', 250], ['slope', 500, -100], ['flat', 250], ['ramp', 180, 50], ['gap', 200, 100], ['drop', 400, 50], ['flat', 300], ['cp'], ['flat', 300], ['bumps', 600, 4, 15], ['flat', 250], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 400]] },
-    { name: 'Flip Training', sky: 2, parts: [['flat', 400], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 400], ['cp'], ['flat', 200], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 500]] },
+    { name: 'Flip Training', sky: 2, signs: [[200, 'BIG JUMP|ahead!'], [720, 'In the air:|hold BRAKE = FLIP'], [1060, 'Let go of BRAKE|to land']], parts: [['flat', 400], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 400], ['cp'], ['flat', 200], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 500]] },
     { name: 'Bumpy Road', sky: 2, parts: [['flat', 400], ['bumps', 1000, 6, 18], ['cp'], ['flat', 350], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 250], ['bumps', 800, 5, 20], ['cp'], ['flat', 250], ['hill', 600, 120], ['flat', 200], ['bumps', 800, 5, 13], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
-    { name: 'Big Air', sky: 3, parts: [['flat', 400], ['slope', 900, 300], ['flat', 120], ['ramp', 200, 80], ['gap', 360, 260], ['drop', 750, 260], ['flat', 350], ['cp'], ['flat', 200], ['slope', 800, 260], ['flat', 120], ['ramp', 200, 80], ['gap', 340, 240], ['drop', 700, 240], ['flat', 300], ['cp'], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
+    { name: 'Big Air', sky: 3, parts: [['flat', 400], ['slope', 900, 300], ['flat', 120], ['ramp', 200, 80], ['gap', 360, 260], ['drop', 750, 260], ['flat', 350], ['cp'], ['flat', 200], ['slope', 800, 260], ['flat', 120], ['ramp', 200, 80], ['gap', 340, 240], ['drop', 1000, 240], ['flat', 300], ['cp'], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
     { name: 'Stair Steps', sky: 3, parts: [['flat', 400], ['ramp', 120, 40], ['flat', 180], ['ramp', 120, 40], ['flat', 180], ['ramp', 120, 40], ['flat', 250], ['cp'], ['flat', 250], ['gap', 110, 60], ['flat', 200], ['gap', 110, 60], ['flat', 200], ['gap', 110, 60], ['flat', 300], ['cp'], ['flat', 200], ['hill', 700, 150], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
     { name: 'Mountain Pass', sky: 0, parts: [['flat', 300], ['slope', 900, -260], ['hill', 500, 80], ['slope', 700, -160], ['cp'], ['flat', 250], ['drop', 600, 260], ['flat', 300], ['ramp', 200, 70], ['gap', 230, 110], ['drop', 400, 40], ['flat', 250], ['cp'], ['flat', 200], ['slope', 800, -200], ['flat', 200], ['bumps', 600, 4, 16], ['drop', 700, 380], ['flat', 400]] },
-    { name: 'Daredevil', sky: 1, parts: [['flat', 450], ['ramp', 220, 70], ['gap', 190, 70], ['flat', 350], ['ramp', 180, 60], ['gap', 180, 60], ['flat', 300], ['cp'], ['flat', 200], ['slope', 800, 260], ['flat', 120], ['ramp', 180, 70], ['gap', 320, 230], ['drop', 650, 220], ['flat', 300], ['cp'], ['flat', 300], ['bumps', 700, 5, 18], ['flat', 300], ['ramp', 220, 70], ['gap', 200, 70], ['flat', 400]] },
+    { name: 'Daredevil', sky: 1, parts: [['flat', 450], ['ramp', 220, 70], ['gap', 190, 70], ['flat', 350], ['ramp', 180, 60], ['gap', 180, 60], ['flat', 300], ['cp'], ['flat', 200], ['slope', 800, 260], ['flat', 120], ['ramp', 180, 70], ['gap', 320, 230], ['drop', 650, 220], ['flat', 300], ['cp'], ['flat', 300], ['bumps', 700, 4, 14], ['flat', 300], ['ramp', 220, 70], ['gap', 200, 70], ['flat', 400]] },
     { name: 'Sky Bridge', sky: 2, parts: [['flat', 400], ['slope', 700, -200], ['flat', 250], ['ramp', 160, 45], ['gap', 170, 20], ['flat', 300], ['ramp', 160, 45], ['gap', 170, 30], ['flat', 350], ['cp'], ['flat', 200], ['ramp', 180, 55], ['gap', 190, 55], ['flat', 250], ['hill', 500, 100], ['flat', 300], ['ramp', 180, 55], ['gap', 190, 90], ['flat', 350], ['cp'], ['flat', 200], ['drop', 600, 300], ['flat', 350], ['ramp', 220, 70], ['gap', 200, 70], ['flat', 400]] },
-    { name: 'Grand Finale', sky: 3, parts: [['flat', 400], ['slope', 900, 320], ['flat', 120], ['ramp', 200, 80], ['gap', 370, 270], ['drop', 750, 270], ['flat', 350], ['cp'], ['flat', 200], ['bumps', 700, 5, 18], ['flat', 300], ['ramp', 220, 70], ['gap', 200, 70], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 300], ['cp'], ['flat', 200], ['slope', 800, 280], ['flat', 120], ['ramp', 200, 80], ['gap', 350, 250], ['drop', 700, 240], ['flat', 300], ['cp'], ['flat', 250], ['hill', 600, 140], ['flat', 300], ['ramp', 220, 70], ['gap', 210, 70], ['flat', 500]] },
+    { name: 'Grand Finale', sky: 3, parts: [['flat', 400], ['slope', 900, 320], ['flat', 120], ['ramp', 200, 80], ['gap', 370, 270], ['drop', 750, 270], ['flat', 350], ['cp'], ['flat', 200], ['bumps', 700, 5, 18], ['flat', 300], ['ramp', 220, 70], ['gap', 200, 70], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 300], ['cp'], ['flat', 200], ['slope', 800, 280], ['flat', 120], ['ramp', 200, 80], ['gap', 350, 250], ['drop', 700, 240], ['flat', 300], ['cp'], ['flat', 250], ['hill', 800, 120], ['flat', 300], ['ramp', 220, 70], ['gap', 210, 70], ['flat', 500]] },
   ];
   // star times (seconds; 3★ ≤ s[0], 2★ ≤ s[1], 1★ = finished) — set from the test bot's times in tools/stunt_bot.js
-  const STARS = [[9.5, 13], [9, 12], [12.5, 17], [11.5, 15.5], [7.5, 10], [13.5, 18], [9.5, 13], [9, 12], [13.5, 18], [14, 19], [13, 17.5], [17, 23]];
+  const STARS = [[9.5, 13], [9, 12], [12.5, 17], [11.5, 15.5], [7.5, 10], [13.5, 18], [9, 12], [9, 12], [13.5, 18], [10.5, 14], [13, 17.5], [15, 20.5]];
 
   function build(level) {
     const lines = [], cps = [];
@@ -243,16 +244,33 @@ const SB = (() => {
       if (inp.brake) dv -= vt > 30 ? Math.min(vt, 1900 * DT) : (vt > -170 ? 520 * DT : 0);
       if (dv) for (let i = 0; i < 4; i++) { const q = P[i], [vx, vy] = vel(q), k = i === 0 ? 1.25 : i === 1 ? .85 : 1; setV(q, vx + tx * dv * k, vy + ty * dv * k); }
     }
-    // lean (rotate the bike): back = nose up, fwd = nose down
-    const lean = (inp.back ? 1 : 0) - (inp.fwd ? 1 : 0);
-    if (lean) {
+    // lean / balance (v1.79.1, simple controls): the bike balances itself — on the ground it keeps to the slope,
+    // in the air it turns to match the landing. BRAKE held in the air = back flip. ←/→ keys still lean by hand.
+    {
       let ax = F.x - R.x, ay = F.y - R.y; const L = Math.hypot(ax, ay); ax /= L; ay /= L; const nx = -ay, ny = ax;   // n = "down" side
       const air = !onG[0] && !onG[1];
       const [fvx, fvy] = vel(F), [bvx, bvy] = vel(R);
       const w = ((fvx - bvx) * nx + (fvy - bvy) * ny) / L;                 // current spin (rad/s, + = nose down)
-      const want = -lean * (air ? 7.5 : 4.2);
-      const k = Math.max(-1, Math.min(1, (want - w) / 3)) * B.lean * (air ? 1 : .8) * L / 2 * DT;
-      setV(F, fvx + nx * k, fvy + ny * k); setV(R, bvx - nx * k, bvy - ny * k);
+      const ang = Math.atan2(ay, ax), wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
+      const lean = (inp.back ? 1 : 0) - (inp.fwd ? 1 : 0);
+      let want = null, hard = false;
+      if (lean) want = -lean * (air ? 7.5 : 4.2);
+      else if (air && inp.brake) want = -14;                                 // flip (nose up and over)
+      else {
+        // slope to aim for: under the bike on the ground, at the landing spot in the air
+        let tg = 0; const x0 = air ? R.x + Math.max(0, bvx) * .3 : R.x + 40;
+        for (let dx = 0; dx <= (air ? 600 : 0); dx += 30) { const g0 = groundY(S.T, x0 + dx), g1 = groundY(S.T, x0 + dx + WB); if (g0 && g1) { tg = Math.atan2(g1.y - g0.y, WB); break; } if (!air) break; }
+        const d = wrap(tg - ang); hard = Math.abs(d) > .6;
+        if (air) want = Math.max(-14, Math.min(14, d * 20));
+        else if (d > .3 || d < -.45) want = Math.max(-6, Math.min(6, d * 12));
+      }
+      if (want !== null) {
+        // spin the WHOLE bike (rider too) around its middle — turning only the wheels was too weak to flip
+        const acc = (lean ? (air ? 12 : 7) : air && inp.brake ? 60 : air ? (Math.abs(w) > 4 ? 60 : 14) : hard ? 30 : 8) * B.lean / 11;
+        const dw = Math.max(-1, Math.min(1, (want - w) / 3)) * acc * DT;
+        let cx = 0, cy = 0; for (const q of P) { cx += q.x / 4; cy += q.y / 4; }
+        for (const q of P) { const [vx, vy] = vel(q); setV(q, vx - (q.y - cy) * dw, vy + (q.x - cx) * dw); }
+      }
     }
     // frame constraints
     for (let it = 0; it < 8; it++) CONS.forEach(([a, b, st], i) => {
@@ -334,7 +352,7 @@ if (typeof module !== 'undefined') module.exports = SB;
     b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); try { b.setPointerCapture(e.pointerId); } catch (_) {} on(true); });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => on(false));
   }
-  if (coarse) $('keysTxt').textContent = 'GAS and BRAKE on the right · lean back / forward on the left — flip in the air to save time!';
+  if (coarse) $('keysTxt').textContent = 'Hold GAS (right) to ride — jumps happen by themselves · BRAKE (left) slows down · in the air hold BRAKE to FLIP, let go to land';
 
   /* ---------- screens ---------- */
   let mode = 'menu', S = null, li = 0, demo = null, acc = 0, last = 0, toastT = 0, parts = [], shake = 0;
@@ -400,6 +418,10 @@ if (typeof module !== 'undefined') module.exports = SB;
       ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#3f8f3a'; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = '#6fd25a'; ctx.lineWidth = 5; ctx.stroke();
     }
     T.cps.forEach((x, i) => { const gy = SB.groundY(T, x); if (!gy) return; const y = gy.y, ok = R.cp >= i; ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 70); ctx.stroke(); ctx.fillStyle = ok ? '#4cd964' : '#ff6b5b'; ctx.beginPath(); ctx.moveTo(x, y - 70); ctx.lineTo(x + 34, y - 60); ctx.lineTo(x, y - 50); ctx.closePath(); ctx.fill(); });
+    for (const [x, txt] of SB.LEVELS[R.li].signs || []) { if (x < vx0 - 200 || x > vx1 + 200) continue; const gy = SB.groundY(T, x); if (!gy) continue; const y = gy.y, ln = txt.split('|');
+      ctx.font = '400 17px "Lilita One",sans-serif'; const w = Math.max(...ln.map(t => ctx.measureText(t).width)) + 22, h = ln.length * 20 + 12, top = y - 62 - h;
+      ctx.fillStyle = '#6b4424'; ctx.fillRect(x - 4, top + h - 4, 8, y - top - h + 4); ctx.fillStyle = '#d9a35c'; ctx.strokeStyle = '#6b4424'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, h, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3b2412'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ln.forEach((t, i) => ctx.fillText(t, x, top + 16 + i * 20)); }
     { const x = T.finish, gy = SB.groundY(T, x), y = gy ? gy.y : 0; for (const dx of [-60, 60]) { ctx.fillStyle = '#e8e8e8'; ctx.fillRect(x + dx - 4, y - 130, 8, 130); }
       for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; ctx.fillRect(x - 64 + i * 10.7, y - 150 + j * 10, 10.7, 10); } }
     for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max) * .7; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
@@ -438,7 +460,7 @@ if (typeof module !== 'undefined') module.exports = SB;
 
   /* ---------- game loop ---------- */
   function puff(x, y, n, col, sp) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * sp - 40, vy: -Math.random() * sp * .6, r: 3 + Math.random() * 5, life: .5 + Math.random() * .4, max: .9, c: col }); }
-  function toast(t, s) { $('toast').innerHTML = t + (s ? '<small>' + s + '</small>' : ''); $('toast').classList.add('on'); toastT = 1.2; }
+  function toast(t, s, d) { $('toast').innerHTML = t + (s ? '<small>' + s + '</small>' : ''); $('toast').classList.add('on'); toastT = d || 1.2; }
   const FLIPN = ['', 'FLIP!', 'DOUBLE FLIP!', 'TRIPLE FLIP!', 'MEGA FLIP!'];
   function events(R) {
     for (const e of R.events) {
@@ -465,14 +487,14 @@ if (typeof module !== 'undefined') module.exports = SB;
     if (nb >= 0) { save.seenBike = (save.seenBike || []).concat(SB.BIKES[nb].k); store(); setTimeout(() => toast('NEW BIKE!', SB.BIKES[nb].name + ' unlocked'), 1400); }
   }
   function demoInput(R) {
-    const P = R.p, ang = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x), onG = R.ground[0] > 0 || R.ground[1] > 0;
-    const g0 = SB.groundY(R.T, P[0].x + 40), g1 = SB.groundY(R.T, P[0].x + 40 + SB.WB), tg = g0 && g1 ? Math.atan2(g1.y - g0.y, SB.WB) : 0;
-    const i = { gas: true }; if (onG) { if (ang - tg < -.3) i.fwd = true; else if (ang - tg > .45) i.back = true; } else { if (ang < tg - .12) i.fwd = true; else if (ang > tg + .12) i.back = true; } return i;
+    const air = R.ground[0] <= 0 && R.ground[1] <= 0, g = SB.groundY(R.T, R.p[0].x);
+    if (!air) R.demoFlip = false; else if (!R.demoFlip && R.air > .05 && (!g || g.y - R.p[0].y > 140)) R.demoFlip = true;
+    return { gas: true, brake: !!R.demoFlip && Math.abs(R.rot) < 4.4 };
   }
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     let R = null;
-    if (mode === 'play' && S) { R = S; acc += dt; while (acc >= SB.DT) { SB.step(S, inp); events(S); acc -= SB.DT; if (mode !== 'play') break; } if (S.state === 'ride') $('hint').classList.remove('on'); }
+    if (mode === 'play' && S) { R = S; acc += dt; while (acc >= SB.DT) { SB.step(S, inp); events(S); acc -= SB.DT; if (mode !== 'play') break; } if (S.state === 'ride') $('hint').classList.remove('on'); if (mode === 'play' && !save.tipFlip && S.air > .4 && !inp.brake) { save.tipFlip = 1; store(); toast('IN THE AIR: HOLD BRAKE', 'to do a FLIP — let go to land', 3); } }
     else if (mode === 'menu' && demo) { R = demo; acc += dt; while (acc >= SB.DT) { SB.step(demo, demoInput(demo)); acc -= SB.DT; } if (demo.state === 'done' || demo.t > 40) startDemo(); }
     else if ((mode === 'pause' || mode === 'done') && S) R = S;
     if (R) {

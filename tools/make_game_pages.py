@@ -177,12 +177,12 @@ GAMES['stunt-bike'] = dict(
   sub='FREE MOTORBIKE STUNT GAME ONLINE',
   genre=['Racing', 'Driving', 'Arcade'], modes=['SinglePlayer'],
   lead='Stunt Bike is a fast motorbike game for your browser. Race your bike over rolling hills, launch off ramps, jump across canyons and land on two wheels. Every flip you finish takes a second off your time, so the best riders flip their way to three stars. Twelve levels, three bikes to unlock and no download — just press gas and go.',
-  rules=['Hold <b>GAS</b> to ride. Use <b>BRAKE</b> to slow down or go backwards.',
-         '<b>Lean back and forward</b> to balance your bike — on the ground and in the air.',
-         'Land on <b>both wheels</b>. If your rider’s head hits the ground or you fall into a canyon, you crash and start again from the last checkpoint.',
-         'Do a <b>full flip in the air</b> and land safely: every flip takes <b>1 second</b> off your time.',
+  rules=['There are only <b>two buttons</b>: <b>GAS</b> and <b>BRAKE</b>.',
+         'Hold <b>GAS</b> to ride. You jump by yourself when you ride over a ramp — and the bike balances itself and lands straight.',
+         'In the air, hold <b>BRAKE</b> to do a <b>flip</b>. Let go to land. Every flip you land takes <b>1 second</b> off your time.',
+         'On the ground <b>BRAKE</b> slows you down. If your rider’s head hits the ground or you fall into a canyon, you start again from the last checkpoint.',
          'Reach the <b>finish line</b> fast to earn up to <b>3 stars</b>. Stars unlock new bikes.'],
-  keys='On a computer: ↑ or W = gas, ↓ or S = brake, ← and → (or A and D) = lean back / forward, R = restart, Esc = pause. On phones and tablets use the big buttons on the screen.',
+  keys='On a computer: ↑, W or Space = gas, ↓ or S = brake (in the air: flip), R = restart, Esc = pause. On phones and tablets: GAS on the right, BRAKE on the left.',
   modes_cards=[('🏁 12 levels', 'From easy first rides to big air, stair steps and the Grand Finale.'),
                ('⭐ 3 stars per level', 'Finish fast for stars — each level shows the time you need.'),
                ('🔄 Flips save time', 'Every full flip you land takes a second off the clock.'),
@@ -192,14 +192,14 @@ GAMES['stunt-bike'] = dict(
   extra_cards=[('🔴 Dirt Rider', 'Your first bike — good at everything.'),
                ('🔵 Speed Demon', 'The fastest bike on the straights. Unlock with 15 stars.'),
                ('🟢 Big Wheels', 'Big wheels that roll over bumps and spin into easy flips. Unlock with 30 stars.')],
-  tips=['Lean forward on the ground so your bike doesn’t flip over backwards when you speed up.',
-        'In the air, lean to match the slope where you will land.',
-        'Downhills give you speed for the big jumps — don’t brake before a ramp.',
-        'Try a flip on the big jumps: hold lean back as soon as you leave the ramp.'],
+  tips=['Keep holding GAS — speed is what makes the big jumps.',
+        'Flip only on BIG jumps. On small ones there isn’t time to go all the way round.',
+        'Let go of BRAKE when the bike is about three quarters round — it finishes the flip and lands by itself.',
+        'Downhills give you speed — don’t brake before a ramp.'],
   faq=[('Is Stunt Bike free?', 'Yes. Stunt Bike on joyjoy.gg is free, with no download and no account needed.'),
        ('Is my progress saved?', 'Yes, your stars, best times and bikes are saved in your browser on this device.'),
        ('How do I get 3 stars?', 'Finish faster than the 3-star time shown after each ride. Landing flips takes seconds off your time.'),
-       ('Does it work on phones?', 'Yes. Turn your phone sideways and use the GAS, BRAKE and lean buttons on the screen.')])
+       ('Does it work on phones?', 'Yes. Turn your phone sideways and use the two big buttons: GAS on the right, BRAKE on the left.')])
 
 ORDER = ['stunt-bike', 'moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}

@@ -1,6 +1,20 @@
 {
-  "current": "1.79.0",
+  "current": "1.79.1",
   "releases": [
+    {
+      "v": "1.79.1",
+      "game": "stunt-bike",
+      "date": "2026-12-04",
+      "title": "Stunt Bike: just two buttons",
+      "new": [
+        "Stunt Bike is much easier: hold GAS to ride — you jump off ramps by yourself and the bike lands straight on its own.",
+        "In the air, hold BRAKE to do a flip, then let go to land.",
+        "Signs on the first levels show you what to do."
+      ],
+      "fixed": [
+        "A few big landings and bumps that threw the bike over are smoother now."
+      ]
+    },
     {
       "v": "1.79.0",
       "game": "stunt-bike",
