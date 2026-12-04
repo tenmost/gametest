@@ -1,6 +1,16 @@
 {
-  "current": "1.75.0",
+  "current": "1.76.0",
   "releases": [
+    {
+      "v": "1.76.0",
+      "date": "2026-12-04",
+      "title": "New joyjoy.gg start page",
+      "new": [
+        "The joyjoy.gg start page now shows all 5 games side by side — Moving Day, Dragon Blaze, Sea Battle, Four in a Row and RPS Rivals.",
+        "Every game now has its own How to play page with the rules, modes, tips and answers to common questions."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.75.0",
       "date": "2026-12-04",

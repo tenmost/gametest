@@ -5,4 +5,4 @@ Disallow: /astronaut-test.html
 Disallow: /supabase/
 Disallow: /tools/
 
-Sitemap: https://joyjoy.gg/sitemap.xml
+Sitemap: https://www.joyjoy.gg/sitemap.xml
