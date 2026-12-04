@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G"></script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779" crossorigin="anonymous"></script>
+<meta charset="utf-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script src="/consent.js?v=1"></script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G"></script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacy policy — joyjoy.gg</title>
 <meta name="description" content="What information joyjoy.gg uses when you play, why, and what you can do about it.">
@@ -98,7 +98,7 @@ main ul{padding-left:22px}main li{margin:4px 0}
   <ul>
     <li><b>Google Analytics</b> (through Google Tag Manager) tells us how many people visit, which pages they open and roughly where they come from.</li>
     <li><b>Google AdSense</b> shows ads that keep the games free. We ask Google to show only <b>non-personalised ads</b>: they are based on the page you are on, not on a profile of you. Google may still use cookies to limit how often an ad is shown, count clicks and stop ad fraud.</li>
-    <li>In the <b>EU, UK and Switzerland</b> analytics and ad cookies start switched off. A cookie message from Google asks for your choice, and we only use them if you agree.</li>
+    <li>In the <b>EU, UK and Switzerland</b> analytics and ad cookies start switched off. A cookie bar at the bottom of the page asks for your choice (Accept or No thanks), and we only use them if you press Accept.</li>
   </ul>
   <p>You can change your cookie choice at any time: <button class="btn line cbtn" id="consentBtn" type="button">Cookie settings</button></p>
   <p>Google's own policy explains how it uses data: <a href="https://policies.google.com/technologies/partner-sites" rel="noopener" target="_blank">How Google uses information from sites that use its services</a>.</p>
@@ -107,7 +107,7 @@ main ul{padding-left:22px}main li{margin:4px 0}
   <ul>
     <li><b>GitHub Pages</b> hosts the website.</li>
     <li><b>Supabase</b> stores accounts and game data and runs online play.</li>
-    <li><b>Google</b> provides Analytics, AdSense, the cookie message and the fonts.</li>
+    <li><b>Google</b> provides Analytics, AdSense and the fonts.</li>
     <li><b>jsDelivr</b> delivers some code libraries the games use.</li>
   </ul>
   <p>These services may process data in other countries, including the United States, under their own data protection terms.</p>
@@ -131,9 +131,7 @@ main ul{padding-left:22px}main li{margin:4px 0}
 <script>
 document.getElementById('consentBtn').onclick=function(){
   try{ if(window.googlefc&&googlefc.showRevocationMessage){googlefc.showRevocationMessage();return;} }catch(e){}
-  (window.googlefc=window.googlefc||{}).callbackQueue=window.googlefc.callbackQueue||[];
-  googlefc.callbackQueue.push(function(){try{googlefc.showRevocationMessage()}catch(e){}});
-  alert('The cookie message is not available right now. Please try again in a moment.');
+  if(window.jjConsent)jjConsent.open();
 };
 </script>
 </body>
