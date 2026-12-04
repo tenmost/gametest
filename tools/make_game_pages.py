@@ -170,9 +170,40 @@ GAMES['rps-rivals'] = dict(
        ('Can I play on my phone?', 'Yes. RPS Rivals runs in the browser on computers, tablets and phones. Turn your phone sideways to play.'),
        ('What are crystals?', 'Blue crystals come from matches, daily tasks and login rewards. Pink crystals are rare: inviting friends, social tasks and events.')])
 
-ORDER = ['moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+GAMES['stunt-bike'] = dict(
+  name='Stunt Bike', emoji='🏍️',
+  title='Stunt Bike — Free Motorbike Game Online | joyjoy.gg',
+  desc='Play Stunt Bike free in your browser: ride your motorbike over hills, ramps and canyons, do flips to save time and earn 3 stars on all 12 levels. No download.',
+  sub='FREE MOTORBIKE STUNT GAME ONLINE',
+  genre=['Racing', 'Driving', 'Arcade'], modes=['SinglePlayer'],
+  lead='Stunt Bike is a fast motorbike game for your browser. Race your bike over rolling hills, launch off ramps, jump across canyons and land on two wheels. Every flip you finish takes a second off your time, so the best riders flip their way to three stars. Twelve levels, three bikes to unlock and no download — just press gas and go.',
+  rules=['Hold <b>GAS</b> to ride. Use <b>BRAKE</b> to slow down or go backwards.',
+         '<b>Lean back and forward</b> to balance your bike — on the ground and in the air.',
+         'Land on <b>both wheels</b>. If your rider’s head hits the ground or you fall into a canyon, you crash and start again from the last checkpoint.',
+         'Do a <b>full flip in the air</b> and land safely: every flip takes <b>1 second</b> off your time.',
+         'Reach the <b>finish line</b> fast to earn up to <b>3 stars</b>. Stars unlock new bikes.'],
+  keys='On a computer: ↑ or W = gas, ↓ or S = brake, ← and → (or A and D) = lean back / forward, R = restart, Esc = pause. On phones and tablets use the big buttons on the screen.',
+  modes_cards=[('🏁 12 levels', 'From easy first rides to big air, stair steps and the Grand Finale.'),
+               ('⭐ 3 stars per level', 'Finish fast for stars — each level shows the time you need.'),
+               ('🔄 Flips save time', 'Every full flip you land takes a second off the clock.'),
+               ('📍 Checkpoints', 'Crash? You start again from the last flag, not from the beginning.')],
+  extra_title='Bikes',
+  extra_intro='Collect stars to unlock faster and bouncier bikes.',
+  extra_cards=[('🔴 Dirt Rider', 'Your first bike — good at everything.'),
+               ('🔵 Speed Demon', 'The fastest bike on the straights. Unlock with 15 stars.'),
+               ('🟢 Big Wheels', 'Big wheels that roll over bumps and spin into easy flips. Unlock with 30 stars.')],
+  tips=['Lean forward on the ground so your bike doesn’t flip over backwards when you speed up.',
+        'In the air, lean to match the slope where you will land.',
+        'Downhills give you speed for the big jumps — don’t brake before a ramp.',
+        'Try a flip on the big jumps: hold lean back as soon as you leave the ramp.'],
+  faq=[('Is Stunt Bike free?', 'Yes. Stunt Bike on joyjoy.gg is free, with no download and no account needed.'),
+       ('Is my progress saved?', 'Yes, your stars, best times and bikes are saved in your browser on this device.'),
+       ('How do I get 3 stars?', 'Finish faster than the 3-star time shown after each ride. Landing flips takes seconds off your time.'),
+       ('Does it work on phones?', 'Yes. Turn your phone sideways and use the GAS, BRAKE and lean buttons on the screen.')])
+
+ORDER = ['stunt-bike', 'moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'moving-day': 'Pack the truck like a real mover.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'stunt-bike': 'Jump, flip and beat the clock.', 'moving-day': 'Pack the truck like a real mover.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -185,8 +216,8 @@ AD_SLOTS = {'side': '', 'bottom': ''}
 
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
 MINW = {'rps-rivals': 900}  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
+ICON = {'stunt-bike': '🏍️', 'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'stunt-bike': 'Racing · stunts · single player', 'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 

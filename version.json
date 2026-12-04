@@ -1,6 +1,19 @@
 {
-  "current": "1.78.1",
+  "current": "1.79.0",
   "releases": [
+    {
+      "v": "1.79.0",
+      "game": "stunt-bike",
+      "date": "2026-12-04",
+      "title": "New game: Stunt Bike",
+      "new": [
+        "A brand-new game on joyjoy.gg: STUNT BIKE! Ride your motorbike over hills, ramps and canyons and race to the finish line.",
+        "Do flips in the air — every flip you land takes a second off your time.",
+        "12 levels with 3 stars each, checkpoints, and 3 bikes to unlock with your stars.",
+        "Works on computers (arrow keys) and phones (big GAS, BRAKE and lean buttons)."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.78.1",
       "game": "site",

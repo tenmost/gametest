@@ -114,7 +114,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const show=v=>{for(const id of ['vLoading','vAuth','vForgot','vRecover','vMe'])$(id).hidden=id!==v};
 const msg=(id,t,ok)=>{const m=$(id);m.textContent=t||'';m.className='msg'+(t?(ok?' ok':' err'):'')};
-const GAMES=[['moving-day','🚚','Moving Day','Progress is saved on this device'],['dragon-blaze','🐉','Dragon Blaze','Play the computer or a friend online'],
+const GAMES=[['stunt-bike','🏍️','Stunt Bike','Stars and best times are saved on this device'],['moving-day','🚚','Moving Day','Progress is saved on this device'],['dragon-blaze','🐉','Dragon Blaze','Play the computer or a friend online'],
   ['sea-battle','🚢','Sea Battle','Play the computer or a friend online'],['four-in-a-row','🔴','Four in a Row','Play the computer or a friend online'],
   ['rps-rivals','✊','RPS Rivals','']];
 let sb,tab='login',recovering=/type=recovery/.test(location.hash);
