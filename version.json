@@ -1,6 +1,15 @@
 {
-  "current": "1.76.0",
+  "current": "1.76.1",
   "releases": [
+    {
+      "v": "1.76.1",
+      "date": "2026-12-04",
+      "title": "Four in a Row fix",
+      "new": [],
+      "fixed": [
+        "Four in a Row opens again — the page was blank for a few minutes after the last update."
+      ]
+    },
     {
       "v": "1.76.0",
       "date": "2026-12-04",
