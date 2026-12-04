@@ -105,12 +105,12 @@ footer{border-top:1px solid #2e2a20}
 .cats{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .cats a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#161a23;border:1px solid #2e2a20;color:#f2f0ea;text-decoration:none;font-weight:700;font-size:14px}
 .cats a:hover{border-color:#d8b25a}
-.card h3 a{color:inherit;text-decoration:none}.card h3 a:hover{color:#f0cf7e}
+.card.tile{text-decoration:none;color:#f2f0ea;transition:transform .15s,border-color .15s,box-shadow .15s}.card.tile:hover{transform:translateY(-3px);border-color:#d8b25a;box-shadow:0 10px 26px rgba(0,0,0,.35)}.card.tile h3{padding:14px 16px;text-align:center;font-size:18px}
 .card .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch}.card .acts .how{text-align:center;font-size:13px;font-weight:700;color:#c9c3b2;text-decoration:none;padding:4px}.card .acts .how:hover{color:#f0cf7e}
 .genre{font-size:12px;font-weight:700;color:#a8a294;letter-spacing:.04em}
 .feat h2{font-size:clamp(30px,4.4vw,48px);color:#f5d98a;letter-spacing:.04em}
 .ftr nav{justify-content:center}
-@media (max-width:560px){header{position:static}.logo b{font-size:26px}nav a{padding:8px 10px}.gem{padding:6px 9px}}
+@media (max-width:560px){#games .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card.tile h3{font-size:15px;padding:10px 8px}.card.tile .pic>div{transform:scale(.62)}header{position:static}.logo b{font-size:26px}nav a{padding:8px 10px}.gem{padding:6px 9px}}
 </style>
 </head>
 <body>
@@ -139,19 +139,13 @@ footer{border-top:1px solid #2e2a20}
   <section id="games" aria-labelledby="gamesTitle">
     <div class="head"><h2 id="gamesTitle" style="font-size:28px">ALL GAMES</h2><span>5 free games · one account · every game has its own progress</span></div>
     <div class="grid">
-      <article class="card live">
+      <a class="card live tile" href="/moving-day/" aria-label="Play Moving Day">
         <div class="pic" style="background:linear-gradient(180deg,#7ec8f0,#bfe6f7 60%,#7cc25e 60%)">
           <div class="mdv" aria-hidden="true"><span class="h">🏠</span><span class="a">➡️</span><div class="tr"><div class="bx"><i style="background:#d7e3ee">🧊</i><i style="background:#5e8fd6">🛋️</i><i style="background:#c8925a">📦</i><i style="background:#5b6475">📺</i><i style="background:#c8925a">📦</i><i style="background:#9b7fd1">🛏️</i></div><div class="cb"></div></div></div>
         </div>
-        <div class="body">
-          <div class="row"><h3><a href="/moving-day/">Moving Day</a></h3><span class="pill go">NEW</span></div>
-          <span class="genre">Simulation · strategy · single player</span>
-          <p>Start with a rented van and bare hands. Wrap everything, stack the truck like a real mover, beat the clock and grow into a big removal company.</p>
-          <div class="sp"></div>
-          <div class="acts"><a class="btn gold" href="/moving-day/">PLAY</a><a class="how" href="/moving-day/about/">How to play →</a></div>
-        </div>
-      </article>
-      <article class="card live">
+        <h3>Moving Day</h3>
+      </a>
+      <a class="card live tile" href="/dragon-blaze/" aria-label="Play Dragon Blaze">
         <div class="pic" style="background:linear-gradient(135deg,#2c2418,#16130f)">
           <div class="blz" aria-hidden="true">
             <i>🐉</i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i></i><i></i>
@@ -161,15 +155,9 @@ footer{border-top:1px solid #2e2a20}
             <i></i><i></i><i class="b"></i><i class="b"></i><i></i><i class="e">⚡</i><i class="b"></i><i class="b"></i><i>🐉</i>
           </div>
         </div>
-        <div class="body">
-          <div class="row"><h3><a href="/dragon-blaze/">Dragon Blaze</a></h3><span class="pill go">NEW</span></div>
-          <span class="genre">Action · arena battle · online</span>
-          <p>Fly your little dragon, breathe fire, burn the bushes and grab power-ups. Lava closes in — be the last dragon standing vs the computer or a friend online.</p>
-          <div class="sp"></div>
-          <div class="acts"><a class="btn gold" href="/dragon-blaze/">PLAY</a><a class="how" href="/dragon-blaze/about/">How to play →</a></div>
-        </div>
-      </article>
-      <article class="card live">
+        <h3>Dragon Blaze</h3>
+      </a>
+      <a class="card live tile" href="/sea-battle/" aria-label="Play Sea Battle">
         <div class="pic" style="background:linear-gradient(135deg,#102838,#0d1520)">
           <div class="sea" aria-hidden="true">
             <i></i><i class="m">·</i><i></i><i></i><i></i><i></i><i class="m">·</i><i></i>
@@ -179,15 +167,9 @@ footer{border-top:1px solid #2e2a20}
             <i></i><i></i><i class="m">·</i><i></i><i></i><i></i><i class="s"></i><i></i>
           </div>
         </div>
-        <div class="body">
-          <div class="row"><h3><a href="/sea-battle/">Sea Battle</a></h3><span class="pill go">NEW</span></div>
-          <span class="genre">Board game · strategy · online</span>
-          <p>Hide your fleet and sink your rival's ships first. Play the computer or a friend online, with power-ups and a funny crew of captains and pirates.</p>
-          <div class="sp"></div>
-          <div class="acts"><a class="btn gold" href="/sea-battle/">PLAY</a><a class="how" href="/sea-battle/about/">How to play →</a></div>
-        </div>
-      </article>
-      <article class="card live">
+        <h3>Sea Battle</h3>
+      </a>
+      <a class="card live tile" href="/four-in-a-row/" aria-label="Play Four in a Row">
         <div class="pic" style="background:linear-gradient(135deg,#1f2a44,#141a28)">
           <div class="board" aria-hidden="true">
             <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -196,24 +178,12 @@ footer{border-top:1px solid #2e2a20}
             <i></i><i class="c"></i><i class="g"></i><i class="c"></i><i class="g"></i><i></i><i></i>
           </div>
         </div>
-        <div class="body">
-          <div class="row"><h3><a href="/four-in-a-row/">Four in a Row</a></h3><span class="pill go">PLAY</span></div>
-          <span class="genre">Board game · puzzle · online</span>
-          <p>Drop your discs and line up four before your rival does. Play the computer, a friend on the same device, or online — with or without power-ups.</p>
-          <div class="sp"></div>
-          <div class="acts"><a class="btn gold" href="/four-in-a-row/">PLAY</a><a class="how" href="/four-in-a-row/about/">How to play →</a></div>
-        </div>
-      </article>
-      <article class="card live">
-        <div class="pic" style="background:#111 url(/rps-rivals/og-image.jpg) center/cover no-repeat" role="img" aria-label="RPS Rivals"></div>
-        <div class="body">
-          <div class="row"><h3><a href="/rps-rivals/">RPS Rivals</a></h3><span class="pill go">BETA</span></div>
-          <span class="genre">Strategy · 3D duels · ranked online</span>
-          <p>Rock, paper, scissors with 3D heroes and arenas. Duel the computer or climb the weekly leaderboard in ranked online matches.</p>
-          <div class="sp"></div>
-          <div class="acts"><a class="btn gold" href="/rps-rivals/">PLAY</a><a class="how" href="/rps-rivals/about/">How to play →</a></div>
-        </div>
-      </article>
+        <h3>Four in a Row</h3>
+      </a>
+      <a class="card live tile" href="/rps-rivals/" aria-label="Play RPS Rivals">
+        <div class="pic" style="background:#111 url(/rps-rivals/og-image.jpg) center/cover no-repeat"></div>
+        <h3>RPS Rivals</h3>
+      </a>
     </div>
   </section>
 

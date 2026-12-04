@@ -1,6 +1,15 @@
 {
-  "current": "1.77.1",
+  "current": "1.77.2",
   "releases": [
+    {
+      "v": "1.77.2",
+      "date": "2026-12-04",
+      "title": "Cleaner start page",
+      "new": [],
+      "fixed": [
+        "The joyjoy.gg start page is tidier: each game is just a big picture with its name — tap it to play. Rules and tips are inside each game and on its How to play page."
+      ]
+    },
     {
       "v": "1.77.1",
       "date": "2026-12-04",
