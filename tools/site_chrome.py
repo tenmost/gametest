@@ -25,11 +25,12 @@ CATS = [  # (hash, icon, name, games) — the catalog filters its grid by #hash
     ('online', '👥', 'Play online', ['dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']),
 ]
 
-VER = '1'
+VER = '2'
 
 
 def head_links():
-    return f'<link rel="stylesheet" href="/site.css?v={VER}"><script src="/site.js?v={VER}"></script>'
+    return (f'<link rel="stylesheet" href="/site.css?v={VER}"><script src="/site.js?v={VER}"></script>'
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">')
 
 
 def chrome():
@@ -43,8 +44,8 @@ def chrome():
     return ('<!--JJ-CHROME-->\n'
             '<header class="jjHdr"><div class="jjBar">'
             '<button class="jjBurger" id="jjBurger" type="button" aria-label="Menu" aria-controls="jjSide" aria-expanded="false"><span></span><span></span><span></span></button>'
-            '<a class="jjLogo" href="/" aria-label="joyjoy.gg home"><b><span class="y">JOY</span><span class="p">JOY</span><span class="t">.GG</span></b>'
-            '<small><span class="y">EN</span><span class="p">JOY</span> <span class="t">GOOD GAMES</span></small></a>'
+            '<a class="jjLogo jjKeep" href="/" aria-label="joyjoy.gg home"><b>JOYJOY<i>.gg</i></b>'
+            '<small>ENJOY GOOD GAMES</small></a>'
             '<nav class="jjNav" aria-label="Main"><a href="/">Games</a><a href="/#top3">Leaderboard</a><a href="/about/">About</a></nav>'
             '<span class="jjTheme" data-theme-slot></span><span class="jjSp"></span>'
             '<span class="jjMe" id="jjMe"><a class="jjLogin" href="/account/">LOG IN</a></span>'
@@ -66,7 +67,7 @@ def apply(path):
     if '/site.css' not in s:
         s = s.replace('</head>', head_links() + '\n</head>', 1)
     else:
-        s = re.sub(r'<link rel="stylesheet" href="/site\.css\?v=\w+"><script src="/site\.js\?v=\w+"></script>', head_links(), s)
+        s = re.sub(r'<link rel="stylesheet" href="/site\.css\?v=\w+"><script src="/site\.js\?v=\w+"></script>(<link rel="stylesheet" href="https://fonts\.googleapis\.com/css2\?family=Press\+Start\+2P&display=swap">)?', lambda m: head_links(), s)
     if '<!--JJ-CATS-->' in s:
         s = re.sub(r'<!--JJ-CATS-->.*?<!--/JJ-CATS-->', lambda m: cats_block(), s, flags=re.S)
     open(path, 'w', encoding='utf-8').write(s)

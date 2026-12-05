@@ -1,6 +1,16 @@
 {
-  "current": "1.80.0",
+  "current": "1.80.1",
   "releases": [
+    {
+      "v": "1.80.1",
+      "game": "site",
+      "date": "2026-12-05",
+      "title": "Retro arcade logo",
+      "new": [
+        "The joyjoy.gg logo at the top has a new retro arcade look with pixel letters."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.80.0",
       "game": "site",

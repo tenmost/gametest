@@ -13,8 +13,11 @@ html.jjDrawer .jjHdr .jjBurger span:nth-child(1){transform:translateY(7px) rotat
 html.jjDrawer .jjHdr .jjBurger span:nth-child(2){opacity:0}
 html.jjDrawer .jjHdr .jjBurger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .jjHdr .jjLogo{flex:0 0 auto;text-decoration:none;display:flex;flex-direction:column;line-height:1;padding:0;background:none}
-.jjHdr .jjLogo b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:29px;letter-spacing:.02em}
-.jjHdr .jjLogo small{font-size:9px;font-weight:800;letter-spacing:.32em;margin-top:4px}
+.jjHdr .jjLogo b{font-family:'Press Start 2P','Lilita One',monospace;font-weight:400;font-size:21px;letter-spacing:0;color:#ffd23f;text-shadow:3px 3px 0 #e8405f}
+.jjHdr .jjLogo b i{font-style:normal;font-size:11px;color:#3fd2ff;text-shadow:2px 2px 0 #2a2370;margin-left:2px}
+.jjHdr .jjLogo small{font-family:'Press Start 2P',monospace;font-size:7px;font-weight:400;letter-spacing:.06em;color:#b9b4e6;margin-top:7px}
+/* light mode: the pixel logo keeps its arcade colours on a small dark plate (.jjKeep = theme.js leaves it alone) */
+html[data-jjtheme="light"] .jjHdr .jjLogo.jjKeep{background:#14122b;padding:7px 10px 6px;border-radius:8px}
 .jjHdr .y,.jjSide .y{color:#f5c542}.jjHdr .p,.jjSide .p{color:#ff6fa8}.jjHdr .t,.jjSide .t{color:#3fd0c0}
 .jjHdr .jjNav{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin:0;padding:0}
 .jjHdr .jjNav a{padding:9px 13px;border-radius:10px;color:#c9c3b2;text-decoration:none;font-weight:700;font-size:14px;background:none;white-space:nowrap}
@@ -65,7 +68,7 @@ html.jjMini .jjSide .jjH{display:block;height:1px;margin:10px 6px;font-size:0;ba
 @media (max-width:760px){
   .jjHdr .jjNav{display:none}
   .jjHdr .jjBar{gap:10px}
-  .jjHdr .jjLogo b{font-size:25px}
+  .jjHdr .jjLogo b{font-size:17px}
   .jjHdr .jjLogin{min-height:36px;padding:0 12px;font-size:12px}
   .jjHdr .jjWho .jjNm{max-width:90px}
 }
