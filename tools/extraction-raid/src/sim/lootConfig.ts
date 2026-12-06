@@ -1,0 +1,79 @@
+// Equipment generation tuning (Diablo-style). All numbers are temporary test values.
+import type { Rarity } from './items';
+
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+/** Rarity odds for ordinary loot (%). */
+export const BASE_RARITY_WEIGHTS: Record<Rarity, number> = { common: 50, uncommon: 30, rare: 15, epic: 4.5, legendary: 0.5 };
+
+/**
+ * Each stat is rolled at a quality q in [0,1] between its min and max.
+ * Higher rarity raises the possible quality band; rolls are skewed low inside the band,
+ * so near-perfect rolls (q ≈ 1) stay extremely rare even on Legendary items.
+ */
+export const QUALITY_BAND: Record<Rarity, [number, number]> = {
+  common: [0, 0.4], uncommon: [0.15, 0.55], rare: [0.3, 0.7], epic: [0.45, 0.85], legendary: [0.6, 1],
+};
+export const QUALITY_SKEW = 1.8; // >1 = rolls cluster towards the bottom of the band
+/** Number of bonus attributes (crit, armour penetration, …) by rarity. */
+export const BONUS_COUNT: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 3 };
+
+export type StatKey = 'damage' | 'speed' | 'velocity' | 'accuracy' | 'range' | 'critChance' | 'critMult' | 'armorPen' | 'durability' | 'recovery'
+  | 'reduction' | 'projProt' | 'meleeProt' | 'weight' | 'moveMod';
+
+/** min/max per stat. For weight and movement penalty, "better" is the lighter end (handled by STAT_INFO.better). */
+export interface StatRanges { core: Partial<Record<StatKey, [number, number]>>; bonus: Partial<Record<StatKey, [number, number]>> }
+const WEAPON_BONUS = { critChance: [0.03, 0.15], critMult: [1.4, 2.0], armorPen: [0.05, 0.3] } as Partial<Record<StatKey, [number, number]>>;
+
+export const STAT_RANGES: Record<string, StatRanges> = {
+  // Melee: no projectile stats.
+  axe: { core: { damage: [30, 46], speed: [0.9, 1.2], recovery: [0.9, 1.25], durability: [70, 150] }, bonus: { ...WEAPON_BONUS } },
+  // Bow vs Stone Shooter: similar damage / velocity / range / accuracy; the shooter fires a bit faster
+  // but hits slightly softer and is a touch less accurate, so damage per second ends up about equal.
+  bow: { core: { damage: [32, 48], speed: [0.9, 1.15], velocity: [46, 58], accuracy: [0.86, 0.98], range: [32, 50], durability: [70, 150] },
+    bonus: { ...WEAPON_BONUS, recovery: [0.9, 1.25] } },
+  stone_shooter: { core: { damage: [28, 43], speed: [1.12, 1.4], velocity: [45, 56], accuracy: [0.84, 0.96], range: [30, 48], durability: [60, 140] },
+    bonus: { ...WEAPON_BONUS, recovery: [0.9, 1.25] } },
+  // Armour: reduction applies to all damage on its zone; projectile / melee protection add on top.
+  wood_armor: { core: { reduction: [0.1, 0.18], durability: [50, 100], weight: [6, 9], moveMod: [-0.03, -0.01] }, bonus: { projProt: [0.04, 0.1], meleeProt: [0, 0.04] } },
+  leather_armor: { core: { reduction: [0.12, 0.2], durability: [70, 130], weight: [3, 5], moveMod: [-0.01, 0] }, bonus: { projProt: [0, 0.05], meleeProt: [0.05, 0.11] } },
+  steel_armor: { core: { reduction: [0.22, 0.32], durability: [130, 230], weight: [11, 16], moveMod: [-0.1, -0.06] }, bonus: { projProt: [0.05, 0.12], meleeProt: [0.05, 0.12] } },
+  wood_helmet: { core: { reduction: [0.1, 0.18], durability: [30, 60], weight: [2, 3], moveMod: [-0.01, 0] }, bonus: { projProt: [0.04, 0.1], meleeProt: [0, 0.04] } },
+  leather_helmet: { core: { reduction: [0.12, 0.2], durability: [40, 80], weight: [1, 2], moveMod: [0, 0] }, bonus: { projProt: [0, 0.05], meleeProt: [0.05, 0.11] } },
+  steel_helmet: { core: { reduction: [0.22, 0.32], durability: [80, 140], weight: [3.5, 5], moveMod: [-0.03, -0.02] }, bonus: { projProt: [0.05, 0.12], meleeProt: [0.05, 0.12] } },
+};
+/** Armour bonuses roll for uncommon+ (1) and rare+ (2). */
+export const ARMOR_BONUS_COUNT: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 2, legendary: 2 };
+
+/** Safety caps so nobody becomes invulnerable. */
+export const ARMOR_LIMITS = { maxTotalReduction: 0.6, brokenEfficiency: 0.25, minMoveMultiplier: 0.82 };
+/** Broken weapons still work but at reduced damage. */
+export const BROKEN_WEAPON_DAMAGE = 0.5;
+
+/** What drops where. Base type weights + rarity odds per source. */
+export interface LootSource { types: [string, number][]; rarity: Record<Rarity, number> }
+const ALL_GEAR: [string, number][] = [['axe', 14], ['bow', 12], ['stone_shooter', 12], ['wood_armor', 10], ['leather_armor', 9], ['steel_armor', 5],
+  ['wood_helmet', 10], ['leather_helmet', 9], ['steel_helmet', 5]];
+export const LOOT_SOURCES: Record<string, LootSource> = {
+  // Map areas (loose loot + storage boxes). The central market has the best odds.
+  low: { types: ALL_GEAR, rarity: { common: 62, uncommon: 28, rare: 9, epic: 1, legendary: 0 } },
+  mid: { types: ALL_GEAR, rarity: BASE_RARITY_WEIGHTS },
+  high: { types: ALL_GEAR, rarity: { common: 30, uncommon: 34, rare: 25, epic: 9.5, legendary: 1.5 } },
+  // Enemies.
+  scavenger: { types: [['axe', 4], ['wood_armor', 2], ['wood_helmet', 2], ['stone_shooter', 1]], rarity: { common: 85, uncommon: 15, rare: 0, epic: 0, legendary: 0 } },
+  bandit: { types: [['bow', 3], ['stone_shooter', 3], ['axe', 2], ['leather_armor', 2], ['leather_helmet', 2], ['wood_armor', 1]], rarity: { common: 55, uncommon: 33, rare: 12, epic: 0, legendary: 0 } },
+  elite: { types: [['bow', 3], ['stone_shooter', 3], ['leather_armor', 2], ['steel_armor', 2], ['steel_helmet', 2], ['leather_helmet', 1]], rarity: { common: 10, uncommon: 35, rare: 37, epic: 16, legendary: 2 } },
+  boss: { types: [['bow', 2], ['stone_shooter', 2], ['axe', 2], ['steel_armor', 2], ['steel_helmet', 2]], rarity: { common: 0, uncommon: 10, rare: 47, epic: 37, legendary: 6 } },
+};
+/** Extra gear rolls per enemy (on top of what they wear / wield) and drop chance of their worn gear. */
+export const ENEMY_DROPS: Record<string, { rolls: [number, number]; wornDropChance: number }> = {
+  scavenger: { rolls: [0, 1], wornDropChance: 0.6 },
+  bandit: { rolls: [0, 1], wornDropChance: 0.8 },
+  elite: { rolls: [1, 1], wornDropChance: 1 },
+  boss: { rolls: [2, 3], wornDropChance: 1 }, // guaranteed valuable gear
+};
+
+/** Share of loot spots that hold gear (the rest hold raid ammo). */
+export const GEAR_SHARE = { low: 0.35, mid: 0.5, high: 0.7 };
+/** Free ammo at raid start for each ranged weapon carried (ammo is not kept after the raid). */
+export const RAID_AMMO = { arrows: 20, stones: 24 };

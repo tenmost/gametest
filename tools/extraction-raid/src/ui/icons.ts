@@ -1,0 +1,133 @@
+// Lightweight inline SVG item icons (no image files). viewBox 0 0 48 48.
+const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
+
+export const ITEM_ICONS: Record<string, string> = {
+  bow: svg(`<path d="M15 5 C38 14 38 34 15 43" fill="none" stroke="#a8703a" stroke-width="4" stroke-linecap="round"/>
+    <line x1="15" y1="5" x2="15" y2="43" stroke="#e8e2d0" stroke-width="1.4"/>
+    <rect x="25" y="20" width="6" height="8" rx="2" fill="#3a2a1c"/>`),
+  axe: svg(`<line x1="13" y1="41" x2="31" y2="15" stroke="#a8703a" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M26 8 L40 14 L35 25 L23 19 Z" fill="#b9c2ca" stroke="#6f7880" stroke-width="1.5"/>`),
+  arrows: svg([14, 24, 34].map((x) => `<line x1="${x}" y1="12" x2="${x}" y2="42" stroke="#d6b37a" stroke-width="2.6"/>
+    <path d="M${x - 3.5} 13 L${x} 5 L${x + 3.5} 13 Z" fill="#c9ced3"/>
+    <path d="M${x - 3} 42 L${x} 36 L${x + 3} 42 Z" fill="#f1f1f1"/>`).join('')),
+  bandage: svg(`<rect x="7" y="13" width="34" height="22" rx="4" fill="#efe9dc" stroke="#b9b1a0" stroke-width="1.5"/>
+    <rect x="21" y="17" width="6" height="14" fill="#d23b3b"/><rect x="17" y="21" width="14" height="6" fill="#d23b3b"/>`),
+  water: svg(`<rect x="20" y="4" width="8" height="5" rx="1" fill="#2a6fb0"/>
+    <path d="M18 9 h12 l3 7 v24 a3 3 0 0 1 -3 3 h-12 a3 3 0 0 1 -3 -3 v-24 z" fill="#8fc9ee" stroke="#5aa0d0" stroke-width="1.5"/>
+    <rect x="15" y="22" width="18" height="9" fill="#e9f5fc" opacity=".8"/>`),
+  food: svg(`<rect x="12" y="11" width="24" height="29" rx="3" fill="#b8733a"/>
+    <ellipse cx="24" cy="11" rx="12" ry="4" fill="#d9d4cb" stroke="#9c958a"/>
+    <rect x="12" y="20" width="24" height="10" fill="#e8a25e"/>`),
+  watch: svg(`<rect x="19" y="3" width="10" height="9" rx="2" fill="#8a6d2a"/><rect x="19" y="36" width="10" height="9" rx="2" fill="#8a6d2a"/>
+    <circle cx="24" cy="24" r="13" fill="#f2c64b" stroke="#b08a1f" stroke-width="2"/><circle cx="24" cy="24" r="9.5" fill="#fff6dc"/>
+    <path d="M24 24 V17 M24 24 L29 27" stroke="#333" stroke-width="2" stroke-linecap="round"/>`),
+  ring: svg(`<circle cx="24" cy="28" r="12" fill="none" stroke="#d9e2ec" stroke-width="4.5"/>
+    <path d="M19 13 L24 6 L29 13 L24 18 Z" fill="#7fd0ff" stroke="#3a8fc0" stroke-width="1.2"/>`),
+  circuit: svg(`<rect x="5" y="11" width="38" height="26" rx="3" fill="#1f8a4c" stroke="#145e33" stroke-width="1.5"/>
+    <rect x="18" y="18" width="12" height="12" fill="#222"/><path d="M5 20 H18 M30 24 H43 M24 11 V18 M24 30 V37" stroke="#d8b64b" stroke-width="1.6"/>
+    <circle cx="11" cy="31" r="2" fill="#d8b64b"/><circle cx="37" cy="16" r="2" fill="#d8b64b"/>`),
+  hardhat: svg(`<path d="M8 32 a16 16 0 0 1 32 0 Z" fill="#f2b705" stroke="#a07800" stroke-width="1.5"/>
+    <rect x="5" y="31" width="38" height="5" rx="2" fill="#d99f00"/><rect x="22" y="15" width="4" height="16" fill="#d99f00"/>`),
+  vest: svg(`<path d="M15 7 L21 7 L24 12 L27 7 L33 7 L39 14 L37 42 L11 42 L9 14 Z" fill="#5b6b4a" stroke="#3b4730" stroke-width="1.5"/>
+    <rect x="15" y="22" width="18" height="3" fill="#8a9a74"/><rect x="15" y="30" width="18" height="3" fill="#8a9a74"/>`),
+  stone_shooter: svg(`<path d="M10 40 L22 24" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/>
+    <path d="M22 24 L14 10 M22 24 L36 14" stroke="#9a6a3c" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M14 10 Q26 22 36 14" fill="none" stroke="#d8c7a0" stroke-width="2"/><circle cx="25" cy="18" r="3.5" fill="#8d8d86"/>
+    <path d="M9 38 l6 4" stroke="#5a3a20" stroke-width="3"/>`),
+  stones: svg(`<ellipse cx="17" cy="30" rx="8" ry="6" fill="#9a9a92"/><ellipse cx="31" cy="27" rx="7" ry="5.5" fill="#7f7f78"/>
+    <ellipse cx="24" cy="19" rx="6.5" ry="5" fill="#a9a9a1"/>`),
+  wood_helmet: svg(`<path d="M12 9 h24 l3 30 h-30 z" fill="#c08a4e" stroke="#7a5428" stroke-width="1.5"/>
+    <path d="M20 9 v30 M28 9 v30" stroke="#8f6232" stroke-width="1.2"/><rect x="15" y="19" width="18" height="4" fill="#2a1d10"/>`),
+  leather_helmet: svg(`<path d="M12 10 h24 l3 29 h-30 z" fill="#7a4a2a" stroke="#4a2c18" stroke-width="1.5"/>
+    <path d="M12 10 l-1 29 M36 10 l1 29" stroke="#a0683e" stroke-width="1.5" stroke-dasharray="2 2"/><rect x="15" y="19" width="18" height="4" fill="#1d120a"/>`),
+  steel_helmet: svg(`<path d="M12 8 h24 l3 31 h-30 z" fill="#a5acb3" stroke="#5f666d" stroke-width="1.5"/>
+    <rect x="15" y="19" width="18" height="4" fill="#1b1e21"/><path d="M24 8 v11 M24 23 v16" stroke="#7b838b" stroke-width="1.5"/>
+    ${[[15, 12], [33, 12], [14, 34], [34, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#5f666d"/>`).join('')}`),
+  wood_armor: svg(`<path d="M12 10 h24 v28 h-24 z" fill="#c08a4e" stroke="#7a5428" stroke-width="1.5"/>
+    <path d="M18 10 v28 M24 10 v28 M30 10 v28" stroke="#8f6232" stroke-width="1.3"/><path d="M10 18 h28 M10 30 h28" stroke="#6b4a2a" stroke-width="2"/>`),
+  leather_armor: svg(`<path d="M11 9 h26 l2 30 h-30 z" fill="#7a4a2a" stroke="#4a2c18" stroke-width="1.5"/>
+    <rect x="16" y="14" width="16" height="9" rx="2" fill="#8d5a34"/><path d="M11 14 l-2 4 M11 22 l-2 4 M37 14 l2 4 M37 22 l2 4" stroke="#c49a6c" stroke-width="1.5"/>`),
+  steel_armor: svg(`<path d="M11 9 h26 l1 30 h-28 z" fill="#8e959c" stroke="#5f666d" stroke-width="1.5"/>
+    <path d="M11 24 h27" stroke="#6f777e" stroke-width="1.5"/>
+    ${[[14, 12], [34, 12], [14, 36], [34, 36], [14, 24], [34, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#555c63"/>`).join('')}`),
+  bunker_key: svg(`<circle cx="15" cy="24" r="9" fill="none" stroke="#e0b44a" stroke-width="5"/>
+    <path d="M24 24 H43 M35 24 V31 M41 24 V30" stroke="#e0b44a" stroke-width="5" stroke-linecap="square"/>
+    <circle cx="15" cy="24" r="3" fill="#7a5a14"/>`),
+  backpack_basic: svg(`<rect x="11" y="12" width="26" height="31" rx="7" fill="#6b7a4a" stroke="#4a5533" stroke-width="1.5"/>
+    <path d="M18 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="#4a5533" stroke-width="2.5"/>
+    <rect x="15" y="27" width="18" height="11" rx="3" fill="#57653b"/>`),
+};
+
+export const itemIcon = (def: string) => ITEM_ICONS[def] ?? svg('<rect x="10" y="10" width="28" height="28" rx="4" fill="#777"/>');
+
+/** Full-body placeholder silhouette for the equipment screen. */
+export const SILHOUETTE = `<svg viewBox="0 0 100 220" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+  <g fill="#5a6169">
+    <ellipse cx="50" cy="22" rx="15" ry="18"/>
+    <path d="M42 39 h16 l2 6 h14 l8 8 l10 58 l-9 2 l-12 -48 l-1 52 l4 92 h-15 l-8 -78 l-8 78 h-15 l4 -92 l-1 -52 l-12 48 l-9 -2 l10 -58 l8 -8 h14 z"/>
+  </g></svg>`;
+
+// ---- Shared item rendering for inventory, stash, shop, loot (rarity colour, stats, durability, comparison) ----
+import { ITEMS, RARITY_COLOR, RARITY_LABEL, type ItemStack, rarityOf, CATEGORY_LABEL, type Inventory } from '../sim/items';
+import { durabilityOf } from '../sim/armor';
+import { compareStats } from '../sim/itemGen';
+import type { EquipSlot } from '../sim/items';
+
+export const rarityColor = (st: ItemStack | string) => RARITY_COLOR[typeof st === 'string' ? ITEMS[st].rarity : rarityOf(st)];
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** Inner HTML for a slot holding this stack (icon, qty, durability bar). */
+export function stackHtml(st: ItemStack) {
+  const d = durabilityOf(st);
+  let dur = '';
+  if (d) {
+    const r = d.cur / d.max, col = r === 0 ? '#ff4d4d' : r < 0.35 ? '#ff9f1a' : r < 0.7 ? '#ffd166' : '#5fd98a';
+    dur = r === 0 ? '<span class="dur broken">BROKEN</span>' : `<span class="dur"><i style="width:${Math.round(r * 100)}%;background:${col}"></i></span>`;
+  }
+  return `<span class="ic">${itemIcon(st.def)}</span>${st.qty > 1 ? `<span class="qty">${st.qty}</span>` : ''}${dur}`;
+}
+
+export function typeLabel(st: ItemStack) {
+  const d = ITEMS[st.def];
+  if (d.weapon) return d.weapon === 'axe' ? 'Melee weapon' : 'Ranged weapon';
+  if (d.material) return `${d.material === 'wood' ? 'Wooden' : d.material === 'leather' ? 'Leather' : 'Steel'} ${d.category === 'helmet' ? 'helmet' : 'body armour'}`;
+  return CATEGORY_LABEL[d.category];
+}
+
+/** The equipped item this one would be compared with. */
+export function counterpart(equip: Inventory['equip'], st: ItemStack): ItemStack | null {
+  const d = ITEMS[st.def];
+  const other = (x: ItemStack | null) => (x && !(st.uid && x.uid === st.uid) && x !== st ? x : null); // never compare an item with itself
+  if (d.category === 'helmet') return other(equip.helmet);
+  if (d.category === 'armor') return other(equip.armor);
+  if (!d.weapon) return null;
+  const weapons = (['primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => other(equip[s])).filter(Boolean) as ItemStack[];
+  return weapons.find((w) => w.def === st.def) ?? weapons.find((w) => (ITEMS[w.def].weapon === 'axe') === (d.weapon === 'axe')) ?? null;
+}
+
+/** Stat block for a selected item: equipped items compare with another equipped item of the same kind (if any). */
+export function statBlockFor(st: ItemStack, equip: Inventory['equip'], isEquipped: boolean) {
+  const c = counterpart(equip, st);
+  return statBlock(st, c ?? (isEquipped ? st : null));
+}
+
+/** Full stat block: rarity, type, every rolled stat with green/red difference vs the equipped item, durability. */
+export function statBlock(st: ItemStack, compareWith: ItemStack | null) {
+  const d = ITEMS[st.def], rc = rarityColor(st);
+  const head = `<div class="sb-type"><b style="color:${rc}">${RARITY_LABEL[rarityOf(st)]}</b> · ${typeLabel(st)}</div>`;
+  if (!st.stats) return head;
+  const cmp = compareWith && compareWith !== st && compareWith.stats ? compareWith : null;
+  const rows = compareStats(st, cmp).map((l) => `<div class="sb-row"><span>${l.label}</span><b>${l.value}</b><em class="${l.delta > 0 ? 'up' : l.delta < 0 ? 'down' : ''}">${l.deltaText}</em></div>`).join('');
+  const du = durabilityOf(st)!;
+  const durRow = `<div class="sb-row"><span>Durability</span><b style="color:${du.cur === 0 ? '#ff4d4d' : 'inherit'}">${du.cur} / ${du.max}${du.cur === 0 ? ' (broken)' : ''}</b><em></em></div>`;
+  const vs = cmp ? `<div class="sb-vs">Compared with equipped <span style="color:${rarityColor(cmp)}">${esc(ITEMS[cmp.def].name)}</span></div>` : (d.weapon || d.material) && compareWith === null ? '<div class="sb-vs">Nothing equipped to compare</div>' : '';
+  return `${head}${vs}<div class="sb">${rows}${durRow}</div>`;
+}
+
+/** Back-compat short detail line (rarity + type). */
+export function itemDetail(st: ItemStack) { return statBlock(st, null); }
+
+/** Compact card for an item lying on the ground: name in rarity colour + stats vs equipped. */
+export function lootCardHtml(st: ItemStack, equip: Inventory['equip']) {
+  return `<div class="lc-name" style="color:${rarityColor(st)}">${esc(ITEMS[st.def].name)}</div>${statBlock(st, counterpart(equip, st))}`;
+}

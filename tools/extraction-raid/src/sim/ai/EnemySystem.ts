@@ -1,0 +1,669 @@
+// Enemy AI framework: perception (sight + hearing), state machine, navigation, attacks, territory, loot.
+// Pure simulation (no rendering). Runs inside World.step at a fixed rate with distance-based LOD.
+import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
+import { ITEMS, type ItemStack, newStack } from '../items';
+import { rollFromSource, rollItem, rollRarity } from '../itemGen';
+import { ENEMY_DROPS, LOOT_SOURCES } from '../lootConfig';
+import type { DamageKind } from '../armor';
+import { type V3, copy, segBox, v3 } from '../math';
+import { moveBody } from '../physics';
+import type { Rng } from '../rng';
+import type { PlayerState, World } from '../World';
+import { AI_LOD, type AttackDef, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
+import { navFor, type NavGrid } from './nav';
+
+export type AIState = 'guard' | 'patrol' | 'investigate' | 'chase' | 'search' | 'return' | 'retreat' | 'dead';
+export interface EnemyAttack { def: AttackDef; phase: 'windup' | 'active' | 'recovery'; t: number; aim: V3; dir: V3; hitDone: boolean; shotsLeft: number; shotT: number }
+export interface Enemy {
+  id: number; kind: EnemyKind; type: EnemyType; name: string;
+  pos: V3; prevPos: V3; vel: V3; yaw: number;
+  hp: number; maxHp: number; armor: ArmorSlots;
+  home: V3; homeYaw: number; route: V3[]; routeI: number; pauseT: number;
+  territory: { center: V3; radius: number } | null; area: string;
+  state: AIState; stateT: number;
+  target: number | null; awareness: number; lastKnown: V3 | null; lastSeen: number; seesTarget: boolean;
+  investigate: V3 | null; lookT: number;
+  path: V3[]; pathI: number; pathGoal: V3 | null; stuckT: number; lastPos: V3;
+  attack: EnemyAttack | null; cds: Record<string, number>;
+  stunT: number; lastHurt: number; cover: V3 | null;
+  thinkAcc: number; lod: 'near' | 'mid' | 'far';
+  loot: ItemStack[]; weapon: ItemStack | null; bodyId: number | null; engaged: boolean; wornDrop: number;
+  /** Attacks this enemy can make: its weapon's attack first, then category specials. */
+  attacks: AttackDef[]; prefRange: [number, number] | null;
+  reactUntil: number; // no attacks before this time (reaction after spotting)
+  noFireUntil: number; // line of fire was blocked: reposition until this time
+  firingSpot: V3 | null; strafeDir: number; strafeT: number;
+}
+
+const ZONE_MUL: Record<HitZone, number> = { head: 2.2, body: 1, legs: 0.65 };
+const EYE = 1.6;
+const d2 = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.z - b.z);
+const angleTo = (from: V3, to: V3) => Math.atan2(to.x - from.x, to.z - from.z);
+const wrap = (a: number) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+export class EnemySystem {
+  enemies: Enemy[] = [];
+  nav: NavGrid;
+  private pathsThisTick = 0;
+  stats = { thinks: 0, losChecks: 0, paths: 0 };
+
+  constructor(private w: World, private rng: Rng) {
+    this.nav = navFor(w.map, w.grid, ENEMY_SPAWN.extractMargin);
+  }
+
+  byId(id: number) { return this.enemies.find((e) => e.id === id); }
+  isEnemy(id: number) { return this.enemies.some((e) => e.id === id); }
+  scaleOf(e: Enemy) { return e.type.scale; }
+  height(e: Enemy) { return 1.8 * e.type.scale; }
+
+  // ------------------------------------------------------------------ spawning
+  spawnAll(newId: () => number) {
+    const m = this.w.map, r = this.rng;
+    const spawns = m.spawns.map((s) => s.pos);
+    const okSpot = (p: V3) => spawns.every((s) => d2(s, p) >= ENEMY_SPAWN.minDistFromPlayerSpawn) && this.nav.walkableAt(p.x, p.z);
+    const place = (anchor: V3, jitter: number): V3 | null => {
+      for (let t = 0; t < 12; t++) {
+        const a = r.next() * Math.PI * 2, rr = r.next() * jitter;
+        const c = this.nav.nearestWalkable(anchor.x + Math.sin(a) * rr, anchor.z + Math.cos(a) * rr, 5);
+        if (c && okSpot(c)) return c;
+      }
+      const c = this.nav.nearestWalkable(anchor.x, anchor.z, 8);
+      return c && okSpot(c) ? c : null;
+    };
+    const of = (k: string) => m.aiAnchors.filter((a) => a.kind === k);
+    // Scavengers: spread over the map, each patrolling between its anchor and two others.
+    // Fill the wanted count, cycling through the (shuffled) anchors if a random spot doesn't work out.
+    const fill = (anchors: typeof m.aiAnchors, want: number, jitter: number, make: (a: (typeof m.aiAnchors)[0], p: V3) => void) => {
+      let made = 0;
+      for (let t = 0; t < anchors.length * 3 && made < want; t++) {
+        const a = anchors[t % anchors.length];
+        const p = place(a.pos, t < anchors.length ? jitter : jitter * 1.6);
+        if (!p || this.enemies.some((e) => d2(e.pos, p) < 2)) continue;
+        make(a, p); made++;
+      }
+    };
+    const scav = r.shuffle(of('scavenger').slice());
+    fill(scav, ENEMY_SPAWN.scavengers, 7, (a, p) => {
+      const others = r.shuffle(scav.filter((b) => b !== a && d2(b.pos, a.pos) < 70).slice()).slice(0, 2).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 6)).filter(Boolean) as V3[];
+      this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
+    });
+    // Bandits: around side buildings, short loops near their building.
+    fill(r.shuffle(of('bandit').slice()), ENEMY_SPAWN.bandits, 5, (a, p) => {
+      const loop = [0, 1, 2].map(() => place(a.pos, 9)).filter(Boolean) as V3[];
+      this.add(newId(), 'bandit', p, a.area, [p, ...loop], null);
+    });
+    // Elite guards: market corners, bound to the boss territory.
+    const market = m.territories.market;
+    r.shuffle(of('elite').slice()).slice(0, ENEMY_SPAWN.elites).forEach((a) => {
+      const p = place(a.pos, 2.5); if (!p) return;
+      this.add(newId(), 'elite', p, 'market', [], { center: market.center, radius: TERRITORY.guardRadius });
+    });
+    for (const a of of('miniboss')) {
+      const chance = (ENEMY_SPAWN.minibossChance as Record<string, number>)[a.area] ?? 0;
+      if (r.next() >= chance) continue;
+      const p = place(a.pos, 2); if (!p) continue;
+      const t = m.territories[a.area];
+      this.add(newId(), 'miniboss', p, a.area, [], { center: t.center, radius: TERRITORY.minibossRadius });
+    }
+    for (const a of of('boss')) {
+      if (r.next() >= ENEMY_SPAWN.bossChance) continue;
+      const p = place(a.pos, 1.5); if (!p) continue;
+      this.add(newId(), 'boss', p, 'market', [], { center: market.center, radius: TERRITORY.bossRadius });
+    }
+  }
+
+  private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']) {
+    const type = ENEMY_TYPES[kind], r = this.rng;
+    const source = LOOT_SOURCES[kind] ? kind : 'boss';
+    const drops = ENEMY_DROPS[source] ?? ENEMY_DROPS.boss;
+    // Worn armour: real rolled items (rarity from this enemy's source). They protect the enemy and drop on death.
+    const armor: ArmorSlots = { helmet: null, armor: null };
+    for (const [def, ch] of type.wear) {
+      const slot = ITEMS[def].category === 'helmet' ? 'helmet' : 'armor';
+      if (armor[slot] || r.next() >= ch) continue;
+      const st = rollItem(def, rollRarity(LOOT_SOURCES[source].rarity, r), r);
+      st.dur = Math.round((st.stats!.durability) * (ENEMY_SPAWN.wornArmorDurability[0] + r.next() * (ENEMY_SPAWN.wornArmorDurability[1] - ENEMY_SPAWN.wornArmorDurability[0])));
+      armor[slot] = st;
+    }
+    // Weapon they carry (shown on the model, dropped on death).
+    const wt = type.weapons.reduce((acc, w) => acc + w[1], 0);
+    let x = r.next() * wt, wdef = type.weapons[0][0];
+    for (const [d, w] of type.weapons) if ((x -= w) <= 0) { wdef = d; break; }
+    const weapon = rollItem(wdef, rollRarity(LOOT_SOURCES[source].rarity, r), r);
+    weapon.dur = Math.round(weapon.stats!.durability * (0.6 + r.next() * 0.4)); // used, not brand new
+    // Body loot rolled now: extra gear rolls, ammo and bonus items. The weapon and worn armour are the
+    // exact items used in the fight and are added on death (see kill), never re-rolled.
+    const loot: ItemStack[] = [];
+    for (let i = 0, n = r.int(drops.rolls[0], drops.rolls[1]); i < n; i++) loot.push(rollFromSource(source, r));
+    const ammo = ITEMS[wdef].ammo;
+    if (ammo) loot.push({ def: ammo, qty: r.int(4, 10) });
+    for (const [def, ch] of type.bonusLoot ?? []) if (r.next() < ch) loot.push(newStack(def));
+    const wornDrop = drops.wornDropChance;
+    const yaw = r.next() * Math.PI * 2;
+    this.enemies.push({
+      id, kind, type, name: type.name, pos: copy(pos), prevPos: copy(pos), vel: v3(), yaw,
+      hp: type.hp, maxHp: type.hp, armor,
+      home: copy(pos), homeYaw: yaw, route, routeI: 0, pauseT: r.next() * 3,
+      territory, area, state: route.length > 1 ? 'patrol' : 'guard', stateT: 0,
+      target: null, awareness: 0, lastKnown: null, lastSeen: -99, seesTarget: false, investigate: null, lookT: 0,
+      path: [], pathI: 0, pathGoal: null, stuckT: 0, lastPos: copy(pos),
+      attack: null, cds: {}, stunT: 0, lastHurt: -99, cover: null, thinkAcc: r.next() * 0.5, lod: 'far',
+      loot: loot.filter((st) => !ITEMS[st.def].legacy), weapon, bodyId: null, engaged: false, wornDrop,
+      attacks: [weaponAttack(type, weapon), ...type.special], prefRange: preferredRange(type, weapon),
+      reactUntil: 0, noFireUntil: 0, firingSpot: null, strafeDir: r.next() < 0.5 ? 1 : -1, strafeT: 0,
+    });
+  }
+
+  /** Give an enemy a different weapon (tests / dev tools); its attacks follow the weapon. */
+  equipWeapon(e: Enemy, weapon: ItemStack) {
+    e.weapon = weapon;
+    e.attacks = [weaponAttack(e.type, weapon), ...e.type.special];
+    e.prefRange = preferredRange(e.type, weapon);
+    e.attack = null; e.cds = {};
+  }
+  isRanged(e: Enemy) { return e.attacks[0]?.kind === 'ranged'; }
+
+  // ------------------------------------------------------------------ perception
+  /** Line of sight between two points (blocked by any solid box). */
+  los(a: V3, b: V3): boolean {
+    this.stats.losChecks++;
+    const d = v3(b.x - a.x, b.y - a.y, b.z - a.z);
+    const L = Math.hypot(d.x, d.z);
+    const steps = Math.max(1, Math.ceil(L / 8));
+    for (let s = 0; s < steps; s++) {
+      const t0 = s / steps, t1 = (s + 1) / steps;
+      const x0 = a.x + d.x * t0, z0 = a.z + d.z * t0, x1 = a.x + d.x * t1, z1 = a.z + d.z * t1;
+      for (const bx of this.w.grid.near(x0, z0, x1, z1)) {
+        if (bx.kind === 'floor') continue;
+        const t = segBox(a, d, bx.min, bx.max);
+        if (t >= 0 && t <= 1) return false;
+      }
+    }
+    return true;
+  }
+
+  private canSee(e: Enemy, p: PlayerState): boolean {
+    const dist = d2(e.pos, p.pos);
+    const stance = p.crouch ? 0.6 : 1;
+    if (dist > e.type.sight * stance) return false;
+    // They feel someone right next to them; alerted enemies (hunting you) scan around and spot you closer by.
+    const close = dist < 2.2 || ((e.state === 'chase' || e.state === 'search') && dist < 8);
+    if (!close) {
+      const dy = wrap(angleTo(e.pos, p.pos) - e.yaw);
+      if (Math.abs(dy) > (e.type.fov * Math.PI) / 360) return false;
+    }
+    const eye = v3(e.pos.x, e.pos.y + EYE * e.type.scale, e.pos.z);
+    const h = this.w.height(p);
+    return this.los(eye, v3(p.pos.x, p.pos.y + h - 0.15, p.pos.z)) || this.los(eye, v3(p.pos.x, p.pos.y + h * 0.6, p.pos.z));
+  }
+
+  /** A noise was made. Enemies within earshot investigate it (they don't learn who made it). */
+  hear(pos: V3, radius: number, source: number | null) {
+    for (const e of this.enemies) {
+      if (e.state === 'dead') continue;
+      const dist = d2(e.pos, pos);
+      let r = radius * e.type.hearing;
+      if (dist > r) continue;
+      if (!this.los(v3(e.pos.x, EYE, e.pos.z), v3(pos.x, Math.max(0.5, pos.y), pos.z))) r *= 0.6; // walls muffle
+      if (dist > r) continue;
+      if (e.state === 'chase') {
+        if (source !== null && source === e.target && !e.seesTarget) e.lastKnown = this.fuzz(pos, 2);
+        continue;
+      }
+      e.awareness = Math.max(e.awareness, 0.45);
+      e.investigate = this.fuzz(pos, 2);
+      this.setState(e, 'investigate');
+    }
+  }
+  private fuzz(p: V3, r: number) {
+    const a = this.rng.next() * Math.PI * 2, d = this.rng.next() * r;
+    const q = this.nav.nearestWalkable(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 4);
+    return q ?? copy(p);
+  }
+
+  // ------------------------------------------------------------------ update
+  update(dt: number) {
+    this.pathsThisTick = 0;
+    const players = [...this.w.players.values()].filter((p) => p.status === 'alive');
+    for (const e of this.enemies) {
+      if (e.state === 'dead') continue;
+      e.prevPos = copy(e.pos);
+      const nearest = players.reduce((m, p) => Math.min(m, d2(p.pos, e.pos)), Infinity);
+      e.lod = nearest < AI_LOD.near ? 'near' : nearest < AI_LOD.mid ? 'mid' : 'far';
+      const hz = e.lod === 'near' ? AI_LOD.nearHz : e.lod === 'mid' ? AI_LOD.midHz : AI_LOD.farHz;
+      e.thinkAcc += dt;
+      if (e.thinkAcc >= 1 / hz) { this.think(e, e.thinkAcc, players); e.thinkAcc = 0; }
+      // Far, calm enemies don't move at all (saves CPU on phones).
+      const calm = e.state === 'guard' || e.state === 'patrol';
+      if (e.lod === 'far' && calm) continue;
+      this.act(e, dt);
+    }
+  }
+
+  private setState(e: Enemy, s: AIState) {
+    if (e.state === s) return;
+    e.state = s; e.stateT = 0; e.path = []; e.pathGoal = null; e.lookT = 0;
+    if (s === 'chase') { e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction); }
+    if (s === 'return' || s === 'guard' || s === 'patrol') e.engaged = false;
+  }
+
+  private inTerritory(e: Enemy, p: V3, margin = 0) {
+    return !e.territory || d2(p, e.territory.center) <= e.territory.radius + margin;
+  }
+  private leashOk(e: Enemy, p: V3) {
+    return e.territory ? this.inTerritory(e, p) : d2(p, e.home) <= e.type.leash;
+  }
+
+  private think(e: Enemy, dt: number, players: PlayerState[]) {
+    this.stats.thinks++;
+    e.stateT += dt;
+    const now = this.w.elapsed;
+    // Out-of-combat regeneration (bosses): makes poking them from safety pointless.
+    if (e.type.regen && now - e.lastHurt > e.type.regen.delay && !e.seesTarget) e.hp = Math.min(e.maxHp, e.hp + e.type.regen.perSec * dt);
+
+    // ---- Sight: awareness builds up over time while a player is visible.
+    let best: PlayerState | null = null, bestD = Infinity;
+    for (const p of players) {
+      if (!this.canSee(e, p)) continue;
+      const dist = d2(e.pos, p.pos);
+      if (dist < bestD) { best = p; bestD = dist; }
+    }
+    e.seesTarget = false;
+    if (best) {
+      const proximity = 1 - Math.min(1, bestD / e.type.sight);
+      const moving = Math.hypot(best.vel.x, best.vel.z) > 0.5 ? 1 : 0.55;
+      const stance = best.crouch ? 0.55 : 1;
+      e.awareness = Math.min(1.2, e.awareness + e.type.awareness * dt * (0.25 + proximity * 1.5) * moving * stance);
+      if (e.awareness >= 1 || e.state === 'chase') {
+        e.target = best.id; e.lastKnown = copy(best.pos); e.lastSeen = now; e.seesTarget = true;
+      } else if (e.awareness > 0.35 && e.state !== 'investigate') {
+        e.investigate = copy(best.pos); this.setState(e, 'investigate');
+      }
+    } else if (e.state !== 'chase') e.awareness = Math.max(0, e.awareness - dt * 0.15);
+
+    const target = e.target !== null ? this.w.players.get(e.target) : undefined;
+    if (target && target.status !== 'alive') { e.target = null; this.setState(e, 'return'); }
+
+    if (e.seesTarget && target && e.state !== 'retreat') {
+      // Territory: bosses and guards never leave their area, others have a leash.
+      if (!this.leashOk(e, target.pos)) {
+        const canShoot = e.attacks.some((a) => a.kind === 'ranged' && d2(e.pos, target.pos) <= a.range);
+        if (canShoot && this.inTerritory(e, e.pos)) this.setState(e, 'chase');
+        else { e.target = null; e.awareness = 0.3; this.setState(e, 'return'); }
+      } else this.setState(e, 'chase');
+    }
+
+    switch (e.state) {
+      case 'chase': {
+        if (!target) { this.setState(e, 'return'); break; }
+        if (!e.seesTarget && now - e.lastSeen > e.type.memory) { this.setState(e, 'search'); break; }
+        if (!e.seesTarget && !this.leashOk(e, e.lastKnown ?? target.pos)) { e.target = null; this.setState(e, 'return'); break; }
+        if (!e.attack && e.stunT <= 0) this.chooseAttack(e, target);
+        break;
+      }
+      case 'search':
+        if (e.lastKnown && d2(e.pos, e.lastKnown) < 1.5) { e.lookT += dt; if (e.lookT > 3.5) { e.target = null; e.awareness = 0.2; this.setState(e, 'return'); } }
+        if (e.stateT > 14) this.setState(e, 'return');
+        break;
+      case 'investigate':
+        if (!e.investigate || d2(e.pos, e.investigate) < 1.5 || e.stateT > 15) {
+          e.lookT += dt;
+          if (e.lookT > 3 || e.stateT > 15) { e.investigate = null; this.setState(e, 'return'); }
+        }
+        if (e.investigate && !this.leashOk(e, e.investigate)) { e.investigate = null; this.setState(e, 'return'); }
+        break;
+      case 'retreat':
+        if (now - e.lastHurt > 6 || e.stateT > 20) { e.cover = null; this.setState(e, 'return'); }
+        break;
+      case 'return':
+        if (d2(e.pos, e.home) < 1.2) { e.yaw = e.homeYaw; this.setState(e, e.route.length > 1 ? 'patrol' : 'guard'); }
+        break;
+      case 'guard':
+        e.lookT += dt;
+        e.yaw = e.homeYaw + Math.sin(e.lookT * 0.5) * 0.9; // look around
+        break;
+      case 'patrol':
+        break;
+    }
+  }
+
+  private chooseAttack(e: Enemy, t: PlayerState) {
+    const dist = d2(e.pos, t.pos);
+    const now = this.w.elapsed;
+    if (now < e.reactUntil) return; // still reacting
+    let blocked = false;
+    const options = e.attacks.filter((a) => {
+      if ((e.cds[a.id] ?? -99) > now) return false;
+      if (dist > a.range || dist < (a.minRange ?? 0)) return false;
+      if (a.kind !== 'slam' && !e.seesTarget) return false;
+      if (a.kind === 'charge' && !this.nav.lineWalkable(e.pos, t.pos)) return false;
+      // Never shoot into cover: the projectile path from the weapon to the target must be clear.
+      if (a.kind === 'ranged' && !this.lineOfFire(e, t)) { blocked = true; return false; }
+      return true;
+    });
+    if (blocked) this.requestReposition(e);
+    if (!options.length) return;
+    let x = this.rng.next() * options.reduce((s, a) => s + a.weight, 0);
+    const def = options.find((a) => (x -= a.weight) <= 0) ?? options[0];
+    e.attack = { def, phase: 'windup', t: 0, aim: copy(t.pos), dir: v3(), hitDone: false, shotsLeft: def.projectiles ?? 1, shotT: 0 };
+    this.w.pushEvent({ type: 'enemyWindup', enemy: e.id, attack: def.id, windup: def.windup });
+  }
+
+  // ------------------------------------------------------------------ movement + attacks (every tick when active)
+  private act(e: Enemy, dt: number) {
+    if (e.stunT > 0) { e.stunT -= dt; return; }
+    const target = e.target !== null ? this.w.players.get(e.target) : undefined;
+    if (e.attack) { this.updateAttack(e, dt, target); return; }
+
+    let goal: V3 | null = null, run = false, face: V3 | null = null;
+    switch (e.state) {
+      case 'patrol': {
+        const wp = e.route[e.routeI % e.route.length];
+        if (d2(e.pos, wp) < 1.2) {
+          e.pauseT -= dt;
+          if (e.pauseT <= 0) { e.routeI++; e.pauseT = 2 + this.rng.next() * 3; }
+        } else goal = wp;
+        break;
+      }
+      case 'investigate': goal = e.investigate; run = e.awareness > 0.6; break;
+      case 'search': goal = e.lastKnown; run = true; break;
+      case 'return': goal = e.home; break;
+      case 'retreat': {
+        if (!e.cover) e.cover = this.findCover(e, target);
+        goal = e.cover; run = true;
+        break;
+      }
+      case 'chase': {
+        if (!target) break;
+        face = target.pos;
+        const dist = d2(e.pos, target.pos);
+        const pref = e.prefRange;
+        const now = this.w.elapsed;
+        if (pref && now < e.noFireUntil) {
+          // Line of fire blocked: move to a spot that can see the target (or close in if none).
+          if (!e.firingSpot || d2(e.pos, e.firingSpot) < 0.8) e.firingSpot = this.findFiringSpot(e, target);
+          goal = e.firingSpot ?? target.pos;
+          if (e.firingSpot && d2(e.pos, e.firingSpot) < 0.8 && this.lineOfFire(e, target)) { e.noFireUntil = 0; e.firingSpot = null; }
+        } else if (pref && e.seesTarget) {
+          if (dist > pref[1]) goal = target.pos;
+          else if (dist < pref[0]) goal = this.backOff(e, target.pos);
+          else { goal = null; if (e.type.combat.strafe > 0) { this.strafe(e, target, dt); e.yaw = this.turn(e.yaw, angleTo(e.pos, target.pos), dt * 6); return; } }
+        } else goal = e.seesTarget ? target.pos : e.lastKnown;
+        run = true;
+        if (goal && !this.leashOk(e, goal)) goal = this.clampToTerritory(e, goal);
+        break;
+      }
+    }
+    if (goal) this.moveTo(e, goal, run ? e.type.run : e.type.walk, dt);
+    else e.vel = v3();
+    if (face) e.yaw = this.turn(e.yaw, angleTo(e.pos, face), dt * 6);
+  }
+
+  /** Clear projectile path from this enemy's weapon to the target's chest (no walls, crates, shelves). */
+  lineOfFire(e: Enemy, t: PlayerState, from: V3 = e.pos): boolean {
+    const eye = v3(from.x, from.y + EYE * e.type.scale, from.z);
+    const h = this.w.height(t);
+    return this.los(eye, v3(t.pos.x, t.pos.y + h * 0.62, t.pos.z)) || this.los(eye, v3(t.pos.x, t.pos.y + h - 0.15, t.pos.z));
+  }
+  private requestReposition(e: Enemy) {
+    if (this.w.elapsed < e.noFireUntil) return;
+    e.noFireUntil = this.w.elapsed + 2.5; e.firingSpot = null;
+  }
+  /** Nearby reachable spot (inside territory / leash) with a clear shot at the target. */
+  private findFiringSpot(e: Enemy, t: PlayerState): V3 | null {
+    const toT = angleTo(e.pos, t.pos);
+    let best: V3 | null = null, bestScore = Infinity;
+    for (const r of [2.5, 4.5, 7]) {
+      for (let i = 0; i < 8; i++) {
+        const a = toT + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4.5);
+        const c = this.nav.nearestWalkable(e.pos.x + Math.sin(a) * r, e.pos.z + Math.cos(a) * r, 1.5);
+        if (!c || !this.leashOk(e, c)) continue;
+        const dt = d2(c, t.pos);
+        if (e.prefRange && dt < e.prefRange[0] * 0.6) continue;
+        if (!this.lineOfFire(e, t, c)) continue;
+        const score = d2(e.pos, c) + Math.abs(dt - (e.prefRange ? (e.prefRange[0] + e.prefRange[1]) / 2 : dt)) * 0.3;
+        if (score < bestScore) { bestScore = score; best = c; }
+      }
+      if (best) break;
+    }
+    return best;
+  }
+  /** Side-step while holding a firing position (harder to hit); turns back at walls or lost sight lines. */
+  private strafe(e: Enemy, t: PlayerState, dt: number) {
+    e.strafeT -= dt;
+    if (e.strafeT <= 0) { e.strafeDir = -e.strafeDir; e.strafeT = 1.2 + this.rng.next() * 1.4; }
+    const a = angleTo(e.pos, t.pos) + (Math.PI / 2) * e.strafeDir;
+    const sp = e.type.combat.strafe * dt;
+    const nx = e.pos.x + Math.sin(a) * sp * 4, nz = e.pos.z + Math.cos(a) * sp * 4;
+    if (!this.nav.walkableAt(nx, nz) || !this.leashOk(e, v3(nx, 0, nz))) { e.strafeDir = -e.strafeDir; e.strafeT = 1.5; e.vel = v3(); return; }
+    const blocked = this.step(e, Math.sin(a) * sp, Math.cos(a) * sp);
+    if (blocked) { e.strafeDir = -e.strafeDir; e.strafeT = 1.5; }
+    e.vel = v3(Math.sin(a) * e.type.combat.strafe, 0, Math.cos(a) * e.type.combat.strafe);
+  }
+
+  private backOff(e: Enemy, from: V3): V3 | null {
+    const a = angleTo(from, e.pos);
+    for (const off of [0, 0.6, -0.6, 1.2, -1.2]) {
+      const p = v3(e.pos.x + Math.sin(a + off) * 4, 0, e.pos.z + Math.cos(a + off) * 4);
+      if (this.nav.walkableAt(p.x, p.z) && this.leashOk(e, p)) return p;
+    }
+    return null;
+  }
+  private clampToTerritory(e: Enemy, p: V3): V3 {
+    const c = e.territory ? e.territory.center : e.home, r = e.territory ? e.territory.radius - 1 : e.type.leash;
+    const d = d2(p, c);
+    if (d <= r) return p;
+    const q = v3(c.x + ((p.x - c.x) / d) * r, 0, c.z + ((p.z - c.z) / d) * r);
+    return this.nav.nearestWalkable(q.x, q.z, 4) ?? e.home;
+  }
+  /** Cover inside the territory that the attacker can't see. */
+  private findCover(e: Enemy, attacker?: PlayerState): V3 | null {
+    const from = attacker ? v3(attacker.pos.x, attacker.pos.y + 1.5, attacker.pos.z) : null;
+    let best: V3 | null = null, bestD = Infinity;
+    for (const c of this.w.map.coverPoints) {
+      if (!this.inTerritory(e, c, -1) || !this.nav.walkableAt(c.x, c.z)) continue;
+      if (from && this.los(from, v3(c.x, 1.2 * e.type.scale, c.z))) continue;
+      const d = d2(e.pos, c);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    return best ?? e.home;
+  }
+
+  private turn(cur: number, want: number, maxStep: number) {
+    const d = wrap(want - cur);
+    return cur + Math.max(-maxStep, Math.min(maxStep, d));
+  }
+
+  private moveTo(e: Enemy, goal: V3, speed: number, dt: number) {
+    // Re-plan when the goal moved or the path is used up (budgeted per tick).
+    const needPath = !e.pathGoal || d2(e.pathGoal, goal) > 2.5 || e.pathI >= e.path.length;
+    if (needPath) {
+      if (this.nav.lineWalkable(e.pos, goal)) { e.path = [copy(goal)]; e.pathI = 0; e.pathGoal = copy(goal); }
+      else if (this.pathsThisTick < AI_LOD.maxPathsPerTick) {
+        this.pathsThisTick++; this.stats.paths++;
+        const p = this.nav.findPath(e.pos, goal, e.lod === 'near' ? 6000 : 3000);
+        e.path = p ?? []; e.pathI = 0; e.pathGoal = copy(goal);
+        if (!p) { e.vel = v3(); if (e.state !== 'chase') this.setState(e, 'return'); return; }
+      } else if (!e.path.length) return; // wait for a path next tick
+    }
+    let wp = e.path[e.pathI];
+    while (wp && d2(e.pos, wp) < 0.6 && e.pathI < e.path.length - 1) wp = e.path[++e.pathI];
+    if (!wp) return;
+    const dx = wp.x - e.pos.x, dz = wp.z - e.pos.z, L = Math.hypot(dx, dz);
+    if (L < 0.15) { e.vel = v3(); return; }
+    const vx = (dx / L) * speed, vz = (dz / L) * speed;
+    e.yaw = this.turn(e.yaw, Math.atan2(dx, dz), dt * 8);
+    this.step(e, vx * dt, vz * dt);
+    e.vel = v3(vx, 0, vz);
+    // Stuck detection: if barely moving for a while, force a re-plan.
+    e.stuckT += dt;
+    if (e.stuckT > 1) { if (d2(e.pos, e.lastPos) < 0.3) { e.pathGoal = null; e.path = []; } e.stuckT = 0; e.lastPos = copy(e.pos); }
+  }
+
+  /** Physical move with wall collision; returns true if blocked. */
+  private step(e: Enemy, dx: number, dz: number): boolean {
+    const r = 0.38 * e.type.scale, h = this.height(e);
+    const near = this.w.grid.near(e.pos.x - 2, e.pos.z - 2, e.pos.x + 2, e.pos.z + 2);
+    const res = moveBody(e.pos, r, h, v3(dx, -0.05, dz), near);
+    // Keep enemies out of extraction zones even if pushed.
+    if (!this.nav.walkableAt(e.pos.x, e.pos.z) && this.nav.walkableAt(e.prevPos.x, e.prevPos.z)) { e.pos.x = e.prevPos.x; e.pos.z = e.prevPos.z; return true; }
+    // Soft separation from players.
+    for (const p of this.w.players.values()) {
+      if (p.status !== 'alive') continue;
+      const d = d2(p.pos, e.pos), min = r + 0.35;
+      if (d < min && d > 0.001) { e.pos.x += ((e.pos.x - p.pos.x) / d) * (min - d); e.pos.z += ((e.pos.z - p.pos.z) / d) * (min - d); }
+    }
+    return res.hitX || res.hitZ;
+  }
+
+  private updateAttack(e: Enemy, dt: number, target?: PlayerState) {
+    const a = e.attack!, def = a.def;
+    a.t += dt;
+    if (a.phase === 'windup') {
+      // Track the target for most of the windup, then lock the aim (so it can be dodged).
+      if (target && a.t < def.windup * 0.7) { a.aim = copy(target.pos); e.yaw = this.turn(e.yaw, angleTo(e.pos, target.pos), dt * 5); }
+      if (a.t >= def.windup) { a.phase = 'active'; a.t = 0; this.strike(e, a, target); }
+      return;
+    }
+    if (a.phase === 'active') {
+      if (def.kind === 'charge') {
+        const step = def.chargeSpeed! * dt;
+        const blocked = this.step(e, a.dir.x * step, a.dir.z * step);
+        for (const p of this.w.players.values()) {
+          if (!a.hitDone && p.status === 'alive' && d2(p.pos, e.pos) < 1.2 * e.type.scale) { a.hitDone = true; this.hitPlayer(e, p, def.damage, 'body', 'melee'); }
+        }
+        if (blocked && !a.hitDone) { e.stunT = def.stunOnWall ?? 1.5; this.w.pushEvent({ type: 'enemyStunned', enemy: e.id, time: e.stunT }); this.endAttack(e); return; }
+        if (a.t >= def.chargeTime! || a.hitDone) { a.phase = 'recovery'; a.t = 0; }
+        return;
+      }
+      if (def.kind === 'ranged' && a.shotsLeft > 0) {
+        a.shotT -= dt;
+        if (a.shotT <= 0) this.fire(e, a, target);
+        if (a.shotsLeft > 0) return;
+      }
+      a.phase = 'recovery'; a.t = 0;
+      return;
+    }
+    if (a.phase === 'recovery' && a.t >= def.recovery) this.endAttack(e);
+  }
+  private endAttack(e: Enemy) {
+    if (e.attack) e.cds[e.attack.def.id] = this.w.elapsed + e.attack.def.cooldown;
+    e.attack = null;
+  }
+
+  private strike(e: Enemy, a: EnemyAttack, target?: PlayerState) {
+    const def = a.def;
+    if (def.kind === 'melee') {
+      for (const p of this.w.players.values()) {
+        if (p.status !== 'alive') continue;
+        const dist = d2(e.pos, p.pos);
+        const off = Math.abs(wrap(angleTo(e.pos, p.pos) - e.yaw)) * 180 / Math.PI;
+        if (dist <= def.range + 0.35 && off <= (def.arc ?? 70) / 2 && this.los(v3(e.pos.x, 1.2, e.pos.z), v3(p.pos.x, 1.2, p.pos.z))) {
+          const crit = !!def.critChance && this.rng.next() < def.critChance;
+          const zone: HitZone = this.rng.next() < 0.2 ? 'head' : 'body';
+          const dmg = Math.round(def.damage * (zone === 'head' ? 1.4 : 1) * (crit ? def.critMult ?? 1.5 : 1));
+          this.hitPlayer(e, p, dmg, zone, 'melee', def.pen ?? 0, crit);
+        }
+      }
+      if (def.fromWeapon) this.wearWeapon(e);
+      a.phase = 'recovery'; a.t = 0;
+    } else if (def.kind === 'slam') {
+      for (const p of this.w.players.values()) if (p.status === 'alive' && d2(e.pos, p.pos) <= def.radius! && Math.abs(p.pos.y - e.pos.y) < 1.5) this.hitPlayer(e, p, def.damage, 'body', 'melee');
+      this.w.noise(e.pos, 18, e.id);
+      a.phase = 'recovery'; a.t = 0;
+    } else if (def.kind === 'charge') {
+      const ang = angleTo(e.pos, a.aim);
+      a.dir = v3(Math.sin(ang), 0, Math.cos(ang)); e.yaw = ang;
+    } else if (def.kind === 'ranged') {
+      a.shotT = 0;
+      this.fire(e, a, target);
+    }
+  }
+
+  private fire(e: Enemy, a: EnemyAttack, target?: PlayerState) {
+    const def = a.def, c = e.type.combat;
+    a.shotsLeft--; a.shotT = 0.16;
+    const eye = v3(e.pos.x, e.pos.y + EYE * e.type.scale, e.pos.z);
+    const alive = target && target.status === 'alive';
+    // Final check at release: don't loose a shot into a wall / crate; go find a clear line instead.
+    if (alive && !this.lineOfFire(e, target!)) { a.shotsLeft = 0; this.requestReposition(e); return; }
+    const aim = alive ? target!.pos : a.aim;
+    const s = def.projSpeed!, g = 9.81 * (def.gravity ?? 1);
+    // Aim at the chest, leading a moving target as well as this category can.
+    const dist = d2(e.pos, aim), tt = dist / s;
+    const tv = alive ? target!.vel : v3();
+    const tx = aim.x + tv.x * tt * c.lead, tz = aim.z + tv.z * tt * c.lead, ty = aim.y + 1.25;
+    const yaw = Math.atan2(tx - eye.x, tz - eye.z) + (this.rng.next() - 0.5) * 2 * def.spread!;
+    const horiz = Math.hypot(tx - eye.x, tz - eye.z);
+    let pitch = Math.atan2(ty - eye.y, horiz) + (this.rng.next() - 0.5) * def.spread!;
+    pitch += Math.atan((g * horiz) / (2 * s * s)); // compensate projectile drop
+    e.yaw = yaw;
+    const ammo = def.ammo ?? (e.weapon?.def === 'stone_shooter' ? 'stones' : 'arrows');
+    this.w.spawnArrow(e.id, v3(eye.x + Math.sin(yaw) * 0.6, eye.y, eye.z + Math.cos(yaw) * 0.6),
+      v3(Math.sin(yaw) * Math.cos(pitch) * s, Math.sin(pitch) * s, Math.cos(yaw) * Math.cos(pitch) * s), def.damage, ammo,
+      { origin: copy(eye), range: def.effRange, crit: def.critChance, critMult: def.critMult, pen: def.pen, gravity: def.gravity });
+    if (def.fromWeapon) this.wearWeapon(e);
+    this.w.noise(e.pos, 14, e.id);
+  }
+
+  /** Using the weapon wears it, exactly like the player's. A weapon that breaks hits for half. */
+  private wearWeapon(e: Enemy) {
+    const w = e.weapon;
+    if (!w || w.dur === undefined || w.dur <= 0) return;
+    w.dur = Math.max(0, w.dur - 1);
+    if (w.dur === 0) e.attacks[0] = { ...weaponAttack(e.type, w) };
+  }
+
+  private hitPlayer(e: Enemy, p: PlayerState, dmg: number, zone: HitZone, kind: DamageKind, pen = 0, crit = false) {
+    this.w.damagePlayer(p, dmg, zone, e.id, e.name, kind, pen, crit);
+  }
+
+  // ------------------------------------------------------------------ damage taken
+  /** Player hit this enemy. Returns damage dealt after armour. */
+  damage(e: Enemy, attacker: PlayerState | undefined, dmg: number, zone: HitZone, kind: DamageKind = 'projectile', pen = 0): { dealt: number; absorbed: number; killed: boolean } {
+    if (e.state === 'dead') return { dealt: 0, absorbed: 0, killed: false };
+    if (e.stunT > 0) dmg = Math.round(dmg * 1.3); // punished while stunned
+    const ar = applyArmor(e.armor, zone, dmg, kind, pen);
+    e.hp = Math.max(0, e.hp - ar.damage);
+    const now = this.w.elapsed;
+    e.lastHurt = now;
+    if (e.hp === 0) { this.kill(e); return { dealt: ar.damage, absorbed: ar.absorbed, killed: true }; }
+    if (attacker) {
+      e.awareness = 1.2;
+      e.target = attacker.id;
+      const sees = this.canSee(e, attacker);
+      e.lastKnown = sees ? copy(attacker.pos) : this.fuzz(attacker.pos, 3);
+      e.lastSeen = now;
+      // Anti-cheese: hit from outside its territory and can't hit back → fall back to cover and heal.
+      if (e.territory && !this.inTerritory(e, attacker.pos, 1)) {
+        const canShoot = e.attacks.some((a) => a.kind === 'ranged' && d2(e.pos, attacker.pos) <= a.range) && sees;
+        if (!canShoot && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
+      }
+      // Cowardly categories run for cover when badly hurt.
+      const flee = e.type.combat.fleeHp;
+      if (flee && e.hp < e.maxHp * flee && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
+      if (e.state !== 'retreat') this.setState(e, 'chase');
+    }
+    return { dealt: ar.damage, absorbed: ar.absorbed, killed: false };
+  }
+
+  private kill(e: Enemy) {
+    e.state = 'dead'; e.attack = null; e.vel = v3(); e.engaged = false;
+    // Body becomes a searchable container: rolled loot + worn armour (with its remaining durability).
+    const items = [...e.loot];
+    // The weapon and worn armour used in the fight drop as the SAME item instances: same uid, rarity,
+    // stats and whatever durability is left. Nothing is re-rolled on death.
+    for (const st of [e.weapon, e.armor.helmet, e.armor.armor]) if (st && !ITEMS[st.def].legacy && this.rng.next() < e.wornDrop) items.push(st);
+    e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
+    this.w.noise(e.pos, 12, null);
+    this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss });
+  }
+
+  /** Hitboxes for projectile / melee checks (scaled for big enemies). */
+  hitboxes(e: Enemy) {
+    const s = e.type.scale, p = e.pos;
+    const hb = (y0: number, y1: number, half: number, zone: HitZone) => ({ min: v3(p.x - half * s, p.y + y0 * s, p.z - half * s), max: v3(p.x + half * s, p.y + y1 * s, p.z + half * s), zone });
+    return [hb(1.45, 1.8, 0.15, 'head'), hb(0.85, 1.45, 0.26, 'body'), hb(0, 0.85, 0.22, 'legs')];
+  }
+  zoneMul(z: HitZone) { return ZONE_MUL[z]; }
+}

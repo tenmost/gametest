@@ -1,0 +1,184 @@
+// Item registry. Pure data shared by world loot, inventory, future server and economy.
+export type ItemShape = 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate';
+export type Material = 'wood' | 'leather' | 'steel';
+export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
+
+/**
+ * Economy categories (future):
+ *  - valuable: auto-sold for money when the player confirms extraction results.
+ *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage, sold in the shop.
+ *  - provisions: food & water (kept; hunger/thirst not implemented yet).
+ */
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key';
+
+export const CATEGORY_LABEL: Record<ItemCategory, string> = {
+  weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key',
+};
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  short: string; // 2–4 letter label for inventory icons
+  description: string;
+  category: ItemCategory;
+  maxStack: number;
+  value: number; // money per unit (shop/sell price basis)
+  sellOnExtract: boolean; // valuables convert to money automatically after extraction
+  color: string;
+  shape: ItemShape;
+  equip?: EquipSlot[]; // which equipment slots accept it
+  weapon?: 'axe' | 'bow' | 'shooter';
+  /** Ranged weapons: which ammo item they use. */
+  ammo?: string;
+  /** Armour material (wood / leather / steel). */
+  material?: Material;
+  /** Generated with random rarity + stats (weapons and armour of the current loot system). */
+  equipment?: boolean;
+  /** Old item kept only so existing saves still load. Never generated as loot, enemy drops or rewards. */
+  legacy?: boolean;
+  use?: 'bandage';
+  quick?: boolean; // can be assigned to the hotbar
+  fixed?: boolean; // cannot be moved or dropped (starter backpack until backpack upgrades exist)
+  // Kept for a possible later grid inventory with multi-cell items; Stage B uses 1 slot per item.
+  w: number; h: number;
+  rarity: Rarity;
+  /** Armour: which hitbox zone it protects, damage reduction (0..1), durability and weight class. */
+  armor?: { zone: 'head' | 'body'; protection: number; durability: number; cls: ArmorClass };
+  /** Weapon tuning relative to the base bow/axe (damage multiplier, speed multiplier, extra melee reach). */
+  stats?: { damage: number; speed: number; reach?: number };
+}
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type ArmorClass = 'light' | 'medium' | 'heavy';
+export const RARITY_LABEL: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
+export const RARITY_COLOR: Record<Rarity, string> = { common: '#a9b0b6', uncommon: '#5fbf6a', rare: '#4a90e2', epic: '#a96de0', legendary: '#f0a030' };
+export const ARMOR_CLASS_LABEL: Record<ArmorClass, string> = { light: 'Light', medium: 'Medium', heavy: 'Heavy' };
+
+const def = (d: Omit<ItemDef, 'w' | 'h' | 'sellOnExtract' | 'rarity'> & Partial<Pick<ItemDef, 'w' | 'h' | 'rarity'>>): ItemDef =>
+  ({ w: 1, h: 1, rarity: 'common', ...d, sellOnExtract: d.category === 'valuable' });
+
+export const ITEMS: Record<string, ItemDef> = {
+  bow: def({ id: 'bow', name: 'Bow', short: 'BOW', category: 'weapon', maxStack: 1, value: 300, color: '#8b5a2b', shape: 'bow',
+    equip: ['primary', 'secondary'], weapon: 'bow', ammo: 'arrows', equipment: true, h: 4,
+    description: 'Recurve bow. Hold to draw, release to shoot. Hard-hitting, best for headshots. Uses arrows.' }),
+  stone_shooter: def({ id: 'stone_shooter', name: 'Stone Shooter', short: 'STN', category: 'weapon', maxStack: 1, value: 300, color: '#9a6a3c', shape: 'shooter',
+    equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'stones', equipment: true, h: 3,
+    description: 'Handmade wooden launcher with a twisted-sinew band. Quicker to reload than a bow, slightly less punch. Uses stones.' }),
+  axe: def({ id: 'axe', name: 'Axe', short: 'AXE', category: 'weapon', maxStack: 1, value: 80, color: '#9aa3ab', shape: 'axe',
+    equip: ['melee', 'primary', 'secondary'], weapon: 'axe', equipment: true, h: 3,
+    description: 'Hatchet. Short-range swings, strongest to the head.' }),
+  stones: def({ id: 'stones', name: 'Stones', short: 'STO', category: 'ammo', maxStack: 30, value: 3, color: '#8d8d86', shape: 'stones',
+    description: 'Smoothed river stones for the Stone Shooter. Raid ammunition: not kept after extraction.' }),
+  // ---- Armour by material (wooden / leather / steel). Stats are rolled per item.
+  wood_helmet: def({ id: 'wood_helmet', name: 'Wooden helmet', short: 'WHL', category: 'helmet', maxStack: 1, value: 120, color: '#c08a4e', shape: 'helm', material: 'wood', equip: ['helmet'], equipment: true,
+    description: 'Bucket helmet nailed from planks, with an eye slit. Cheap, decent against arrows.' }),
+  leather_helmet: def({ id: 'leather_helmet', name: 'Leather helmet', short: 'LHL', category: 'helmet', maxStack: 1, value: 180, color: '#7a4a2a', shape: 'helm', material: 'leather', equip: ['helmet'], equipment: true,
+    description: 'Hardened leather hood, stitched and laced. Light, good against blades.' }),
+  steel_helmet: def({ id: 'steel_helmet', name: 'Steel helmet', short: 'SHL', category: 'helmet', maxStack: 1, value: 400, color: '#9aa1a8', shape: 'helm', material: 'steel', equip: ['helmet'], equipment: true,
+    description: 'Riveted steel great-helm. Best protection, heavy.' }),
+  wood_armor: def({ id: 'wood_armor', name: 'Wooden armour', short: 'WAR', category: 'armor', maxStack: 1, value: 160, color: '#c08a4e', shape: 'plate', material: 'wood', equip: ['armor'], equipment: true,
+    description: 'Planks strapped front and back with rope. Basic protection.' }),
+  leather_armor: def({ id: 'leather_armor', name: 'Leather armour', short: 'LAR', category: 'armor', maxStack: 1, value: 260, color: '#7a4a2a', shape: 'plate', material: 'leather', equip: ['armor'], equipment: true,
+    description: 'Brown leather with reinforced, laced panels. Balanced protection and mobility.' }),
+  steel_armor: def({ id: 'steel_armor', name: 'Steel armour', short: 'SAR', category: 'armor', maxStack: 1, value: 600, color: '#8e959c', shape: 'plate', material: 'steel', equip: ['armor'], equipment: true,
+    description: 'Heavy riveted steel plates. Highest protection, slows you down.' }),
+  arrows: def({ id: 'arrows', name: 'Arrows', short: 'ARR', category: 'ammo', maxStack: 30, value: 6, color: '#d6b37a', shape: 'arrows', h: 2,
+    description: 'Ammunition for the bow. Arrows stuck in walls can be picked up again. Raid ammunition: not kept after extraction.' }),
+  bandage: def({ id: 'bandage', name: 'Bandage', short: 'BND', category: 'medical', maxStack: 5, value: 40, color: '#f4f4f4', shape: 'box', use: 'bandage', quick: true,
+    description: 'Restores 25 HP after 3 seconds. Attacking or taking damage cancels it.' }),
+  water: def({ id: 'water', name: 'Water bottle', short: 'H2O', category: 'provisions', maxStack: 1, value: 25, color: '#3fa7ff', shape: 'cyl', h: 2, quick: true,
+    description: 'Clean water. Thirst is not in the game yet.' }),
+  food: def({ id: 'food', name: 'Canned food', short: 'CAN', category: 'provisions', maxStack: 3, value: 30, color: '#ff8c42', shape: 'cyl', quick: true,
+    description: 'Tinned beans. Hunger is not in the game yet.' }),
+  watch: def({ id: 'watch', name: 'Gold watch', short: 'WCH', category: 'valuable', maxStack: 1, value: 250, color: '#ffd23f', shape: 'gem', rarity: 'rare',
+    description: 'Valuable. Sold automatically for money after a successful extraction.' }),
+  ring: def({ id: 'ring', name: 'Silver ring', short: 'RNG', category: 'valuable', maxStack: 3, value: 150, color: '#d9e2ec', shape: 'gem', rarity: 'uncommon',
+    description: 'Jewellery. Sold automatically for money after a successful extraction.' }),
+  backpack_basic: def({ id: 'backpack_basic', name: 'Basic backpack', short: 'BAG', category: 'backpack', maxStack: 1, value: 60, color: '#6b7a4a', shape: 'box',
+    equip: ['backpack'], fixed: true, w: 3, h: 3,
+    description: 'Starter backpack with 20 slots. Bigger backpacks will come later.' }),
+  // ---- Armour (light / medium / heavy). Protection = share of damage absorbed while durability lasts.
+  hardhat: def({ id: 'hardhat', name: 'Hard hat', short: 'HAT', category: 'helmet', maxStack: 1, value: 150, color: '#f2b705', shape: 'box',
+    equip: ['helmet'], w: 2, h: 2, armor: { zone: 'head', protection: 0.2, durability: 40, cls: 'light' },
+    description: 'Builder\'s hard hat. Light head protection.' }),
+  riot_helmet: def({ id: 'riot_helmet', name: 'Riot helmet', short: 'RIO', category: 'helmet', maxStack: 1, value: 420, color: '#3d4f66', shape: 'box', rarity: 'uncommon',
+    equip: ['helmet'], w: 2, h: 2, armor: { zone: 'head', protection: 0.35, durability: 70, cls: 'medium' },
+    description: 'Police riot helmet with visor. Medium head protection.' }),
+  ballistic_helmet: def({ id: 'ballistic_helmet', name: 'Ballistic helmet', short: 'BAL', category: 'helmet', maxStack: 1, value: 950, color: '#4b5a3c', shape: 'box', rarity: 'rare',
+    equip: ['helmet'], w: 2, h: 2, armor: { zone: 'head', protection: 0.5, durability: 110, cls: 'heavy' },
+    description: 'Military helmet. Heavy head protection.' }),
+  vest: def({ id: 'vest', name: 'Padded vest', short: 'VST', category: 'armor', maxStack: 1, value: 300, color: '#5b6b4a', shape: 'box',
+    equip: ['armor'], w: 2, h: 3, armor: { zone: 'body', protection: 0.25, durability: 60, cls: 'light' },
+    description: 'Layered work vest. Light chest and back protection.' }),
+  plate_carrier: def({ id: 'plate_carrier', name: 'Plate carrier', short: 'PLT', category: 'armor', maxStack: 1, value: 750, color: '#47524a', shape: 'box', rarity: 'uncommon',
+    equip: ['armor'], w: 2, h: 3, armor: { zone: 'body', protection: 0.4, durability: 110, cls: 'medium' },
+    description: 'Carrier with steel plates. Medium chest and back protection.' }),
+  heavy_plate: def({ id: 'heavy_plate', name: 'Heavy plate armour', short: 'HVY', category: 'armor', maxStack: 1, value: 1600, color: '#2f3530', shape: 'box', rarity: 'epic',
+    equip: ['armor'], w: 3, h: 3, armor: { zone: 'body', protection: 0.55, durability: 180, cls: 'heavy' },
+    description: 'Welded plate armour. Heavy chest and back protection; slows you down.' }),
+  // ---- Better weapons
+  machete: def({ id: 'machete', name: 'Machete', short: 'MCH', category: 'weapon', maxStack: 1, value: 260, color: '#b8c0c8', shape: 'axe', rarity: 'uncommon',
+    equip: ['melee', 'primary', 'secondary'], weapon: 'axe', stats: { damage: 0.9, speed: 1.35 },
+    description: 'Long blade. Weaker hits than an axe but much faster swings.' }),
+  sledgehammer: def({ id: 'sledgehammer', name: 'Sledgehammer', short: 'SLG', category: 'weapon', maxStack: 1, value: 700, color: '#6e7478', shape: 'axe', rarity: 'rare',
+    equip: ['melee', 'primary', 'secondary'], weapon: 'axe', stats: { damage: 1.8, speed: 0.6, reach: 0.3 },
+    description: 'Huge damage and a little extra reach, but slow to swing.' }),
+  hunting_bow: def({ id: 'hunting_bow', name: 'Hunting bow', short: 'HBW', category: 'weapon', maxStack: 1, value: 700, color: '#6d4424', shape: 'bow', rarity: 'uncommon',
+    equip: ['primary', 'secondary'], weapon: 'bow', stats: { damage: 1.2, speed: 1.1 },
+    description: 'Stronger draw weight: more damage, slightly faster draw.' }),
+  compound_bow: def({ id: 'compound_bow', name: 'Compound bow', short: 'CMP', category: 'weapon', maxStack: 1, value: 1800, color: '#2c2f33', shape: 'bow', rarity: 'epic',
+    equip: ['primary', 'secondary'], weapon: 'bow', stats: { damage: 1.5, speed: 1.3 },
+    description: 'Pulleys and cams: heavy hits, fast draw, flat arrows.' }),
+  // ---- Valuables (sold automatically on extraction)
+  gpu: def({ id: 'gpu', name: 'Graphics card', short: 'GPU', category: 'valuable', maxStack: 1, value: 800, color: '#26313a', shape: 'box', rarity: 'epic', w: 2,
+    description: 'High-end electronics. Sold automatically after a successful extraction.' }),
+  gold_bar: def({ id: 'gold_bar', name: 'Gold bar', short: 'AU', category: 'valuable', maxStack: 1, value: 1500, color: '#f0c419', shape: 'box', rarity: 'legendary',
+    description: 'Pure gold. Sold automatically after a successful extraction.' }),
+  bunker_key: def({ id: 'bunker_key', name: 'Bunker key', short: 'KEY', category: 'key', maxStack: 1, value: 200, color: '#e0b44a', shape: 'gem', rarity: 'rare',
+    description: 'Opens the emergency bunker extractions (B and D). Used up only when you extract successfully. Found in storage boxes.' }),
+  circuit: def({ id: 'circuit', name: 'Circuit board', short: 'PCB', category: 'valuable', maxStack: 1, value: 120, color: '#2ecc71', shape: 'box', w: 2, rarity: 'uncommon',
+    description: 'Electronics. Sold automatically for money after a successful extraction.' }),
+};
+
+/** Pre-update items: definitions stay for save compatibility, but nothing generates them any more. */
+export const LEGACY_ITEMS = ['bandage', 'water', 'food', 'watch', 'ring', 'gold_bar', 'gpu', 'circuit',
+  'hardhat', 'riot_helmet', 'ballistic_helmet', 'vest', 'plate_carrier', 'heavy_plate',
+  'machete', 'sledgehammer', 'hunting_bow', 'compound_bow'];
+for (const id of LEGACY_ITEMS) ITEMS[id].legacy = true;
+/** True if this item may be created by loot, enemies, the shop or raid rewards. */
+export const isGeneratable = (def: string) => !!ITEMS[def] && !ITEMS[def].legacy;
+
+/**
+ * One stack/item. Equipment items are unique instances: uid + rolled rarity + stats, plus current durability.
+ * Ammo stacks only use def + qty.
+ */
+export interface ItemStack {
+  def: string; qty: number;
+  dur?: number; // current durability (max is stats.durability)
+  uid?: string;
+  rarity?: Rarity;
+  stats?: Record<string, number>;
+}
+export const rarityOf = (st: ItemStack): Rarity => st.rarity ?? ITEMS[st.def].rarity;
+export type { Inventory } from './inventory';
+/** New stack with full durability for armour. */
+export function newStack(def: string, qty = 1): ItemStack {
+  const a = ITEMS[def].armor;
+  return a ? { def, qty, dur: a.durability } : { def, qty };
+}
+
+/** [item, weight, minQty, maxQty] */
+export const LOOT_TABLE: [string, number, number, number][] = [
+  ['arrows', 22, 4, 10],
+  ['bandage', 14, 1, 2],
+  ['water', 12, 1, 1],
+  ['food', 12, 1, 2],
+  ['watch', 6, 1, 1],
+  ['ring', 6, 1, 2],
+  ['circuit', 8, 1, 1],
+  ['bow', 5, 1, 1],
+  ['axe', 3, 1, 1],
+];
+
+export const formatMoney = (v: number) => `$${v.toLocaleString('en-US')}`;

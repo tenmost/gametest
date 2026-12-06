@@ -1,0 +1,735 @@
+// Deterministic fixed-step game simulation with no rendering dependencies.
+// Designed to run unchanged on a future authoritative server for 4 players.
+import { AIM, AXE, BANDAGE, BOW, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
+import { rollFromSource, rollItem, stat, isBroken } from './itemGen';
+import { BROKEN_WEAPON_DAMAGE, GEAR_SHARE, STAT_RANGES } from './lootConfig';
+import { ITEMS, ItemStack } from './items';
+import { applyArmor, moveMultiplier, type DamageKind, type HitZone } from './armor';
+import { EnemySystem } from './ai/EnemySystem';
+import { NOISE } from './ai/enemyConfig';
+import { ExtractInfo, consumeRequirements, insideZone, requirementsMet } from './extraction';
+import * as Inv from './inventory';
+import type { InvAction, Inventory, SlotRef } from './inventory';
+import { Rng, makeRng } from './rng';
+import type { ExtractPoint, LootTier, MapData } from './mapData';
+import { V3, clamp, copy, forward, segBox, v3 } from './math';
+import { BoxGrid, isFree, moveBody } from './physics';
+import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
+
+export interface PlayerState {
+  id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
+  crouch: boolean; grounded: boolean; hp: number;
+  drawing: boolean; draw: number; cooldown: number; prevButtons: number; lastSeq: number;
+  inv: Inventory; // 20-slot backpack + equipment slots
+  active: number; // weapon index: 0 primary, 1 secondary, 2 melee
+  useT: number; // seconds into bandage use, -1 when idle
+  swingT: number; // seconds into axe swing, -1 when idle
+  meleeCd: number;
+  /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
+  status: 'alive' | 'extracted' | 'dead' | 'mia';
+  /** Extraction in progress (zone id + seconds spent), null when not extracting. */
+  extracting: { id: string; t: number } | null;
+  inZone: string | null; // extract zone the player is standing in (for "locked"/"key" feedback)
+  extractedAt: string | null;
+  endedAt: number; // raid seconds when the player's raid ended
+  deathCause: string | null;
+  stepAcc: number; // distance walked since the last footstep noise
+}
+/** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
+export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack }
+export interface ContainerState { id: number; pos: V3; items: ItemStack[]; opened: boolean; kind: 'box' | 'body'; label: string }
+export type Interactable =
+  | { type: 'loot'; id: number; label: string }
+  | { type: 'container'; id: number; label: string };
+export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
+export interface ArrowState {
+  id: number; owner: number; pos: V3; vel: V3; age: number; stuck: boolean; dmg: number; fromEnemy: boolean;
+  ammo?: string; // 'arrows' | 'stones' (what you pick back up)
+  power?: number; origin?: V3; range?: number; crit?: number; critMult?: number; pen?: number; gravity?: number;
+}
+
+type Zone = 'head' | 'body' | 'legs';
+interface Hitbox { min: V3; max: V3; zone: Zone }
+
+/** Axis-aligned humanoid hitboxes from feet position, scaled by current height. */
+export function humanoidHitboxes(p: V3, height: number): Hitbox[] {
+  const s = height / PLAYER.height;
+  const hb = (y0: number, y1: number, half: number, zone: Zone): Hitbox => ({
+    min: v3(p.x - half, p.y + y0 * s, p.z - half), max: v3(p.x + half, p.y + y1 * s, p.z + half), zone,
+  });
+  return [hb(1.45, 1.8, 0.15, 'head'), hb(0.85, 1.45, 0.26, 'body'), hb(0, 0.85, 0.22, 'legs')];
+}
+
+export class World {
+  players = new Map<number, PlayerState>();
+  targets: TargetState[] = [];
+  arrows: ArrowState[] = [];
+  loot: LootState[] = [];
+  containers: ContainerState[] = [];
+  events: SimEvent[] = [];
+  tick = 0;
+  /** Seconds left in the raid. At zero every player still inside is lost (MIA). */
+  raidTimeLeft: number;
+  readonly duration: number;
+  readonly grid: BoxGrid;
+  ai!: EnemySystem;
+  private nextId = 1000;
+  private rng: Rng;
+
+  constructor(public map: MapData, public seed = (Math.random() * 2 ** 31) | 0, duration = RAID.duration) {
+    this.rng = makeRng(seed);
+    this.duration = this.raidTimeLeft = duration;
+    this.grid = new BoxGrid(map.boxes);
+    const t = map.targetSpawn;
+    this.targets.push({ id: this.nextId++, pos: copy(t.pos), yaw: t.yaw, hp: TARGET.maxHp, dead: false, respawnIn: 0 });
+    this.spawnLoot();
+    this.ai = new EnemySystem(this, makeRng(seed ^ 0x5eed));
+    this.ai.spawnAll(() => this.nextId++);
+  }
+
+  /** Raid seconds elapsed. */
+  get elapsed() { return this.duration - this.raidTimeLeft; }
+
+  /** Raid-start loot: randomised equipment (rarity by area: the central market is best) + raid ammo. */
+  private spawnLoot() {
+    const ammo = (): ItemStack => (this.rng.next() < 0.5 ? { def: 'arrows', qty: this.rng.int(6, 12) } : { def: 'stones', qty: this.rng.int(8, 14) });
+    for (const l of this.map.lootPoints) {
+      if (this.rng.next() > 0.55) continue; // not every spot is filled
+      const st = this.rng.next() < GEAR_SHARE[l.tier] ? rollFromSource(l.tier, this.rng) : ammo();
+      this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: copy(l.pos), item: st });
+    }
+    for (const c of this.map.containers) {
+      const items: ItemStack[] = [];
+      for (let i = 0, n = this.rng.int(1, 2); i < n; i++) items.push(rollFromSource(c.tier, this.rng));
+      if (this.rng.next() < 0.5) items.push(ammo());
+      this.containers.push({ id: this.nextId++, pos: copy(c.pos), items, opened: false, kind: 'box', label: 'Storage box' });
+    }
+    // Bunker keys (extraction tool, not a reward): a few per raid in mid/high containers.
+    let keys = 0;
+    const good = this.rng.shuffle(this.containers.filter((_, i) => this.map.containers[i].tier !== 'low'));
+    for (const c of good) { if (keys >= GUARANTEED_KEYS) break; c.items.push({ def: 'bunker_key', qty: 1 }); keys++; }
+  }
+
+  /** Unique spawn per player: up to MAX_PLAYERS (4) players over the map's spawn points (6). */
+  freeSlots() {
+    const taken = new Set([...this.players.values()].map((p) => p.slot));
+    return this.map.spawns.map((s) => s.slot).filter((s) => !taken.has(s));
+  }
+
+  spawnOf(p: PlayerState) { return this.map.spawns[p.slot]; }
+  /** Players spawning north may only extract south, and vice versa. */
+  allowedExtracts(p: PlayerState): ExtractPoint[] {
+    const side = this.spawnOf(p).side;
+    return this.map.extracts.filter((e) => e.side !== side);
+  }
+
+  /** Extraction status for one zone, as this player sees it. */
+  extractInfo(p: PlayerState, e: ExtractPoint): ExtractInfo {
+    const type = EXTRACT_TYPES[e.type];
+    const opensIn = Math.max(0, type.opensAt - this.elapsed);
+    const missing = requirementsMet(this, p, type);
+    const ex = p.extracting && p.extracting.id === e.id ? p.extracting : null;
+    const status = ex ? 'extracting' : opensIn > 0 ? 'locked' : missing.length ? 'requirement' : 'available';
+    return { point: e, type, status, opensIn, missing, progress: ex ? ex.t / type.countdown : 0, remaining: ex ? type.countdown - ex.t : type.countdown };
+  }
+
+  addPlayer(id: number, slot?: number, kit?: Inventory | null): PlayerState {
+    const free = this.freeSlots();
+    if (!free.length || this.players.size >= MAX_PLAYERS) throw new Error('Raid is full');
+    if (slot === undefined || !free.includes(slot)) slot = this.rng.pick(free);
+    const sp = this.map.spawns[slot];
+    const p: PlayerState = {
+      id, slot, pos: copy(sp.pos), prevPos: copy(sp.pos), vel: v3(), yaw: sp.yaw, pitch: 0,
+      crouch: false, grounded: false, hp: PLAYER.maxHp,
+      drawing: false, draw: 0, cooldown: 0, prevButtons: 0, lastSeq: 0,
+      inv: Inv.newInventory(), active: 2, useT: -1, swingT: -1, meleeCd: 0,
+      status: 'alive', extracting: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, stepAcc: 0,
+    };
+    if (kit) {
+      // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
+      p.inv = JSON.parse(JSON.stringify(kit));
+      if (!p.inv.equip.backpack) p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
+      p.active = [0, 1, 2].find((i) => this.weaponIn(p, i)) ?? 2;
+    } else {
+      // Fresh starter kit: axe in the melee slot + empty basic backpack.
+      p.inv.equip.melee = { def: 'axe', qty: 1 };
+      p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
+    }
+    this.players.set(id, p);
+    this.events.push({ type: 'spawned', player: id, slot });
+    return p;
+  }
+
+  // ---- Items -----------------------------------------------------------
+  count(p: PlayerState, def: string) { return Inv.count(p.inv, def); }
+  addItem(p: PlayerState, def: string, qty: number, dur?: number): number {
+    // Equipment always exists as a unique rolled instance (Common when granted directly, e.g. dev tools / tests).
+    if (ITEMS[def]?.equipment && STAT_RANGES[def]) {
+      let n = 0;
+      for (let i = 0; i < qty; i++) n += Inv.addStack(p.inv, rollItem(def, 'common', this.rng));
+      return n;
+    }
+    return Inv.add(p.inv, def, qty, dur);
+  }
+  /** Add an exact item instance (keeps uid/stats/durability). */
+  addStack(p: PlayerState, st: ItemStack): number { return Inv.addStack(p.inv, st); }
+  removeItem(p: PlayerState, def: string, qty: number): boolean { return Inv.remove(p.inv, def, qty); }
+  weaponIn(p: PlayerState, slot: number) { const s = Inv.WEAPON_SLOTS[slot]; return s ? p.inv.equip[s] : null; }
+
+  /** Apply a validated inventory request (future: received from the client over the network). */
+  inventoryAction(id: number, a: InvAction): boolean {
+    const p = this.players.get(id);
+    if (!p || p.status !== 'alive') return false;
+    let ok = false;
+    switch (a.type) {
+      case 'move': ok = Inv.move(p.inv, a.from, a.to); break;
+      case 'equip': ok = this.equip(p, a.from); break;
+      case 'unequip': {
+        if (a.from.kind !== 'eq') break;
+        const i = Inv.firstEmpty(p.inv);
+        if (i < 0) { this.events.push({ type: 'invFail', player: id, reason: 'Backpack is full' }); return false; }
+        ok = Inv.move(p.inv, a.from, { kind: 'bp', i });
+        break;
+      }
+      case 'use': ok = this.useItem(p, a.from); break;
+      case 'quickHeal': ok = this.startBandage(p); break;
+      case 'assignQuick': {
+        if (!Number.isInteger(a.index) || a.index < 0 || a.index >= Inv.QUICK_SLOTS) break;
+        if (a.def !== null && !ITEMS[a.def]?.quick) { this.events.push({ type: 'invFail', player: id, reason: "Only consumables go on the hotbar" }); break; }
+        if (a.def) p.inv.quick = p.inv.quick.map((d) => (d === a.def ? null : d)); // one slot per item type
+        p.inv.quick[a.index] = a.def; ok = true;
+        break;
+      }
+      case 'useQuick': {
+        const def = p.inv.quick[a.index];
+        if (!def) break;
+        if (this.count(p, def) <= 0) { this.events.push({ type: 'invFail', player: id, reason: `No ${ITEMS[def].name.toLowerCase()} left` }); break; }
+        const i = p.inv.backpack.findIndex((s) => s?.def === def);
+        ok = this.useItem(p, { kind: 'bp', i });
+        break;
+      }
+      case 'drop': ok = this.drop(p, a.from); break;
+    }
+    if (ok) this.fixActiveWeapon(p);
+    return ok;
+  }
+
+  private equip(p: PlayerState, from: SlotRef): boolean {
+    const s = Inv.validRef(from) ? Inv.get(p.inv, from) : null;
+    if (!s || from.kind !== 'bp') return false;
+    const slots = ITEMS[s.def].equip;
+    if (!slots) { this.events.push({ type: 'invFail', player: p.id, reason: `${ITEMS[s.def].name} can't be equipped` }); return false; }
+    // Prefer an empty slot, otherwise replace the weapon currently in hand.
+    const activeSlot = Inv.WEAPON_SLOTS[p.active];
+    const target = slots.find((sl) => !p.inv.equip[sl]) ?? (slots.includes(activeSlot) ? activeSlot : slots[0]);
+    return Inv.move(p.inv, from, { kind: 'eq', slot: target });
+  }
+
+  private useItem(p: PlayerState, from: SlotRef): boolean {
+    const s = Inv.validRef(from) ? Inv.get(p.inv, from) : null;
+    if (!s) return false;
+    const d = ITEMS[s.def];
+    if (d.use === 'bandage') {
+      if (from.kind !== 'bp') return false;
+      return this.startBandage(p);
+    }
+    if (d.weapon) return from.kind === 'bp' ? this.equip(p, from) : false;
+    const reason = d.category === 'valuable' ? `${d.name} can't be used in a raid. Worth $${d.value}.` : `${d.name} can't be used yet.`;
+    this.events.push({ type: 'invFail', player: p.id, reason });
+    return false;
+  }
+
+  private startBandage(p: PlayerState): boolean {
+    const fail = (reason: string) => { this.events.push({ type: 'invFail', player: p.id, reason }); return false; };
+    if (p.useT >= 0) return fail('Already bandaging');
+    if (this.count(p, 'bandage') <= 0) return fail('No bandages');
+    if (p.hp >= PLAYER.maxHp) return fail('Health is already full');
+    p.useT = 0; p.drawing = false; p.draw = 0;
+    this.events.push({ type: 'useStarted', player: p.id, def: 'bandage', duration: BANDAGE.duration });
+    return true;
+  }
+
+  private cancelUse(p: PlayerState, reason: string) {
+    if (p.useT < 0) return;
+    p.useT = -1;
+    this.events.push({ type: 'useCancelled', player: p.id, reason });
+  }
+
+  private drop(p: PlayerState, from: SlotRef): boolean {
+    const st = Inv.take(p.inv, from);
+    if (!st) return false;
+    // Place it on the floor just in front of the player (or at their feet if a wall is there).
+    const f = forward(p.yaw, 0);
+    let pos = v3(p.pos.x + f.x * 0.7, p.pos.y, p.pos.z + f.z * 0.7);
+    if (!isFree(v3(pos.x, pos.y + 0.02, pos.z), 0.1, 0.2, this.grid.near(pos.x, pos.z, pos.x, pos.z))) pos = v3(p.pos.x, p.pos.y, p.pos.z);
+    this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos, dur: st.dur, item: st });
+    if (p.useT >= 0 && this.count(p, 'bandage') === 0) this.cancelUse(p, 'No bandages left');
+    this.events.push({ type: 'dropped', player: p.id, def: st.def, qty: st.qty });
+    return true;
+  }
+
+  /** If the weapon in hand was removed, switch to the other weapon slot. */
+  private fixActiveWeapon(p: PlayerState) {
+    if (!this.weaponIn(p, p.active)) {
+      const next = [0, 1, 2].find((i) => this.weaponIn(p, i));
+      if (next !== undefined) { p.active = next; p.drawing = false; p.draw = 0; }
+    }
+    if (p.useT >= 0 && this.count(p, 'bandage') === 0) this.cancelUse(p, 'No bandages left');
+  }
+
+  /** Reload hook. The bow nocks arrows automatically and the axe needs none, so nothing reloads yet;
+   *  weapons with magazines (e.g. a future crossbow) will implement it here. */
+  canReload(p: PlayerState) { return false && !!p; }
+  private reload(p: PlayerState) { if (!this.canReload(p)) return; }
+
+  // ---- Hooks used by the AI ----------------------------------------------------------------
+  pushEvent(e: SimEvent) { this.events.push(e); }
+  /** Make a noise: enemies within earshot investigate the spot. */
+  noise(pos: V3, radius: number, source: number | null) { if (radius > 0) this.ai.hear(pos, radius, source); }
+  spawnArrow(owner: number, pos: V3, vel: V3, dmg: number, ammo = 'arrows', extra: Partial<ArrowState> = {}) {
+    this.arrows.push({ id: this.nextId++, owner, pos, vel, age: 0, stuck: false, dmg, ammo, fromEnemy: this.ai?.isEnemy(owner) ?? false, ...extra });
+  }
+  /** Searchable body left by a dead enemy. */
+  addBody(pos: V3, label: string, items: ItemStack[]) {
+    const id = this.nextId++;
+    this.containers.push({ id, pos: v3(pos.x, 0.5, pos.z), items, opened: false, kind: 'body', label });
+    return id;
+  }
+  /** Damage to a player from any source; armour on the hit zone absorbs part of it. */
+  damagePlayer(p: PlayerState, dmg: number, zone: HitZone, from: number, fromName: string, kind: DamageKind = 'projectile', pen = 0, crit = false) {
+    if (p.status !== 'alive') return;
+    const ar = applyArmor(p.inv.equip, zone, dmg, kind, pen);
+    p.hp = Math.max(0, p.hp - ar.damage);
+    this.cancelUse(p, 'Took damage');
+    const src = this.ai.byId(from);
+    this.events.push({ type: 'playerHit', player: p.id, damage: ar.damage, absorbed: ar.absorbed, zone, from: src ? copy(src.pos) : null, broke: ar.broke ? ar.piece : null, kind, crit });
+    if (p.hp === 0) { p.deathCause = fromName; this.endRaid(p, 'dead'); }
+  }
+  /** The weapon item in hand (stats are read from the item instance). */
+  weaponItem(p: PlayerState) { return this.weaponIn(p, p.active); }
+  /** Legacy helper: speed/recovery of the weapon in hand. */
+  weaponStats(p: PlayerState) {
+    const w = this.weaponItem(p);
+    return { speed: stat(w, 'speed') || 1, recovery: stat(w, 'recovery') || 1 };
+  }
+  /** Ammo item the weapon in hand uses (null for melee). */
+  ammoFor(p: PlayerState) { const w = this.weaponItem(p); return w ? ITEMS[w.def].ammo ?? null : null; }
+  /** Wear one point of durability from the weapon in hand. */
+  private wearWeapon(p: PlayerState) {
+    const w = this.weaponItem(p);
+    if (w && w.stats && (w.dur ?? 0) > 0) { w.dur = Math.max(0, (w.dur ?? 0) - 1); if (w.dur === 0) this.events.push({ type: 'invFail', player: p.id, reason: `${ITEMS[w.def].name} broke: damage halved` }); }
+  }
+
+  /** Countdown runs only while the player stays inside an open zone they are allowed to use. */
+  private updateExtraction(p: PlayerState, dt: number) {
+    const zone = this.allowedExtracts(p).find((e) => insideZone(p, e)) ?? null;
+    if (zone?.id !== p.inZone) {
+      p.inZone = zone?.id ?? null;
+      if (zone) {
+        const info = this.extractInfo(p, zone);
+        if (info.status === 'locked') this.events.push({ type: 'extractBlocked', player: p.id, extract: zone.id, reason: `opens in ${Math.ceil(info.opensIn)}s` });
+        else if (info.status === 'requirement') this.events.push({ type: 'extractBlocked', player: p.id, extract: zone.id, reason: `needs ${info.missing.join(', ')}` });
+      }
+    }
+    if (p.extracting) {
+      const e = this.map.extracts.find((x) => x.id === p.extracting!.id)!;
+      if (!zone || zone.id !== e.id) { p.extracting = null; this.events.push({ type: 'extractCancelled', player: p.id, extract: e.id, reason: 'Left the zone' }); return; }
+      const t = EXTRACT_TYPES[e.type];
+      if (requirementsMet(this, p, t).length) { p.extracting = null; this.events.push({ type: 'extractCancelled', player: p.id, extract: e.id, reason: 'Requirement lost' }); return; }
+      p.extracting.t += dt;
+      if (p.extracting.t >= t.countdown) {
+        consumeRequirements(this, p, t); // e.g. the bunker key is used up only now
+        p.extractedAt = e.id;
+        this.endRaid(p, 'extracted');
+      }
+      return;
+    }
+    if (zone && this.extractInfo(p, zone).status === 'available') {
+      p.extracting = { id: zone.id, t: 0 };
+      // Only sent to this player (never broadcast to others once networking exists).
+      this.events.push({ type: 'extractStarted', player: p.id, extract: zone.id, duration: EXTRACT_TYPES[zone.type].countdown });
+    }
+  }
+
+  private endRaid(p: PlayerState, outcome: 'extracted' | 'dead' | 'mia') {
+    if (p.status !== 'alive') return;
+    p.status = outcome; p.extracting = null; p.useT = -1; p.drawing = false; p.draw = 0; p.vel = v3();
+    p.endedAt = this.elapsed;
+    this.events.push({ type: 'raidEnded', player: p.id, outcome });
+  }
+
+  /** Player chose to leave the raid (counts as a failed raid: gear lost). */
+  forfeit(id: number) {
+    const p = this.players.get(id);
+    if (!p || p.status !== 'alive') return;
+    p.deathCause = 'Left the raid';
+    this.endRaid(p, 'mia');
+  }
+
+  /** Developer-only: kill the player (to test death loss). */
+  devKill(id: number) {
+    const p = this.players.get(id);
+    if (!p || p.status !== 'alive') return;
+    p.hp = 0; p.deathCause = 'Developer kill';
+    this.endRaid(p, 'dead');
+  }
+  /** Developer-only: jump the raid clock forward. */
+  devSkipTime(sec: number) { this.raidTimeLeft = Math.max(0.05, this.raidTimeLeft - sec); }
+
+  /** Developer-only test damage. Leaves at least 1 HP (death arrives with Stage C). */
+  devDamage(id: number, amount: number) {
+    const p = this.players.get(id);
+    if (!p || p.status !== 'alive') return;
+    p.hp = Math.max(1, p.hp - amount);
+    this.cancelUse(p, 'Took damage');
+    this.events.push({ type: 'hurt', player: id, damage: amount });
+  }
+
+  activeWeapon(p: PlayerState): 'axe' | 'bow' | 'shooter' | null {
+    const s = this.weaponIn(p, p.active);
+    return s ? ITEMS[s.def].weapon ?? null : null;
+  }
+
+  /** What the player is looking at and can use. Same rule on client (prompt) and server (action). */
+  findInteractable(p: PlayerState): Interactable | null {
+    const e = this.eyePos(p), f = forward(p.yaw, p.pitch);
+    let best: Interactable | null = null, bestScore = -Infinity;
+    const consider = (pos: V3, make: () => Interactable) => {
+      const dx = pos.x - e.x, dy = pos.y + 0.1 - e.y, dz = pos.z - e.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d > INTERACT.range) return;
+      const dot = d > 0.01 ? (dx * f.x + dy * f.y + dz * f.z) / d : 1;
+      const flat = Math.hypot(dx, dz) < 1.0; // standing on it counts even when not looking
+      if (dot < 0.6 && !flat) return;
+      const score = dot * 2 - d;
+      if (score > bestScore) { bestScore = score; best = make(); }
+    };
+    for (const l of this.loot) consider(l.pos, () => ({ type: 'loot', id: l.id, label: `${ITEMS[l.def].name}${l.qty > 1 ? ` ×${l.qty}` : ''}` }));
+    for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
+    return best;
+  }
+
+  private interact(p: PlayerState) {
+    const it = this.findInteractable(p);
+    if (!it) return;
+    if (it.type === 'loot') {
+      const i = this.loot.findIndex((l) => l.id === it.id);
+      const l = this.loot[i];
+      const got = l.item && l.item.uid ? this.addStack(p, l.item) : this.addItem(p, l.def, l.qty, l.dur); // only what fits; the rest stays on the floor
+      if (!got) { this.events.push({ type: 'invFail', player: p.id, reason: 'Backpack is full' }); return; }
+      l.qty -= got;
+      if (!l.qty) this.loot.splice(i, 1);
+      this.events.push({ type: 'pickup', player: p.id, def: l.def, qty: got });
+    } else {
+      const c = this.containers.find((x) => x.id === it.id)!;
+      c.opened = true;
+      // Stage A: contents pop out on top of the box as loose loot. Stage B shows them in "Nearby loot".
+      c.items.forEach((st, k) => {
+        const off = (k - (c.items.length - 1) / 2) * 0.35;
+        this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: v3(c.pos.x + off, c.pos.y, c.pos.z), dur: st.dur, item: st });
+      });
+      this.events.push({ type: 'containerOpened', player: p.id, container: c.id, count: c.items.length });
+      this.noise(c.pos, NOISE.container, p.id);
+      c.items = [];
+    }
+  }
+
+  removePlayer(id: number) { this.players.delete(id); }
+
+  step(dt: number, inputs: Map<number, InputCmd>) {
+    this.tick++;
+    this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt);
+    if (this.raidTimeLeft === 0) {
+      // Raid over: anyone still inside is missing in action and loses everything they carry.
+      for (const p of this.players.values()) if (p.status === 'alive') this.endRaid(p, 'mia');
+    }
+    for (const p of this.players.values()) {
+      p.prevPos = copy(p.pos);
+      if (p.status !== 'alive') continue;
+      const cmd = inputs.get(p.id);
+      if (cmd) this.applyInput(p, cmd, dt);
+      this.updateExtraction(p, dt);
+    }
+    this.ai.update(dt);
+    this.stepArrows(dt);
+    for (const t of this.targets) {
+      if (t.dead && (t.respawnIn -= dt) <= 0) {
+        t.dead = false; t.hp = TARGET.maxHp;
+        this.events.push({ type: 'respawn', id: t.id });
+      }
+    }
+  }
+
+  drainEvents(): SimEvent[] { const e = this.events; this.events = []; return e; }
+
+  height(p: PlayerState) { return p.crouch ? PLAYER.crouchHeight : PLAYER.height; }
+
+  private applyInput(p: PlayerState, cmd: InputCmd, dt: number) {
+    const reach = 1.5; // max move per tick is far smaller; grid query around the player
+    const boxes = this.grid.near(p.pos.x - reach, p.pos.z - reach, p.pos.x + reach, p.pos.z + reach);
+    const held = cmd.buttons, pressed = held & ~p.prevButtons;
+    p.prevButtons = held; p.lastSeq = cmd.seq;
+    p.yaw = cmd.yaw; p.pitch = clamp(cmd.pitch, -1.5, 1.5);
+
+    // Crouch: stand up only if there is head room.
+    const wantCrouch = (held & Btn.Crouch) !== 0;
+    if (wantCrouch) p.crouch = true;
+    else if (p.crouch && isFree(p.pos, PLAYER.radius, PLAYER.height, boxes)) p.crouch = false;
+
+    // Horizontal movement.
+    let mx = clamp(cmd.moveX, -1, 1), mz = clamp(cmd.moveZ, -1, 1);
+    const m = Math.hypot(mx, mz);
+    if (m > 1) { mx /= m; mz /= m; }
+    const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const wx = cy * mx + sy * mz, wz = -sy * mx + cy * mz;
+    let speed = PLAYER.walk;
+    if (p.crouch) speed = PLAYER.crouchSpeed;
+    else if ((held & Btn.Sprint) && mz > 0.3 && !p.drawing) speed = PLAYER.sprint;
+    speed *= moveMultiplier(p.inv.equip);
+    if (p.drawing) speed = Math.min(speed, PLAYER.walk * PLAYER.drawingSpeedMul);
+    if (held & Btn.Aim) speed = Math.min(speed, PLAYER.walk * AIM.speedMul);
+    const accel = (p.grounded ? PLAYER.accelGround : PLAYER.accelAir) * dt;
+    const dvx = wx * speed - p.vel.x, dvz = wz * speed - p.vel.z;
+    const dl = Math.hypot(dvx, dvz);
+    const k = dl > accel ? accel / dl : 1;
+    p.vel.x += dvx * k; p.vel.z += dvz * k;
+
+    // Jump + gravity.
+    if ((pressed & Btn.Jump) && p.grounded && !p.crouch) { p.vel.y = PLAYER.jumpVel; p.grounded = false; }
+    p.vel.y -= PLAYER.gravity * dt;
+    const r = moveBody(p.pos, PLAYER.radius, this.height(p), v3(p.vel.x * dt, p.vel.y * dt, p.vel.z * dt), boxes);
+    p.grounded = r.grounded;
+    if (r.grounded && p.vel.y < 0) p.vel.y = 0;
+    if (r.hitCeiling && p.vel.y > 0) p.vel.y = 0;
+    if (r.hitX) p.vel.x = 0;
+    if (r.hitZ) p.vel.z = 0;
+    // Footsteps are noise: sprinting is loud, walking quiet, crouching silent.
+    const moved = Math.hypot(p.pos.x - p.prevPos.x, p.pos.z - p.prevPos.z);
+    if (p.grounded && moved > 0.001) {
+      p.stepAcc += moved;
+      if (p.stepAcc > 2.2) {
+        p.stepAcc = 0;
+        const sprinting = (held & Btn.Sprint) && mz > 0.3 && !p.crouch;
+        this.noise(p.pos, p.crouch ? 0 : sprinting ? NOISE.sprint : NOISE.walk, p.id);
+      }
+    }
+
+    // Weapon selection (only slots that hold a weapon).
+    const want = cmd.weapon === 1 || cmd.weapon === 2 ? cmd.weapon : 0;
+    if (want !== p.active && this.weaponIn(p, want) && p.swingT < 0) {
+      p.active = want; p.drawing = false; p.draw = 0;
+    }
+    if (pressed & Btn.Interact) this.interact(p);
+    if (pressed & Btn.Reload) this.reload(p);
+
+    const weapon = this.activeWeapon(p);
+    const fire = (held & Btn.Fire) !== 0;
+    if ((pressed & Btn.Fire) && weapon) this.cancelUse(p, 'Attacked');
+    if (p.useT >= 0) {
+      p.useT += dt;
+      if (p.useT >= BANDAGE.duration) {
+        p.useT = -1;
+        if (this.removeItem(p, 'bandage', 1)) {
+          const before = p.hp;
+          p.hp = Math.min(PLAYER.maxHp, p.hp + BANDAGE.heal);
+          this.events.push({ type: 'healed', player: p.id, amount: p.hp - before });
+        }
+      }
+    }
+    p.cooldown = Math.max(0, p.cooldown - dt);
+    p.meleeCd = Math.max(0, p.meleeCd - dt);
+
+    // Axe: press to swing; damage lands part-way through the swing.
+    if (p.swingT >= 0) {
+      const before = p.swingT;
+      p.swingT += dt * this.weaponStats(p).speed;
+      if (before < AXE.hitTime && p.swingT >= AXE.hitTime) this.meleeHit(p);
+      if (p.swingT >= AXE.swingTime) p.swingT = -1;
+    }
+    if (weapon === 'axe' && (pressed & Btn.Fire) && p.meleeCd === 0) {
+      const ws = this.weaponStats(p);
+      p.swingT = 0; p.meleeCd = AXE.cooldown / ((ws.speed + ws.recovery) / 2);
+      this.events.push({ type: 'melee', owner: p.id });
+      this.noise(p.pos, NOISE.meleeSwing, p.id);
+    }
+
+    // Bow: hold to draw, release to shoot. Needs arrows in the inventory.
+    const ammoDef = this.ammoFor(p);
+    if (!ammoDef) { p.drawing = false; p.draw = 0; }
+    else if (fire && this.count(p, ammoDef) > 0 && p.cooldown === 0) {
+      p.drawing = true;
+      p.draw = Math.min(1, p.draw + (dt / BOW.drawTime) * this.weaponStats(p).speed);
+    } else if (p.drawing) {
+      if (!fire && p.draw >= BOW.minDraw) this.shoot(p);
+      p.drawing = false; p.draw = 0;
+    }
+
+    // Pick up stuck arrows by walking over them.
+    for (let i = this.arrows.length - 1; i >= 0; i--) {
+      const a = this.arrows[i];
+      const ad = a.ammo ?? 'arrows';
+      if (!a.stuck || a.fromEnemy || Inv.roomFor(p.inv, ad) <= 0) continue;
+      const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z, dy = a.pos.y - (p.pos.y + 0.9);
+      if (dx * dx + dz * dz < BOW.pickupRadius ** 2 && Math.abs(dy) < 1.6) {
+        this.arrows.splice(i, 1); this.addItem(p, ad, 1);
+        this.events.push({ type: 'pickup', player: p.id, def: ad, qty: 1 });
+      }
+    }
+  }
+
+  eyePos(p: PlayerState): V3 {
+    return v3(p.pos.x, p.pos.y + (p.crouch ? PLAYER.crouchEye : PLAYER.eye), p.pos.z);
+  }
+
+  private shoot(p: PlayerState) {
+    const w = this.weaponItem(p)!, ammoDef = ITEMS[w.def].ammo!;
+    // Accuracy: random spread cone (perfect accuracy = no spread).
+    const spread = (1 - stat(w, 'accuracy')) * 0.08;
+    const yaw = p.yaw + (this.rng.next() - 0.5) * 2 * spread, pitch = p.pitch + (this.rng.next() - 0.5) * spread;
+    const f = forward(yaw, pitch);
+    const power = 0.35 + 0.65 * p.draw * p.draw;
+    const speed = stat(w, 'velocity') * (0.35 + 0.65 * p.draw * p.draw);
+    const e = this.eyePos(p);
+    this.noise(p.pos, NOISE.bowShot, p.id);
+    const a: ArrowState = {
+      id: this.nextId++, owner: p.id, age: 0, stuck: false, fromEnemy: false, ammo: ammoDef,
+      dmg: stat(w, 'damage') * (isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1), power, origin: copy(e), range: stat(w, 'range'),
+      crit: stat(w, 'critChance'), critMult: stat(w, 'critMult'), pen: stat(w, 'armorPen'), gravity: ammoDef === 'stones' ? 1.15 : 1,
+      pos: v3(e.x + f.x * 0.4, e.y + f.y * 0.4, e.z + f.z * 0.4),
+      vel: v3(f.x * speed, f.y * speed, f.z * speed),
+    };
+    this.arrows.push(a);
+    this.removeItem(p, ammoDef, 1);
+    p.cooldown = BOW.cooldown / stat(w, 'recovery');
+    this.wearWeapon(p);
+    this.events.push({ type: 'arrowFired', owner: p.id, arrow: a.id, power: p.draw });
+  }
+
+  private stepArrows(dt: number) {
+    for (let i = this.arrows.length - 1; i >= 0; i--) {
+      const a = this.arrows[i];
+      a.age += dt;
+      if (a.stuck) { if (a.age > BOW.stuckLife) this.arrows.splice(i, 1); continue; }
+      if (a.age > BOW.arrowLife) { this.arrows.splice(i, 1); continue; }
+      a.vel.y -= BOW.gravity * (a.gravity ?? 1) * dt;
+      const d = v3(a.vel.x * dt, a.vel.y * dt, a.vel.z * dt);
+
+      let bestT = 2, victim: { id: number; zone: Zone } | null = null;
+      for (const t of this.targets) {
+        if (t.dead) continue;
+        for (const hb of humanoidHitboxes(t.pos, PLAYER.height)) {
+          const tt = segBox(a.pos, d, hb.min, hb.max);
+          if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: t.id, zone: hb.zone }; }
+        }
+      }
+      for (const p of this.players.values()) {
+        if (p.id === a.owner || p.status !== 'alive') continue;
+        for (const hb of humanoidHitboxes(p.pos, this.height(p))) {
+          const tt = segBox(a.pos, d, hb.min, hb.max);
+          if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: p.id, zone: hb.zone }; }
+        }
+      }
+      if (!a.fromEnemy) for (const en of this.ai.enemies) {
+        if (en.state === 'dead') continue;
+        for (const hb of this.ai.hitboxes(en)) {
+          const tt = segBox(a.pos, d, hb.min, hb.max);
+          if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: en.id, zone: hb.zone }; }
+        }
+      }
+      let worldT = 2;
+      for (const b of this.grid.near(a.pos.x, a.pos.z, a.pos.x + d.x, a.pos.z + d.z)) {
+        const tt = segBox(a.pos, d, b.min, b.max);
+        if (tt >= 0 && tt < worldT) worldT = tt;
+      }
+
+      if (victim && bestT <= worldT) {
+        const zoneMul = DAMAGE[victim.zone] / DAMAGE.body;
+        let dmg = a.dmg * zoneMul * (a.fromEnemy ? 1 : a.power ?? 1);
+        // Beyond the weapon's effective range damage falls off (down to half).
+        if (a.origin && a.range) { const dist = Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z); if (dist > a.range) dmg *= Math.max(0.5, 1 - (dist - a.range) / a.range); }
+        const crit = !!a.crit && this.rng.next() < a.crit;
+        if (crit) dmg *= a.critMult ?? 1.5;
+        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: 'projectile' });
+        this.arrows.splice(i, 1);
+      } else if (worldT <= 1) {
+        const dl = Math.hypot(d.x, d.y, d.z) || 1;
+        const t = worldT + 0.12 / dl; // embed the tip slightly
+        a.pos = v3(a.pos.x + d.x * t, a.pos.y + d.y * t, a.pos.z + d.z * t);
+        a.stuck = true; a.age = 0;
+        if (!a.fromEnemy) this.noise(a.pos, NOISE.arrowImpact, a.owner); // the impact is heard where it lands
+        this.events.push({ type: 'arrowStuck', arrow: a.id });
+      } else {
+        a.pos.x += d.x; a.pos.y += d.y; a.pos.z += d.z;
+        if (a.pos.y < -5) this.arrows.splice(i, 1);
+      }
+    }
+  }
+
+  private meleeHit(p: PlayerState) {
+    const e = this.eyePos(p), f = forward(p.yaw, p.pitch);
+    const w = this.weaponItem(p), range = AXE.range;
+    const d = v3(f.x * range, f.y * range, f.z * range);
+    let bestT = 2, victim: { id: number; zone: Zone } | null = null;
+    const test = (id: number, hbs: Hitbox[]) => {
+      for (const hb of hbs) {
+        // Slightly enlarged boxes make melee forgiving.
+        const g = 0.08;
+        const tt = segBox(e, d, v3(hb.min.x - g, hb.min.y - g, hb.min.z - g), v3(hb.max.x + g, hb.max.y + g, hb.max.z + g));
+        if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id, zone: hb.zone }; }
+      }
+    };
+    for (const t of this.targets) if (!t.dead) test(t.id, humanoidHitboxes(t.pos, PLAYER.height));
+    for (const en of this.ai.enemies) if (en.state !== 'dead') test(en.id, this.ai.hitboxes(en));
+    for (const o of this.players.values()) if (o.id !== p.id && o.status === 'alive') test(o.id, humanoidHitboxes(o.pos, this.height(o)));
+    if (!victim) return;
+    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < bestT) return; }
+    const v = victim as { id: number; zone: Zone };
+    const zoneMul = AXE.damage[v.zone] / AXE.damage.body;
+    let dmg = stat(w, 'damage') * zoneMul * (w && isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1);
+    const crit = this.rng.next() < stat(w, 'critChance');
+    if (crit) dmg *= stat(w, 'critMult');
+    this.damage(p.id, v.id, Math.round(dmg), v.zone, 'axe', { pen: stat(w, 'armorPen'), crit, kind: 'melee' });
+    this.wearWeapon(p);
+    this.noise(p.pos, NOISE.meleeHit, p.id);
+  }
+
+  private damage(owner: number, id: number, dmg: number, zone: Zone, weapon: 'axe' | 'bow', opt: { pen?: number; crit?: boolean; kind?: DamageKind } = {}) {
+    const kind = opt.kind ?? (weapon === 'axe' ? 'melee' : 'projectile');
+    const en = this.ai.byId(id);
+    if (en) {
+      const r = this.ai.damage(en, this.players.get(owner), dmg, zone, kind, opt.pen ?? 0);
+      this.events.push({ type: 'hit', owner, victim: id, damage: r.dealt, zone, killed: r.killed, weapon, absorbed: r.absorbed, crit: !!opt.crit });
+      return;
+    }
+    if (this.ai.isEnemy(owner)) {
+      const p = this.players.get(id);
+      if (p) { const e = this.ai.byId(owner)!; this.damagePlayer(p, dmg, zone, owner, e.name, kind, opt.pen ?? 0, !!opt.crit); }
+      return;
+    }
+    const t = this.targets.find((x) => x.id === id);
+    let killed = false;
+    if (t) {
+      t.hp = Math.max(0, t.hp - dmg);
+      if (t.hp === 0) { t.dead = true; t.respawnIn = TARGET.respawn; killed = true; }
+    } else {
+      const p = this.players.get(id);
+      if (!p) return;
+      if (p.status !== 'alive') return;
+      // Worn armour absorbs part of the damage to its zone and wears down.
+      const ar = applyArmor(p.inv.equip, zone, dmg, kind, opt.pen ?? 0);
+      dmg = ar.damage;
+      p.hp = Math.max(0, p.hp - dmg);
+      killed = p.hp === 0;
+      this.cancelUse(p, 'Took damage');
+      if (killed) { p.deathCause = weapon === 'bow' ? 'Arrow' : 'Axe'; this.endRaid(p, 'dead'); }
+    }
+    this.events.push({ type: 'hit', owner, victim: id, damage: dmg, zone, killed, weapon, crit: !!opt.crit });
+  }
+
+  snapshot(p: PlayerState): PlayerSnapshot {
+    return {
+      id: p.id, slot: p.slot, pos: copy(p.pos), vel: copy(p.vel), yaw: p.yaw, pitch: p.pitch,
+      crouch: p.crouch, hp: p.hp, draw: p.draw, lastSeq: p.lastSeq, active: p.active,
+    };
+  }
+}

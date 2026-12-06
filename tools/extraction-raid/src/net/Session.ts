@@ -1,0 +1,45 @@
+// Where the simulation runs. LocalSession runs it in the browser (offline prototype).
+// A future NetSession would send InputCmds to a server, apply snapshots, and
+// predict/reconcile the local player using the same World code.
+import { SIM_DT } from '../sim/config';
+import type { MapData } from '../sim/mapData';
+import type { InputCmd, SimEvent } from '../sim/protocol';
+import type { InvAction, Inventory } from '../sim/inventory';
+import { World } from '../sim/World';
+
+export interface Session {
+  readonly world: World;
+  readonly localId: number;
+  /** Advance time; pulls the latest local input for each fixed tick. Returns interpolation alpha. */
+  update(dt: number, sample: () => InputCmd, consumed: () => void): number;
+  drainEvents(): SimEvent[];
+  /** Inventory request; online this becomes a message the server validates. */
+  inventoryAction(a: InvAction): boolean;
+}
+
+export class LocalSession implements Session {
+  readonly world: World;
+  readonly localId = 1;
+  private acc = 0;
+
+  /** Offline raid: random free spawn, optional gear carried over from the last raid. */
+  constructor(map: MapData, kit: Inventory | null = null, slot?: number, duration?: number) {
+    this.world = new World(map, undefined, duration);
+    this.world.addPlayer(this.localId, slot, kit);
+  }
+
+  update(dt: number, sample: () => InputCmd, consumed: () => void) {
+    this.acc += Math.min(dt, 0.1);
+    let steps = 0;
+    while (this.acc >= SIM_DT && steps < 6) {
+      this.world.step(SIM_DT, new Map([[this.localId, sample()]]));
+      consumed();
+      this.acc -= SIM_DT; steps++;
+    }
+    if (steps === 6) this.acc = 0;
+    return this.acc / SIM_DT;
+  }
+
+  drainEvents() { return this.world.drainEvents(); }
+  inventoryAction(a: InvAction) { return this.world.inventoryAction(this.localId, a); }
+}

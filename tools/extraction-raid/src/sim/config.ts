@@ -1,0 +1,106 @@
+// Shared gameplay constants. Pure data: safe to import on a future authoritative server.
+export const SIM_HZ = 60;
+export const SIM_DT = 1 / SIM_HZ;
+export const MAX_PLAYERS = 4;
+
+export const MAP = { width: 80, depth: 60, height: 6, wallT: 0.5 };
+
+export const PLAYER = {
+  radius: 0.3,
+  height: 1.8,
+  crouchHeight: 1.15,
+  eye: 1.62,
+  crouchEye: 1.0,
+  walk: 4.2,
+  sprint: 6.8,
+  crouchSpeed: 2.0,
+  drawingSpeedMul: 0.55,
+  accelGround: 50,
+  accelAir: 10,
+  gravity: 20,
+  jumpVel: 6.6,
+  maxHp: 100,
+};
+
+export const BOW = {
+  drawTime: 0.75, // seconds to full draw
+  minDraw: 0.18, // below this a release cancels the shot
+  minSpeed: 16,
+  maxSpeed: 52,
+  gravity: 9.81,
+  startAmmo: 15,
+  maxAmmo: 20,
+  cooldown: 0.25,
+  arrowLife: 8,
+  stuckLife: 30,
+  pickupRadius: 1.3,
+};
+
+export const TARGET = { maxHp: 100, respawn: 3 };
+
+// Damage per hit zone at full draw; scaled by draw power (40%..100%).
+export const DAMAGE = { head: 100, body: 45, legs: 30 };
+
+export const AXE = {
+  swingTime: 0.45, // full animation length
+  hitTime: 0.14, // moment in the swing when damage is checked
+  cooldown: 0.6,
+  range: 1.9,
+  damage: { head: 60, body: 35, legs: 25 },
+};
+
+export const INTERACT = { range: 2.4 };
+
+export const BANDAGE = { duration: 3, heal: 25 };
+
+export const RAID = { duration: 15 * 60 }; // seconds; configurable raid length
+
+// Extraction balance. Times in seconds. Requirements are checked by handlers in extraction.ts.
+export const EXTRACT_TYPES: Record<'standard' | 'bunker', import('./extraction').ExtractType> = {
+  standard: { label: 'Standard', opensAt: 5 * 60, countdown: 15, requirements: [] },
+  bunker: {
+    label: 'Emergency bunker', opensAt: 0, countdown: 10,
+    requirements: [{ type: 'item', item: 'bunker_key', qty: 1, consume: true, label: 'Bunker key' }],
+  },
+};
+
+/** Loot tables by area tier: [item, weight, minQty, maxQty]. Central market = high. */
+export const LOOT_TABLES: Record<'low' | 'mid' | 'high', [string, number, number, number][]> = {
+  low: [['arrows', 30, 3, 8], ['bandage', 20, 1, 2], ['water', 18, 1, 1], ['food', 18, 1, 2], ['ring', 4, 1, 1], ['circuit', 4, 1, 1], ['axe', 3, 1, 1], ['bow', 3, 1, 1]],
+  mid: [['hardhat', 2, 1, 1], ['riot_helmet', 1, 1, 1], ['machete', 2, 1, 1], ['plate_carrier', 1, 1, 1], ['arrows', 22, 4, 10], ['bandage', 14, 1, 2], ['water', 10, 1, 1], ['food', 10, 1, 2], ['watch', 8, 1, 1], ['ring', 8, 1, 2], ['circuit', 10, 1, 1], ['bow', 6, 1, 1], ['axe', 3, 1, 1], ['bunker_key', 3, 1, 1]],
+  high: [['vest', 2, 1, 1], ['gpu', 3, 1, 1], ['gold_bar', 1, 1, 1], ['ballistic_helmet', 1, 1, 1], ['hunting_bow', 2, 1, 1], ['sledgehammer', 1, 1, 1], ['arrows', 12, 5, 12], ['bandage', 10, 1, 3], ['watch', 20, 1, 1], ['ring', 18, 1, 2], ['circuit', 18, 1, 1], ['bow', 8, 1, 1], ['bunker_key', 4, 1, 1], ['water', 4, 1, 1], ['food', 4, 1, 1]],
+};
+/** Share of loot spots filled per raid, by tier. */
+export const LOOT_DENSITY = { low: 0.45, mid: 0.5, high: 0.7 };
+/** Bunker keys only come from containers; at least this many are guaranteed per raid. */
+export const GUARANTEED_KEYS = 2;
+export const AIM = { speedMul: 0.6, bowFov: 0.72, meleeFov: 1.05, hipFov: 1.15 };
+
+/** Out-of-raid economy. All values configurable for balancing. */
+export const ECONOMY = {
+  startingMoney: 2500,
+  stashSize: 60, // 10 × 6
+  stashCols: 10,
+  /** New players' stash contents (the axe + basic backpack are equipped separately). */
+  starterStash: [] as [string, number][],
+  /** Given for free whenever a player would enter a raid without any weapon. */
+  freeMelee: 'axe',
+  /** Money from extraction (selling valuables). Off for the equipment-loot testing stage. */
+  moneyRewards: false,
+  /** Item types that count as extraction rewards and go to the stash. Ammo and keys are raid-only. */
+  persistentCategories: ['weapon', 'armor', 'helmet'] as string[],
+};
+
+/** Shop catalogue: what can be bought, pack size and price. */
+export const SHOP: { id: string; item: string; qty: number; price: number }[] = [
+  // Shop items are rolled at Common rarity (random stats within the Common band).
+  { id: 'axe', item: 'axe', qty: 1, price: 120 },
+  { id: 'bow', item: 'bow', qty: 1, price: 450 },
+  { id: 'stone_shooter', item: 'stone_shooter', qty: 1, price: 450 },
+  { id: 'wood_helmet', item: 'wood_helmet', qty: 1, price: 150 },
+  { id: 'wood_armor', item: 'wood_armor', qty: 1, price: 220 },
+  { id: 'leather_helmet', item: 'leather_helmet', qty: 1, price: 260 },
+  { id: 'leather_armor', item: 'leather_armor', qty: 1, price: 380 },
+  { id: 'steel_helmet', item: 'steel_helmet', qty: 1, price: 600 },
+  { id: 'steel_armor', item: 'steel_armor', qty: 1, price: 950 },
+];

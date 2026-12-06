@@ -204,9 +204,47 @@ GAMES['stunt-bike'] = dict(
        ('How do I get 3 stars?', 'Finish faster than the 3-star time shown after each ride. Landing flips takes seconds off your time.'),
        ('Does it work on phones?', 'Yes. Turn your phone sideways and use the two big buttons: GAS on the right, BRAKE on the left.')])
 
-ORDER = ['stunt-bike', 'moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+GAMES['extraction-raid'] = dict(
+  name='Extraction Raid', emoji='🏹',
+  title='Extraction Raid (test) — 3D Survival Raid Game Online | joyjoy.gg',
+  desc='Extraction Raid is a 3D first-person raid game in your browser: loot a market district, fight with axes, bows and stone shooters, find armour and escape before time runs out. Test version.',
+  sub='3D FIRST-PERSON EXTRACTION GAME · TEST VERSION',
+  genre=['Action', 'Survival', 'Shooter'], modes=['SinglePlayer'], family=False,
+  lead='Extraction Raid is a 3D first-person survival game that runs right in your browser. Drop into a market district, search shelves and storage boxes, fight scavengers, bandits, elite guards and a boss with home-made weapons — an axe, a bow and a wooden stone shooter — and reach the exit on the other side of the map before the 15-minute raid ends. Everything you bring home goes to your stash; if you fall in the raid, you lose what you carried. This is an early <b>test version</b> — things will change.',
+  rules=['Press <b>Enter raid</b> in the lobby. You start with your loadout from the stash — always at least an axe.',
+         'You spawn on one side of the market and must <b>extract on the opposite side</b>. Exits A and C open after 5 minutes; the bunkers B and D need a <b>bunker key</b> from a storage box.',
+         'Search shelves, counters, yellow storage boxes and defeated enemies for <b>weapons, armour and ammo</b>.',
+         'Stand in your exit zone until the countdown ends to <b>extract</b>. Everything you carry goes home with you.',
+         'If you die or the 15-minute raid runs out, the gear you carried is <b>lost</b>. Your stash at home is always safe.'],
+  keys='On a computer: WASD move, mouse look, left mouse attack (hold to draw a bow or stone shooter), right mouse aim, E pick up / search, TAB inventory, Shift sprint, Ctrl or C crouch, Space jump, 1–3 weapons, Esc pause. On phones and tablets: joystick on the left, swipe to look, ATTACK / DRAW and AIM buttons on the right, the bag button opens the inventory.',
+  modes_cards=[('🎒 Raid', 'A 15-minute trip into the market district: loot, fight and get out alive.'),
+               ('🏠 Lobby & stash', 'Keep the gear you extracted, equip it for the next raid and check your statistics.'),
+               ('🛒 Shop', 'Buy basic weapons and armour with the money you start with.'),
+               ('🚪 Four exits', 'Two exits open after 5 minutes, two bunkers need a key.')],
+  extra_title='Gear & rarity',
+  extra_intro='Every weapon and armour piece is unique: its stats are rolled when it is found, and better rarities roll better stats.',
+  extra_cards=[('⚪ Common · 🟢 Uncommon', 'Most of what you find. Solid starter gear.'),
+               ('🔵 Rare · 🟣 Epic', 'Better stats and extra bonuses such as critical hits or armour piercing.'),
+               ('🟠 Legendary', 'Very rare. The central market and the boss give the best chances.'),
+               ('🛡️ Armour', 'Wooden, leather and steel helmets and body armour. Armour wears down and breaks; steel is strong but heavy.')],
+  extra2_title='Enemies',
+  extra2_intro='Enemies fight with the weapon they really carry — and drop it when they fall.',
+  extra2_cards=[('Scavengers', 'Roam the whole map. Easy to beat, and they run when badly hurt.'),
+                ('Bandits', 'Guard the side buildings. More dangerous and better shots.'),
+                ('Elite guards', 'Protect the central market. Quick to react, accurate and well armoured.'),
+                ('The boss', 'Lives in the central market in heavy steel armour. Watch for his slam and charge.')],
+  tips=['Ranged enemies hold their distance — break line of sight and close in behind cover.',
+        'Compare gear before you equip it: green numbers are better than what you wear, red ones are worse.',
+        'Your legs are never armoured, but armour does protect your head and body.',
+        'Leave before the timer runs low — standing in an exit takes time.'],
+  faq=[('Is Extraction Raid free?', 'Yes, it is free to play in your browser with no download.'),
+       ('Is my progress saved?', 'Yes. Logged in to joyjoy.gg, your profile is linked to your account. As a guest it is saved in this browser; when you log in later it moves into your account.'),
+       ('Why does it say test version?', 'The game is still being built. Stats, enemies and the map can change, and your progress may be reset during testing.'),
+       ('Does it work on phones?', 'Yes. Turn your phone sideways: a joystick on the left moves you and buttons on the right attack, aim and open the inventory.')])
+
+ORDER = ['extraction-raid', 'stunt-bike', 'moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'stunt-bike': 'Jump, flip and beat the clock.', 'moving-day': 'Pack the truck like a real mover.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'extraction-raid': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'moving-day': 'Pack the truck like a real mover.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -218,9 +256,10 @@ AD_CLIENT = 'ca-pub-1739201069289779'
 AD_SLOTS = {'side': '', 'bottom': ''}
 
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
-MINW = {'rps-rivals': 900}  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'stunt-bike': '🏍️', 'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'stunt-bike': 'Racing · stunts · single player', 'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
+MINW = {'rps-rivals': 900}
+NOINDEX = {'extraction-raid'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
+ICON = {'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'extraction-raid': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 
@@ -312,7 +351,7 @@ def page(slug, g):
             {"@type": "ListItem", "position": 2, "name": g['name'], "item": url}]},
           {"@context": "https://schema.org", "@type": "VideoGame", "name": g['name'], "url": url, "image": og,
            "description": g['desc'], "genre": g['genre'], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "Game",
-           "operatingSystem": "Any (web browser)", "playMode": g['modes'], "inLanguage": "en", "isAccessibleForFree": True, "isFamilyFriendly": True,
+           "operatingSystem": "Any (web browser)", "playMode": g['modes'], "inLanguage": "en", "isAccessibleForFree": True, "isFamilyFriendly": g.get('family', True),
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "joyjoy", "url": B + "/"}},
           {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in g['faq']]}]
@@ -330,7 +369,7 @@ def page(slug, g):
 <title>{e(g['title'])}</title>
 <meta name="description" content="{e(g['desc'])}">
 <link rel="canonical" href="{url}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="{'noindex,follow' if slug in NOINDEX else 'index,follow,max-image-preview:large'}">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#0b0c10">
 <meta property="og:type" content="website"><meta property="og:site_name" content="joyjoy"><meta property="og:url" content="{url}">

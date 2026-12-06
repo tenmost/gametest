@@ -1,0 +1,172 @@
+// Where the profile lives. LocalProfileService = browser storage for testing.
+// A ServerProfileService would send the same requests to the backend, which runs economy.ts itself
+// and returns the new profile; the client never decides money or items on its own.
+import { type LobbyAction, type Profile, type RaidReport, lobbyAction, newProfile, purchase, settleRaid, startRaid } from './economy';
+
+export interface ProfileService {
+  get(): Profile;
+  startRaid(raidId: string): { ok: boolean; error?: string; kit?: Profile['loadout']; freeMelee?: boolean };
+  settleRaid(report: RaidReport): { ok: boolean; error?: string; receipt?: import('./economy').Receipt };
+  buy(offerId: string): { ok: boolean; error?: string };
+  lobby(a: LobbyAction): { ok: boolean; error?: string };
+  saveSettings(s: Profile['settings']): void;
+  reset(): void;
+}
+
+export const GUEST_KEY = 'extraction-proto.profile.v3';
+const OLD_KEY = 'extraction-proto.profile.v2';
+/** Device copy of a logged-in account's profile. */
+export const accountKey = (uid: string) => `extraction-proto.profile.v3.u.${uid}`;
+
+/** Read a saved profile without changing anything (null if none / unreadable). */
+export function peekProfile(key: string): Profile | null {
+  try { const raw = localStorage.getItem(key); const p = raw ? JSON.parse(raw) : null; return p && p.version === 3 ? p : null; } catch { return null; }
+}
+
+export class LocalProfileService implements ProfileService {
+  private p: Profile;
+  private key: string;
+  /** Called after every save (cloud sync hooks in here). */
+  onSave: (p: Profile, important: boolean) => void = () => {};
+  /** Shown in the lobby: whose profile this is. */
+  owner: { name: string; cloud: boolean } | null = null;
+  constructor(opts: { key?: string; initial?: Profile | null } = {}) {
+    this.key = opts.key ?? GUEST_KEY;
+    this.p = this.load(opts.initial ?? null);
+  }
+
+  private load(initial: Profile | null): Profile {
+    let p: Profile | null = initial;
+    if (!p) try { const raw = localStorage.getItem(this.key); if (raw) p = JSON.parse(raw); } catch { /* storage blocked */ }
+    if (!p || p.version !== 3) {
+      p = newProfile();
+      try {
+        // Upgrading from the previous save: items had no rolled stats, so gear restarts with the new
+        // starter axe; money, statistics and settings carry over.
+        const old = this.key === GUEST_KEY ? localStorage.getItem(OLD_KEY) : null;
+        if (old) {
+          const o = JSON.parse(old);
+          if (typeof o?.money === 'number') p.money = o.money;
+          if (o?.stats) p.stats = { ...p.stats, ...o.stats };
+          if (o?.settings) p.settings = { ...p.settings, ...o.settings };
+          this.migrated = true;
+          localStorage.removeItem(OLD_KEY);
+        }
+      } catch { /* ignore */ }
+    }
+    p = { ...newProfile(), ...p, settings: { ...newProfile().settings, ...p.settings } };
+    // A raid that was still open when the game closed counts as abandoned (gear lost). Prevents
+    // "close the tab before dying" duplication.
+    if (p.activeRaid) {
+      const r = settleRaid(p, { raidId: p.activeRaid.id, outcome: 'abandoned', inventory: p.loadout, time: 0, extract: null });
+      if (r.ok) { p = r.profile; this.abandoned = r.receipt; }
+    }
+    this.persist(p, true);
+    return p;
+  }
+  /** Set when the last session ended mid-raid (shown once in the lobby). */
+  abandoned: import('./economy').Receipt | null = null;
+  /** True once when an older save was upgraded (gear reset). */
+  migrated = false;
+
+  private persist(p: Profile, important = false) {
+    p = { ...p, savedAt: Date.now() };
+    this.p = p;
+    try { localStorage.setItem(this.key, JSON.stringify(p)); } catch { /* storage blocked: memory copy still works this session */ }
+    this.onSave(p, important);
+  }
+  /** Replace the profile with a newer copy from another device (cloud). */
+  adopt(p: Profile) {
+    this.p = p;
+    try { localStorage.setItem(this.key, JSON.stringify(p)); } catch { /* ignore */ }
+  }
+  get() { return this.p; }
+  startRaid(raidId: string) {
+    const r = startRaid(this.p, raidId);
+    if (!r.ok) return { ok: false, error: r.error };
+    this.persist(r.profile, true);
+    return { ok: true, kit: r.kit, freeMelee: r.freeMelee };
+  }
+  settleRaid(report: RaidReport) {
+    const r = settleRaid(this.p, report);
+    if (!r.ok) return { ok: false, error: r.error };
+    this.persist(r.profile, true);
+    return { ok: true, receipt: r.receipt };
+  }
+  buy(offerId: string) {
+    const r = purchase(this.p, offerId);
+    if (r.ok) this.persist(r.profile);
+    return r.ok ? { ok: true } : { ok: false, error: r.error };
+  }
+  lobby(a: LobbyAction) {
+    const r = lobbyAction(this.p, a);
+    if (r.ok) this.persist(r.profile);
+    return r.ok ? { ok: true } : { ok: false, error: r.error };
+  }
+  saveSettings(s: Profile['settings']) { this.persist({ ...this.p, settings: s }); }
+  reset() { this.persist(newProfile(), true); }
+  /** Developer-only test money. */
+  devGrant(money: number) { this.persist({ ...this.p, money: this.p.money + money }); }
+}
+
+/**
+ * Keeps a logged-in account's profile in the cloud (ext_profile_get / ext_profile_save).
+ * rev = the server revision this device last saw; a save on top of an older revision is refused and the
+ * newer copy wins (by savedAt). Saves are batched (1.5 s); raid start/end are sent at once.
+ */
+export class CloudSync {
+  rev = 0;
+  available = true;
+  private timer: any = null;
+  private busy = false;
+  private again = false;
+  /** Called when a newer copy from another device replaced ours. */
+  onRemote: () => void = () => {};
+  constructor(private client: any, public svc: LocalProfileService) {}
+
+  /** Fetch the cloud copy. 'missing' = the server doesn't have the cloud-save functions (yet). */
+  async fetch(): Promise<{ rev: number; data: Profile | null } | 'missing' | 'error'> {
+    try {
+      const { data, error } = await this.client.rpc('ext_profile_get');
+      if (error) { if (/function|not find|schema cache|404/i.test(error.message || '') || error.code === 'PGRST202') { this.available = false; return 'missing'; } return 'error'; }
+      this.rev = data?.rev ?? 0;
+      return { rev: this.rev, data: (data?.data as Profile) ?? null };
+    } catch { return 'error'; }
+  }
+  schedule(important: boolean) {
+    if (!this.available) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.push(), important ? 0 : 1500);
+  }
+  async push() {
+    if (!this.available) return;
+    if (this.busy) { this.again = true; return; }
+    this.busy = true;
+    try {
+      const mine = this.svc.get();
+      const { data, error } = await this.client.rpc('ext_profile_save', { p_data: mine, p_rev: this.rev });
+      if (error) { if (error.code === 'PGRST202') this.available = false; return; }
+      if (data?.ok) { this.rev = data.rev; return; }
+      // Someone else saved first: keep the newer copy.
+      this.rev = data?.rev ?? this.rev;
+      const theirs = data?.data as Profile | null;
+      if (theirs && (theirs.savedAt ?? 0) > (mine.savedAt ?? 0)) { this.svc.adopt(theirs); this.onRemote(); }
+      else this.again = true; // ours is newer: save again on top of their revision
+    } catch { /* offline: the device copy is kept, next save retries */ }
+    finally {
+      this.busy = false;
+      if (this.again) { this.again = false; this.timer = setTimeout(() => this.push(), 300); }
+    }
+  }
+}
+
+/**
+ * Which profile a logged-in player starts with: the newest of the cloud copy and this device's account copy;
+ * with neither, the guest progress on this device moves into the account (if there is any).
+ */
+export function chooseProfile(local: Profile | null, remote: Profile | null, guest: Profile | null): { profile: Profile | null; adoptedGuest: boolean } {
+  if (remote && (!local || (remote.savedAt ?? 0) >= (local.savedAt ?? 0))) return { profile: remote, adoptedGuest: false };
+  if (local) return { profile: local, adoptedGuest: false };
+  if (guest && (guest.stats.raids > 0 || guest.stash.some(Boolean))) return { profile: guest, adoptedGuest: true };
+  return { profile: null, adoptedGuest: false };
+}

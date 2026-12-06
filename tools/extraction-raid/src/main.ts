@@ -1,0 +1,338 @@
+import { buildRaidMap } from './sim/mapData';
+import { LocalSession } from './net/Session';
+import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
+import { type Account, getAccount } from './meta/account';
+import type { Profile } from './meta/economy';
+import { Lobby } from './ui/Lobby';
+import { InputState } from './input/InputState';
+import { KeyboardMouse } from './input/KeyboardMouse';
+import { TouchControls } from './input/TouchControls';
+import { Renderer } from './render/Renderer';
+import { AdaptiveResolution } from './render/AdaptiveResolution';
+import { Hud } from './ui/Hud';
+import { Hotbar } from './ui/Hotbar';
+import { DevTools } from './ui/DevTools';
+import { Minimap } from './ui/Minimap';
+import { ResultsScreen } from './ui/Results';
+import type { Receipt } from './meta/economy';
+import { WEAPON_SLOTS } from './sim/inventory';
+import { ITEMS } from './sim/items';
+import { InventoryUI } from './ui/InventoryUI';
+import { lootCardHtml } from './ui/icons';
+import { BANDAGE } from './sim/config';
+import type { World, PlayerState } from './sim/World';
+
+declare const BABYLON: any;
+
+function boot(acct: { account: Account | null; initial: Profile | null; key: string; cloud: CloudSync | null; note?: string }) {
+  const canvas = document.getElementById('game') as HTMLCanvasElement;
+  // Touch UI only for touch-first devices (phones/tablets). Hybrids switch automatically on first touch / mouse use.
+  const mobile = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  document.body.classList.toggle('touch', mobile);
+
+  // ---- Session-wide objects (survive between raids) ----
+  const engine = Renderer.createEngine(canvas, mobile);
+  const res = new AdaptiveResolution(engine, mobile);
+  const input = new InputState();
+  const km = new KeyboardMouse(input, canvas);
+  const touch = new TouchControls(input);
+  touch.show(mobile);
+  const hud = new Hud();
+  const results = new ResultsScreen();
+  const minimap = new Minimap(document.getElementById('minimap')!, document.querySelector('.tb-right-col') as HTMLElement);
+
+  const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
+  if (acct.account) {
+    profiles.owner = { name: acct.account.name, cloud: !!acct.cloud?.available };
+    if (acct.cloud) {
+      const cloud = acct.cloud;
+      cloud.svc = profiles;
+      profiles.onSave = (_p, important) => cloud.schedule(important);
+      cloud.onRemote = () => { if (lobby.visible) lobby.render(); };
+      cloud.schedule(true);
+      const flush = () => { if (document.visibilityState === 'hidden') cloud.push(); };
+      document.addEventListener('visibilitychange', flush);
+      window.addEventListener('pagehide', () => cloud.push());
+    }
+  }
+  const lobby = new Lobby(profiles);
+  const applySettings = () => {
+    const st = profiles.get().settings;
+    input.sens = st.sensitivity;
+    document.getElementById('fps')!.style.display = st.showFps ? '' : 'none';
+  };
+  applySettings();
+  lobby.onSettings = applySettings;
+
+  // ---- Raid-scoped objects (replaced on every new raid) ----
+  let session: LocalSession | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
+  let raidOver = false, resultShownIn = -1, pendingResult: Receipt | null = null, raidId = '';
+
+  const count = (def: string) => world.count(me, def);
+  const selectWeapon = (i: number) => { if (world.weaponIn(me, i)) input.weapon = i; };
+  const inv = new InventoryUI(() => me, (a) => !!session?.inventoryAction(a), count, selectWeapon);
+  // Developer tools only for testers: open the game once with ?dev=1 (remembered on this device), ?dev=0 hides them again.
+  const qs = new URLSearchParams(location.search);
+  try { if (qs.get('dev') === '1') localStorage.setItem('ext_dev', '1'); if (qs.get('dev') === '0') localStorage.removeItem('ext_dev'); } catch { /* ignore */ }
+  let devOn = false; try { devOn = localStorage.getItem('ext_dev') === '1' || /^(localhost|127\.|file)/.test(location.hostname || 'file'); } catch { /* ignore */ }
+  const dev = devOn ? new DevTools(() => (session ? world : null), 1) : null;
+  if (dev) dev.onLobbyCmd = (cmd) => {
+    if (cmd === 'money') profiles.devGrant(5000);
+    if (cmd === 'reset') profiles.reset();
+    if (lobby.visible) lobby.render();
+  };
+  input.cycleWeapon = (dir) => {
+    for (let k = 1; k <= WEAPON_SLOTS.length; k++) {
+      const i = (((input.weapon + dir * k) % WEAPON_SLOTS.length) + WEAPON_SLOTS.length) % WEAPON_SLOTS.length;
+      if (world.weaponIn(me, i)) { input.weapon = i; return; }
+    }
+  };
+  input.useQuick = (i) => session?.inventoryAction({ type: 'useQuick', index: i });
+  // Persistent gameplay hotbar: 1-3 weapons, 4-7 consumables. Tap/click on touch or when the cursor is free.
+  const hudBar = new Hotbar(document.body, 'hud-bar', (i) => (i < WEAPON_SLOTS.length ? selectWeapon(i) : input.useQuick(i - WEAPON_SLOTS.length)));
+  const isTouch = () => document.body.classList.contains('touch');
+
+  const startRaid = () => {
+    renderer?.dispose();
+    raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
+    if (!r.ok) { lobby.show(r.error); return false; }
+    session = new LocalSession(buildRaidMap(), r.kit!); // random free spawn of the six
+    world = session.world;
+    me = world.players.get(session.localId)!;
+    renderer = new Renderer(engine, world, session.localId);
+    input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
+    touch.releaseAll(); touch.show(isTouch());
+    minimap.setWorld(world, me);
+    results.hide(); lobby.hide();
+    raidOver = false; resultShownIn = -1; pendingResult = null;
+    if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
+    (window as any).__game = { world, session, input, me, profiles }; // debug hook for testing
+    return true;
+  };
+
+  const finishRaid = () => {
+    // Settle exactly once through the profile service: sells valuables, keeps or loses gear.
+    const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
+    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt });
+    pendingResult = r.receipt ?? null;
+    resultShownIn = 1.2; // short pause so the moment registers
+  };
+
+  const backToLobby = () => {
+    results.hide();
+    renderer?.dispose(); renderer = null; session = null;
+    if (inv.open) inv.toggle(false);
+    touch.show(false);
+    lobby.show();
+  };
+
+  // Start / resume overlay (needed for pointer lock and fullscreen, which require a tap/click).
+  const start = document.getElementById('start')!;
+  let playing = false;
+  const begin = () => {
+    playing = true; start.style.display = 'none';
+    if (mobile) {
+      const de: any = document.documentElement;
+      try { const p = de.requestFullscreen?.({ navigationUI: 'hide' }); p?.then?.(() => (screen.orientation as any)?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {}
+    } else km.requestLock();
+  };
+  start.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#leaveRaid')) return; begin(); });
+  document.getElementById('leaveRaid')!.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (session && me.status === 'alive') { start.style.display = 'none'; playing = true; world.forfeit(session.localId); }
+  });
+  const pause = () => {
+    if (raidOver) return;
+    playing = false; input.reset();
+    start.querySelector('h1')!.textContent = 'Paused';
+    start.style.display = 'flex';
+  };
+  km.onLockLost = pause;
+  document.addEventListener('pointerlockchange', () => {
+    if (!mobile && playing && !inv.open && !raidOver && !km.locked() && km.lockSupported()) pause();
+  });
+  results.onContinue = backToLobby;
+  lobby.onEnterRaid = () => { if (startRaid()) begin(); };
+
+  // Inventory: raid keeps running. PC frees the cursor; touch hides the game buttons.
+  let closedByEsc = false;
+  inv.onToggle = (open) => {
+    input.fire = false; input.aim = false;
+    hudBar.el.style.visibility = open ? 'hidden' : 'visible';
+    km.uiOpen = open;
+    if (open) {
+      touch.releaseAll(); touch.show(false);
+      if (document.pointerLockElement) document.exitPointerLock();
+    } else {
+      touch.show(isTouch() && !raidOver);
+      if (!isTouch() && playing && !raidOver) { if (closedByEsc) pause(); else km.requestLock(); }
+    }
+    closedByEsc = false;
+  };
+  touch.onBag = () => inv.toggle(true);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Backquote') { dev?.key(e.code); return; }
+    if (!session || !playing || raidOver) return;
+    if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); if (!e.repeat) inv.toggle(); }
+    else if (e.code === 'Escape' && inv.open) { closedByEsc = true; inv.toggle(false); }
+    else if (e.code === 'KeyH' && !e.repeat) session.inventoryAction({ type: 'quickHeal' });
+    else if (!e.repeat) dev?.key(e.code); // developer-only shortcuts
+  });
+  // Adapt controls to the input actually being used: touch shows joystick/buttons, mouse/keyboard hides them.
+  const setTouchMode = (on: boolean) => {
+    if (on === isTouch()) return;
+    document.body.classList.toggle('touch', on);
+    touch.show(on && !inv.open && !raidOver);
+    if (!on) touch.releaseAll();
+  };
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') setTouchMode(true); }, true);
+  // Pointer events report the real device ('mouse' vs 'touch'); compatibility mouse events after a tap are ignored.
+  window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) setTouchMode(false); });
+  window.addEventListener('keydown', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) setTouchMode(false); });
+  document.getElementById('bagBtn')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (session && playing && !raidOver) inv.toggle(); });
+
+  ['gesturestart', 'gesturechange', 'dblclick'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false } as any));
+
+  start.style.display = 'none';
+  lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
+    : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your money and stats were kept; old items were replaced with a fresh Common axe.' : undefined);
+
+  engine.runRenderLoop(() => {
+    const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
+    if (!session || !renderer) return; // in the lobby: nothing to simulate or draw
+    const alive = me.status === 'alive';
+    km.enabled = playing && alive;
+    touch.enabled = playing && !inv.open && alive;
+    // Keep the requested weapon slot in step with the server (e.g. after dropping the weapon in hand).
+    if (!world.weaponIn(me, input.weapon)) input.weapon = me.active;
+    const alpha = session!.update(dt, () => input.buildCmd(), () => input.consumed());
+
+    for (const e of session!.drainEvents()) {
+      if ('player' in e && e.player !== session!.localId) continue; // only this player's events
+      if (e.type === 'hit' && e.owner === session!.localId) {
+        hud.hitMarker(e.zone === 'head');
+        renderer!.flashTarget(e.victim);
+        const en = world.ai.byId(e.victim);
+        const arm = e.absorbed ? ` (armour -${e.absorbed})` : '';
+        const critTxt = (e as { crit?: boolean }).crit ? 'CRIT ' : '';
+        if (!en) hud.message(e.killed ? `Target down! (${e.zone}, -${e.damage})` : `${critTxt}Hit ${e.zone} -${e.damage}`, e.killed ? 2 : 0.9);
+        else if (!e.killed) hud.message(`${critTxt}${en.name}: ${e.zone} -${e.damage}${arm}`, 0.9);
+      } else if (e.type === 'respawn') hud.message('Target respawned');
+      else if (e.type === 'enemyKilled') hud.message(e.boss ? `${e.name} defeated! Search the body` : `Killed ${e.name}`, e.boss ? 3.5 : 1.6);
+      else if (e.type === 'enemyStunned') { const en = world.ai.byId(e.enemy); if (en && Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z) < 30) hud.message(`${en.name} is stunned: hit it now!`, 1.6); }
+      else if (e.type === 'playerHit') {
+        const rel = e.from ? Math.atan2(e.from.x - me.pos.x, e.from.z - me.pos.z) - input.yaw : null;
+        hud.hurt(e.damage, rel);
+        if (e.broke) hud.message(`Your ${ITEMS[e.broke].name.toLowerCase()} broke`, 1.8);
+      }
+      else if (e.type === 'pickup') hud.message(`Picked up ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
+      else if (e.type === 'containerOpened') hud.message(e.count ? `Found ${e.count} item${e.count > 1 ? 's' : ''}` : 'Empty', 1.0);
+      else if (e.type === 'spawned') {
+        const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
+        hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
+      }
+      else if (e.type === 'dropped') hud.message(`Dropped ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
+      else if (e.type === 'invFail') hud.message(e.reason, 1.6);
+      else if (e.type === 'useStarted') hud.message('Bandaging…', 1.0);
+      else if (e.type === 'useCancelled') hud.message(`Bandage cancelled: ${e.reason}`, 1.6);
+      else if (e.type === 'healed') hud.message(`+${e.amount} HP`, 1.2);
+      else if (e.type === 'hurt') hud.message(`DEV: -${e.damage} HP`, 0.8);
+      // extractStarted: the countdown panel itself is the feedback.
+      else if (e.type === 'extractCancelled') hud.message(`Extraction ${e.extract} cancelled: ${e.reason}`, 2);
+      else if (e.type === 'extractBlocked') hud.message(`Extraction ${e.extract} ${e.reason}`, 2.2);
+      else if (e.type === 'raidEnded') {
+        if (raidOver) continue;
+        raidOver = true;
+        hud.message(e.outcome === 'extracted' ? 'Extracted!' : e.outcome === 'dead' ? 'You died' : 'Raid time is up', 2);
+        if (inv.open) inv.toggle(false);
+        touch.releaseAll(); touch.show(false); input.reset();
+        finishRaid();
+      }
+    }
+    if (resultShownIn > 0 && (resultShownIn -= dt) <= 0 && pendingResult) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      results.show(pendingResult);
+    }
+
+    const zoom = renderer!.sync(alpha, input.yaw, input.pitch, dt, input.aim && !inv.open);
+    input.lookScale = zoom;
+    renderer!.scene.render();
+
+    res.update(dt);
+    hud.stats(res.fps || engine.getFps(), res.percent(), engine.webGLVersion);
+    const weapon = world.activeWeapon(me);
+    const ammoDef = world.ammoFor(me);
+    const wIt = world.weaponItem(me);
+    hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null);
+    hud.setHp(me.hp);
+    hud.setTimer(world.raidTimeLeft);
+    const chips: [string, string][] = [];
+    if (me.useT >= 0) chips.push(['heal', `Bandaging ${(BANDAGE.duration - me.useT).toFixed(1)}s`]);
+    if (me.crouch) chips.push(['', 'Crouched']);
+    if (touch.sprintLocked) chips.push(['sprint', 'Sprint lock']);
+    else if (input.sprint && Math.hypot(me.vel.x, me.vel.z) > 5) chips.push(['sprint', 'Sprinting']);
+    if (input.aim && weapon) chips.push(['', 'Aiming']);
+    if (world.count(me, 'bunker_key')) chips.push(['key', 'Bunker key']);
+    hud.setStatus(chips);
+    touch.setReload(world.canReload(me));
+    touch.setAimAvailable(!!weapon);
+    touch.syncToggles();
+    touch.setFireLabel(weapon === 'bow' ? 'DRAW' : weapon === 'shooter' ? 'PULL' : 'ATTACK');
+    const it = alive ? world.findInteractable(me) : null;
+    hud.setPrompt(it ? `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
+    hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
+    touch.setUse(it ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    const used = me.inv.backpack.filter(Boolean).length;
+    hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/20) · E interact · H bandage`]);
+    hudBar.update(me, count);
+    hudBar.el.style.visibility = inv.open || raidOver ? 'hidden' : 'visible';
+    hud.setDraw(me.useT >= 0 ? me.useT / BANDAGE.duration : me.draw);
+    inv.update();
+    // Extraction progress (own zone only).
+    const ex = me.extracting ? world.extractInfo(me, world.map.extracts.find((x) => x.id === me.extracting!.id)!) : null;
+    // Boss health bar: nearest living boss that is fighting you or very close.
+    let boss: { name: string; hp: number; max: number } | null = null, bd = 40;
+    for (const en of world.ai.enemies) {
+      if (!en.type.boss || en.state === 'dead') continue;
+      const d = Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z);
+      if ((en.engaged || d < 18) && d < bd) { bd = d; boss = { name: en.name, hp: en.hp, max: en.maxHp }; }
+    }
+    hud.setBoss(boss);
+    hud.setExtract(ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);
+    minimap.update(dt);
+    hud.update(dt);
+  });
+  window.addEventListener('resize', () => engine.resize());
+  document.getElementById('loading')?.remove();
+}
+
+/** Find the joyjoy.gg login and the newest copy of the player's profile before the lobby opens. */
+async function prepareProfile() {
+  const msg = (t: string) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
+  msg('Checking your joyjoy.gg account…');
+  const account = await getAccount();
+  if (!account) return { account: null, initial: null, key: GUEST_KEY, cloud: null };
+  const key = accountKey(account.uid);
+  const local = peekProfile(key);
+  const cloud = new CloudSync(account.client, null as any);
+  msg(`Loading ${account.name}'s profile…`);
+  const remote = await cloud.fetch();
+  const ok = remote !== 'missing' && remote !== 'error';
+  const pick = chooseProfile(local, ok ? remote.data : null, ok && remote.data ? null : peekProfile(GUEST_KEY));
+  const initial = pick.profile;
+  let note: string | undefined;
+  if (pick.adoptedGuest) {
+    note = `Welcome ${account.name}! Your progress on this device is now saved to your joyjoy.gg account.`;
+    try { localStorage.removeItem(GUEST_KEY); } catch { /* ignore */ }
+  }
+  return { account, initial, key, cloud: remote === 'missing' ? null : cloud, note };
+}
+
+function waitForBabylon(tries = 0) {
+  if (typeof BABYLON !== 'undefined') { prepareProfile().then(boot, () => boot({ account: null, initial: null, key: GUEST_KEY, cloud: null })); return; }
+  if (tries > 200) { document.getElementById('loading')!.textContent = 'Could not load Babylon.js. Check your connection and reload.'; return; }
+  setTimeout(() => waitForBabylon(tries + 1), 50);
+}
+waitForBabylon();

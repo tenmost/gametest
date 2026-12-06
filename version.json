@@ -1,6 +1,17 @@
 {
-  "current": "1.80.1",
+  "current": "1.81.0",
   "releases": [
+    {
+      "v": "1.81.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "New test game: Extraction Raid",
+      "new": [
+        "Extraction Raid is here as a test version: a 3D first-person raid game — loot a market, fight with an axe, bow or stone shooter, find armour and escape before time runs out.",
+        "Log in on joyjoy.gg and your Extraction Raid stash is linked to your account."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.80.1",
       "game": "site",

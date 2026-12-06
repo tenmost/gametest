@@ -1,0 +1,10 @@
+{
+  "name": "extraction-proto",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "build": "esbuild src/main.ts --bundle --minify --target=es2020 --outfile=dist/game.js && cp index.html dist/",
+    "test:sim": "tsx tests/sim.test.ts"
+  }
+}

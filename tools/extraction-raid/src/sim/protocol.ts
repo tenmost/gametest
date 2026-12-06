@@ -1,0 +1,46 @@
+// Message shapes for future networking. Today they flow in-process; later the
+// client sends InputCmd to the server and receives snapshots + events.
+import type { V3 } from './math';
+
+export const Btn = { Fire: 1, Jump: 2, Crouch: 4, Sprint: 8, Interact: 16, Aim: 32, Reload: 64 } as const;
+
+/** One tick of player intent. Look angles are client-authoritative (sent absolute). */
+export interface InputCmd {
+  seq: number;
+  moveX: number; // -1..1 strafe (right +)
+  moveZ: number; // -1..1 forward +
+  yaw: number;
+  pitch: number;
+  buttons: number; // Btn bitmask
+  weapon: number; // selected weapon: 0 primary, 1 secondary, 2 melee
+}
+
+export interface PlayerSnapshot {
+  id: number; slot: number; pos: V3; vel: V3; yaw: number; pitch: number;
+  crouch: boolean; hp: number; draw: number; lastSeq: number; active: number;
+}
+
+export type SimEvent =
+  | { type: 'arrowFired'; owner: number; arrow: number; power: number }
+  | { type: 'melee'; owner: number }
+  | { type: 'hit'; owner: number; victim: number; damage: number; zone: 'head' | 'body' | 'legs'; killed: boolean; weapon: 'axe' | 'bow'; absorbed?: number; crit?: boolean }
+  | { type: 'arrowStuck'; arrow: number }
+  | { type: 'pickup'; player: number; def: string; qty: number }
+  | { type: 'containerOpened'; player: number; container: number; count: number }
+  | { type: 'spawned'; player: number; slot: number }
+  | { type: 'respawn'; id: number }
+  | { type: 'dropped'; player: number; def: string; qty: number }
+  | { type: 'invFail'; player: number; reason: string }
+  | { type: 'useStarted'; player: number; def: string; duration: number }
+  | { type: 'useCancelled'; player: number; reason: string }
+  | { type: 'healed'; player: number; amount: number }
+  | { type: 'hurt'; player: number; damage: number }
+  // Extraction events go only to the player concerned (never broadcast).
+  | { type: 'extractStarted'; player: number; extract: string; duration: number }
+  | { type: 'extractCancelled'; player: number; extract: string; reason: string }
+  | { type: 'extractBlocked'; player: number; extract: string; reason: string }
+  | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
+  | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
+  | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }
+  | { type: 'enemyStunned'; enemy: number; time: number }
+  | { type: 'enemyKilled'; enemy: number; name: string; boss: boolean };

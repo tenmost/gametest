@@ -1,0 +1,155 @@
+import { buildRaidMap } from '../src/sim/mapData';
+import { World } from '../src/sim/World';
+import { SIM_DT, EXTRACT_TYPES, RAID } from '../src/sim/config';
+import { Btn, InputCmd } from '../src/sim/protocol';
+import { isFree } from '../src/sim/physics';
+import { segBox } from '../src/sim/math';
+import { ITEMS } from '../src/sim/items';
+import { LocalSession } from '../src/net/Session';
+let seq = 0;
+const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const map = buildRaidMap();
+
+// ---------- Map structure ----------
+ok(map.spawns.length === 6 && map.spawns.filter((s) => s.side === 'north').length === 3, '6 spawns: 3 north, 3 south');
+ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Ans,Bnb,Css,Dsb', 'A/B north, C/D south; A,C standard; B,D bunker');
+ok(map.spawns.every((s) => isFree(s.pos, 0.3, 1.8, map.boxes)), 'spawns not inside geometry');
+// No direct line of sight between any two spawns (eye height, solid boxes only).
+let visible = 0, minDist = 1e9;
+for (const a of map.spawns) for (const b of map.spawns) if (a.slot < b.slot) {
+  minDist = Math.min(minDist, Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z));
+  const p = { x: a.pos.x, y: 1.6, z: a.pos.z }, d = { x: b.pos.x - a.pos.x, y: 0, z: b.pos.z - a.pos.z };
+  if (!map.boxes.some((bx) => bx.kind !== 'floor' && segBox(p, d, bx.min, bx.max) >= 0)) { visible++; console.log('   visible:', a.name, b.name); }
+}
+ok(visible === 0, 'no spawn can see another spawn');
+ok(minDist > 40, `spawns at least 40 m apart (min ${minDist.toFixed(0)} m)`);
+// Long sightlines into extraction zones: from 30 m and 40 m away, 72 directions, to 5 points inside each zone.
+for (const e of map.extracts) {
+  const cx = (e.min.x + e.max.x) / 2, cz = (e.min.z + e.max.z) / 2, hx = (e.max.x - e.min.x) * 0.35, hz = (e.max.z - e.min.z) * 0.35;
+  const targets = [[0, 0], [-hx, -hz], [-hx, hz], [hx, -hz], [hx, hz]].map(([dx, dz]) => ({ x: cx + dx, y: 1.5, z: cz + dz }));
+  let open = 0;
+  for (const c of targets) for (let i = 0; i < 72; i++) for (const R of [30, 40]) {
+    const a = (i / 72) * Math.PI * 2, p = { x: c.x + Math.sin(a) * R, y: 1.6, z: c.z + Math.cos(a) * R };
+    if (Math.abs(p.x) > map.size.w / 2 - 0.5 || Math.abs(p.z) > map.size.d / 2 - 0.5) continue;
+    const d = { x: c.x - p.x, y: 0, z: c.z - p.z };
+    if (!map.boxes.some((bx) => bx.kind !== 'floor' && segBox(p, d, bx.min, bx.max) >= 0)) open++;
+  }
+  ok(open === 0, `extract ${e.id}: no open 30–40 m sightline into the zone (${open} open of 720)`);
+  ok(isFree({ x: e.min.x + 2, y: 0, z: e.min.z + 2 }, 0.3, 1.8, map.boxes), `extract ${e.id} zone is walkable`);
+}
+// Loot value is concentrated in the centre.
+{
+  const w = new World(map, 4242);
+  const val = (tier: string) => {
+    const pts = new Set(map.lootPoints.filter((l) => l.tier === tier).map((l) => `${l.pos.x},${l.pos.y},${l.pos.z}`));
+    const items = w.loot.filter((l) => pts.has(`${l.pos.x},${l.pos.y},${l.pos.z}`));
+    return items.reduce((a, l) => a + ITEMS[l.def].value * l.qty, 0) / Math.max(1, items.length);
+  };
+  const h = val('high'), m = val('mid'), l = val('low');
+  ok(h > m && m > l, `average loot value high ${h.toFixed(0)} > mid ${m.toFixed(0)} > low ${l.toFixed(0)}`);
+  const keys = w.containers.reduce((a, c) => a + c.items.filter((i) => i.def === 'bunker_key').length, 0);
+  ok(keys >= 2 && !w.loot.some((x) => x.def === 'bunker_key'), `bunker keys only in containers (${keys} this raid)`);
+}
+
+// ---------- Spawns ----------
+{
+  const w = new World(map, 7);
+  const slots = [1, 2, 3, 4].map((id) => w.addPlayer(id).slot);
+  ok(new Set(slots).size === 4, `4 players get 4 different spawns ${slots}`);
+  let full = false; try { w.addPlayer(5); } catch { full = true; }
+  ok(full, 'fifth player refused (max 4 per raid)');
+  for (const p of w.players.values()) {
+    const ids = w.allowedExtracts(p).map((e) => e.id).join('');
+    const side = w.spawnOf(p).side;
+    ok(side === 'north' ? ids === 'CD' : ids === 'AB', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
+  }
+}
+
+// ---------- Extraction rules ----------
+const mk = (slot: number) => {
+  const w = new World(map, 11);
+  const p = w.addPlayer(1, slot);
+  const step = (n: number, c: Partial<InputCmd> = {}) => { for (let i = 0; i < n; i++) w.step(SIM_DT, new Map([[1, { seq: ++seq, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: p.active, ...c }]])); };
+  const put = (id: string, inside = true) => {
+    const e = map.extracts.find((x) => x.id === id)!;
+    p.pos = inside ? { x: e.min.x + 2, y: 0, z: e.min.z + 2 } : { x: e.min.x - 6, y: 0, z: e.min.z - 6 };
+    p.prevPos = { ...p.pos }; p.vel = { x: 0, y: 0, z: 0 };
+  };
+  return { w, p, step, put, ev: () => w.drainEvents() };
+};
+const ST = EXTRACT_TYPES.standard, BU = EXTRACT_TYPES.bunker;
+{
+  const { w, p, step, put, ev } = mk(0); // N1 → may use C (standard) and D (bunker)
+  put('A'); step(5); ok(!p.extracting, 'own-side exit A does nothing for a north spawn');
+  put('C'); step(5);
+  ok(w.extractInfo(p, map.extracts[2]).status === 'locked' && !p.extracting, 'standard C locked at raid start');
+  ok(ev().some((e) => e.type === 'extractBlocked'), 'entering a locked zone tells the player why');
+  w.raidTimeLeft = w.duration - ST.opensAt; // jump to 5:00 elapsed
+  step(2);
+  ok(!!p.extracting && p.extracting.id === 'C', 'C opens after 5 minutes and countdown starts');
+  step(Math.round(8 / SIM_DT));
+  put('C', false); step(2);
+  ok(!p.extracting && ev().some((e) => e.type === 'extractCancelled'), 'leaving the zone cancels the countdown');
+  put('C'); step(Math.round((ST.countdown - 1) / SIM_DT));
+  ok(p.status === 'alive', 'countdown restarted from zero (not done after 14 s)');
+  step(Math.round(1.2 / SIM_DT));
+  ok(p.status === 'extracted' && p.extractedAt === 'C', `extracted at C after ${ST.countdown} s`);
+}
+{
+  const { w, p, step, put } = mk(3); // S1 → A (standard), B (bunker)
+  put('B'); step(3);
+  ok(w.extractInfo(p, map.extracts[1]).status === 'requirement' && !p.extracting, 'bunker B without key: key required');
+  w.addItem(p, 'bunker_key', 1);
+  step(2);
+  ok(!!p.extracting && w.extractInfo(p, map.extracts[1]).status === 'extracting', 'bunker open from start; key starts countdown');
+  step(Math.round(5 / SIM_DT)); put('B', false); step(2);
+  ok(w.count(p, 'bunker_key') === 1, 'cancelled bunker extraction keeps the key');
+  put('B'); step(Math.round((BU.countdown + 0.3) / SIM_DT));
+  ok(p.status === 'extracted' && w.count(p, 'bunker_key') === 0, `extracted at B after ${BU.countdown} s; key consumed only on success`);
+}
+{
+  const { w, p, step, put } = mk(3);
+  w.addItem(p, 'bunker_key', 1); put('B'); step(2);
+  const k = p.inv.backpack.findIndex((s) => s?.def === 'bunker_key');
+  w.inventoryAction(1, { type: 'drop', from: { kind: 'bp', i: k } }); step(2);
+  ok(!p.extracting, 'dropping the key mid-countdown cancels extraction');
+}
+{
+  const { w, p, step } = mk(1);
+  w.raidTimeLeft = 0.5; step(60);
+  ok(p.status === 'mia', 'raid timeout → missing in action');
+  ok(RAID.duration === 900 && new World(map, 1, 120).duration === 120, 'raid length 15 min by default and configurable');
+}
+{
+  const { w, p } = mk(2);
+  w.devKill(1);
+  ok(p.status === 'dead' && !w.inventoryAction(1, { type: 'quickHeal' }), 'death ends the raid; no more actions');
+}
+// ---------- Kit carry-over ----------
+{
+  const s1 = new LocalSession(map, null, 0);
+  const p1 = s1.world.players.get(1)!;
+  s1.world.addItem(p1, 'bow', 1); s1.world.addItem(p1, 'watch', 1); s1.world.addItem(p1, 'arrows', 12);
+  const kit = JSON.parse(JSON.stringify(p1.inv));
+  const s2 = new LocalSession(map, kit);
+  const p2 = s2.world.players.get(1)!;
+  ok(s2.world.count(p2, 'watch') === 1 && s2.world.count(p2, 'arrows') === 12 && p2.inv.equip.primary?.def === 'bow', 'extracted kit is carried into the next raid');
+  const s3 = new LocalSession(map, null);
+  const p3 = s3.world.players.get(1)!;
+  ok(p3.inv.backpack.every((x) => !x) && p3.inv.equip.melee?.def === 'axe' && !p3.inv.equip.primary, 'after death/timeout: fresh axe + empty backpack');
+}
+
+// ---------- Combat still works on the new map ----------
+{
+  const w = new World(map, 5);
+  const p = w.addPlayer(1, 4);
+  const t = w.targets[0];
+  const step = (n: number, c: Partial<InputCmd> = {}) => { for (let i = 0; i < n; i++) w.step(SIM_DT, new Map([[1, { seq: ++seq, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: p.active, ...c }]])); };
+  p.pos = { x: t.pos.x, y: 0, z: t.pos.z - 1.2 }; step(20);
+  step(1, { pitch: 0.2, buttons: Btn.Fire }); step(45, { pitch: 0.2 });
+  ok(w.drainEvents().some((e) => e.type === 'hit' && e.weapon === 'axe'), 'axe hits the target');
+  w.addItem(p, 'bow', 1); w.addItem(p, 'arrows', 5);
+  p.pos = { x: t.pos.x, y: 0, z: t.pos.z - 10 }; step(10, { weapon: 0 });
+  step(50, { weapon: 0, buttons: Btn.Fire }); step(60, { weapon: 0 });
+  ok(w.drainEvents().some((e) => e.type === 'hit' && e.weapon === 'bow') && w.count(p, 'arrows') === 4, 'bow hits the target and uses an arrow');
+}

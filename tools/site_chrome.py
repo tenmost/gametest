@@ -8,7 +8,8 @@ Add a new game to GAMES_MENU (and its categories) here, then run this AND tools/
 The CSS is /site.css, the behaviour /site.js — both linked by head_links()."""
 import re, os
 
-GAMES_MENU = [  # (slug, icon, name, new?)
+GAMES_MENU = [  # (slug, icon, name, new? — True = NEW pill, 'TEST' = TEST pill)
+    ('extraction-raid', '🏹', 'Extraction Raid', 'TEST'),
     ('stunt-bike', '🏍️', 'Stunt Bike', True),
     ('moving-day', '🚚', 'Moving Day', False),
     ('dragon-blaze', '🐉', 'Dragon Blaze', False),
@@ -18,7 +19,7 @@ GAMES_MENU = [  # (slug, icon, name, new?)
 ]
 CATS = [  # (hash, icon, name, games) — the catalog filters its grid by #hash
     ('racing', '🏍️', 'Racing', ['stunt-bike']),
-    ('action', '🔥', 'Action', ['dragon-blaze', 'stunt-bike']),
+    ('action', '🔥', 'Action', ['extraction-raid', 'dragon-blaze', 'stunt-bike']),
     ('board', '🎲', 'Board games', ['four-in-a-row', 'sea-battle']),
     ('puzzle', '🧩', 'Puzzle & strategy', ['moving-day', 'four-in-a-row', 'sea-battle', 'rps-rivals']),
     ('simulation', '🚚', 'Simulation', ['moving-day']),
@@ -38,7 +39,7 @@ def chrome():
     side = [a('/', '🏠', 'Home'), a('/#games', '🎮', 'All games'), '<div class="jjH">Categories</div>']
     side += [a(f'/#{h}', i, n) for h, i, n, _ in CATS]
     side.append('<div class="jjH">Games</div>')
-    side += [a(f'/{s}/', i, n, '<b class="jjNew">NEW</b>' if new else '') for s, i, n, new in GAMES_MENU]
+    side += [a(f'/{s}/', i, n, (f'<b class="jjNew">{new if isinstance(new, str) else "NEW"}</b>' if new else '')) for s, i, n, new in GAMES_MENU]
     side.append('<div class="jjH">joyjoy.gg</div>')
     side += [a('/account/', '👤', 'My account'), a('/about/', 'ℹ️', 'About us'), a('/privacy/', '🔒', 'Privacy')]
     return ('<!--JJ-CHROME-->\n'

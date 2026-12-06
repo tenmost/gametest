@@ -1,0 +1,107 @@
+export class Hud {
+  private el = (id: string) => document.getElementById(id)!;
+  private fps = this.el('fps');
+  private ammo = this.el('ammo');
+  private draw = this.el('drawFill');
+  private hit = this.el('hitmark');
+  private msg = this.el('msg');
+  private hpFill = this.el('hpfill');
+  private hpNum = this.el('hpnum');
+  private status = this.el('status');
+  private timer = this.el('raidtimer');
+  private lastStatus = '';
+  private lastTimer = '';
+  private prompt = this.el('prompt');
+  private carried = this.el('carried');
+  private lastCarried = '';
+  private hitT = 0;
+  private msgT = 0;
+
+  stats(fps: number, res: number, gl: number) {
+    this.fps.textContent = `${fps.toFixed(0)} FPS · ${res}% res · WebGL${gl}`;
+    this.fps.className = fps >= 55 ? 'good' : fps >= 40 ? 'ok' : 'bad';
+  }
+  setWeapon(name: string, arrows: number | null) {
+    const t = arrows === null ? name : `${name} · Arrows ${arrows}`;
+    if (this.ammo.textContent !== t) this.ammo.textContent = t;
+  }
+  setHp(hp: number) {
+    const t = String(hp);
+    if (this.hpNum.textContent === t) return;
+    this.hpNum.textContent = t;
+    this.hpFill.style.width = `${hp}%`;
+    this.hpFill.className = hp <= 30 ? 'low' : hp <= 60 ? 'mid' : '';
+  }
+  /** Small status chips under the health bar, e.g. bandaging progress, crouched, sprint lock. */
+  setStatus(chips: [string, string][]) {
+    const key = chips.map((c) => c.join(':')).join('|');
+    if (key === this.lastStatus) return;
+    this.lastStatus = key;
+    this.status.innerHTML = chips.map(([cls, text]) => `<span class="chip ${cls}">${text}</span>`).join('');
+  }
+  setTimer(sec: number) {
+    const s = Math.ceil(sec), t = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    if (t === this.lastTimer) return;
+    this.lastTimer = t;
+    this.timer.textContent = t;
+    this.timer.className = s === 0 ? 'over' : s <= 60 ? 'warn' : '';
+  }
+  private lootCard = this.el('lootcard');
+  private lootUid = '';
+  setLootCard(html: string | null, uid: string) {
+    this.lootCard.style.display = html ? 'block' : 'none';
+    if (html && uid !== this.lootUid) this.lootCard.innerHTML = html;
+    this.lootUid = html ? uid : '';
+  }
+  setPrompt(t: string | null) {
+    this.prompt.style.display = t ? 'block' : 'none';
+    if (t && this.prompt.textContent !== t) this.prompt.textContent = t;
+  }
+  setCarried(lines: string[]) {
+    const t = lines.join('\n');
+    if (t !== this.lastCarried) { this.lastCarried = t; this.carried.textContent = t; this.carried.style.display = t ? '' : 'none'; }
+  }
+  setDraw(d: number) { this.draw.style.transform = `scaleX(${d})`; this.draw.parentElement!.style.opacity = d > 0 ? '1' : '0'; }
+  hitMarker(head: boolean) { this.hit.className = head ? 'show head' : 'show'; this.hitT = 0.2; }
+  message(t: string, secs = 1.6) { this.msg.textContent = t; this.msg.style.opacity = '1'; this.msgT = secs; }
+  private bossbar = this.el('bossbar');
+  private dmg = this.el('dmgflash');
+  private dmgdir = this.el('dmgdir');
+  private dmgT = 0;
+  private lastBoss = '';
+  setBoss(b: { name: string; hp: number; max: number } | null) {
+    const key = b ? `${b.name}:${Math.ceil(b.hp)}` : '';
+    if (key === this.lastBoss) return;
+    this.lastBoss = key;
+    this.bossbar.classList.toggle('show', !!b);
+    if (!b) return;
+    this.bossbar.querySelector('.bb-name')!.textContent = b.name;
+    (this.bossbar.querySelector('.bb-fill') as HTMLElement).style.width = `${(b.hp / b.max) * 100}%`;
+  }
+  /** Red flash + arrow pointing to where the hit came from (angle relative to view, radians). */
+  hurt(strength: number, rel: number | null) {
+    this.dmg.style.transition = 'none';
+    this.dmg.style.opacity = String(Math.min(1, 0.35 + strength / 40));
+    void this.dmg.offsetWidth;
+    this.dmg.style.transition = 'opacity .6s'; this.dmg.style.opacity = '0';
+    if (rel !== null) { this.dmgdir.style.transform = `rotate(${rel}rad)`; this.dmgdir.style.opacity = '1'; this.dmgT = 1; }
+  }
+  private exbar = this.el('exbar');
+  private lastEx = '';
+  /** Extraction countdown panel (only the local player's own extraction). */
+  setExtract(x: { id: string; progress: number; remaining: number } | null) {
+    const key = x ? `${x.id}:${x.remaining.toFixed(1)}` : '';
+    if (key === this.lastEx) return;
+    this.lastEx = key;
+    this.exbar.classList.toggle('show', !!x);
+    if (!x) return;
+    this.exbar.querySelector('.exb-t')!.textContent = `Extracting at ${x.id}`;
+    this.exbar.querySelector('.exb-s')!.textContent = `${x.remaining.toFixed(1)}s`;
+    (this.exbar.querySelector('.exb-fill') as HTMLElement).style.width = `${Math.min(100, x.progress * 100)}%`;
+  }
+  update(dt: number) {
+    if (this.hitT > 0 && (this.hitT -= dt) <= 0) this.hit.className = '';
+    if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.msg.style.opacity = '0';
+    if (this.dmgT > 0 && (this.dmgT -= dt) <= 0) this.dmgdir.style.opacity = '0';
+  }
+}

@@ -1,0 +1,433 @@
+import { openAccountPage } from '../meta/account';
+// Main lobby: Play (character + loadout + Enter Raid), Stash, Shop, Statistics, Settings.
+// The lobby never edits the profile itself: every change goes through the ProfileService.
+import type { LobbyAction, LobbyRef, Profile } from '../meta/economy';
+import { lget, refKeyL } from '../meta/economy';
+import type { ProfileService } from '../meta/ProfileService';
+import { ECONOMY, EXTRACT_TYPES, RAID, SHOP } from '../sim/config';
+import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
+import { CATEGORY_LABEL, type EquipSlot, ITEMS, formatMoney } from '../sim/items';
+import { STAT_RANGES, type StatKey } from '../sim/lootConfig';
+import { STAT_INFO } from '../sim/itemGen';
+import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
+import { RARITY_COLOR, RARITY_LABEL } from '../sim/items';
+
+const SLOT_LABEL: Record<EquipSlot, string> = {
+  helmet: 'Helmet', armor: 'Body armour', backpack: 'Backpack', primary: 'Primary weapon', secondary: 'Secondary weapon', melee: 'Melee weapon',
+};
+const SHORT_LABEL: Record<EquipSlot, string> = { primary: 'Primary', secondary: 'Secondary', melee: 'Melee', helmet: 'Helmet', armor: 'Armour', backpack: 'Backpack' };
+type Section = 'play' | 'stash' | 'shop' | 'stats' | 'settings';
+type Sel = LobbyRef | { kind: 'q'; i: number };
+const selKey = (s: Sel) => (s.kind === 'q' ? `q:${s.i}` : refKeyL(s));
+function parseSel(k: string): Sel | null {
+  const [a, b] = k.split(':');
+  if (a === 'st' || a === 'bp' || a === 'q') return { kind: a, i: +b } as Sel;
+  if (a === 'eq') return { kind: 'eq', slot: b as EquipSlot };
+  return null;
+}
+
+/** Bucket helmet with an eye slit, coloured by material (steel gets a crest and rivets, wood plank lines). */
+function helmSvg(mat: string, col: string) {
+  const extra = mat === 'steel' ? '<rect x="58" y="8" width="4" height="10" fill="#c4cad0"/><circle cx="46" cy="40" r="1.6" fill="#dde2e6"/><circle cx="74" cy="40" r="1.6" fill="#dde2e6"/>'
+    : mat === 'wood' ? '<path d="M44 22 h32 M43 40 h34" stroke="#7d5631" stroke-width="1.5"/>' : '<path d="M60 12 v34" stroke="#3b2a1c" stroke-width="1.5"/>';
+  return `<path d="M42 46 v-24 a18 14 0 0 1 36 0 v24 z" fill="${col}" stroke="rgba(0,0,0,.45)"/><rect x="46" y="29" width="28" height="4" rx="1" fill="#141414"/>${extra}`;
+}
+/** Chest armour with shoulder straps; steel adds rivets and a belly plate, wood plank lines, leather a belt. */
+function chestSvg(mat: string, col: string) {
+  const straps = '<rect x="46" y="49" width="6" height="12" fill="#3b2a1c"/><rect x="68" y="49" width="6" height="12" fill="#3b2a1c"/>';
+  const extra = mat === 'steel' ? '<rect x="45" y="86" width="30" height="10" fill="#7b8288"/>' + [[49, 62], [71, 62], [49, 78], [71, 78]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#dde2e6"/>`).join('')
+    : mat === 'wood' ? '<path d="M45 64 h30 M44 74 h32 M44 84 h33" stroke="#7d5631" stroke-width="1.6"/>' : '<rect x="42" y="90" width="36" height="5" fill="#3b2a1c"/>';
+  return `<path d="M44 54 h32 l3 44 h-38 z" fill="${col}" stroke="rgba(0,0,0,.45)"/>${straps}${extra}`;
+}
+
+/** Character figure with simple overlays for worn gear. */
+function figure(p: Profile) {
+  const e = p.loadout.equip;
+  return `<svg viewBox="0 0 120 200" class="lb-fig" aria-hidden="true">
+    <ellipse cx="60" cy="190" rx="44" ry="7" fill="rgba(0,0,0,.35)"/>
+    ${e.backpack ? '<rect x="38" y="52" width="44" height="58" rx="8" fill="#4e5a3a"/>' : ''}
+    <g fill="#8d9583">
+      <path d="M44 50 h32 l14 8 l10 60 l-10 3 l-9 -46 v50 l4 64 h-14 l-6 -56 l-6 56 h-14 l4 -64 v-50 l-9 46 l-10 -3 l10 -60 z"/>
+    </g>
+    <circle cx="60" cy="30" r="17" fill="#b5a58c"/>
+    ${e.armor ? chestSvg(ITEMS[e.armor.def].material ?? 'leather', ITEMS[e.armor.def].color) : ''}
+    ${e.helmet ? helmSvg(ITEMS[e.helmet.def].material ?? 'leather', ITEMS[e.helmet.def].color) : ''}
+  </svg>`;
+}
+
+export class Lobby {
+  el: HTMLDivElement;
+  private section: Section = 'play';
+  private selected: Sel | null = null;
+  private placing = false;
+  private drag: { ref: Sel; x: number; y: number; id: number; ghost: HTMLDivElement | null } | null = null;
+  private toastT = 0;
+  private confirmReset = false;
+  private lastPointer = 'mouse';
+  onEnterRaid: () => void = () => {};
+  onSettings: (s: Profile['settings']) => void = () => {};
+
+  private ownerName() {
+    const o = (this.svc as any).owner as { name: string } | null;
+    return o ? o.name.replace(/[&<>"']/g, '') : 'Guest';
+  }
+  /** Where the profile is saved: the joyjoy.gg account (cloud), the account on this device, or guest (this device). */
+  private saveBadge() {
+    const o = (this.svc as any).owner as { name: string; cloud: boolean } | null;
+    if (!o) return '<button class="lb-save guest" data-act="login" title="Log in on joyjoy.gg to keep your stash in your account">Guest · LOG IN to save</button>';
+    return o.cloud ? '<span class="lb-save" title="Your stash and progress are saved to your joyjoy.gg account">☁ Saved to your account</span>'
+      : '<span class="lb-save" title="Linked to your joyjoy.gg account on this device">✓ joyjoy.gg account</span>';
+  }
+
+  constructor(private svc: ProfileService) {
+    this.el = document.createElement('div');
+    this.el.id = 'lobby';
+    document.body.appendChild(this.el);
+    this.el.addEventListener('pointerdown', (e) => this.down(e));
+    window.addEventListener('pointermove', (e) => this.moveDrag(e));
+    window.addEventListener('pointerup', (e) => this.up(e));
+    // Double-click shortcut is for mice only: on touch screens two quick taps on different things are not a double-click.
+    this.el.addEventListener('pointerdown', (e) => { this.lastPointer = e.pointerType; }, true);
+    this.el.addEventListener('dblclick', (e) => { if (this.lastPointer !== 'mouse') return; const r = this.selAt(e.target as HTMLElement); if (r) this.quick(r); });
+    this.el.addEventListener('click', (e) => this.click(e));
+    this.el.addEventListener('input', (e) => this.input(e));
+    this.el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  get visible() { return this.el.classList.contains('show'); }
+  show(notice?: string) {
+    this.el.classList.add('show');
+    document.body.classList.add('in-lobby');
+    this.selected = null; this.placing = false;
+    this.render();
+    if (notice) this.toast(notice, 5000);
+  }
+  hide() { this.el.classList.remove('show'); document.body.classList.remove('in-lobby'); }
+
+  private p() { return this.svc.get(); }
+  private act(a: LobbyAction) {
+    const r = this.svc.lobby(a);
+    if (!r.ok && r.error) this.toast(r.error);
+    this.render();
+    return r.ok;
+  }
+  private toast(t: string, ms = 2200) {
+    const el = this.el.querySelector('.lb-toast') as HTMLElement | null;
+    if (!el) return;
+    el.textContent = t; el.classList.add('show');
+    clearTimeout(this.toastT);
+    this.toastT = window.setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  // ---------------------------------------------------------------- rendering
+  render() {
+    const p = this.p();
+    const level = 1 + Math.floor(p.stats.extracted / 3);
+    const nav = (s: Section, t: string) => `<button class="lb-nav-b${this.section === s ? ' on' : ''}" data-sec="${s}">${t}</button>`;
+    this.el.innerHTML = `
+      <div class="lb-frame">
+        <header class="lb-head"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>${this.saveBadge()}<span class="lb-money">${formatMoney(p.money)}</span></header>
+        <div class="lb-body">
+          <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('shop', 'Shop')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}</nav>
+          <main class="lb-main">${this.renderSection(p)}</main>
+        </div>
+        <div class="lb-toast"></div>
+      </div>`;
+    if (this.section === 'stash') this.positionCtx();
+  }
+
+  private renderSection(p: Profile) {
+    switch (this.section) {
+      case 'play': return this.renderPlay(p);
+      case 'stash': return this.renderStash(p);
+      case 'shop': return this.renderShop(p);
+      case 'stats': return this.renderStats(p);
+      default: return this.renderSettings(p);
+    }
+  }
+
+  private renderPlay(p: Profile) {
+    const e = p.loadout.equip;
+    const rows = (['helmet', 'armor', 'backpack', 'primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => {
+      const st = e[s];
+      return `<div class="lb-lo-row"><span>${SLOT_LABEL[s]}</span><em class="${st ? 'has' : ''}">${st ? `<i class="lb-mini">${itemIcon(st.def)}</i>${ITEMS[st.def].name}` : 'Empty'}</em></div>`;
+    }).join('');
+    const bp = p.loadout.backpack.filter(Boolean);
+    const noWeapon = !e.primary && !e.secondary && !e.melee;
+    const st = EXTRACT_TYPES.standard, bu = EXTRACT_TYPES.bunker;
+    return `
+      <section class="lb-play">
+        <div class="lb-char card">${figure(p)}<div class="lb-char-cap">${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
+        <div class="lb-lo card"><h3>Current loadout</h3>${rows}
+          ${noWeapon ? `<p class="lb-note">No weapon equipped: you will get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.</p>` : ''}
+          <p class="lb-note">Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side · standard exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown}s) · bunkers need a key (${bu.countdown}s). Everything you carry in is lost if you die.</p>
+        </div>
+        <button class="lb-enter" data-act="enter">Enter raid</button>
+      </section>`;
+  }
+
+  private slot(p: Profile, ref: Sel, label = '') {
+    const st = ref.kind === 'q' ? null : lget(p, ref);
+    const k = selKey(ref);
+    let inner = '';
+    if (ref.kind === 'q') {
+      const def = p.loadout.quick[ref.i];
+      const n = def ? (p.loadout.backpack.reduce((a, s) => a + (s && s.def === def ? s.qty : 0), 0)) : 0;
+      inner = def ? `<span class="ic">${itemIcon(def)}</span><span class="qty">${n}</span>` : '';
+      inner += `<span class="sl">${4 + ref.i}</span>`;
+    } else {
+      inner = st ? stackHtml(st) : '';
+      if (label) inner += `<span class="sl">${label}</span>`;
+    }
+    const cls = ['slot', ref.kind === 'eq' ? 'eq' : '', ref.kind === 'q' ? 'qs' : '', st || (ref.kind === 'q' && p.loadout.quick[ref.i]) ? 'filled' : '',
+      this.selected && selKey(this.selected) === k ? 'sel' : '', this.placing ? 'target' : ''].filter(Boolean).join(' ');
+    const rc = st ? `--rc:${rarityColor(st)};` : ref.kind === 'q' && p.loadout.quick[ref.i] ? `--rc:${rarityColor(p.loadout.quick[ref.i]!)};` : '';
+    const style = ref.kind === 'eq' ? ` style="grid-area:${ref.slot};${rc}"` : rc ? ` style="${rc}"` : '';
+    return `<div class="${cls}" data-ref="${k}"${style}>${inner}</div>`;
+  }
+
+  private renderStash(p: Profile) {
+    const used = p.stash.filter(Boolean).length, bpUsed = p.loadout.backpack.filter(Boolean).length;
+    const eq = (['helmet', 'armor', 'backpack', 'melee', 'primary', 'secondary'] as EquipSlot[]).map((s) => this.slot(p, { kind: 'eq', slot: s }, SHORT_LABEL[s])).join('');
+    return `
+      <section class="lb-stash">
+        <div class="card lb-loadout">
+          <h3>Loadout</h3>
+          <div class="eq-grid lb-eq">${eq}<div class="figure">${figure(p)}</div></div>
+          <h3 class="lb-sub">Backpack <span class="cap">${bpUsed} / ${p.loadout.backpack.length}</span></h3>
+          <div class="lb-grid bp">${p.loadout.backpack.map((_, i) => this.slot(p, { kind: 'bp', i })).join('')}</div>
+          <h3 class="lb-sub">Hotbar <span class="cap">keys 4–7</span></h3>
+          <div class="lb-grid q">${Array.from({ length: QUICK_SLOTS }, (_, i) => this.slot(p, { kind: 'q', i })).join('')}</div>
+        </div>
+        <div class="card lb-stashcard">
+          <h3>Stash <span class="cap">${used} / ${p.stash.length} slots</span></h3>
+          <div class="lb-grid st">${p.stash.map((_, i) => this.slot(p, { kind: 'st', i })).join('')}</div>
+          <p class="lb-hint">${matchMedia('(pointer: coarse)').matches ? 'Tap an item for options. Move, then tap a slot to place it.' : 'Drag items between stash, backpack and equipment. Double-click to equip or unequip. Drop consumables on the hotbar.'}</p>
+        </div>
+        ${this.renderCtx(p)}
+      </section>`;
+  }
+
+  private renderCtx(p: Profile) {
+    const sel = this.selected;
+    if (!sel) return '<div class="ctx"></div>';
+    let def: string | null = null, qty = 0;
+    if (sel.kind === 'q') { def = p.loadout.quick[sel.i]; qty = 0; } else { const st = lget(p, sel); if (st) { def = st.def; qty = st.qty; } }
+    if (!def) return '<div class="ctx"></div>';
+    const d = ITEMS[def];
+    const b = (act: string, label: string, show: boolean, cls = '') => (show ? `<button class="ib ${cls}" data-act="${act}">${label}</button>` : '');
+    const onBar = p.loadout.quick.includes(def);
+    const k = sel.kind;
+    return `<div class="ctx show">
+      <div class="cx-top"><span class="cx-icon">${itemIcon(def)}</span><div><div class="cx-name" style="color:${rarityColor(sel.kind === 'q' ? def : lget(p, sel)!)}">${d.name}${qty > 1 ? ` ×${qty}` : ''}</div>
+      <div class="cx-meta">${d.equipment ? '' : CATEGORY_LABEL[d.category]}</div></div></div>
+      <div class="cx-desc">${sel.kind === 'q' ? '' : statBlockFor(lget(p, sel)!, p.loadout.equip, sel.kind === 'eq')}<div class="cx-text">${d.description}</div></div>
+      <div class="cx-btns">
+        ${b('equip', 'Equip', k !== 'eq' && k !== 'q' && !!d.equip)}
+        ${b('unequip', 'Unequip', k === 'eq' && !d.fixed)}
+        ${b('pack', 'To backpack', k === 'st')}
+        ${b('store', 'To stash', k === 'bp')}
+        ${b('quick', 'Add to hotbar', k !== 'q' && !!d.quick && !onBar)}
+        ${b('unquick', 'Remove from hotbar', k === 'q' || (!!d.quick && onBar && k === 'bp'))}
+        ${b('move', this.placing ? 'Tap where…' : 'Move', k !== 'q' && !d.fixed, this.placing ? 'on' : '')}
+      </div></div>`;
+  }
+
+  /** Update selection highlight + context card without rebuilding the grids. */
+  private refreshSel() {
+    const k = this.selected ? selKey(this.selected) : '';
+    this.el.querySelectorAll<HTMLElement>('.lb-stash .slot[data-ref]').forEach((el) => {
+      el.classList.toggle('sel', el.dataset.ref === k);
+      el.classList.toggle('target', this.placing);
+    });
+    const old = this.el.querySelector('.lb-stash .ctx');
+    if (old) { old.outerHTML = this.renderCtx(this.p()); this.positionCtx(); }
+  }
+
+  private positionCtx() {
+    const c = this.el.querySelector('.ctx.show') as HTMLElement | null;
+    if (!c || !this.selected) return;
+    const host = this.el.querySelector('.lb-stash') as HTMLElement;
+    const a = this.el.querySelector(`[data-ref="${selKey(this.selected)}"]`) as HTMLElement | null;
+    if (!a) return;
+    const hr = host.getBoundingClientRect(), ar = a.getBoundingClientRect(), cw = c.offsetWidth, ch = c.offsetHeight;
+    const sr = (this.el.querySelector('.lb-stashcard') as HTMLElement).getBoundingClientRect();
+    const lr = (this.el.querySelector('.lb-loadout') as HTMLElement).getBoundingClientRect();
+    const main = (this.el.querySelector('.lb-main') as HTMLElement).getBoundingClientRect();
+    let x: number, y: number;
+    if (main.bottom - sr.bottom > ch + 12) {
+      // Room under the stash grid (desktop/tablet): show the card there, covering nothing.
+      x = sr.left - hr.left; y = sr.bottom - hr.top + 10;
+    } else if (this.selected.kind === 'st') {
+      // Item in the stash → card over the loadout panel.
+      x = lr.left - hr.left + 6; y = Math.min(ar.top - hr.top, main.bottom - hr.top - ch - 6);
+    } else {
+      // Item in the loadout → card over the stash panel.
+      x = sr.left - hr.left + 8; y = Math.min(ar.top - hr.top, main.bottom - hr.top - ch - 6);
+    }
+    x = Math.max(4, Math.min(x, hr.width - cw - 4));
+    y = Math.max(4, y);
+    c.style.left = `${x}px`; c.style.top = `${y}px`;
+  }
+
+  private renderShop(p: Profile) {
+    const cards = SHOP.map((o) => {
+      const d = ITEMS[o.item];
+      const afford = p.money >= o.price;
+      return `<div class="lb-shop-item card">
+        <div class="sh-top"><span class="sh-ic" style="box-shadow: inset 0 -3px 0 ${RARITY_COLOR[d.rarity]}">${itemIcon(o.item)}</span><div><b>${d.name}${o.qty > 1 ? ` ×${o.qty}` : ''}</b><span><em style="color:${RARITY_COLOR[d.rarity]};font-style:normal">${RARITY_LABEL[d.rarity]}</em> · ${CATEGORY_LABEL[d.category]}</span></div></div>
+        <p>${shopRanges(o.item)}${d.description}</p>
+        <button class="sh-buy${afford ? '' : ' no'}" data-buy="${o.id}" ${afford ? '' : 'aria-disabled="true"'}>${formatMoney(o.price)}${afford ? '' : ' · not enough money'}</button>
+      </div>`;
+    }).join('');
+    const free = p.stash.filter((s) => !s).length;
+    return `<section class="lb-shop"><div class="lb-shop-head"><h3>Shop</h3><span>Purchases go to your stash · ${free} free stash slots</span></div><div class="lb-shop-grid">${cards}</div></section>`;
+  }
+
+  private renderStats(p: Profile) {
+    const s = p.stats, rate = s.raids ? Math.round((s.extracted / s.raids) * 100) : 0;
+    const tile = (v: string, l: string) => `<div class="card lb-stat"><b>${v}</b><span>${l}</span></div>`;
+    return `<section class="lb-stats">
+      ${tile(String(s.raids), 'Raids')}${tile(String(s.extracted), 'Extracted')}${tile(String(s.died), 'Killed')}${tile(String(s.mia), 'Missing / left')}
+      ${tile(`${rate}%`, 'Survival rate')}${tile(formatMoney(s.earned), 'Total earned')}${tile(formatMoney(s.bestRaid), 'Best raid')}${tile(formatMoney(s.spent), 'Spent in shop')}
+    </section>`;
+  }
+
+  private renderSettings(p: Profile) {
+    const st = p.settings;
+    return `<section class="lb-settings card">
+      <label class="lb-set"><span>Look sensitivity <b>${st.sensitivity.toFixed(2)}×</b></span><input type="range" min="0.3" max="2.5" step="0.05" value="${st.sensitivity}" data-set="sensitivity"></label>
+      <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>
+      <div class="lb-set"><span>Profile</span>
+        ${this.confirmReset
+          ? '<div class="lb-row"><button class="ib warn" data-act="reset-yes">Yes, erase everything</button><button class="ib" data-act="reset-no">Cancel</button></div><p class="lb-note">Money, stash, loadout and statistics will be reset to a new player.</p>'
+          : '<button class="ib warn" data-act="reset">Reset profile…</button>'}
+      </div>
+      <p class="lb-note">Progress is saved in this browser for now. It will move to your account on the server later.</p>
+    </section>`;
+  }
+
+  // ---------------------------------------------------------------- interaction
+  private click(e: MouseEvent) {
+    const t = e.target as HTMLElement;
+    const sec = t.closest('[data-sec]') as HTMLElement | null;
+    if (sec) { this.section = sec.dataset.sec as Section; this.selected = null; this.placing = false; this.confirmReset = false; this.render(); return; }
+    const buy = t.closest('[data-buy]') as HTMLElement | null;
+    if (buy) {
+      const o = SHOP.find((x) => x.id === buy.dataset.buy)!;
+      const r = this.svc.buy(o.id);
+      this.render();
+      this.toast(r.ok ? `Bought ${ITEMS[o.item].name}${o.qty > 1 ? ` ×${o.qty}` : ''} → stash` : r.error!);
+      return;
+    }
+    const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
+    if (!act) return;
+    if (act === 'enter') { this.onEnterRaid(); return; }
+    if (act === 'login') { openAccountPage('login'); return; }
+    if (act === 'reset') { this.confirmReset = true; this.render(); return; }
+    if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
+    if (act === 'reset-yes') { this.svc.reset(); this.confirmReset = false; this.render(); this.toast('Profile reset'); return; }
+    const sel = this.selected;
+    if (!sel) return;
+    if (act === 'move') { this.placing = !this.placing; this.refreshSel(); return; }
+    if (sel.kind === 'q') { if (act === 'unquick') { this.act({ type: 'assignQuick', index: sel.i, def: null }); this.selected = null; this.render(); } return; }
+    const st = lget(this.p(), sel);
+    if (act === 'quick' && st) {
+      const q = this.p().loadout.quick, free = q.indexOf(null);
+      this.act({ type: 'assignQuick', index: free >= 0 ? free : q.length - 1, def: st.def });
+      return;
+    }
+    if (act === 'unquick' && st) { const i = this.p().loadout.quick.indexOf(st.def); if (i >= 0) this.act({ type: 'assignQuick', index: i, def: null }); return; }
+    if (act === 'equip' || act === 'unequip' || act === 'store' || act === 'pack') {
+      this.selected = null;
+      this.act({ type: act, from: sel } as LobbyAction);
+    }
+  }
+
+  private input(e: Event) {
+    const t = e.target as HTMLInputElement;
+    const k = t.dataset.set;
+    if (!k) return;
+    const s = { ...this.p().settings };
+    if (k === 'sensitivity') s.sensitivity = +t.value;
+    if (k === 'showFps') s.showFps = t.checked;
+    this.svc.saveSettings(s);
+    this.onSettings(s);
+    if (k === 'sensitivity') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${s.sensitivity.toFixed(2)}×`; }
+  }
+
+  private selAt(el: HTMLElement | null): Sel | null {
+    const s = el?.closest?.('.slot[data-ref]') as HTMLElement | null;
+    return s && this.el.contains(s) ? parseSel(s.dataset.ref!) : null;
+  }
+
+  private place(from: Sel, to: Sel) {
+    if (from.kind === 'q') return false;
+    const st = lget(this.p(), from);
+    if (!st) return false;
+    if (to.kind === 'q') return this.act({ type: 'assignQuick', index: to.i, def: st.def });
+    return this.act({ type: 'move', from, to });
+  }
+
+  private down(e: PointerEvent) {
+    const t = e.target as HTMLElement;
+    if (t.closest('button, input, label')) return;
+    if (this.section !== 'stash') return;
+    const ref = this.selAt(t);
+    if (!ref) { if (!t.closest('.ctx')) { this.selected = null; this.placing = false; this.refreshSel(); } return; }
+    e.preventDefault();
+    if (this.placing && this.selected) { const from = this.selected; this.placing = false; this.selected = null; if (!this.place(from, ref)) this.render(); return; }
+    this.selected = ref;
+    const has = ref.kind === 'q' ? !!this.p().loadout.quick[ref.i] : !!lget(this.p(), ref);
+    if (!has) this.selected = null;
+    this.refreshSel(); // update in place (no full re-render, so double-click and drag keep their target)
+    if (has && ref.kind !== 'q') this.drag = { ref, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null };
+  }
+
+  private moveDrag(e: PointerEvent) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.ghost && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) {
+      const st = d.ref.kind === 'q' ? null : lget(this.p(), d.ref);
+      if (!st) { this.drag = null; return; }
+      d.ghost = document.createElement('div');
+      d.ghost.className = 'slot ghost';
+      d.ghost.innerHTML = `<span class="ic">${itemIcon(st.def)}</span>${st.qty > 1 ? `<span class="qty">${st.qty}</span>` : ''}`;
+      document.body.appendChild(d.ghost);
+      this.el.querySelector('.ctx')?.classList.remove('show');
+    }
+    if (d.ghost) { d.ghost.style.left = `${e.clientX}px`; d.ghost.style.top = `${e.clientY}px`; }
+  }
+
+  private up(e: PointerEvent) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.drag = null;
+    if (!d.ghost) return;
+    d.ghost.remove();
+    const to = this.selAt(document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null);
+    this.selected = null;
+    if (!to || !this.place(d.ref, to)) this.render();
+  }
+
+  private quick(ref: Sel) {
+    if (ref.kind === 'q') return;
+    const st = lget(this.p(), ref);
+    if (!st) return;
+    this.selected = null;
+    if (ref.kind === 'eq') this.act({ type: 'unequip', from: ref });
+    else if (ITEMS[st.def].equip) this.act({ type: 'equip', from: ref });
+    else this.act({ type: ref.kind === 'st' ? 'pack' : 'store', from: ref });
+  }
+}
+
+export { EQUIP_SLOTS };
+
+/** Shop items are rolled at Common on purchase: show the core stat ranges a buyer can get. */
+function shopRanges(def: string) {
+  const r = STAT_RANGES[def];
+  if (!r) return '';
+  const parts = Object.entries(r.core).filter(([k]) => k !== 'durability' && k !== 'weight').slice(0, 3)
+    .map(([k, [a, b]]) => { const i = STAT_INFO[k as StatKey]; return i ? `${i.label} ${i.fmt(a)}–${i.fmt(b)}` : ''; }).filter(Boolean);
+  return `<span class="sh-stat"><b style="color:#b8b8b8">Common</b> · stats rolled on purchase<br>${parts.join(' · ')}</span>`;
+}
