@@ -34,15 +34,17 @@ export class WarehouseCells {
   }
 
   /** Static chunks of each cell that can be seen from `cam` (cell 'out' chunk = the building's outside skin). */
-  staticVisible(cam: Cell): Record<Cell, boolean> {
+  /** True when an outside camera is north of the building, where the hole above the exit ramp shows a bit of the chamber (its lamp + roof steel). */
+  northOf(p: P) { return p.z > this.Z.warehouse.max.z - 0.5; }
+  staticVisible(cam: Cell, north = false): Record<Cell, boolean> {
     const v = { out: true, shop: false, storage: false, tunnel: false, chamber: false, ramp: false };
     switch (cam) {
-      case 'out': v.shop = true; v.storage = true; v.ramp = true; break; // shop through the doors (+ storage ceiling through the shop window), the ramp tube through the hole in the north wall
+      case 'out': v.shop = true; v.storage = true; v.ramp = true; v.chamber = north; break; // shop through the doors (+ storage ceiling through the shop window), the ramp tube through the hole in the north wall
       case 'shop': v.shop = true; v.storage = true; break; // storage ceiling/upper walls through the window
       case 'storage': v.storage = true; v.shop = true; v.tunnel = true; break;
-      case 'tunnel': v.tunnel = true; v.storage = true; v.chamber = true; v.shop = true; break;
+      case 'tunnel': v.tunnel = true; v.storage = true; v.chamber = true; v.shop = true; v.ramp = true; break; // the tunnel's bounding rect also covers open chamber floor, where the exit ramp is in view
       case 'chamber': v.chamber = true; v.tunnel = true; v.ramp = true; break;
-      case 'ramp': v.ramp = true; v.chamber = true; break;
+      case 'ramp': v.ramp = true; v.chamber = true; v.tunnel = true; break;
     }
     return v;
   }
@@ -55,9 +57,9 @@ export class WarehouseCells {
       case 'out': return oc === 'shop' ? this.throughDoor(c, o) : oc === 'ramp';
       case 'shop': return oc === 'out' ? this.throughDoor(c, o) : oc === 'storage' ? high : false;
       case 'storage': return oc === 'tunnel' || (oc === 'shop' && high);
-      case 'tunnel': return oc === 'storage' || oc === 'chamber';
+      case 'tunnel': return oc === 'storage' || oc === 'chamber' || oc === 'ramp';
       case 'chamber': return oc === 'tunnel' || oc === 'ramp';
-      case 'ramp': return oc === 'chamber' || oc === 'out';
+      case 'ramp': return oc === 'chamber' || oc === 'out' || oc === 'tunnel';
     }
     return true;
   }

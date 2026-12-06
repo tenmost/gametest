@@ -1,6 +1,19 @@
 {
-  "current": "1.86.0",
+  "current": "1.86.1",
   "releases": [
+    {
+      "v": "1.86.1",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: warehouse surface fixes",
+      "new": [],
+      "fixed": [
+        "The exit container in the boss room is now visible from the whole room — before, it only appeared once you walked into it",
+        "Walls, roofs and frames in the warehouse, the container tunnel and the exit ramp no longer flicker where two surfaces overlapped",
+        "Fixed a see-through gap in the floor at the entrance of the container tunnel",
+        "Ceiling edges in the restricted storage now meet the walls cleanly"
+      ]
+    },
     {
       "v": "1.86.0",
       "game": "extraction-raid",

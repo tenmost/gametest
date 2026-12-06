@@ -30,7 +30,9 @@ const AMB: Record<Cell, V3> = {
   out: [0.66, 0.68, 0.7], shop: [0.4, 0.38, 0.35], storage: [0.36, 0.355, 0.37], tunnel: [0.22, 0.2, 0.19], chamber: [0.3, 0.235, 0.215], ramp: [0.3, 0.28, 0.27],
 };
 interface Lamp { p: V3; c: V3; R: number; k: number; boxes?: Box[] }
-class Acc { p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; i: number[] = []; }
+/** Set window.__whDebug before a raid to label every quad with the code that made it (overlap audit). */
+const DEBUG_TAGS = typeof window !== 'undefined' && !!(window as any).__whDebug;
+class Acc { p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; i: number[] = []; t: string[] = []; }
 interface Inst { kind: string; m: number[]; c: number[] }
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -58,7 +60,9 @@ export class WarehouseView {
   private lamps: Lamp[] = [];
   private solids: Box[] = []; // collision boxes used for baked shadows / contact darkening
   private frontCCW = true;
-  private camCell: Cell | null = null;
+  /** Debug: source label of the quads being emitted (only kept when window.__whDebug is set). */
+  private tg = '';
+  private camCell: string | null = null;
   private beacons: { node: any; speed: number; n?: V3; t?: number; base?: number }[] = [];
   private Z: MapData['zones'];
   private W: Rect; private ix0: number; private ix1: number; private iz0: number; private iz1: number;
@@ -179,6 +183,7 @@ export class WarehouseView {
   private A(cell: Cell, m: Mat) { const k = cell + '|' + m; let a = this.acc.get(k); if (!a) this.acc.set(k, (a = new Acc())); return a; }
   private quad(a: Acc, P: V3[], n: V3, UV: [number, number][], C: number[][]) {
     const base = a.p.length / 3;
+    if (DEBUG_TAGS) a.t.push(this.tg); // which builder made this quad (tests/ui/zfight.mjs)
     for (let k = 0; k < 4; k++) { a.p.push(...P[k]); a.n.push(...n); a.uv.push(...UV[k]); a.c.push(...C[k]); }
     const s = dot(cross(sub(P[1], P[0]), sub(P[2], P[0])), n) > 0;
     if (s === this.frontCCW) a.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -222,8 +227,9 @@ export class WarehouseView {
     }
   }
   /** All six faces of a small solid (props, frames): no subdivision, optional bottom face. */
-  private solid(cell: Cell, mat: Mat, mn: V3, mx: V3, tint: V3, mode: UVMode = 'world', bottom = false, cs = 99) {
+  private solid(cell: Cell, mat: Mat, mn: V3, mx: V3, tint: V3, mode: UVMode = 'world', bottom = false, cs = 99, top = true) {
     for (const f of this.boxFaces(mn, mx)) {
+      if (!top && f.n[1] > 0.5) continue; // pressed against the ceiling: never seen
       if (f.n[1] < -0.5 && !bottom && mn[1] < 0.05) continue; // only things standing on the floor may skip their underside
       if (this.againstWall(f)) continue; // back faces pressed against a wall: never seen
       this.face(cell, mat, f.O, f.U, f.V, f.lu, f.lv, f.n, tint, mode, cs);
@@ -322,8 +328,9 @@ export class WarehouseView {
   private build() {
     const { ix0, ix1, iz0, iz1, DIV, CHX, CHZ, W } = this;
     const Z = this.Z;
+    this.tg = 'floors/ceil';
     // ---- floors (per room, subdivided for the baked light) + ceilings + beams
-    const tunnelRects: [number, number, number, number][] = [[17.73, 2.15, 19.87, 8.35], [11, 6.21, 17.73, 8.35]];
+    const tunnelRects: [number, number, number, number][] = [[17.73, 1.75, 19.87, 8.35], [11, 6.21, 17.73, 8.35]]; // starts 10 cm over the storage floor (1.2 cm higher, not coplanar): no gap at the tunnel mouth
     const roomRects: [Cell, number, number, number, number][] = [
       ['shop', ix0, iz0, ix1, DIV - 0.15], ['storage', ix0, DIV + 0.15, CHX - 0.15, iz1], ['storage', CHX - 0.15, DIV + 0.15, ix1, CHZ - 0.15], ['chamber', CHX + 0.15, CHZ + 0.15, ix1, iz1],
     ];
@@ -339,21 +346,49 @@ export class WarehouseView {
       }
       // ceiling + beams (I-beams every ~6 m) + purlins
       const ct: V3 = cell === 'chamber' ? [0.5, 0.44, 0.42] : cell === 'shop' ? [0.72, 0.72, 0.74] : [0.6, 0.62, 0.66];
-      const tk = (x: number, z: number) => (this.inWall([x, 6.5, z]) ? 0.12 : 0), cx0 = tk(x0 - 0.06, (z0 + z1) / 2), cx1 = tk(x1 + 0.06, (z0 + z1) / 2), cz0 = tk((x0 + x1) / 2, z0 - 0.06), cz1 = tk((x0 + x1) / 2, z1 + 0.06);
-      this.face(cell, 'metal', [x0 - cx0, 7, z0 - cz0], [1, 0, 0], [0, 0, 1], x1 - x0 + cx0 + cx1, z1 - z0 + cz0 + cz1, [0, -1, 0], ct, 'world', 3); // tucked 12 cm into the walls (no cracks)
+      // tuck the ceiling 12 cm into a wall only where the WHOLE edge runs along a wall (part of an edge can border the
+      // room's other ceiling rectangle — tucking there doubled the ceiling)
+      const inOther = (x: number, z: number) => roomRects.some(([, a, b2, c, d]) => !(a === x0 && b2 === z0 && c === x1 && d === z1) && x > a - 0.01 && x < c + 0.01 && z > b2 - 0.01 && z < d + 0.01);
+      const edgeWall = (xa: number, za: number, xb: number, zb: number) => [0.02, 0.25, 0.5, 0.75, 0.98].every((t) => { const x = xa + (xb - xa) * t, z = za + (zb - za) * t; return this.inWall([x, 6.5, z]) && !inOther(x, z); });
+      const cx0 = edgeWall(x0 - 0.06, z0, x0 - 0.06, z1) ? 0.12 : 0, cx1 = edgeWall(x1 + 0.06, z0, x1 + 0.06, z1) ? 0.12 : 0;
+      const cz0 = edgeWall(x0, z0 - 0.06, x1, z0 - 0.06) ? 0.12 : 0, cz1 = edgeWall(x0, z1 + 0.06, x1, z1 + 0.06) ? 0.12 : 0;
+      this.face(cell, 'metal', [x0 - cx0, 7, z0 - cz0], [1, 0, 0], [0, 0, 1], x1 - x0 + cx0 + cx1, z1 - z0 + cz0 + cz1, [0, -1, 0], ct, 'world', 3);
+      // edges that border a wall only in part: a 12 cm strip into the wall along just those parts (no hairline crack)
+      const strips: [number, number, number, number, boolean, number][] = [[x0, z0, x0, z1, cx0 > 0, -1], [x1, z0, x1, z1, cx1 > 0, 1], [x0, z0, x1, z0, cz0 > 0, -1], [x0, z1, x1, z1, cz1 > 0, 1]];
+      for (const [xa, za, xb, zb, done, sd] of strips) {
+        if (done) continue;
+        const alongX = za === zb, L = alongX ? xb - xa : zb - za, n = Math.max(1, Math.round(L / 0.25));
+        let run = -1;
+        for (let i = 0; i <= n; i++) {
+          const t = (i + 0.5) / n, x = alongX ? xa + L * t : xa + sd * 0.06, z = alongX ? za + sd * 0.06 : za + L * t;
+          const wall = i < n && this.inWall([x, 6.5, z]) && !inOther(x, z);
+          if (wall && run < 0) run = i;
+          if (!wall && run >= 0) {
+            let a = (L * run) / n, b2 = (L * i) / n;
+            if (!alongX) { // trim z-strip ends until they are 12 cm clear of another ceiling rectangle (corner squares)
+              const px = xa + sd * 0.06; // the strip itself (it runs inside the wall)
+              while (a < b2 && (inOther(px, za + a - 0.12) || inOther(px, za + a))) a += 0.01;
+              while (b2 > a && (inOther(px, za + b2 + 0.12) || inOther(px, za + b2))) b2 -= 0.01;
+            }
+            if (alongX) this.face(cell, 'metal', [xa + a, 7, sd < 0 ? za - 0.12 : za], [1, 0, 0], [0, 0, 1], b2 - a, 0.12, [0, -1, 0], ct, 'world', 3);
+            else this.face(cell, 'metal', [sd < 0 ? xa - 0.12 : xa, 7, za + a], [1, 0, 0], [0, 0, 1], 0.12, b2 - a, [0, -1, 0], ct, 'world', 3);
+            run = -1;
+          }
+        }
+      } // tucked 12 cm into the walls (no cracks)
       const bt: V3 = cell === 'chamber' ? [0.55, 0.42, 0.38] : [0.62, 0.66, 0.74];
       for (let z = z0 + 2.5; z < z1 - 1; z += 6) {
-        this.solid(cell, 'metal', [x0, 6.55, z - 0.04], [x1, 7, z + 0.04], bt, 'world', false, 3);
+        this.solid(cell, 'metal', [x0, 6.55, z - 0.04], [x1, 7, z + 0.04], bt, 'world', false, 3, false);
         this.solid(cell, 'metal', [x0, 6.5, z - 0.14], [x1, 6.56, z + 0.14], bt, 'world', true, 3);
       }
-      for (let x = x0 + 3; x < x1 - 1; x += 6) this.solid(cell, 'metal', [x - 0.05, 6.78, z0], [x + 0.05, 7, z1], bt, 'world', true, 3);
+      for (let x = x0 + 3; x < x1 - 1; x += 6) this.solid(cell, 'metal', [x - 0.05, 6.78, z0], [x + 0.05, 7, z1], bt, 'world', true, 3, false);
     }
     for (const [x0, z0, x1, z1] of tunnelRects) this.face('tunnel', 'metal', [x0, 0.032, z0], [1, 0, 0], [0, 0, 1], x1 - x0, z1 - z0, [0, 1, 0], [0.62, 0.55, 0.5], 'world', 1);
 
     // ---- every collision box of the building
     let ci = 0;
     for (const b of this.owned) {
-      const k = b.kind;
+      const k = b.kind; if (DEBUG_TAGS) this.tg = k + '@' + [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => v.toFixed(2)).join(',');
       if (k === 'hidden' || k === 'container' || k === 'scaffold') continue;
       if (k === 'shipping') { const thin = Math.min(b.max.x - b.min.x, b.max.z - b.min.z) < 0.5 || b.min.y > 0.1; if (thin) this.tunnelPiece(b); else this.container(b, ci++); continue; }
       if (k === 'building') { this.wall(b); continue; }
@@ -368,34 +403,39 @@ export class WarehouseView {
       this.generic(b, 'metal', [0.8, 0.8, 0.8]);
     }
     // the four outer corners: the wall boxes leave a 20 × 20 cm notch outside each corner — close it
+    this.tg = 'corners';
     for (const x of [W.min.x - 0.2, W.max.x]) for (const z of [W.min.z - 0.2, W.max.z]) {
       this.solid('out', 'concrete', [x, 0, z], [x + 0.2, 1.2, z + 0.2], [0.92, 0.9, 0.86]);
       this.solid('out', 'metal', [x, 1.2, z], [x + 0.2, 7, z + 0.2], [1.12, 1.02, 0.76], 'big', false, 1.6);
     }
     for (const c of this.map.containers) { const cell = this.cells.cellOf({ x: c.pos.x, z: c.pos.z }); if (this.owned.has(c.box)) this.shadow(cell, c.box, 0.25, 0.5); }
-    this.ramp();
-    this.ducts();
-    this.frames();
-    this.lampsAndLights();
-    this.markings();
+    this.tg = 'this.ramp();'; this.ramp();
+    this.tg = 'this.ducts();'; this.ducts();
+    this.tg = 'this.frames();'; this.frames();
+    this.tg = 'this.lampsAndLights();'; this.lampsAndLights();
+    this.tg = 'this.markings();'; this.markings();
   }
 
   /** Box faces with the hidden-face test, room assignment and a per-face material choice. */
   private emitBox(b: Box, pick: (f: { n: V3; cell: Cell; outer: boolean }) => { mat: Mat; tint: V3; mode?: UVMode; band?: [number, Mat, V3] } | null, cs = 1.6) {
-    for (const F of this.boxFaces([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z])) {
-      if (F.n[1] < -0.5 && b.min.y < 0.05) continue; // bottom on the floor
+    for (const F0 of this.boxFaces([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z])) {
+      if (F0.n[1] < -0.5 && b.min.y < 0.05) continue; // bottom on the floor
+      // Overlapping collision boxes give coplanar faces facing the same way (wall joins, container roofs on their
+      // walls): draw each bit of surface once — the part a bigger coplanar face already covers is cut away.
+      for (const F of this.uncovered(F0, b))
       // A long face can run through several rooms (e.g. the outer east wall: shop, storage, chamber). Split it where
       // the room changes so every piece is switched on/off with the room it faces.
       for (const [s0, s1, cell] of this.roomSpans(F)) {
         const f = { ...F, O: add(F.O, mul(F.U, s0)), lu: s1 - s0 };
+        const y0 = f.O[1], y1 = y0 + (Math.abs(f.V[1]) > 0.5 ? f.lv : 0); // this piece's own height range
         if (this.allCovered(f, b)) continue; // hidden only if the WHOLE piece is inside other geometry
         const s = pick({ n: f.n, cell, outer: cell === 'out' });
         if (!s) continue;
         const vertical = Math.abs(f.n[1]) < 0.5;
-        const cuts = vertical ? [0.35, 1.1, 2.2, 3.0, 4.5, 6.0].map((y) => y - b.min.y) : [];
-        if (s.band && vertical && b.min.y >= s.band[0]) this.face(cell, s.band[1], f.O, f.U, f.V, f.lu, f.lv, f.n, s.band[2], 'big', cs, cuts);
-        else if (s.band && vertical && b.min.y < s.band[0] && b.max.y > s.band[0]) {
-          const h0 = s.band[0] - b.min.y;
+        const cuts = vertical ? [0.35, 1.1, 2.2, 3.0, 4.5, 6.0].map((y) => y - y0) : [];
+        if (s.band && vertical && y0 >= s.band[0]) this.face(cell, s.band[1], f.O, f.U, f.V, f.lu, f.lv, f.n, s.band[2], 'big', cs, cuts);
+        else if (s.band && vertical && y0 < s.band[0] && y1 > s.band[0]) {
+          const h0 = s.band[0] - y0;
           this.face(cell, s.mat, f.O, f.U, f.V, f.lu, h0, f.n, s.tint, s.mode, cs, cuts);
           this.face(cell, s.band[1], add(f.O, mul(f.V, h0)), f.U, f.V, f.lu, f.lv - h0, f.n, s.band[2], 'big', cs, cuts.map((c) => c - h0));
           if (f.lu > 0.5) {
@@ -404,12 +444,47 @@ export class WarehouseView {
           }
         } else this.face(cell, s.mat, f.O, f.U, f.V, f.lu, f.lv, f.n, s.tint, s.mode, cs, cuts);
         // dirt along the base of interior walls
-        if (vertical && b.min.y < 0.05 && cell !== 'out' && f.lu > 0.25 && (b.kind === 'building' || b.kind === 'shipping')) {
+        if (vertical && y0 < 0.05 && cell !== 'out' && f.lu > 0.25 && (b.kind === 'building' || b.kind === 'shipping')) {
           const c: V3 = add(add(f.O, mul(f.U, f.lu / 2)), [0, 0.38, 0]);
           this.decal(cell, DECAL.GRIME, c, f.U, [0, 1, 0], f.lu / 2, 0.38, f.n, [1, 1, 1, 0.85], Math.max(1, Math.round(f.lu / 2.5)), false);
         }
       }
     }
+  }
+  /** Boxes drawn through emitBox (their faces may overlap each other where collision boxes overlap). */
+  private emitted: Box[] | null = null;
+  private emitsBox(b: Box) {
+    const k = b.kind;
+    if (k === 'shipping') return Math.min(b.max.x - b.min.x, b.max.z - b.min.z) < 0.5 || b.min.y > 0.1;
+    return !['hidden', 'container', 'scaffold', 'shelf', 'crate', 'pallet', 'counter', 'berm', 'barrier'].includes(k);
+  }
+  /** Parts of face F (of box b) not already drawn by a bigger coplanar, same-facing face of another emitted box. */
+  private uncovered(F: { O: V3; U: V3; V: V3; lu: number; lv: number; n: V3 }, b: Box) {
+    this.emitted ??= [...this.owned].filter((x) => this.emitsBox(x));
+    const ax = Math.abs(F.n[0]) > 0.5 ? 0 : Math.abs(F.n[1]) > 0.5 ? 1 : 2, plane = F.O[ax], hi = F.n[ax] > 0;
+    const ua = F.U.findIndex((v) => Math.abs(v) > 0.5), va = F.V.findIndex((v) => Math.abs(v) > 0.5);
+    const lo = (c: Box) => [c.min.x, c.min.y, c.min.z], up = (c: Box) => [c.max.x, c.max.y, c.max.z];
+    let rects: [number, number, number, number][] = [[0, F.lu, 0, F.lv]]; // s0, s1, t0, t1 in face coordinates
+    const area = F.lu * F.lv, idx = this.emitted.indexOf(b);
+    for (const [ci, c] of this.emitted.entries()) {
+      if (c === b) continue;
+      const cp = hi ? up(c)[ax] : lo(c)[ax];
+      if (Math.abs(cp - plane) > 0.002) continue;
+      const cu0 = lo(c)[ua] - F.O[ua], cu1 = up(c)[ua] - F.O[ua], cv0 = lo(c)[va] - F.O[va], cv1 = up(c)[va] - F.O[va];
+      const cArea = (cu1 - cu0) * (cv1 - cv0);
+      if (cArea < area - 1e-6 || (Math.abs(cArea - area) < 1e-6 && ci > idx)) continue; // the bigger face (or the first one) keeps the overlap
+      const next: typeof rects = [];
+      for (const [s0, s1, t0, t1] of rects) {
+        const a0 = Math.max(s0, cu0), a1 = Math.min(s1, cu1), b0 = Math.max(t0, cv0), b1 = Math.min(t1, cv1);
+        if (a1 - a0 < 0.003 || b1 - b0 < 0.003) { next.push([s0, s1, t0, t1]); continue; }
+        if (t0 < b0) next.push([s0, s1, t0, b0]); // below
+        if (b1 < t1) next.push([s0, s1, b1, t1]); // above
+        if (s0 < a0) next.push([s0, a0, b0, b1]); // left
+        if (a1 < s1) next.push([a1, s1, b0, b1]); // right
+      }
+      rects = next.filter(([s0, s1, t0, t1]) => s1 - s0 > 0.004 && t1 - t0 > 0.004);
+    }
+    return rects.map(([s0, s1, t0, t1]) => ({ ...F, O: add(F.O, add(mul(F.U, s0), mul(F.V, t0))), lu: s1 - s0, lv: t1 - t0 }));
   }
   /** Pieces [s0, s1, room] of a face along its U axis where the room in front of it stays the same. */
   private roomSpans(f: { O: V3; U: V3; V: V3; lu: number; lv: number; n: V3 }): [number, number, Cell][] {
@@ -648,14 +723,15 @@ export class WarehouseView {
     for (const z of [0, L - 0.16]) { // end frames: posts, header, sill
       lbox([-Wd / 2 - 0.03, 0, z], [-Wd / 2 + 0.14, H + 0.03, z + 0.16], 'metal', frame);
       lbox([Wd / 2 - 0.14, 0, z], [Wd / 2 + 0.03, H + 0.03, z + 0.16], 'metal', frame);
-      lbox([-Wd / 2, H - 0.18, z], [Wd / 2, H + 0.03, z + 0.16], 'metal', frame);
-      lbox([-Wd / 2, -0.03, z], [Wd / 2, 0.16, z + 0.16], 'metal', frame);
+      // header + sill run between the posts (full width they shared a plane with the container's sides)
+      lbox([-Wd / 2 + 0.14, H - 0.18, z], [Wd / 2 - 0.14, H + 0.03, z + 0.16], 'metal', frame);
+      lbox([-Wd / 2 + 0.14, -0.03, z], [Wd / 2 - 0.14, 0.16, z + 0.16], 'metal', frame);
     }
     for (let z = 2; z < L - 1; z += 2.4) { lbox([-Wd / 2 - 0.02, H - 0.08, z], [Wd / 2 + 0.02, H + 0.02, z + 0.08], 'metal', frame, ['-y']); }
     // steel wedge under the container (matches the solid collision steps under it)
     const acc = this.A('chamber', 'metal'), steps = 10;
     for (const sx of [-1, 1]) {
-      const x = sx > 0 ? r.x1 : r.x0, n: V3 = [sx, 0, 0];
+      const x = sx > 0 ? r.x1 - 0.02 : r.x0 + 0.02, n: V3 = [sx, 0, 0]; // 2 cm inside the container's sides: never coplanar with them
       for (let i = 0; i < steps; i++) {
         const za = r.z0 + ((r.z1 - r.z0) * i) / steps, zb = r.z0 + ((r.z1 - r.z0) * (i + 1)) / steps;
         const ya = r.y0 + ((r.y1 - r.y0) * i) / steps, yb = r.y0 + ((r.y1 - r.y0) * (i + 1)) / steps;
@@ -688,8 +764,8 @@ export class WarehouseView {
           if (this.inWall(mid)) return; // e.g. the window post next to the outer wall would sit inside it
           this.solid(cell, 'metal', p, q, fr);
         };
-        bx(lo - w, lo, y0, y1 + w); bx(hi, hi + w, y0, y1 + w); bx(lo - w, hi + w, y1, y1 + w);
-        if (k === 'window') bx(lo - w, hi + w, y0 - w, y0);
+        bx(lo - w, lo, y0, y1); bx(hi, hi + w, y0, y1); bx(lo - w, hi + w, y1, y1 + w); // posts end under the lintel (no doubled faces)
+        if (k === 'window') bx(lo - w, hi + w, y0 - w - 0.012, y0 - 0.012); // sill just below the platform top (not coplanar)
         else { // hazard stripes on the door posts
           for (const x of [lo - w / 2, hi + w / 2]) {
             const ctr: V3 = alongX ? [x, 0.6, f1] : [f1, 0.6, x];
@@ -934,6 +1010,7 @@ export class WarehouseView {
       const vd = new BB.VertexData();
       vd.positions = a.p; vd.normals = a.n; vd.uvs = a.uv; vd.colors = a.c; vd.indices = a.i;
       vd.applyToMesh(m, false);
+      if (DEBUG_TAGS) m.metadata = { tags: a.t };
       m.material = this.material(mat);
       if (mat === 'decal' || mat === 'halo') m.hasVertexAlpha = true;
       this.track(cell, m, mat);
@@ -989,10 +1066,10 @@ export class WarehouseView {
 
   /** Called every frame with the camera position: switches rooms on/off (only when the room changes) + beacons. */
   update(cam: { x: number; y: number; z: number }, dt: number): Cell {
-    const c = this.cells.cellOf(cam);
-    if (c !== this.camCell) {
-      this.camCell = c;
-      const vis = this.cells.staticVisible(c);
+    const c = this.cells.cellOf(cam), north = c === 'out' && this.cells.northOf(cam), key = north ? 'outN' : c;
+    if (key !== this.camCell) {
+      this.camCell = key;
+      const vis = this.cells.staticVisible(c, north);
       for (const k of CELLS) for (const m of this.meshes[k]) m.setEnabled(vis[k]);
     }
     if (c === 'chamber' || c === 'tunnel' || c === 'ramp') for (const b of this.beacons) { b.t = (b.t ?? 0) + dt * b.speed; b.node.rotation.y = (b.base ?? 0) + Math.sin(b.t) * 1.13; }

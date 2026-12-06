@@ -30,8 +30,12 @@ const res = await pg.evaluate(async () => {
   const frame = () => { sc.render(); return read(); };
   const box = (b, x, y, z, rad) => x > b.min.x - rad && x < b.max.x + rad && z > b.min.z - rad && z < b.max.z + rad && y + 1.8 > b.min.y && y < b.max.y;
   const free = (x, y, z) => !map.boxes.some((b) => b.kind !== 'floor' && box(b, x, y, z, 0.32));
-  const Z = map.zones, w = Z.warehouse, pts = [];
-  for (let x = w.min.x + 0.6; x < w.max.x - 0.4; x += 2.6) for (let z = w.min.z + 0.6; z < w.max.z - 0.4; z += 2.6) if (free(x, 0, z)) pts.push([x, 0, z]);
+  const Z = map.zones, w = Z.warehouse, pts = [], nav = g.world.ai.nav;
+  // only spots a player can actually stand on: walkable and connected to the outside, the storage or the boss chamber (sealed nooks inside walls are skipped)
+  const mid = (r) => ({ x: (r.min.x + r.max.x) / 2, y: 0, z: (r.min.z + r.max.z) / 2 });
+  const anchors = [{ x: -30, y: 0, z: -38 }, nav.nearestWalkable(mid(Z.restricted).x, mid(Z.restricted).z, 12), nav.nearestWalkable(mid(Z.chamber).x, mid(Z.chamber).z, 12)].filter(Boolean);
+  const reach = (x, z) => nav.walkableAt(x, z) && anchors.some((a) => nav.connected(a, { x, y: 0, z }));
+  for (let x = w.min.x + 0.6; x < w.max.x - 0.4; x += 2.6) for (let z = w.min.z + 0.6; z < w.max.z - 0.4; z += 2.6) if (free(x, 0, z) && reach(x, z)) pts.push([x, 0, z]);
   for (const k of ['doorS', 'doorW', 'doorE']) { const d = Z[k]; const cx = (d.min.x + d.max.x) / 2, cz = (d.min.z + d.max.z) / 2; pts.push([cx, 0, cz]); for (const o of [-1.5, 1.5]) pts.push(d.max.x - d.min.x > 1 ? [cx, 0, cz + o] : [cx + o, 0, cz]); }
   for (let x = Z.shop.min.x + 0.4; x < -19.8; x += 1.3) pts.push([x, 3.2, -7.5]); // stair platform
   for (const z of [7, 11, 15, 18]) pts.push([6.42, (z - 6.5) / 12.2 * 3.4 + 0.2, z]); // inside the exit ramp
@@ -79,7 +83,6 @@ const res = await pg.evaluate(async () => {
     }
   }
   out.counts = { cull: out.cull.length, wind: out.wind.length, gap: out.gap.length, positions: pts.length };
-  out.cull = out.cull.slice(0, 25); out.wind = out.wind.slice(0, 25); out.gap = out.gap.slice(0, 40);
   return out;
 });
 console.log(JSON.stringify({ errs, ...res }));
