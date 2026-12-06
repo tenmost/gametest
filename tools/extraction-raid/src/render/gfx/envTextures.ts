@@ -21,9 +21,9 @@ export function resolveQuality(setting: string | undefined, mobile: boolean): Qu
 }
 export const TEX_SIZE: Record<Quality, number> = { 0: 256, 1: 512, 2: 1024 };
 export type EnvTex = 'concrete_wall' | 'warehouse_floor' | 'container_red' | 'industrial_metal' | 'crate_wood'
-  | 'shelf_metal' | 'concrete_pillar' | 'cardboard' | 'decals' | 'facade' | 'rock' | 'ground_out';
+  | 'shelf_metal' | 'concrete_pillar' | 'cardboard' | 'decals' | 'facade' | 'rock' | 'ground_out' | 'asphalt' | 'paving' | 'vehicle';
 export const ENV_TEXTURES: EnvTex[] = ['concrete_wall', 'warehouse_floor', 'container_red', 'industrial_metal', 'crate_wood',
-  'shelf_metal', 'concrete_pillar', 'cardboard', 'decals', 'facade', 'rock', 'ground_out'];
+  'shelf_metal', 'concrete_pillar', 'cardboard', 'decals', 'facade', 'rock', 'ground_out', 'asphalt', 'paving', 'vehicle'];
 
 // ---------------------------------------------------------------- seeded random + tileable noise
 function rng(seed: number) {
@@ -551,10 +551,103 @@ function groundOut(N: number) {
   return cv;
 }
 
+/** Weathered dark-grey asphalt (roads + car park): aggregate, worn patches, patched repairs, cracks, potholes,
+ *  oil stains, dirt and weeds growing through the cracks. One tile = 12 m. */
+function asphalt(N: number) {
+  const B = new Buf(N), r = rng(1400), k = N / 512;
+  const big = fbm(N, 3, 3, 5, 1410), fine = fbm(N, 48, 48, 3, 1420), agg = layer(N, Math.min(N, 256), Math.min(N, 256), 1430);
+  const dirt = fbm(N, 4, 4, 4, 1440), wear = fbm(N, 7, 7, 3, 1450);
+  const holes: [number, number, number][] = [[0.27, 0.62, 0.05], [0.71, 0.18, 0.035], [0.83, 0.77, 0.026]];
+  const patches: [number, number, number, number, number][] = [[0.08, 0.14, 0.2, 0.12, 0.9], [0.55, 0.48, 0.16, 0.22, 1.12]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, u = x / N, v = y / N;
+    let c = 0.3 + (big[i] - 0.5) * 0.09 + (fine[i] - 0.5) * 0.07;
+    let h = fine[i] * 0.35;
+    if (agg[i] > 0.86) { c += 0.07; h += 0.45; } else if (agg[i] < 0.1) { c -= 0.04; h -= 0.2; } // aggregate stones
+    const w = sstep(0.58, 0.8, wear[i]); c += 0.05 * w; // worn lighter (sun-bleached) areas
+    let R = 1, G = 1, Bc = 1.03;
+    const d = sstep(0.55, 0.8, dirt[i]); c += 0.03 * d; R += 0.09 * d; G += 0.04 * d; Bc -= 0.08 * d; // dust / dried mud
+    for (const [px, py, pw, ph, t] of patches) if (u > px && u < px + pw && v > py && v < py + ph) { // patched repairs
+      c *= t; const e = Math.min(u - px, px + pw - u, v - py, py + ph - v); if (e < 0.004) { c *= 0.75; h -= 0.6; }
+    }
+    for (const [hx, hy, hr] of holes) { // potholes: dark wet bottom, broken lighter rim
+      let dx = Math.abs(u - hx), dy = Math.abs(v - hy); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy);
+      const rr = Math.hypot(dx, dy * 1.25) / hr + (fine[i] - 0.5) * 0.35;
+      if (rr < 1) { c = 0.12 + rr * 0.08 + (agg[i] > 0.7 ? 0.05 : 0); h = -1.6 + rr * 1.2; R = 0.95; G = 0.97; Bc = 1.02; }
+      else if (rr < 1.3) { c += 0.05; h += 0.4; }
+    }
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(1.5);
+  const cv = B.toCanvas(), ctx = cv.getContext('2d')!;
+  wrapped(ctx, N, () => {
+    const rr = rng(1460);
+    for (let i = 0; i < 6; i++) blob(ctx, rr() * N, rr() * N, N * (0.02 + rr() * 0.05), 'rgba(8,8,10,0.42)', 'rgba(8,8,10,0)'); // oil
+    for (let i = 0; i < 4; i++) blob(ctx, rr() * N, rr() * N, N * (0.05 + rr() * 0.07), 'rgba(110,92,70,0.16)', 'rgba(110,92,70,0)'); // dirt
+    for (let i = 0; i < 3; i++) { ctx.strokeStyle = 'rgba(10,10,10,0.10)'; ctx.lineWidth = N * 0.018; const x0 = rr() * N; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + (rr() - 0.5) * N * 0.2, N); ctx.stroke(); } // tyre tracks
+  });
+  // long cracks + alligator cracking, weeds growing out of some of them
+  const tufts: [number, number][] = [];
+  for (let i = 0; i < 10; i++) { const x = r() * N, y = r() * N; crack(ctx, N, r, x, y, N * (0.14 + r() * 0.32), r() * Math.PI * 2, Math.max(1, N / 330)); if (i % 2 === 0) tufts.push([x, y]); }
+  for (let j = 0; j < 2; j++) { const cx = r() * N, cy = r() * N; for (let i = 0; i < 14; i++) crack(ctx, N, r, cx + (r() - 0.5) * N * 0.14, cy + (r() - 0.5) * N * 0.14, N * 0.04, r() * Math.PI * 2, Math.max(1, N / 520), 2); }
+  wrapped(ctx, N, () => {
+    const rr = rng(1470);
+    for (const [x, y] of tufts) for (let b = 0; b < 9; b++) {
+      const a = rr() * Math.PI * 2, L = (3 + rr() * 7) * k, ox = x + (rr() - 0.5) * 10 * k, oy = y + (rr() - 0.5) * 10 * k;
+      ctx.strokeStyle = `rgba(${70 + rr() * 40},${95 + rr() * 45},${40 + rr() * 20},0.9)`; ctx.lineWidth = Math.max(1, 1.4 * k);
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * L, oy + Math.sin(a) * L); ctx.stroke();
+    }
+  });
+  scratches(ctx, N, r, Math.round(60 * k), 'rgba(200,200,195,0.07)', 'rgba(0,0,0,0.12)', 0.06);
+  return cv;
+}
+
+/** Concrete paving slabs (pavements): one tile = 3 m = 5 × 5 slabs, joints with moss, stains, a broken slab. */
+function paving(N: number) {
+  const B = new Buf(N), r = rng(1500), n = 5;
+  const mott = fbm(N, 6, 6, 4, 1510), fine = fbm(N, 40, 40, 3, 1520), dirt = fbm(N, 4, 4, 4, 1530);
+  const tone = Array.from({ length: n * n }, () => 0.9 + r() * 0.16);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, sx = Math.floor((x / N) * n), sy = Math.floor((y / N) * n);
+    const fx = ((x / N) * n) % 1, fy = ((y / N) * n) % 1, e = Math.min(fx, 1 - fx, fy, 1 - fy);
+    let c = 0.6 * tone[sy * n + sx] + (mott[i] - 0.5) * 0.12 + (fine[i] - 0.5) * 0.08;
+    let h = fine[i] * 0.3, R = 1, G = 0.99, Bc = 0.95;
+    if (e < 0.025) { c *= 0.45; h -= 1; const m = sstep(0.4, 0.7, dirt[i]); R -= 0.1 * m; G += 0.08 * m; Bc -= 0.18 * m; } // joint (mossy)
+    else if (e < 0.05) c *= 0.92;
+    const d = sstep(0.6, 0.85, dirt[i]); c *= 1 - 0.25 * d; R += 0.05 * d; Bc -= 0.05 * d;
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(1.3);
+  const cv = B.toCanvas(), ctx = cv.getContext('2d')!;
+  for (let i = 0; i < 3; i++) crack(ctx, N, r, r() * N, r() * N, N * 0.12, r() * Math.PI * 2, Math.max(1, N / 420));
+  wrapped(ctx, N, () => { const rr = rng(1540); for (let i = 0; i < 5; i++) blob(ctx, rr() * N, rr() * N, N * (0.02 + rr() * 0.05), 'rgba(30,26,20,0.25)', 'rgba(30,26,20,0)'); });
+  return cv;
+}
+
+/** Old vehicle paint (near-white base; vertex colour gives the hue): fading, grime, rust patches, scratches,
+ *  dents. One tile = 2 m. */
+function vehicle(N: number) {
+  const B = new Buf(N), r = rng(1600);
+  const fade = fbm(N, 3, 3, 4, 1610), fine = fbm(N, 30, 30, 3, 1620), rust = fbm(N, 5, 5, 5, 1630), dent = fbm(N, 4, 4, 3, 1640), grime = fbm(N, 2, 6, 3, 1650);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    let c = 0.88 + (fade[i] - 0.5) * 0.18 + (fine[i] - 0.5) * 0.05;
+    let R = 1, G = 1, Bc = 1, h = dent[i] * 0.8;
+    const g = sstep(0.5, 0.85, grime[i]); c *= 1 - 0.28 * g; R += 0.02 * g; Bc -= 0.06 * g; // grime streaks
+    const ru = sstep(0.62, 0.74, rust[i]);
+    if (ru > 0) { const t = ru * (0.85 + (fine[i] - 0.5) * 0.5); c = c * (1 - t) + 0.52 * t; R = R * (1 - t) + 1.15 * t; G = G * (1 - t) + 0.62 * t; Bc = Bc * (1 - t) + 0.36 * t; h += t * fine[i] * 1.2; }
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(0.9);
+  const cv = B.toCanvas();
+  scratches(cv.getContext('2d')!, N, r, Math.round(70 * N / 512), 'rgba(255,255,255,0.18)', 'rgba(40,30,20,0.25)', 0.08);
+  return cv;
+}
+
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
   concrete_wall: concreteWall, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
   crate_wood: crateWood, shelf_metal: shelfMetal, concrete_pillar: concretePillar, cardboard, decals,
-  facade, rock: rockTex, ground_out: groundOut,
+  facade, rock: rockTex, ground_out: groundOut, asphalt, paving, vehicle,
 };
 
 // ---------------------------------------------------------------- cache + GPU upload

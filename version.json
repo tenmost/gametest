@@ -1,6 +1,22 @@
 {
-  "current": "1.87.0",
+  "current": "1.88.0",
   "releases": [
+    {
+      "v": "1.88.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: the supermarket car park",
+      "new": [
+        "A road now runs from the blocked tunnel in the west, round the big warehouse and past its main entrance, to the city street in the east",
+        "In front of the warehouse there is an abandoned supermarket car park: weathered asphalt with cracks, potholes, oil stains and weeds, faded parking bays, a zebra crossing, pavements with kerbs and street lights",
+        "Abandoned minivans, cars and a delivery lorry, some left crooked across the bays, plus shopping trolleys, bins, skips and concrete barriers — all solid, so you can hide behind them",
+        "The minimap shows the road, the car park and the vehicles"
+      ],
+      "fixed": [
+        "The plain brown boxes, loose containers and barriers that were scattered around the map are gone",
+        "For now enemies and loot are only inside the big warehouse — the district outside is being rebuilt"
+      ]
+    },
     {
       "v": "1.87.0",
       "game": "extraction-raid",

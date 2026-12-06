@@ -88,7 +88,8 @@ export class EnemySystem {
         make(a, p); made++;
       }
     };
-    const scav = r.shuffle(of('scavenger').slice());
+    const out = ENEMY_SPAWN.outdoors;
+    const scav = out ? r.shuffle(of('scavenger').slice()) : [];
     fill(scav, ENEMY_SPAWN.scavengers, 7, (a, p) => {
       const others = r.shuffle(scav.filter((b) => b !== a && d2(b.pos, a.pos) < 70).slice()).slice(0, 2).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 6)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
@@ -98,13 +99,13 @@ export class EnemySystem {
       const loop = [0, 1, 2].map(() => place(a.pos, 9, (q) => !inChamber(q))).filter(Boolean) as V3[];
       this.add(newId(), 'bandit', p, a.area, [p, ...loop], null);
     };
-    fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage')), ENEMY_SPAWN.bandits, 5, bandit);
+    if (out) fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage')), ENEMY_SPAWN.bandits, 5, bandit);
     // Elite guards: inside the sealed boss chamber, bound to it.
     r.shuffle(of('elite').slice()).slice(0, ENEMY_SPAWN.elites).forEach((a) => {
       const p = place(a.pos, 2.5, inChamber); if (!p) return;
       this.add(newId(), 'elite', p, 'market', [], market);
     });
-    for (const a of of('miniboss')) {
+    for (const a of out ? of('miniboss') : []) {
       const chance = (ENEMY_SPAWN.minibossChance as Record<string, number>)[a.area] ?? 0;
       if (r.next() >= chance) continue;
       const t = m.territories[a.area];

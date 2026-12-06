@@ -41,11 +41,18 @@ export class Minimap {
     const g = c.getContext('2d')!, m = this.world!.map;
     g.fillStyle = 'rgba(48,60,48,0.85)';
     g.fillRect(f.toX(-m.size.w / 2), f.toY(m.size.d / 2), m.size.w * f.s, m.size.d * f.s);
-    g.strokeStyle = 'rgba(130,130,115,0.9)'; g.lineCap = 'round'; g.lineJoin = 'round';
-    for (const r of m.roads) {
-      g.lineWidth = Math.max(1, r.width * f.s); g.beginPath();
-      r.pts.forEach(([x, z], i) => (i ? g.lineTo(f.toX(x), f.toY(z)) : g.moveTo(f.toX(x), f.toY(z))));
-      g.stroke();
+    // district: road + car park (asphalt), pavements, vehicles
+    const rect = (r: number[], col: string) => { g.fillStyle = col; g.fillRect(f.toX(r[0]), f.toY(r[3]), (r[2] - r[0]) * f.s, (r[3] - r[1]) * f.s); };
+    const D = m.district;
+    for (const r of D.walks) rect(r, 'rgba(150,148,138,0.9)');
+    for (const r of [...D.road.rects, ...D.road.entries, D.lot]) rect(r, 'rgba(92,94,96,0.95)');
+    g.strokeStyle = 'rgba(210,190,110,0.55)'; g.lineWidth = Math.max(1, 0.2 * f.s); g.setLineDash([3 * f.dpr, 3 * f.dpr]); g.beginPath();
+    D.road.centre.forEach(([x, z], i) => (i ? g.lineTo(f.toX(x), f.toY(z)) : g.moveTo(f.toX(x), f.toY(z)))); g.stroke(); g.setLineDash([]);
+    const VS = { car: [0.9, 2.15], van: [0.97, 2.45], lorry: [1.22, 4.3] } as const;
+    for (const v of D.vehicles) {
+      const [hw, hl] = VS[v.kind];
+      g.save(); g.translate(f.toX(v.x), f.toY(v.z)); g.rotate(v.yaw); // yaw turns +z (up on the map) towards +x (right)
+      g.fillStyle = 'rgba(205,120,80,0.95)'; g.fillRect(-hw * f.s, -hl * f.s, hw * 2 * f.s, hl * 2 * f.s); g.restore();
     }
     for (const a of m.areas) {
       g.fillStyle = a.tier === 'high' ? 'rgba(189,142,71,0.55)' : 'rgba(85,94,97,0.9)';

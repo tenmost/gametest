@@ -2,11 +2,13 @@
 // Pure collision/gameplay data: the renderer builds meshes from it and a future server can load it unchanged.
 import { V3, v3 } from './math';
 import { isFree } from './physics';
+import { buildDistrict, type District } from './district';
 
 export type BoxKind =
   | 'floor' | 'wall' | 'building' | 'house' | 'roof' | 'shelf' | 'crate' | 'counter' | 'pallet' | 'freezer'
   | 'container' | 'shipping' | 'barrier' | 'berm' | 'car' | 'bed' | 'rack' | 'extractWall' | 'bunker'
-  | 'stairs' | 'platform' | 'scaffold' | 'hidden'; // hidden = collision only (inside the exit ramp), never drawn
+  | 'stairs' | 'platform' | 'scaffold' | 'hidden' // hidden = collision only (inside the exit ramp), never drawn
+  | 'prop'; // outdoor district props (vehicles, lamp posts, bins, trolleys, barriers): collision only, drawn by render/district
 export type LootTier = 'low' | 'mid' | 'high';
 export type Side = 'north' | 'south';
 export interface Box { min: V3; max: V3; kind: BoxKind }
@@ -46,6 +48,8 @@ export interface MapData {
   ramps: Ramp[];
   /** Areas used by tests / tools: the restricted storage zone and the boss chamber. */
   zones: Record<string, Rect>;
+  /** Road, car park, pavements, vehicles and props around the main warehouse (drawn by render/district). */
+  district: District;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
@@ -268,37 +272,12 @@ export function buildRaidMap(): MapData {
 
 
 
-  // Covered passages: roof on pillars with broken half-walls (cover, several exits).
-  const passage = (u0: number, u1: number, v0: number, v1: number) => {
-    const x0 = X(u0), x1 = X(u1), z0 = Z(v1), z1 = Z(v0);
-    boxes.push(box(x0, 3.1, z0, x1, 3.4, z1, 'roof'));
-    for (const x of [x0 + 0.3, (x0 + x1) / 2, x1 - 0.3]) for (const z of [z0 + 0.3, z1 - 0.3]) boxes.push(box(x - 0.25, 0, z - 0.25, x + 0.25, 3.1, z + 0.25, 'berm'));
-    for (const z of [z0 + 0.3, z1 - 0.3]) boxes.push(...wall('x', z, x0 + 0.6, x1 - 0.6, [[(x0 + x1) / 2 - 3, 2], [(x0 + x1) / 2 + 3, 2]], 0.3, 1.1, 'barrier'));
-  };
-  passage(94, 127, 248, 265); // lead to the warehouse side entrances
-  passage(232, 267, 248, 265);
 
-  // ---- Small loot caches (green circles) ---------------------------------------------------
-  const caches: [number, number][] = [[35, 108], [325, 108], [40, 300], [320, 300], [112, 175], [245, 175], [111, 276], [245, 276],
-    [178, 297], [178, 161], [20, 155], [340, 155], [20, 280], [340, 280]];
-  caches.forEach(([u, v], i) => {
-    const x = X(u), z = Z(v);
-    boxes.push(box(x - 2.2, 0, z - 0.5, x - 1.2, 1, z + 0.5, 'crate'));
-    boxes.push(box(x + 1.0, 0, z + 0.6, x + 2.4, 1.4, z + 2.0, 'crate'));
-    if (i % 2 === 0) addContainer(x + 0.2, z - 1.6, 'low');
-    loot.push({ pos: v3(x, 0, z), tier: 'low' }, { pos: v3(x - 1.7, 1, z), tier: 'low' }, { pos: v3(x + 0.4, 0, z + 2.6), tier: 'low' });
-  });
 
-  // ---- Outdoor cover: shipping containers + low concrete barriers ---------------------------
-  const ship: [number, number, 'h' | 'v'][] = [[150, 92, 'h'], [214, 92, 'h'], [64, 168, 'v'], [296, 168, 'v'], [14, 220, 'v'], [346, 220, 'v'],
-    [62, 272, 'v'], [298, 272, 'v'], [150, 360, 'h'], [214, 360, 'h'], [196, 130, 'v'], [164, 320, 'v']];
-  for (const [u, v, o] of ship) {
-    const x = X(u), z = Z(v), [hx, hz] = o === 'h' ? [3, 1.25] : [1.25, 3];
-    boxes.push(box(x - hx, 0, z - hz, x + hx, 2.6, z + hz, 'shipping'));
-  }
-  for (const [u, v] of [[100, 100], [260, 100], [100, 352], [260, 352], [180, 112], [180, 340], [60, 225], [300, 225]]) {
-    boxes.push(box(X(u) - 1.5, 0, Z(v) - 0.3, X(u) + 1.5, 1.0, Z(v) + 0.3, 'barrier'));
-  }
+  // ---- Outdoor district: road from the tunnel round the warehouse to the city street, car park, props ----
+  // (Dec 2026, Dainis: only the main warehouse + the edge of the map; no other buildings, boxes or loot outside.)
+  const district = buildDistrict(W / 2, [wx0 - 0.2, wz0 - 0.2, wx1 + 0.2, wz1 + 0.2], (wx0 + wx1) / 2);
+  boxes.push(...district.boxes);
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
@@ -340,12 +319,7 @@ export function buildRaidMap(): MapData {
     extracts.push({ id, type, side, min: v3(X(u + 9), 0, Z(v + 34)), max: v3(X(u + 47), 3, Z(v + 8)) });
   }
 
-  const roads: Road[] = [
-    { pts: [[180, 15], [180, 110], [150, 165], [205, 240], [180, 340], [180, 435]].map(([u, v]) => [X(u), Z(v)]) as [number, number][], width: 20 * S },
-    { pts: [[15, 220], [345, 220]].map(([u, v]) => [X(u), Z(v)]) as [number, number][], width: 20 * S },
-    { pts: [[55, 100], [55, 160], [105, 210], [105, 280], [55, 345]].map(([u, v]) => [X(u), Z(v)]) as [number, number][], width: 11 * S },
-    { pts: [[305, 100], [305, 160], [255, 210], [255, 280], [305, 345]].map(([u, v]) => [X(u), Z(v)]) as [number, number][], width: 11 * S },
-  ];
+  const roads: Road[] = [{ pts: district.road.centre, width: district.road.width }];
 
   // Keep only loot points that are not inside geometry.
   const lootPoints = loot.filter((l) => isFree(v3(l.pos.x, l.pos.y + 0.02, l.pos.z), 0.12, 0.25, boxes));
@@ -373,7 +347,7 @@ export function buildRaidMap(): MapData {
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones,
+    aiAnchors, territories, coverPoints, ramps, zones, district,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

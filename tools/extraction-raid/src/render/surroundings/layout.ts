@@ -10,7 +10,7 @@
 export type SMat = 'rock' | 'facade' | 'concrete' | 'metal' | 'ground' | 'road' | 'far' | 'farcity' | 'glow';
 export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'metal', 'far', 'farcity', 'glow'];
 /** World size (m) of one texture tile per material. */
-export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 8, far: 1, farcity: 12, glow: 1 };
+export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 12, glow: 1 };
 /** Haze / fog colour: horizon of the sky, fog of near scenery and the colour far scenery fades into. */
 export const HAZE: [number, number, number] = [0.6, 0.62, 0.66];
 
@@ -454,7 +454,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     quad2('concrete', [tb, 0, ot1], [PX - 1, 0, ot1], [PX - 1, TH + 1.6, ot1], [tb, TH + 1.6, ot1], [0.12, 0.12, 0.13]);
     quad2('concrete', [PX - 1, TH + 1.6, ot0], [tb, TH + 1.6, ot0], [tb, TH + 1.6, ot1], [PX - 1, TH + 1.6, ot1], [0.08, 0.08, 0.09]);
     quad2('concrete', [tb, 0, ot0], [tb, 0, ot1], [tb, TH + 1.6, ot1], [tb, TH + 1.6, ot0], [0.04, 0.04, 0.045]);
-    quad('road', [PX - 1, 0.03, ot0], [PX - 1, 0.03, ot1], [tb, 0.03, ot1], [tb, 0.03, ot0], [0.22, 0.22, 0.23]);
+    quad('road', [PX - 1, 0.03, ot0], [PX - 1, 0.03, ot1], [tb, 0.03, ot1], [tb, 0.03, ot0], [0.33, 0.33, 0.34]);
     // debris choking the mouth
     for (let k = 0; k < 16; k++) boulder([PX - 2 + R() * 6, 0, TZ + (R() - 0.5) * (TW - 1)], 1 + R() * 1.8, 'rock', RUB, 0.85);
     for (let k = 0; k < 4; k++) obox([PX + 1 + R() * 3, 1.5 + R(), TZ + (R() - 0.5) * 7], [2.4, 0.18, 1.6], R() * 3, 0.3 + R() * 0.5, (R() - 0.5) * 0.4, 'concrete', CONC_D);
@@ -470,13 +470,14 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     quad('ground', [-E, 0, -E], [E, 0, -E], [E, 0, -iz], [-E, 0, -iz], G);
     quad('ground', [ix, 0, -iz], [E, 0, -iz], [E, 0, iz], [ix, 0, iz], G);
     quad('ground', [-E, 0, -iz], [-ix, 0, -iz], [-ix, 0, iz], [-E, 0, iz], G);
-    const A: RGB = [0.52, 0.52, 0.52], road = (ax: number, az: number, bx: number, bz: number, w: number) => {
+    const A: RGB = [0.85, 0.85, 0.85], road = // = ROAD_COL of the district's asphalt (same texture → no seam at the line)
+      (ax: number, az: number, bx: number, bz: number, w: number) => {
       const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), nx = (-dz / l) * w / 2, nzz = (dx / l) * w / 2;
       quad('road', [ax - nx, 0.03, az - nzz], [bx - nx, 0.03, bz - nzz], [bx + nx, 0.03, bz + nzz], [ax + nx, 0.03, az + nzz], A);
       // faded centre dashes
       for (let t = 6; t < Math.min(l, 320); t += 9) {
         const px = ax + (dx / l) * t, pz = az + (dz / l) * t, ex = (dx / l) * 1.6, ez = (dz / l) * 1.6, sx = (-dz / l) * 0.09, sz = (dx / l) * 0.09;
-        quad('road', [px - sx - ex, 0.04, pz - sz - ez], [px - sx + ex, 0.04, pz - sz + ez], [px + sx + ex, 0.04, pz + sz + ez], [px + sx - ex, 0.04, pz + sz - ez], [1.25, 1.05, 0.55]);
+        quad('road', [px - sx - ex, 0.04, pz - sz - ez], [px - sx + ex, 0.04, pz - sz + ez], [px + sx + ex, 0.04, pz + sz + ez], [px + sx - ex, 0.04, pz + sz - ez], [1.9, 1.6, 0.85]);
       }
     };
     road(HW + 2, 2.3, 700, 2.3, 9); // east

@@ -7,7 +7,8 @@ import { rollItem } from '../src/sim/itemGen';
 import { protectionOf } from '../src/sim/armor';
 import { makeRng } from '../src/sim/rng';
 import { ITEMS, type ItemStack } from '../src/sim/items';
-import { ENEMY_TYPES } from '../src/sim/ai/enemyConfig';
+import { ENEMY_SPAWN, ENEMY_TYPES } from '../src/sim/ai/enemyConfig';
+ENEMY_SPAWN.outdoors = true; // outdoor enemies are off in the game for now; keep testing their weapons
 import type { Enemy } from '../src/sim/ai/EnemySystem';
 import { newProfile, startRaid, settleRaid } from '../src/meta/economy';
 let seq = 0;

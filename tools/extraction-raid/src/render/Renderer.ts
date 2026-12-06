@@ -9,6 +9,7 @@ import { weaponSolid } from './gfx/weapons';
 import { gearSolid, tierOf } from './gfx/outfits';
 import type { MapData, BoxKind } from '../sim/mapData';
 import { WarehouseView } from './warehouse/WarehouseView';
+import { DistrictView } from './district/DistrictView';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import type { Cell } from './warehouse/cells';
@@ -100,6 +101,8 @@ export class Renderer {
     // Surrounding city + sky (built last: the sky's material sorts last, so it only fills uncovered pixels).
     this.surroundings = new Surroundings(scene, world.map.size, quality);
   }
+  /** Outdoor district inside the play area: ground, road, car park, vehicles, props. */
+  district!: DistrictView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
   surroundings!: Surroundings;
 
@@ -123,11 +126,11 @@ export class Renderer {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
       berm: '#76705f', car: '#3d5a80', bed: '#d8d8d0', rack: '#5b6470', extractWall: '#7e8c6d', bunker: '#6e7368',
-      stairs: '#c9a227', platform: '#6c7176', scaffold: '#4d5256', hidden: '#000000',
+      stairs: '#c9a227', platform: '#6c7176', scaffold: '#4d5256', hidden: '#000000', prop: '#000000',
     };
     const groups = new Map<BoxKind, any[]>();
     map.boxes.forEach((b, i) => {
-      if (b.kind === 'floor' || b.kind === 'container' || b.kind === 'hidden') return; // ground drawn below; containers drawn individually; hidden = collision only
+      if (b.kind === 'floor' || b.kind === 'container' || b.kind === 'hidden' || b.kind === 'prop') return; // ground + props = DistrictView; containers drawn individually; hidden = collision only
       if (this.warehouse.owned.has(b)) return; // the main warehouse has its own textured view
       const m = BB.MeshBuilder.CreateBox(`b${i}`, { width: b.max.x - b.min.x, height: b.max.y - b.min.y, depth: b.max.z - b.min.z }, this.scene);
       m.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
@@ -159,29 +162,8 @@ export class Renderer {
       this.freeze(ramp);
     }
 
-    // Ground: one quad with a tiny procedural 2x2 checker (2 m tiles) for motion readability.
-    const { w, d } = map.size;
-    const ground = BB.MeshBuilder.CreateGround('floor', { width: w + 4, height: d + 4 }, this.scene);
-    const fm = new BB.StandardMaterial('floorMat', this.scene);
-    const px = new Uint8Array([120, 128, 112, 108, 116, 101, 108, 116, 101, 120, 128, 112]);
-    const tex = BB.RawTexture.CreateRGBTexture(px, 2, 2, this.scene, false, false, BB.Texture.NEAREST_SAMPLINGMODE);
-    tex.wrapU = tex.wrapV = BB.Texture.WRAP_ADDRESSMODE;
-    tex.uScale = (w + 4) / 4; tex.vScale = (d + 4) / 4;
-    fm.diffuseTexture = tex; fm.specularColor = BB.Color3.Black();
-    ground.material = fm;
-    this.freeze(ground);
-
-    // Roads: flat strips just above the ground (visual only).
-    const roadParts: any[] = [];
-    for (const r of map.roads) for (let i = 0; i < r.pts.length - 1; i++) {
-      const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1];
-      const len = Math.hypot(bx - ax, bz - az);
-      const seg = BB.MeshBuilder.CreateGround('road', { width: r.width, height: len + r.width * 0.5 }, this.scene);
-      seg.position.set((ax + bx) / 2, 0.015, (az + bz) / 2);
-      seg.rotation.y = Math.atan2(bx - ax, bz - az);
-      roadParts.push(seg);
-    }
-    if (roadParts.length) { const roads = BB.Mesh.MergeMeshes(roadParts, true, true); roads.material = this.mat('road', '#6b6d68'); this.freeze(roads); }
+    // Ground, road, car park, pavements, vehicles and props: DistrictView (textured, baked light).
+    this.district = new DistrictView(this.scene, map, this.quality);
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);

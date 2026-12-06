@@ -1,0 +1,155 @@
+// Outdoor district around the main warehouse (pure data, no Babylon): a road from the blocked tunnel in the west,
+// around the warehouse past its main entrance, to the barricaded city street in the east; the supermarket car
+// park in front of the entrance with pavements + kerbs, street lights and abandoned vehicles/props.
+// mapData adds `boxes` (collision, kind 'prop') to the map; render/district draws everything from this spec.
+import { v3 } from './math';
+import type { Box } from './mapData';
+
+/** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
+export type R2 = [number, number, number, number];
+export type VehicleKind = 'car' | 'van' | 'lorry';
+export interface DVehicle { kind: VehicleKind; x: number; z: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number }
+export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
+export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
+export interface DLamp { x: number; z: number; yaw: number; lean?: number }
+export interface District {
+  road: { rects: R2[]; centre: [number, number][]; width: number; entries: R2[]; crossing: R2 };
+  lot: R2;
+  /** Raised pavements (top at WALK_H) with kerbs. */
+  walks: R2[];
+  /** Stall line segments [x0, z0, x1, z1] (painted). */
+  stalls: R2[];
+  doorGap: R2;
+  vehicles: DVehicle[];
+  props: DProp[];
+  lamps: DLamp[];
+  boxes: Box[];
+}
+
+export const WALK_H = 0.12;
+/** Vehicle footprints (half width, half length) and body heights. */
+export const VEH = {
+  car: { hw: 0.9, hl: 2.15, h: 1.45 },
+  van: { hw: 0.97, hl: 2.45, h: 1.95 },
+  lorry: { hw: 1.22, hl: 4.3, h: 3.5 },
+} as const;
+const PROP = { trolley: [0.29, 0.48, 1.0], bin: [0.3, 0.37, 1.1], dumpster: [0.95, 0.55, 1.35], jersey: [1.0, 0.3, 0.85], trolleyDown: [0.5, 0.48, 0.6] } as const;
+
+/** Local (lx, lz) → world, yaw around y; local +z = nose / long axis. */
+export const toWorld = (x: number, z: number, yaw: number, lx: number, lz: number): [number, number] =>
+  [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+
+/** AABB around a rotated rectangle (centre, half sizes, yaw), shrunk a little so it hugs the shape. */
+function obb(x: number, z: number, hw: number, hl: number, yaw: number, y0: number, y1: number, shrink = 0.06): Box {
+  const c = [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([a, b]) => toWorld(x, z, yaw, a, b));
+  const xs = c.map((p) => p[0]), zs = c.map((p) => p[1]);
+  return { min: v3(Math.min(...xs) + shrink, y0, Math.min(...zs) + shrink), max: v3(Math.max(...xs) - shrink, y1, Math.max(...zs) - shrink), kind: 'prop' };
+}
+
+/** Collision for a vehicle: slices along its length (a diagonal vehicle is not one big square). */
+export function vehicleBoxes(v: DVehicle): Box[] {
+  const d = VEH[v.kind], n = v.kind === 'lorry' ? 6 : 3, out: Box[] = [];
+  const diag = Math.abs(Math.sin(2 * v.yaw)) > 0.2, k = diag ? n + 2 : n;
+  for (let i = 0; i < k; i++) {
+    const a = -d.hl + (2 * d.hl * i) / k, b = a + (2 * d.hl) / k, mid = (a + b) / 2;
+    const f = (mid + d.hl) / (2 * d.hl); // 0 = rear, 1 = nose
+    let h: number = d.h;
+    if (v.kind === 'car') h = f < 0.22 ? 1.0 : f > 0.75 ? 0.95 : d.h;
+    if (v.kind === 'van') h = f > 0.8 ? 1.25 : d.h;
+    if (v.kind === 'lorry') h = f > 0.74 ? 2.9 : d.h;
+    const [cx, cz] = toWorld(v.x, v.z, v.yaw, 0, mid);
+    out.push(obb(cx, cz, d.hw, (b - a) / 2, v.yaw, 0, h));
+  }
+  return out;
+}
+
+export function propBoxes(p: DProp): Box[] {
+  if (p.kind === 'trolleyRow') { const n = p.n ?? 3, hl = 0.48 + 0.17 * (n - 1); const [cx, cz] = toWorld(p.x, p.z, p.yaw, 0, -0.17 * (n - 1)); return [obb(cx, cz, 0.29, hl, p.yaw, 0, 1.0)]; }
+  const [hw, hl, h] = PROP[p.kind];
+  return [obb(p.x, p.z, hw, hl, p.yaw, 0, h, 0.02)];
+}
+export const lampBox = (l: DLamp): Box => ({ min: v3(l.x - 0.14, 0, l.z - 0.14), max: v3(l.x + 0.14, 6.4, l.z + 0.14), kind: 'prop' });
+
+/**
+ * @param hw/hd   half size of the map
+ * @param wh      main warehouse outer wall faces [x0, z0, x1, z1] and the x of the main door's centre
+ */
+export function buildDistrict(hw: number, wh: R2, doorX: number): District {
+  const RW = 9, RZ = 2.3; // road width; the tunnel (west) and the city street (east) both meet the line at z = RZ
+  const LX = 40; // x of the road legs going round the warehouse
+  const SZ = -51.8; // z of the road along the front
+  const h = RW / 2, E = hw + 2; // roads run 2 m past the line to meet the outside roads
+  const road: R2[] = [
+    [-E, RZ - h, -LX + h, RZ + h], // west leg (from the tunnel)
+    [-LX - h, SZ - h, -LX + h, RZ - h], // round the west side
+    [-LX + h, SZ - h, LX - h, SZ + h], // along the front
+    [LX - h, SZ - h, LX + h, RZ - h], // round the east side
+    [LX - h, RZ - h, E, RZ + h], // east leg (to the city street)
+  ];
+  const centre: [number, number][] = [[-E, RZ], [-LX, RZ], [-LX, SZ], [LX, SZ], [LX, RZ], [E, RZ]];
+  const IN = LX - h - 2; // inner pavement edge (x) = 33.5
+  const fz = wh[1], lotN = fz - 2.3, lotS = SZ + h + 2; // car park between the front walk and the inner pavement
+  const lot: R2 = [-IN, lotS, IN, lotN];
+  const entries: R2[] = [[-22, SZ + h, -16, lotS], [16, SZ + h, 22, lotS]];
+  const walks: R2[] = [
+    [-IN, lotN, IN, fz], // walkway along the shop front
+    [-LX + h, lotS, -IN, RZ + h + 2], [IN, lotS, LX - h, RZ + h + 2], // inner pavements of the side legs
+    [-LX + h, SZ + h, -22, lotS], [-16, SZ + h, 16, lotS], [22, SZ + h, LX - h, lotS], // inner pavement of the front road (gaps = entries)
+    [-hw, RZ + h, -LX + h, RZ + h + 2], [LX - h, RZ + h, hw, RZ + h + 2], // north side of the west / east legs
+    [-hw, RZ - h - 2, -LX - h, RZ - h], [LX + h, RZ - h - 2, hw, RZ - h], // south side of the west / east legs
+    [-LX - h - 2, SZ - h - 2, -LX - h, RZ - h - 2], [LX + h, SZ - h - 2, LX + h + 2, RZ - h - 2], // outer side of the corners
+    [-LX - h, SZ - h - 2, LX + h, SZ - h], // south side of the front road
+    [-IN, -15.6, wh[0], -12.4], [wh[2], -15.6, IN, -12.4], // paths from the side doors to the road
+  ];
+  // Stalls: north row nose-in to the shop (gap in front of the door), aisle, south row facing it.
+  const S = 2.6, sl = 5, stalls: R2[] = [];
+  const doorGap: R2 = [doorX - 3.6, lotN - sl, doorX + 3.6, lotN];
+  for (const side of [-1, 1]) for (let k = 0; k <= 11; k++) {
+    const x = doorX + side * (3.6 + k * S);
+    if (Math.abs(x) > IN - 0.6) continue;
+    stalls.push([x - 0.06, lotN - sl, x + 0.06, lotN - 0.15]);
+  }
+  for (let x = -IN + 1; x <= IN - 0.9; x += S) {
+    if (entries.some((e) => x > e[0] - 1.4 && x < e[2] + 1.4)) continue; // keep the driveways clear
+    stalls.push([x - 0.06, lotS + 0.15, x + 0.06, lotS + sl]);
+  }
+  const crossing: R2 = [doorX - 1.6, SZ - h, doorX + 1.6, SZ + h];
+
+  // Abandoned vehicles: some neatly parked, most left crooked or across lines (evacuation).
+  const vehicles: DVehicle[] = [
+    { kind: 'van', x: doorX - 13.0, z: lotN - 2.55, yaw: 0, color: [0.82, 0.8, 0.74], rust: 0.5 },
+    { kind: 'car', x: doorX + 15.2, z: lotN - 2.7, yaw: 0.38, color: [0.62, 0.22, 0.2], rust: 0.7, smashed: true },
+    { kind: 'van', x: -21.5, z: lotN - 7.4, yaw: 1.15, color: [0.32, 0.42, 0.55], rust: 0.4 },
+    { kind: 'car', x: 11.5, z: lotS + 2.4, yaw: 2.55, color: [0.35, 0.47, 0.36], rust: 0.6, flat: 0.06 },
+    { kind: 'car', x: -9.5, z: SZ + 0.6, yaw: 1.33, color: [0.45, 0.45, 0.47], rust: 1, smashed: true, flat: -0.07 },
+    { kind: 'van', x: -LX + 0.8, z: -23, yaw: 0.22, color: [0.8, 0.6, 0.32], rust: 0.55 },
+    { kind: 'lorry', x: 25, z: SZ - 1.0, yaw: -Math.PI / 2 - 0.12, color: [0.86, 0.86, 0.82], cab: [0.6, 0.18, 0.15], rust: 0.45 },
+  ];
+  const props: DProp[] = [
+    { kind: 'trolleyRow', x: doorX + 4.9, z: lotN - 1.2, yaw: Math.PI, n: 4 },
+    { kind: 'trolley', x: doorX + 6.6, z: lotN - 7.2, yaw: 0.8 },
+    { kind: 'trolleyDown', x: doorX - 6.2, z: lotS + 1.9, yaw: 2.0 },
+    { kind: 'trolley', x: 27, z: lotN - 6.8, yaw: -0.5 },
+    { kind: 'trolley', x: -14.8, z: SZ + 3.1, yaw: 1.2 },
+    { kind: 'bin', x: doorX - 8.4, z: fz - 1.0, yaw: 0.05, color: [0.25, 0.4, 0.3] },
+    { kind: 'bin', x: doorX - 9.3, z: fz - 1.05, yaw: -0.1, color: [0.28, 0.3, 0.33] },
+    { kind: 'bin', x: doorX + 19.5, z: fz - 1.0, yaw: 0.25, color: [0.25, 0.4, 0.3] },
+    { kind: 'dumpster', x: wh[0] - 3.4, z: -22.5, yaw: Math.PI / 2, color: [0.26, 0.38, 0.33] },
+    { kind: 'dumpster', x: wh[2] + 3.4, z: -21.5, yaw: Math.PI / 2 + 0.1, color: [0.32, 0.36, 0.44] },
+    { kind: 'jersey', x: -LX - 1.9, z: -9.5, yaw: 0.12 },
+    { kind: 'jersey', x: -LX + 0.4, z: -9.9, yaw: -0.2 },
+    { kind: 'jersey', x: -IN + 1.2, z: lotN - 9.2, yaw: Math.PI / 2 },
+    { kind: 'jersey', x: -IN + 1.3, z: lotN - 11.6, yaw: Math.PI / 2 + 0.25 },
+    { kind: 'jersey', x: LX + 1.6, z: -34, yaw: -0.35 },
+    { kind: 'jersey', x: 36.5, z: SZ + 2.2, yaw: 0.6 },
+  ];
+  const lamps: DLamp[] = [];
+  for (const x of [-30, -11, 9, 30]) lamps.push({ x, z: lotS - 1, yaw: Math.PI }); // over the front road, arm to the south
+  for (const z of [-36, -18, 0]) { lamps.push({ x: -IN - 1, z, yaw: -Math.PI / 2 }); lamps.push({ x: IN + 1, z, yaw: Math.PI / 2, lean: z === -18 ? 0.09 : 0 }); }
+  for (const x of [-52, -68]) lamps.push({ x, z: RZ + h + 1, yaw: Math.PI });
+  for (const x of [52, 68]) lamps.push({ x, z: RZ + h + 1, yaw: Math.PI });
+  for (const x of [-22, 22]) lamps.push({ x, z: SZ - h - 1, yaw: 0 });
+
+  const boxes: Box[] = [...vehicles.flatMap(vehicleBoxes), ...props.flatMap(propBoxes), ...lamps.map(lampBox)];
+  return { road: { rects: road, centre, width: RW, entries, crossing }, lot, walks, stalls, doorGap, vehicles, props, lamps, boxes };
+}

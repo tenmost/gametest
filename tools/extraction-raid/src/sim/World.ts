@@ -81,7 +81,7 @@ export class World {
     this.duration = this.raidTimeLeft = duration;
     this.grid = new BoxGrid(map.boxes);
     const t = map.targetSpawn;
-    this.targets.push({ id: this.nextId++, pos: copy(t.pos), yaw: t.yaw, hp: TARGET.maxHp, dead: false, respawnIn: 0 });
+    if (RAID.practiceTarget) this.targets.push({ id: this.nextId++, pos: copy(t.pos), yaw: t.yaw, hp: TARGET.maxHp, dead: false, respawnIn: 0 });
     this.spawnLoot();
     this.ai = new EnemySystem(this, makeRng(seed ^ 0x5eed));
     this.ai.spawnAll(() => this.nextId++);

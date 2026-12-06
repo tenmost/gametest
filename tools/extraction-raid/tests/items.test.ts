@@ -6,6 +6,8 @@ import { makeRng } from '../src/sim/rng';
 import { BOW } from '../src/sim/config';
 import { buildRaidMap } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
+import { RAID as RAID_CFG } from '../src/sim/config';
+RAID_CFG.practiceTarget = true; // the shooting dummy is off in the game; these tests shoot at it
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const rng = makeRng(42);
 const N = 200000;

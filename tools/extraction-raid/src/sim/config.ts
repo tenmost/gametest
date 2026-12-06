@@ -54,7 +54,10 @@ export const INTERACT = { range: 2.4 };
 
 export const BANDAGE = { duration: 3, heal: 25 };
 
-export const RAID = { duration: 15 * 60 }; // seconds; configurable raid length
+export const RAID = {
+  duration: 15 * 60, // seconds; configurable raid length
+  practiceTarget: false, // old shooting dummy (map.targetSpawn); off in the game since Dec 2026 — tests switch it on
+};
 
 // Extraction balance. Times in seconds. Requirements are checked by handlers in extraction.ts.
 export const EXTRACT_TYPES: Record<'standard' | 'bunker', import('./extraction').ExtractType> = {

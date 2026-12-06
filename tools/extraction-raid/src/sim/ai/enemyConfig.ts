@@ -119,6 +119,9 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
 };
 
 export const ENEMY_SPAWN = {
+  // Dec 2026 (Dainis): only the enemies inside the main warehouse for now (storage bandits, elites, boss).
+  // true = also scavengers + bandits outside (tests switch it on).
+  outdoors: false,
   scavengers: 10,
   bandits: 6,
   storageBandits: 2, // extra bandits inside the warehouse's restricted storage (behind the one-way drop)
