@@ -43,7 +43,7 @@ for (const [name, vp] of [['phone', { width: 844, height: 390 }], ['tablet', { w
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   await pg.tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(150);
   ok(await pg.isVisible('#touch .joy-base') && await pg.isVisible('#touch .tb.fire'), 'touch controls visible');
-  await G(pg, () => { const g = window.__game, p = g.world.players.get(1); g.world.addItem(p, 'bow', 1); g.world.addItem(p, 'arrows', 10); g.world.addItem(p, 'bandage', 2); p.pos = { x: -2, y: 0, z: 4 }; p.prevPos = { ...p.pos }; g.world.loot.length = 0; });
+  await G(pg, () => { const g = window.__game, p = g.world.players.get(1); g.world.addItem(p, 'bow', 1); g.world.addItem(p, 'arrows', 10); g.world.addItem(p, 'bandage', 2); p.pos = { x: -20, y: 0, z: 35 }; // open yard north of the warehouse p.prevPos = { ...p.pos }; g.world.loot.length = 0; });
 
   // 1. Move + look + attack at the same time (3 fingers)
   const joy = await center(pg, '#touch .joy-base');
@@ -145,7 +145,7 @@ console.log('== pc');
   const { ctx, pg, errs } = await boot({ viewport: { width: 1280, height: 720 } });
   await pg.click('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(150);
   ok(!(await pg.isVisible('#touch')) && !(await pg.isVisible('#touch .joy-base')), 'desktop: no joystick or touch buttons');
-  await G(pg, () => { const g = window.__game, p = g.world.players.get(1); g.world.addItem(p, 'bow', 1); g.world.addItem(p, 'arrows', 5); g.world.addItem(p, 'bandage', 1); p.pos = { x: -2, y: 0, z: 4 }; p.prevPos = { ...p.pos }; g.world.loot.length = 0; });
+  await G(pg, () => { const g = window.__game, p = g.world.players.get(1); g.world.addItem(p, 'bow', 1); g.world.addItem(p, 'arrows', 5); g.world.addItem(p, 'bandage', 1); p.pos = { x: -20, y: 0, z: 35 }; // open yard north of the warehouse p.prevPos = { ...p.pos }; g.world.loot.length = 0; });
   // In headless the pointer lock may not engage; the game falls back to drag-look. Simulate keys/mouse buttons.
   const s0 = await me(pg);
   await pg.keyboard.down('KeyW'); await pg.waitForTimeout(400); await pg.keyboard.up('KeyW');

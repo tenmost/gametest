@@ -53,7 +53,7 @@ for (const seed of [1, 2, 3]) {
   const c = (k: string) => w.ai.enemies.filter((e) => e.kind === k).length;
   const spawnOk = w.ai.enemies.every((e) => map.spawns.every((s) => d2(s.pos, e.pos) >= ENEMY_SPAWN.minDistFromPlayerSpawn));
   const extractOk = w.ai.enemies.every((e) => map.extracts.every((x) => !(e.pos.x > x.min.x - 6 && e.pos.x < x.max.x + 6 && e.pos.z > x.min.z - 6 && e.pos.z < x.max.z + 6)));
-  ok(c('scavenger') === 10 && c('bandit') === 6 && c('elite') === 4 && c('boss') === 1 && c('miniboss') <= 2, `seed ${seed}: 10 scav, 6 bandits, 4 elites, boss, ${c('miniboss')} mini-boss(es)`);
+  ok(c('scavenger') === 10 && c('bandit') === ENEMY_SPAWN.bandits + ENEMY_SPAWN.storageBandits && c('elite') === 4 && c('boss') === 1 && c('miniboss') <= 2, `seed ${seed}: 10 scav, ${ENEMY_SPAWN.bandits}+${ENEMY_SPAWN.storageBandits} bandits, 4 elites, boss, ${c('miniboss')} mini-boss(es)`);
   ok(spawnOk && extractOk, `seed ${seed}: no enemy within 35 m of a player spawn or in an extraction zone`);
 }
 {
@@ -63,7 +63,7 @@ for (const seed of [1, 2, 3]) {
   let minis = 0; for (let s = 0; s < 40; s++) minis += new World(map, 100 + s).ai.enemies.filter((e) => e.kind === 'miniboss').length;
   ok(minis === 0, `four enemy categories only: no mini-bosses (${minis} in 40 raids)`);
   const boss = new World(map, 5).ai.enemies.find((e) => e.kind === 'boss')!;
-  ok(d2(boss.pos, map.territories.market.center) < 5, 'main boss spawns in the central market');
+  ok(d2(boss.pos, map.territories.market.center) < 5, 'main boss spawns in the boss chamber');
 }
 
 // ---------- Sight: walls block, awareness takes time ----------
@@ -159,8 +159,8 @@ for (const seed of [1, 2, 3]) {
 {
   const { w, p, run, put } = setup(7, (e) => e.kind === 'boss');
   const b = w.ai.enemies[0], c = map.territories.market.center;
-  put(c.x, c.z - 10); b.yaw = Math.PI; b.homeYaw = Math.PI; b.state = 'guard'; run(3);
-  ok(b.state === 'chase', 'boss engages a player in the market');
+  put(b.pos.x + 5, b.pos.z); b.yaw = Math.PI / 2; b.homeYaw = b.yaw; b.state = 'guard'; run(3);
+  ok(b.state === 'chase', 'boss engages a player in his chamber');
   let maxOut = 0;
   // Player runs far south out of the market.
   for (let i = 0; i < 40; i++) { put(c.x + 2, c.z - 18 - i * 1.5); run(0.25, {}, () => { maxOut = Math.max(maxOut, d2(b.pos, c)); }); if (p.status !== 'alive') break; }

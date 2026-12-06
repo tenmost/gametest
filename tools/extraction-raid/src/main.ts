@@ -1,4 +1,4 @@
-import { buildRaidMap } from './sim/mapData';
+import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession } from './net/Session';
 import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
 import { type Account, getAccount } from './meta/account';
@@ -297,7 +297,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     for (const en of world.ai.enemies) {
       if (!en.type.boss || en.state === 'dead') continue;
       const d = Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z);
-      if ((en.engaged || d < 18) && d < bd) { bd = d; boss = { name: en.name, hp: en.hp, max: en.maxHp }; }
+      // Close by only counts inside his own area (the walls hide him; no bar through the chamber walls).
+      const near = d < 18 && (!en.territory || inTerritory(en.territory, me.pos));
+      if ((en.engaged || near) && d < bd) { bd = d; boss = { name: en.name, hp: en.hp, max: en.maxHp }; }
     }
     hud.setBoss(boss);
     hud.setExtract(ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);

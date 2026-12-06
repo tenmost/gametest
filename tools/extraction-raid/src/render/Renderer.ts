@@ -105,10 +105,11 @@ export class Renderer {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
       berm: '#76705f', car: '#3d5a80', bed: '#d8d8d0', rack: '#5b6470', extractWall: '#7e8c6d', bunker: '#6e7368',
+      stairs: '#c9a227', platform: '#6c7176', scaffold: '#4d5256', hidden: '#000000',
     };
     const groups = new Map<BoxKind, any[]>();
     map.boxes.forEach((b, i) => {
-      if (b.kind === 'floor' || b.kind === 'container') return; // ground drawn below; containers drawn individually
+      if (b.kind === 'floor' || b.kind === 'container' || b.kind === 'hidden') return; // ground drawn below; containers drawn individually; hidden = collision only
       const m = BB.MeshBuilder.CreateBox(`b${i}`, { width: b.max.x - b.min.x, height: b.max.y - b.min.y, depth: b.max.z - b.min.z }, this.scene);
       m.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
       (groups.get(b.kind) ?? groups.set(b.kind, []).get(b.kind)!).push(m);
@@ -117,6 +118,26 @@ export class Renderer {
       const merged = BB.Mesh.MergeMeshes(meshes, true, true);
       merged.material = this.mat(kind, colors[kind]);
       this.freeze(merged);
+    }
+
+    // Inclined shipping containers (exit ramps): floor, roof and two sides, tilted; both ends open.
+    for (const [i, r] of (map.ramps ?? []).entries()) {
+      const L = Math.hypot(r.z1 - r.z0, r.y1 - r.y0), W = r.x1 - r.x0, T = 0.1, ang = Math.atan2(r.y1 - r.y0, r.z1 - r.z0);
+      const parts = [
+        BB.MeshBuilder.CreateBox(`rf${i}`, { width: W, height: T, depth: L }, this.scene), // floor
+        BB.MeshBuilder.CreateBox(`rr${i}`, { width: W, height: T, depth: L }, this.scene), // roof
+        BB.MeshBuilder.CreateBox(`rl${i}`, { width: T, height: r.h, depth: L }, this.scene),
+        BB.MeshBuilder.CreateBox(`rs${i}`, { width: T, height: r.h, depth: L }, this.scene),
+      ];
+      parts[0].position.set(0, T / 2 + 0.05, 0); parts[1].position.set(0, r.h - T / 2, 0);
+      parts[2].position.set(-W / 2 + T / 2, r.h / 2, 0); parts[3].position.set(W / 2 - T / 2, r.h / 2, 0);
+      const ramp = BB.Mesh.MergeMeshes(parts, true, true);
+      // Local origin = middle of the floor's centre line; tilt so +z goes up.
+      ramp.position.set((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, (r.z0 + r.z1) / 2);
+      ramp.rotation.x = -ang;
+      ramp.material = this.mat('ramp', '#a8432c');
+      if (ramp.material) ramp.material.backFaceCulling = false;
+      this.freeze(ramp);
     }
 
     // Ground: one quad with a tiny procedural 2x2 checker (2 m tiles) for motion readability.

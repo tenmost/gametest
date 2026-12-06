@@ -5,7 +5,8 @@ import { isFree } from './physics';
 
 export type BoxKind =
   | 'floor' | 'wall' | 'building' | 'house' | 'roof' | 'shelf' | 'crate' | 'counter' | 'pallet' | 'freezer'
-  | 'container' | 'shipping' | 'barrier' | 'berm' | 'car' | 'bed' | 'rack' | 'extractWall' | 'bunker';
+  | 'container' | 'shipping' | 'barrier' | 'berm' | 'car' | 'bed' | 'rack' | 'extractWall' | 'bunker'
+  | 'stairs' | 'platform' | 'scaffold' | 'hidden'; // hidden = collision only (inside the exit ramp), never drawn
 export type LootTier = 'low' | 'mid' | 'high';
 export type Side = 'north' | 'south';
 export interface Box { min: V3; max: V3; kind: BoxKind }
@@ -20,7 +21,11 @@ export interface Area { name: string; min: V3; max: V3; tier: LootTier }
 export interface Road { pts: [number, number][]; width: number }
 export type AnchorKind = 'scavenger' | 'bandit' | 'elite' | 'miniboss' | 'boss';
 export interface AiAnchor { kind: AnchorKind; pos: V3; area: string }
-export interface Territory { center: V3; radius: number }
+export interface Rect { min: V3; max: V3 }
+/** Guard area. With `rect` the area is that rectangle (minus `exclude`), otherwise a circle. */
+export interface Territory { center: V3; radius: number; rect?: Rect; exclude?: Rect[] }
+/** Inclined shipping container (visual): rises along +z from (z0, y0) to (z1, y1). Collision is in `boxes`. */
+export interface Ramp { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number; h: number }
 export interface MapData {
   name: string;
   size: { w: number; d: number }; // metres, centred on 0,0
@@ -38,6 +43,17 @@ export interface MapData {
   territories: Record<string, Territory>;
   /** Cover spots bosses can fall back to (inside their territory). */
   coverPoints: V3[];
+  ramps: Ramp[];
+  /** Areas used by tests / tools: the restricted storage zone and the boss chamber. */
+  zones: Record<string, Rect>;
+}
+
+export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
+  if (!t.rect) return Math.hypot(p.x - t.center.x, p.z - t.center.z) <= t.radius + margin;
+  const r = t.rect;
+  if (p.x < r.min.x - margin || p.x > r.max.x + margin || p.z < r.min.z - margin || p.z > r.max.z + margin) return false;
+  for (const e of t.exclude ?? []) if (p.x > e.min.x && p.x < e.max.x && p.z > e.min.z && p.z < e.max.z) return false;
+  return true;
 }
 
 // ---- Sketch → world conversion -------------------------------------------------------------
@@ -54,16 +70,18 @@ const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: num
 /** Box from a sketch rectangle (u0,v0)-(u1,v1). */
 const sbox = (u0: number, v0: number, u1: number, v1: number, h: number, kind: BoxKind, y0 = 0) => box(X(u0), y0, Z(v0), X(u1), y0 + h, Z(v1), kind);
 
-/** Straight wall from (a) to (b) along one axis, with door gaps [centre, width] and lintels above doors. */
-function wall(axis: 'x' | 'z', fixed: number, a: number, b: number, gaps: [number, number][], t: number, h: number, kind: BoxKind, doorH = 2.6): Box[] {
+/** Straight wall from (a) to (b) along one axis, with openings [centre, width, bottom?, top?]: solid below `bottom`
+ *  (a window sill) and above `top` (a lintel; default doorH). */
+type Gap = [number, number] | [number, number, number, number];
+function wall(axis: 'x' | 'z', fixed: number, a: number, b: number, gaps: Gap[], t: number, h: number, kind: BoxKind, doorH = 2.6): Box[] {
   const lo = Math.min(a, b), hi = Math.max(a, b), out: Box[] = [];
-  const g = gaps.map(([c, w]) => [c - w / 2, c + w / 2]).sort((p, q) => p[0] - q[0]);
+  const g = gaps.map(([c, w, y0, y1]) => [c - w / 2, c + w / 2, y0 ?? 0, y1 ?? doorH]).sort((p, q) => p[0] - q[0]);
   let cur = lo;
   const seg = (s: number, e: number, y0: number, y1: number) => {
     if (e - s < 0.05 || y1 - y0 < 0.05) return;
     out.push(axis === 'x' ? box(s, y0, fixed - t / 2, e, y1, fixed + t / 2, kind) : box(fixed - t / 2, y0, s, fixed + t / 2, y1, e, kind));
   };
-  for (const [s, e] of g) { seg(cur, s, 0, h); seg(s, e, doorH, h); cur = e; }
+  for (const [s, e, y0, y1] of g) { seg(cur, s, 0, h); seg(s, e, 0, y0); seg(s, e, y1, h); cur = e; }
   seg(cur, hi, 0, h);
   return out;
 }
@@ -71,7 +89,7 @@ function wall(axis: 'x' | 'z', fixed: number, a: number, b: number, gaps: [numbe
 type DoorSide = 'n' | 's' | 'e' | 'w';
 interface BuildingSpec {
   name: string; rect: [number, number, number, number]; h: number; tier: LootTier; kind?: BoxKind;
-  doors: [DoorSide, number, number][]; // side, position 0..1 along the wall (west→east / south→north), width m
+  doors: ([DoorSide, number, number] | [DoorSide, number, number, number, number])[]; // side, position 0..1 along the wall (west→east / south→north), width m [, sill, top]
   inside?: [number, number, number, number, number, BoxKind][]; // fx0, fz0, fx1, fz1, height, kind (fractions of the interior)
   containers?: [number, number][]; // fractions
   lootGrid?: number; // spacing of floor loot candidates (m)
@@ -97,7 +115,10 @@ export function buildRaidMap(): MapData {
   const B = (spec: BuildingSpec) => {
     const [u0, v0, u1, v1] = spec.rect;
     const x0 = X(u0), x1 = X(u1), z0 = Z(v1), z1 = Z(v0), t = 0.4, h = spec.h, kind = spec.kind ?? 'building';
-    const gaps = (side: DoorSide) => spec.doors.filter((d) => d[0] === side).map(([, f, w]) => (side === 'n' || side === 's' ? [x0 + (x1 - x0) * f, w] : [z0 + (z1 - z0) * f, w]) as [number, number]);
+    const gaps = (side: DoorSide) => spec.doors.filter((d) => d[0] === side).map(([, f, w, y0, y1]) => {
+      const c = side === 'n' || side === 's' ? x0 + (x1 - x0) * f : z0 + (z1 - z0) * f;
+      return (y0 === undefined ? [c, w] : [c, w, y0, y1]) as Gap;
+    });
     boxes.push(...wall('x', z1, x0, x1, gaps('n'), t, h, kind));
     boxes.push(...wall('x', z0, x0, x1, gaps('s'), t, h, kind));
     boxes.push(...wall('z', x0, z0, z1, gaps('w'), t, h, kind));
@@ -145,32 +166,115 @@ export function buildRaidMap(): MapData {
       [0.62, 0.65, 0.8, 0.8, 1.8, 'pallet'], [0.42, 0.4, 0.5, 0.6, 3, 'rack'], [0.9, 0.3, 1, 0.7, 3, 'rack']],
     containers: [[0.38, 0.1], [0.7, 0.9], [0.05, 0.45]] });
 
-  // Main market: central high-value building.
-  const mk: BuildingSpec = { name: 'Main market', rect: [127, 183, 232, 256], h: 5.5, tier: 'high',
-    doors: [['w', 0.5, 3], ['e', 0.5, 3], ['n', 0.3, 3], ['n', 0.7, 3], ['s', 0.5, 6], ['s', 0.2, 3]],
-    inside: [], containers: [[0.1, 0.95], [0.4, 0.95], [0.6, 0.95], [0.9, 0.95], [0.5, 0.05]], lootGrid: 6 };
-  B(mk);
-  {
-    const x0 = X(127), x1 = X(232), z0 = Z(256), z1 = Z(183);
-    // Storage room along the north wall (two openings).
-    boxes.push(...wall('x', z1 - 4.2, x0, x1, [[-8, 2.4], [8, 2.4]], 0.3, 5.5, 'building'));
-    // Shelf aisles with ledges (loot sits on them), split by a cross-aisle.
-    // Central arena for the boss fight: no shelves at x=±4, four pillars + low barriers for cover.
-    for (const x of [-16, -10, 10, 16]) for (const [za, zb] of [[z0 + 9, z0 + 15.5], [z0 + 17.5, z1 - 6]]) {
-      const zc = (za + zb) / 2, L = zb - za;
-      boxes.push(box(x - 0.35, 0, zc - L / 2, x + 0.35, 2.2, zc + L / 2, 'shelf'));
-      boxes.push(box(x - 0.75, 0, zc - L / 2, x + 0.75, 0.35, zc + L / 2, 'shelf'));
-      boxes.push(box(x - 0.75, 1.0, zc - L / 2, x + 0.75, 1.08, zc + L / 2, 'shelf'));
-      for (let z = za + 1; z < zb; z += 2.2) for (const s of [-1, 1]) loot.push({ pos: v3(x + s * 0.55, 0.35, z), tier: 'high' }, { pos: v3(x + s * 0.55, 1.08, z + 1.1), tier: 'high' });
-    }
-    // Checkouts near the main entrance.
-    for (const x of [-12, 12]) { boxes.push(box(x - 0.5, 0, z0 + 4, x + 0.5, 1, z0 + 6.4, 'counter')); loot.push({ pos: v3(x, 1, z0 + 5.2), tier: 'high' }); }
-    for (const [px, pz] of [[-5, z0 + 11], [5, z0 + 11], [-5, z0 + 23], [5, z0 + 23]]) boxes.push(box(px - 0.65, 0, pz - 0.65, px + 0.65, 5.5, pz + 0.65, 'berm'));
-    boxes.push(box(-1.4, 0, z0 + 7, 1.4, 1.1, z0 + 7.6, 'barrier'));
-    boxes.push(box(-1.4, 0, z1 - 7.6, 1.4, 1.1, z1 - 7, 'barrier'));
-    for (const [px, pz] of [[-5, z0 + 11], [5, z0 + 11], [-5, z0 + 23], [5, z0 + 23]]) for (const [dx, dz] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) coverPoints.push(v3(px + dx, 0, pz + dz));
-    for (const x of [-10, 10]) for (const z of [z0 + 8, z1 - 5]) coverPoints.push(v3(x, 0, z));
+  // ---- Main warehouse (central, square): shop in front, one-way rear route, sealed boss chamber -------
+  // Layout (north = up):            ┌───────────────── N wall ─────────────────┐  exit ramp pokes out
+  //   storage rooms  │ boss chamber (ramp container in its west part, L-tunnel entrance in its SE)
+  //   winding corridors / containers ─ strip ─ tunnel door
+  //   ════ solid divider (window only above the stair platform) ════
+  //   shop / retail area (main entrance south, side entrances west + east)
+  const WH = 7; // wall height = roof height: every inner wall is sealed to the roof
+  const wx0 = X(127), wx1 = X(232), wz0 = Z(287), wz1 = Z(183); // ≈ 47 × 47 m
+  const DIV = -6; // divider wall between the shop and the restricted zone
+  const SILL = 3.2; // stair platform height = drop into the restricted zone
+  const sideF = (-14 - wz0) / (wz1 - wz0); // side doors at z = -14 (shop area)
+  // Exit ramp (inclined container) in the west part of the boss chamber, rising north through the north wall.
+  const RX = 6.42, RW = 2.44, RZ0 = 6.5, RZ1 = wz1 - 0.2, RY = 3.4, RH = 2.6, RN = 17;
+  B({ name: 'Main market', rect: [127, 183, 232, 287], h: WH, tier: 'mid', lootGrid: 999,
+    doors: [['s', 0.5, 6], ['w', sideF, 3], ['e', sideF, 3], ['n', (RX - wx0) / (wx1 - wx0), RW, RY, RY + 2.4]],
+    inside: [], containers: [] });
+  const wallX = (z: number, xa: number, xb: number, gaps: Gap[] = [], top = WH, k: BoxKind = 'building') => boxes.push(...wall('x', z, xa, xb, gaps, 0.3, top, k));
+  const wallZ = (x: number, za: number, zb: number, gaps: Gap[] = [], top = WH, k: BoxKind = 'building') => boxes.push(...wall('z', x, za, zb, gaps, 0.3, top, k));
+  const ix0 = wx0 + 0.2, ix1 = wx1 - 0.2, iz0 = wz0 + 0.2, iz1 = wz1 - 0.2; // inner faces of the outer walls
+  const shipBox = (xa: number, za: number, xb: number, zb: number) => boxes.push(box(xa, 0, za, xb, 2.6, zb, 'shipping'));
+  const crate = (x: number, z: number, w = 1.1, h = 1) => boxes.push(box(x - w / 2, 0, z - w / 2, x + w / 2, h, z + w / 2, 'crate'));
+
+  // 1) Divider: solid to the roof, one window above the stair platform (sill = platform top).
+  const PX0 = ix0, PX1 = -19.6; // platform x range
+  wallX(DIV, ix0, ix1, [[(PX0 + PX1) / 2, PX1 - PX0, SILL, 5.8]]);
+
+  // 2) Shop / retail area (z iz0..DIV): a few shelves, checkouts by the main entrance, pallets.
+  for (const x of [-12, -4, 4, 12]) {
+    const za = -22, zb = -13, zc = (za + zb) / 2, L = zb - za;
+    boxes.push(box(x - 0.35, 0, zc - L / 2, x + 0.35, 2.2, zc + L / 2, 'shelf'));
+    boxes.push(box(x - 0.75, 0, zc - L / 2, x + 0.75, 0.35, zc + L / 2, 'shelf'));
+    boxes.push(box(x - 0.75, 1.0, zc - L / 2, x + 0.75, 1.08, zc + L / 2, 'shelf'));
+    for (let z = za + 1; z < zb; z += 2.2) for (const s of [-1, 1]) loot.push({ pos: v3(x + s * 0.55, 0.35, z), tier: 'mid' }, { pos: v3(x + s * 0.55, 1.08, z + 1.1), tier: 'mid' });
   }
+  for (const x of [-9, 9]) { boxes.push(box(x - 0.5, 0, iz0 + 3, x + 0.5, 1, iz0 + 5.4, 'counter')); loot.push({ pos: v3(x, 1, iz0 + 4.2), tier: 'mid' }); }
+  for (const [x, z] of [[-20, -24], [19, -24], [19, -9]]) { boxes.push(box(x - 1, 0, z - 1, x + 1, 1.4, z + 1, 'pallet')); loot.push({ pos: v3(x, 1.4, z), tier: 'mid' }); }
+  addContainer(-21.5, -16, 'mid'); addContainer(21.3, -19, 'mid');
+  for (let x = -18; x <= 18; x += 6) for (const z of [-25, -10]) loot.push({ pos: v3(x, 0, z), tier: 'mid' });
+
+  // 3) Broken stairs: up along the divider to the platform; steps 3 and 6 are missing (jump the gaps).
+  boxes.push(box(PX0, 0, DIV - 3.4, PX1, SILL, DIV - 0.15, 'platform'));
+  const SD = 1.1, SZ0 = DIV - 2.6;
+  for (let k = 1; k <= 9; k++) {
+    if (k === 3 || k === 6) continue; // broken
+    const xa = PX1 + (9 - k) * SD;
+    boxes.push(box(xa, 0, SZ0, xa + SD, (SILL / 10) * k, DIV - 0.15, 'stairs'));
+  }
+  loot.push({ pos: v3(-21.6, SILL, DIV - 2.5), tier: 'mid' });
+
+  // 4) Restricted storage (z DIV..iz1, west of the chamber) — winding corridors, rooms and containers.
+  //    Everything inside stays ≤ 1 m (crates) or ≥ 2.6 m (containers, walls): no way to climb back to the window.
+  const CHX = 4, CHZ = 2; // boss chamber = x CHX..ix1, z CHZ..iz1
+  wallZ(-15, DIV, 11); // west column (landing zone, going north)
+  shipBox(ix0, 0, -18, 2.44); shipBox(-21, 6, -15.15, 8.44);
+  crate(-17, -3); crate(-22.3, 4.2); crate(-16.2, 4.4, 1, 0.8);
+  wallX(11, -15.15, -5); wallZ(-5, 11, iz1, [[13.7, 2.4]]); // storage room A (north-west)
+  wallX(11, -5, CHX - 0.15, [[1.7, 2.4]]); // storage room B (north) → door south
+  wallX(4.5, -10, CHX - 0.15); shipBox(-8, 7.5, -2, 9.94); // middle area with a long wall
+  shipBox(-6, DIV + 0.15, -3.56, 0.5);
+  shipBox(7, -0.6, 13, CHZ - 0.15); shipBox(15, DIV + 0.15, 21, -3.41); // strip along the chamber's south wall
+  for (const [x, z] of [[-12, 13.5], [-9, 16.8], [-1.5, 15.5], [2.3, 17.3], [-12.5, 1.5], [-1, -3.5], [10, -4.6], [21.6, 0.3]]) crate(x, z);
+  boxes.push(box(-13, 0, 17, -10, 1.4, 18.3, 'pallet')); boxes.push(box(-3.8, 0, 12.2, -1.8, 1.0, 13.4, 'pallet'));
+  for (const [x, z] of [[-19.5, 17.5], [-7, 13], [3, 13.5], [-13.8, 6], [0.5, -1.5], [22.2, -4.6]] as [number, number][]) addContainer(x, z, 'high');
+  for (const [x, z] of [[-19, -4], [-22, 10], [-18, 15], [-11, 15], [-7, 17.5], [-2, 17], [1, 14], [-12, 8], [-3, 6], [-12, -1], [-8, -4], [-1, 2.5], [5, -3], [12, -2.5], [17, -1], [22, -1]] as [number, number][])
+    loot.push({ pos: v3(x, 0, z), tier: 'high' });
+
+  // 5) Boss chamber: sealed to the roof. The only way in is an L-shaped container tunnel from the strip.
+  wallZ(CHX, CHZ - 0.15, iz1);
+  const TX0 = 17.58, TX1 = 20.02, TZ1 = 8.5, T2Z0 = 6.06, T2X0 = 11, TT = 0.15, TH = 2.45;
+  wallX(CHZ, CHX - 0.15, ix1, [[(TX0 + TX1) / 2, TX1 - TX0 - 2 * TT, 0, TH]]);
+  const tb = (xa: number, za: number, xb: number, zb: number, y0 = 0, y1 = 2.6) => boxes.push(box(xa, y0, za, xb, y1, zb, 'shipping'));
+  tb(TX0, CHZ + 0.15, TX0 + TT, T2Z0); tb(TX1 - TT, CHZ + 0.15, TX1, TZ1); tb(TX0, TZ1 - TT, TX1, TZ1); // leg 1 (north)
+  tb(T2X0, T2Z0, TX0, T2Z0 + TT); tb(T2X0, TZ1 - TT, TX0, TZ1); // leg 2 (west), open at x = T2X0
+  tb(TX0, CHZ + 0.15, TX1, TZ1, TH, 2.6); tb(T2X0, T2Z0, TX0, TZ1, TH, 2.6); // tunnel roof
+  // Inside: two pillars, low cover, loot boxes.
+  for (const [x, z] of [[12.5, 14], [19, 13]]) {
+    boxes.push(box(x - 0.65, 0, z - 0.65, x + 0.65, WH, z + 0.65, 'berm'));
+    for (const [dx, dz] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) coverPoints.push(v3(x + dx, 0, z + dz));
+  }
+  boxes.push(box(14.5, 0, 10, 17, 1.1, 10.6, 'barrier')); boxes.push(box(9.5, 0, 4, 10.1, 1.1, 6.5, 'barrier'));
+  coverPoints.push(v3(15.7, 0, 11.3), v3(15.7, 0, 9.3), v3(11, 0, 5.2), v3(21, 0, 17.5));
+  for (const [x, z] of [[22.2, 17.8], [15.5, 18], [9.5, 17.8], [22.3, 9.5]] as [number, number][]) addContainer(x, z, 'high');
+  for (const [x, z] of [[10, 10], [16, 16], [21, 15.5], [9, 3.5], [14, 4], [22, 11]] as [number, number][]) loot.push({ pos: v3(x, 0, z), tier: 'high' });
+
+  // 6) Exit ramp: inclined container inside the chamber, both ends open, top end through the north wall
+  //    — you run off the top and drop RY m to the ground outside. Collision = steps.
+  const SL = (RZ1 - RZ0) / RN;
+  for (let i = 0; i < RN; i++) {
+    const za = RZ0 + i * SL, zb = za + SL, lo = (RY * i) / RN, top = (RY * (i + 1)) / RN;
+    boxes.push(box(RX - RW / 2, 0, za, RX + RW / 2, lo, zb, 'scaffold'));
+    boxes.push(box(RX - RW / 2 + TT, lo, za, RX + RW / 2 - TT, top, zb, 'hidden'));
+    boxes.push(box(RX - RW / 2, lo, za, RX - RW / 2 + TT, top + RH, zb, 'hidden'));
+    boxes.push(box(RX + RW / 2 - TT, lo, za, RX + RW / 2, top + RH, zb, 'hidden'));
+    boxes.push(box(RX - RW / 2, top + 2.4, za, RX + RW / 2, top + RH, zb, 'hidden'));
+  }
+  // Outside: no ledge (you could look back down the tube) — you walk off the top straight into a RY m drop.
+  // A small canopy over the hole stops arcing arrows from dropping into it.
+  const LZ0 = wz1 + 0.2, LZ1 = LZ0 + 3;
+  boxes.push(box(RX - 1.8, RY + 2.4, LZ0, RX + 1.8, RY + 2.6, LZ1, 'roof'));
+  const ramps: Ramp[] = [{ x0: RX - RW / 2, x1: RX + RW / 2, z0: RZ0, z1: RZ1 + 0.4, y0: 0, y1: RY + (RY / (RZ1 - RZ0)) * 0.4, h: RH }];
+  const tunnelLegs: Rect[] = [{ min: v3(TX0, 0, CHZ), max: v3(TX1, TH, TZ1) }, { min: v3(T2X0, 0, T2Z0), max: v3(TX0, TH, TZ1) }];
+  const zones: Record<string, Rect> = {
+    shop: { min: v3(ix0, 0, iz0), max: v3(ix1, WH, DIV - 0.15) },
+    restricted: { min: v3(ix0, 0, DIV + 0.15), max: v3(ix1, WH, iz1) },
+    chamber: { min: v3(CHX + 0.15, 0, CHZ + 0.15), max: v3(ix1, WH, iz1) },
+    tunnel: { min: v3(T2X0, 0, CHZ + 0.15), max: v3(TX1, TH, TZ1) },
+    ramp: { min: v3(RX - RW / 2, 0, RZ0), max: v3(RX + RW / 2, RY + RH, RZ1) },
+    exitDrop: { min: v3(RX - 1.8, 0, LZ0), max: v3(RX + 1.8, RY, LZ1) },
+  };
 
   B({ name: 'Workshop', rect: [79, 291, 154, 340], h: 4, tier: 'mid',
     doors: [['n', 0.3, 3], ['e', 0.5, 3], ['s', 0.6, 3]],
@@ -190,12 +294,12 @@ export function buildRaidMap(): MapData {
     for (const x of [x0 + 0.3, (x0 + x1) / 2, x1 - 0.3]) for (const z of [z0 + 0.3, z1 - 0.3]) boxes.push(box(x - 0.25, 0, z - 0.25, x + 0.25, 3.1, z + 0.25, 'berm'));
     for (const z of [z0 + 0.3, z1 - 0.3]) boxes.push(...wall('x', z, x0 + 0.6, x1 - 0.6, [[(x0 + x1) / 2 - 3, 2], [(x0 + x1) / 2 + 3, 2]], 0.3, 1.1, 'barrier'));
   };
-  passage(94, 127, 211, 228);
-  passage(232, 267, 211, 228);
+  passage(94, 127, 248, 265); // lead to the warehouse side entrances
+  passage(232, 267, 248, 265);
 
   // ---- Small loot caches (green circles) ---------------------------------------------------
-  const caches: [number, number][] = [[35, 108], [325, 108], [40, 300], [320, 300], [112, 175], [245, 175], [111, 267], [245, 267],
-    [178, 286], [178, 161], [20, 155], [340, 155], [20, 280], [340, 280]];
+  const caches: [number, number][] = [[35, 108], [325, 108], [40, 300], [320, 300], [112, 175], [245, 175], [111, 276], [245, 276],
+    [178, 297], [178, 161], [20, 155], [340, 155], [20, 280], [340, 280]];
   caches.forEach(([u, v], i) => {
     const x = X(u), z = Z(v);
     boxes.push(box(x - 2.2, 0, z - 0.5, x - 1.2, 1, z + 0.5, 'crate'));
@@ -272,20 +376,24 @@ export function buildRaidMap(): MapData {
       .map(([u, v]) => ({ kind: 'scavenger' as const, pos: P(u, v), area: 'open' })),
     ...[[48, 204, 'shop'], [75, 248, 'shop'], [280, 204, 'warehouse'], [310, 248, 'warehouse'], [108, 274, 'workshop'], [252, 167, 'garage']]
       .map(([u, v, a]) => ({ kind: 'bandit' as const, pos: P(u as number, v as number), area: a as string })),
-    ...[[139, 207], [221, 207], [139, 249], [221, 249]].map(([u, v]) => ({ kind: 'elite' as const, pos: P(u, v), area: 'market' })),
+    ...[[-10, -2], [-10, 15]].map(([x, z]) => ({ kind: 'bandit' as const, pos: v3(x, 0, z), area: 'storage' })), // restricted storage
+    ...[[10, 12], [21, 16], [8.5, 4], [16, 4.5]].map(([x, z]) => ({ kind: 'elite' as const, pos: v3(x, 0, z), area: 'market' })), // inside the chamber
     { kind: 'miniboss', pos: P(60, 226), area: 'shop' },
     { kind: 'miniboss', pos: P(300, 226), area: 'warehouse' },
-    { kind: 'boss', pos: P(180, 226), area: 'market' },
+    { kind: 'boss', pos: v3(12.8, 0, 11.2), area: 'market' }, // open lanes east + north for his charge
   ];
+  const ch = zones.chamber;
   const territories: Record<string, Territory> = {
-    market: { center: P(180, 219.5), radius: 29 },
+    // Boss + elite guards: the sealed chamber only (not the entrance tunnel, not the exit ramp).
+    market: { center: v3((ch.min.x + ch.max.x) / 2, 0, (ch.min.z + ch.max.z) / 2), radius: Math.hypot(ch.max.x - ch.min.x, ch.max.z - ch.min.z) / 2,
+      rect: ch, exclude: [...tunnelLegs, { min: v3(zones.ramp.min.x - 0.5, 0, zones.ramp.min.z - 0.8), max: v3(zones.ramp.max.x + 0.5, 0, zones.ramp.max.z) }] },
     shop: { center: P(61, 218.5), radius: 15 },
     warehouse: { center: P(300, 218.5), radius: 15 },
   };
 
   return {
-    aiAnchors, territories, coverPoints,
+    aiAnchors, territories, coverPoints, ramps, zones,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
-    targetSpawn: { pos: v3(X(196), 0, Z(272)), yaw: 0 },
+    targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };
 }

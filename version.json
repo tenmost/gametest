@@ -1,6 +1,24 @@
 {
-  "current": "1.82.0",
+  "current": "1.83.0",
   "releases": [
+    {
+      "v": "1.83.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: the warehouse boss chamber",
+      "new": [
+        "The central market is now a big square warehouse: a shop area at the front with the main entrance and two side doors",
+        "Broken stairs inside the shop lead up to a platform — drop down into the locked storage area behind it (there's no way back up)",
+        "Fight your way through storage rooms, corridors and containers to a container tunnel that leads into the boss chamber",
+        "The boss and his elite guards now live in a sealed chamber — you can't see or shoot him from outside any more, and he never leaves it",
+        "Inside the chamber a tilted shipping container is the only way out: run up through it and drop outside. Killing the boss is optional — you can try to run past",
+        "Leaving the warehouse isn't extraction: you still have to reach your exit",
+        "You now walk up low steps and ledges without jumping"
+      ],
+      "fixed": [
+        "The boss health bar no longer shows through walls"
+      ]
+    },
     {
       "v": "1.82.0",
       "game": "extraction-raid",

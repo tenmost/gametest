@@ -497,7 +497,20 @@ export class World {
     // Jump + gravity.
     if ((pressed & Btn.Jump) && p.grounded && !p.crouch) { p.vel.y = PLAYER.jumpVel; p.grounded = false; }
     p.vel.y -= PLAYER.gravity * dt;
-    const r = moveBody(p.pos, PLAYER.radius, this.height(p), v3(p.vel.x * dt, p.vel.y * dt, p.vel.z * dt), boxes);
+    const start = copy(p.pos), wasGrounded = p.grounded, H = this.height(p);
+    let r = moveBody(p.pos, PLAYER.radius, H, v3(p.vel.x * dt, p.vel.y * dt, p.vel.z * dt), boxes);
+    // Step-up: walking into a low ledge (stairs, ramp steps) lifts you onto it (only from the ground,
+    // so it never adds to jump height).
+    if (wasGrounded && (r.hitX || r.hitZ)) {
+      const alt = copy(start);
+      const up = moveBody(alt, PLAYER.radius, H, v3(0, PLAYER.stepUp, 0), boxes);
+      if (!up.hitCeiling) {
+        const hr = moveBody(alt, PLAYER.radius, H, v3(p.vel.x * dt, 0, p.vel.z * dt), boxes);
+        const down = moveBody(alt, PLAYER.radius, H, v3(0, -PLAYER.stepUp - 0.02, 0), boxes);
+        const gain = (q: V3) => Math.hypot(q.x - start.x, q.z - start.z);
+        if (down.grounded && gain(alt) > gain(p.pos) + 0.001) { p.pos = alt; r = { grounded: true, hitCeiling: false, hitX: hr.hitX, hitZ: hr.hitZ }; }
+      }
+    }
     p.grounded = r.grounded;
     if (r.grounded && p.vel.y < 0) p.vel.y = 0;
     if (r.hitCeiling && p.vel.y > 0) p.vel.y = 0;

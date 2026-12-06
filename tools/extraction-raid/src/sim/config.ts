@@ -19,6 +19,7 @@ export const PLAYER = {
   accelAir: 10,
   gravity: 20,
   jumpVel: 6.6,
+  stepUp: 0.45, // highest ledge you walk onto without jumping (stairs: 0.32, ramp steps: 0.2)
   maxHp: 100,
 };
 

@@ -55,6 +55,31 @@ export class NavGrid {
     return null;
   }
 
+  private comp: Int32Array | null = null;
+  /** True if an AI can walk from a to b at all (same connected area of the grid). */
+  connected(a: V3, b: V3) {
+    if (!this.comp) {
+      const c = (this.comp = new Int32Array(this.walk.length).fill(-1)), q: number[] = [];
+      let id = 0;
+      for (let s = 0; s < c.length; s++) {
+        if (!this.walk[s] || c[s] >= 0) continue;
+        c[s] = id; q.push(s);
+        while (q.length) {
+          const k = q.pop()!, i = k % this.nx, j = (k / this.nx) | 0;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const ni = i + di, nj = j + dj;
+            if (ni < 0 || nj < 0 || ni >= this.nx || nj >= this.nz) continue;
+            const nk = nj * this.nx + ni;
+            if (this.walk[nk] && c[nk] < 0) { c[nk] = id; q.push(nk); }
+          }
+        }
+        id++;
+      }
+    }
+    const ka = this.idx(a.x, a.z), kb = this.idx(b.x, b.z);
+    return ka >= 0 && kb >= 0 && this.comp[ka] >= 0 && this.comp[ka] === this.comp[kb];
+  }
+
   /** Can an AI walk straight from a to b (sampled every 0.5 m)? */
   lineWalkable(a: V3, b: V3) {
     const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.5));

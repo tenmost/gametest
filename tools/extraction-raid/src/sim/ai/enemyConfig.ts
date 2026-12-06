@@ -121,6 +121,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
 export const ENEMY_SPAWN = {
   scavengers: 10,
   bandits: 6,
+  storageBandits: 2, // extra bandits inside the warehouse's restricted storage (behind the one-way drop)
   elites: 4,
   // The current spec has four categories; the mini-boss is kept in code but switched off (set > 0 to enable).
   minibossChance: { shop: 0, warehouse: 0 },

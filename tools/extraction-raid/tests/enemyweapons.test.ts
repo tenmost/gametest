@@ -26,8 +26,10 @@ const copyWeapon = (w: string, tag: string) => ({ ...clone(REF[w]), uid: `${w}-$
 function setup(seed: number, kind: string) {
   const w = new World(map, seed);
   const p = w.addPlayer(1, 1);
-  const e = w.ai.enemies.find((x) => x.kind === kind)!;
+  const e = w.ai.enemies.find((x) => x.kind === kind && x.area !== 'storage')!; // storage bandits sit in the warehouse maze
   w.ai.enemies = [e];
+  // Chamber guards are moved to an open yard (with a matching guard area) so every weapon gets a clear lane.
+  if (e.territory) { e.pos = { x: 0, y: 0, z: 45 }; e.prevPos = { ...e.pos }; e.home = { ...e.pos }; e.territory = { center: { ...e.pos }, radius: 30 }; }
   const run = (sec: number, each?: () => void) => {
     for (let i = 0; i < Math.round(sec / SIM_DT); i++) {
       w.step(SIM_DT, new Map([[1, { seq: ++seq, moveX: 0, moveZ: 0, yaw: p.yaw, pitch: 0, buttons: 0, weapon: p.active }]]));
@@ -158,7 +160,7 @@ for (const wd of WEAPONS) {
     (w as any).spawnArrow = (...args: any[]) => { firedTotal++; if (!w.ai.lineOfFire(e, p)) badShots++; else gotShot++; return (orig as any)(...args); };
     run(14, () => { for (const ev of w.events) if (ev.type === 'playerHit') p.hp = 100; w.events = []; travelled += d2(last, e.pos); last = { ...e.pos }; });
     if (travelled > 1 && gotShot > firedBefore) moved++;
-    else console.log(`  scenario ${seed}: travelled ${travelled.toFixed(1)} m, clear shots ${gotShot - firedBefore}, start los ${w.ai.lineOfFire(e, p, start)}, dist ${d2(start, p.pos).toFixed(1)}`);
+    else console.log(`  scenario ${seed} (${e.area} ${e.pos.x.toFixed(0)},${e.pos.z.toFixed(0)} → ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}): travelled ${travelled.toFixed(1)} m, clear shots ${gotShot - firedBefore}, start los ${w.ai.lineOfFire(e, p, start)}, dist ${d2(start, p.pos).toFixed(1)}`);
   }
   ok(scenarios >= 4, `line-of-fire scenarios found: ${scenarios}`);
   ok(badShots === 0, `no projectile fired without a clear line of fire (${firedTotal} shots, ${badShots} blocked)`);

@@ -11,6 +11,7 @@ import type { Rng } from '../rng';
 import type { PlayerState, World } from '../World';
 import { AI_LOD, type AttackDef, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
+import { inTerritory, type Territory } from '../mapData';
 
 export type AIState = 'guard' | 'patrol' | 'investigate' | 'chase' | 'search' | 'return' | 'retreat' | 'dead';
 export interface EnemyAttack { def: AttackDef; phase: 'windup' | 'active' | 'recovery'; t: number; aim: V3; dir: V3; hitDone: boolean; shotsLeft: number; shotT: number }
@@ -19,7 +20,7 @@ export interface Enemy {
   pos: V3; prevPos: V3; vel: V3; yaw: number;
   hp: number; maxHp: number; armor: ArmorSlots;
   home: V3; homeYaw: number; route: V3[]; routeI: number; pauseT: number;
-  territory: { center: V3; radius: number } | null; area: string;
+  territory: Territory | null; area: string;
   state: AIState; stateT: number;
   target: number | null; awareness: number; lastKnown: V3 | null; lastSeen: number; seesTarget: boolean;
   investigate: V3 | null; lookT: number;
@@ -61,15 +62,20 @@ export class EnemySystem {
     const m = this.w.map, r = this.rng;
     const spawns = m.spawns.map((s) => s.pos);
     const okSpot = (p: V3) => spawns.every((s) => d2(s, p) >= ENEMY_SPAWN.minDistFromPlayerSpawn) && this.nav.walkableAt(p.x, p.z);
-    const place = (anchor: V3, jitter: number): V3 | null => {
+    // A spot must be reachable on foot from the anchor (walls between them = different room) and pass `extra`.
+    const place = (anchor: V3, jitter: number, extra: (p: V3) => boolean = () => true): V3 | null => {
+      const home = this.nav.nearestWalkable(anchor.x, anchor.z, 8);
+      if (!home) return null;
+      const ok = (c: V3 | null): c is V3 => !!c && okSpot(c) && extra(c) && this.nav.connected(home, c);
       for (let t = 0; t < 12; t++) {
         const a = r.next() * Math.PI * 2, rr = r.next() * jitter;
         const c = this.nav.nearestWalkable(anchor.x + Math.sin(a) * rr, anchor.z + Math.cos(a) * rr, 5);
-        if (c && okSpot(c)) return c;
+        if (ok(c)) return c;
       }
-      const c = this.nav.nearestWalkable(anchor.x, anchor.z, 8);
-      return c && okSpot(c) ? c : null;
+      return ok(home) ? home : null;
     };
+    const market = m.territories.market;
+    const inChamber = (p: V3) => inTerritory(market, p);
     const of = (k: string) => m.aiAnchors.filter((a) => a.kind === k);
     // Scavengers: spread over the map, each patrolling between its anchor and two others.
     // Fill the wanted count, cycling through the (shuffled) anchors if a random spot doesn't work out.
@@ -88,28 +94,30 @@ export class EnemySystem {
       this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
     });
     // Bandits: around side buildings, short loops near their building.
-    fill(r.shuffle(of('bandit').slice()), ENEMY_SPAWN.bandits, 5, (a, p) => {
-      const loop = [0, 1, 2].map(() => place(a.pos, 9)).filter(Boolean) as V3[];
+    const bandit = (a: (typeof m.aiAnchors)[0], p: V3) => {
+      const loop = [0, 1, 2].map(() => place(a.pos, 9, (q) => !inChamber(q))).filter(Boolean) as V3[];
       this.add(newId(), 'bandit', p, a.area, [p, ...loop], null);
-    });
-    // Elite guards: market corners, bound to the boss territory.
-    const market = m.territories.market;
+    };
+    fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage')), ENEMY_SPAWN.bandits, 5, bandit);
+    // Elite guards: inside the sealed boss chamber, bound to it.
     r.shuffle(of('elite').slice()).slice(0, ENEMY_SPAWN.elites).forEach((a) => {
-      const p = place(a.pos, 2.5); if (!p) return;
-      this.add(newId(), 'elite', p, 'market', [], { center: market.center, radius: TERRITORY.guardRadius });
+      const p = place(a.pos, 2.5, inChamber); if (!p) return;
+      this.add(newId(), 'elite', p, 'market', [], market);
     });
     for (const a of of('miniboss')) {
       const chance = (ENEMY_SPAWN.minibossChance as Record<string, number>)[a.area] ?? 0;
       if (r.next() >= chance) continue;
-      const p = place(a.pos, 2); if (!p) continue;
       const t = m.territories[a.area];
+      const p = place(a.pos, 2, (q) => inTerritory(t, q)); if (!p) continue;
       this.add(newId(), 'miniboss', p, a.area, [], { center: t.center, radius: TERRITORY.minibossRadius });
     }
     for (const a of of('boss')) {
       if (r.next() >= ENEMY_SPAWN.bossChance) continue;
-      const p = place(a.pos, 1.5); if (!p) continue;
-      this.add(newId(), 'boss', p, 'market', [], { center: market.center, radius: TERRITORY.bossRadius });
+      const p = place(a.pos, 1.5, inChamber); if (!p) continue;
+      this.add(newId(), 'boss', p, 'market', [], market);
     }
+    // Warehouse restricted storage: its own bandits (spawned last so the rest of the raid's random layout is unchanged).
+    fill(of('bandit').filter((a) => a.area === 'storage'), ENEMY_SPAWN.storageBandits, 3, bandit);
   }
 
   private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']) {
@@ -248,7 +256,7 @@ export class EnemySystem {
   }
 
   private inTerritory(e: Enemy, p: V3, margin = 0) {
-    return !e.territory || d2(p, e.territory.center) <= e.territory.radius + margin;
+    return !e.territory || inTerritory(e.territory, p, margin);
   }
   private leashOk(e: Enemy, p: V3) {
     return e.territory ? this.inTerritory(e, p) : d2(p, e.home) <= e.type.leash;
@@ -450,7 +458,14 @@ export class EnemySystem {
     return null;
   }
   private clampToTerritory(e: Enemy, p: V3): V3 {
-    const c = e.territory ? e.territory.center : e.home, r = e.territory ? e.territory.radius - 1 : e.type.leash;
+    const t = e.territory;
+    if (t?.rect) {
+      if (inTerritory(t, p)) return p;
+      const q = v3(Math.min(t.rect.max.x - 1, Math.max(t.rect.min.x + 1, p.x)), 0, Math.min(t.rect.max.z - 1, Math.max(t.rect.min.z + 1, p.z)));
+      const c = this.nav.nearestWalkable(q.x, q.z, 4);
+      return c && inTerritory(t, c) ? c : e.home;
+    }
+    const c = t ? t.center : e.home, r = t ? t.radius - 1 : e.type.leash;
     const d = d2(p, c);
     if (d <= r) return p;
     const q = v3(c.x + ((p.x - c.x) / d) * r, 0, c.z + ((p.z - c.z) / d) * r);
