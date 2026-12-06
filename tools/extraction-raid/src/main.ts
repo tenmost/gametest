@@ -107,7 +107,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     results.hide(); lobby.hide();
     raidOver = false; resultShownIn = -1; pendingResult = null;
     if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
-    (window as any).__game = { world, session, input, me, profiles }; // debug hook for testing
+    (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
     return true;
   };
 
@@ -264,7 +264,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const weapon = world.activeWeapon(me);
     const ammoDef = world.ammoFor(me);
     const wIt = world.weaponItem(me);
-    hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null);
+    hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     hud.setHp(me.hp);
     hud.setTimer(world.raidTimeLeft);
     const chips: [string, string][] = [];

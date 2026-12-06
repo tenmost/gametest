@@ -1,20 +1,26 @@
-// Placeholder enemy models + readable attack telegraphs. Each enemy = 2 meshes (body + weapon arm) to keep draw calls low.
+// Enemy models = full CharacterViews (skinned body with the class outfit, the armour/helmet they really
+// wear and the weapon they really fight with) driven by the procedural Animator from the AI state.
+// Telegraphs: body overlay glows orange → red during a windup, a ground ring shows slam / charge areas.
+// LOD: animation runs every frame up close, every 2nd frame from 25 m, every 4th from 55 m; hidden past 150 m.
 import type { Enemy } from '../sim/ai/EnemySystem';
-import { ITEMS } from '../sim/items';
 import type { World } from '../sim/World';
+import { CharacterView } from './gfx/character';
+import type { ClassKey } from './gfx/outfits';
+import type { AnimInput } from './gfx/anim';
 
 declare const BABYLON: any;
 const B = () => BABYLON;
 
-interface View { root: any; body: any; arm: any; mat: any; bar: any; barFg: any; ring: any; fall: number; flash: number }
+interface View { ch: CharacterView; bar: any; barFg: any; ring: any; acc: number; frame: number; wasDead: boolean; weaponDef: string | null }
 
-const hex = (h: string) => { const c = B().Color3.FromHexString(h); return [c.r, c.g, c.b, 1]; };
+const CLS: Record<string, ClassKey> = { scavenger: 'scavenger', bandit: 'bandit', elite: 'elite', miniboss: 'brute', boss: 'boss' };
 
 export class EnemyViews {
   private views = new Map<number, View>();
   private ringMat: any; private barBg: any; private barFg: any; private barFgBoss: any;
+  private n = 0;
 
-  constructor(private scene: any, private world: World) {
+  constructor(private scene: any, private world: World, private keyLight?: any) {
     const BB = B();
     const m = (name: string, color: string, alpha = 1) => {
       const x = new BB.StandardMaterial(name, scene);
@@ -27,121 +33,93 @@ export class EnemyViews {
     for (const e of world.ai.enemies) this.build(e);
   }
 
-  /** Box with a vertex colour, positioned relative to the enemy root. */
-  private part(w: number, h: number, d: number, x: number, y: number, z: number, color: string, sphere = false) {
-    const BB = B();
-    const m = sphere ? BB.MeshBuilder.CreateSphere('ep', { diameter: w, segments: 6 }, this.scene) : BB.MeshBuilder.CreateBox('ep', { width: w, height: h, depth: d }, this.scene);
-    m.position.set(x, y, z);
-    const n = m.getTotalVertices(), c = hex(color), cols: number[] = [];
-    for (let i = 0; i < n; i++) cols.push(...c);
-    m.setVerticesData(BB.VertexBuffer.ColorKind, cols);
-    return m;
-  }
-
   private build(e: Enemy) {
     const BB = B(), t = e.type;
-    const root = new BB.TransformNode(`enemy${e.id}`, this.scene);
-    root.scaling.set(t.scale, t.scale, t.scale);
-    const P = (w: number, h: number, d: number, x: number, y: number, z: number, col: string, sph = false) => this.part(w, h, d, x, y, z, col, sph);
-    const dark = '#2b2b2b';
-    const parts = [
-      P(0.5, 0.6, 0.3, 0, 1.15, 0, t.color), P(0.2, 0.85, 0.22, -0.13, 0.425, 0, dark), P(0.2, 0.85, 0.22, 0.13, 0.425, 0, dark),
-      P(0.14, 0.62, 0.16, -0.34, 1.13, 0, t.color), P(0.3, 0, 0, 0, 1.62, 0, '#c9a27e', true),
-    ];
-    if (e.armor.armor) parts.push(...this.chest(ITEMS[e.armor.armor.def].material ?? 'leather', ITEMS[e.armor.armor.def].color));
-    if (e.armor.helmet) parts.push(...this.helm(ITEMS[e.armor.helmet.def].material ?? 'leather', ITEMS[e.armor.helmet.def].color));
-    // Boss marker: shoulder plates.
-    if (t.boss) parts.push(P(0.75, 0.12, 0.38, 0, 1.47, 0, '#1c1c1c'));
-    const body = BB.Mesh.MergeMeshes(parts, true, true);
-    const mat = new BB.StandardMaterial(`emat${e.id}`, this.scene);
-    mat.specularColor = BB.Color3.Black(); mat.diffuseColor = BB.Color3.White();
-    body.material = mat; body.parent = root; body.isPickable = false; body.useVertexColors = true;
-    // Weapon arm (pivot at the shoulder so it can be raised during windups).
-    const arm = new BB.TransformNode(`earm${e.id}`, this.scene);
-    arm.parent = root; arm.position.set(0.34, 1.42, 0);
-    // The weapon in hand is the weapon it fights with (and drops).
-    const wdef = e.weapon?.def;
-    const armParts = [P(0.14, 0.62, 0.16, 0, -0.29, 0, t.color)];
-    if (wdef === 'stone_shooter') armParts.push(P(0.05, 0.22, 0.05, 0, -0.66, 0.12, '#8a5a32'), P(0.05, 0.16, 0.05, -0.05, -0.84, 0.12, '#8a5a32'), P(0.05, 0.16, 0.05, 0.05, -0.84, 0.12, '#8a5a32'));
-    else if (wdef === 'bow') armParts.push(P(0.04, 0.9, 0.06, 0, -0.62, 0.12, '#6b4426'));
-    else if (t.boss) armParts.push(P(0.06, 0.8, 0.06, 0, -0.7, 0.1, '#5a4636'), P(0.08, 0.3, 0.36, 0, -1.02, 0.22, '#7d858c'));
-    else armParts.push(P(0.05, 0.55, 0.05, 0, -0.6, 0.1, '#5a4636'), P(0.03, 0.12, 0.18, 0, -0.85, 0.15, '#9aa3ab'));
-    const armMesh = BB.Mesh.MergeMeshes(armParts, true, true);
-    armMesh.material = mat; armMesh.parent = arm; armMesh.isPickable = false; armMesh.useVertexColors = true;
-    // Health bar (billboard) and telegraph ring.
+    const ch = new CharacterView(this.scene, {
+      cls: CLS[e.kind] ?? 'scavenger', seed: e.id * 7 + 3, helmet: e.armor.helmet, armor: e.armor.armor,
+      weapon: e.weapon, scale: t.scale, heavy: !!t.boss,
+    }, this.keyLight);
+    const root = ch.rig.root;
     const bar = BB.MeshBuilder.CreatePlane(`ebar${e.id}`, { width: 0.9, height: 0.08 }, this.scene);
-    bar.billboardMode = BB.Mesh.BILLBOARDMODE_ALL; bar.material = this.barBg; bar.parent = root; bar.position.y = 2.15; bar.isPickable = false;
+    bar.billboardMode = BB.Mesh.BILLBOARDMODE_ALL; bar.material = this.barBg; bar.parent = root; bar.position.y = 2.2; bar.isPickable = false;
     const barFg = BB.MeshBuilder.CreatePlane(`ebarf${e.id}`, { width: 0.88, height: 0.06 }, this.scene);
     barFg.parent = bar; barFg.position.z = -0.005; barFg.material = t.boss ? this.barFgBoss : this.barFg; barFg.isPickable = false;
     const ring = BB.MeshBuilder.CreateDisc(`ering${e.id}`, { radius: 1, tessellation: 32 }, this.scene);
     ring.rotation.x = Math.PI / 2; ring.material = this.ringMat; ring.isPickable = false; ring.setEnabled(false);
-    this.views.set(e.id, { root, body, arm, mat, bar, barFg, ring, fall: 0, flash: 0 });
+    this.views.set(e.id, { ch, bar, barFg, ring, acc: 0, frame: e.id, wasDead: false, weaponDef: e.weapon ? e.weapon.uid ?? e.weapon.def : null });
   }
 
-  /** Bucket helmet: tall shell, darker eye-slit band, rim. Steel gets a crest, wood a plank seam. */
-  private helm(mat: string, col: string) {
-    const P = this.part.bind(this), dark = '#1a1a1a';
-    const out = [P(0.36, 0.28, 0.36, 0, 1.68, 0, col), P(0.4, 0.035, 0.4, 0, 1.55, 0, col), P(0.26, 0.03, 0.02, 0, 1.69, 0.185, dark)];
-    if (mat === 'steel') out.push(P(0.04, 0.06, 0.36, 0, 1.84, 0, '#c4cad0'));
-    if (mat === 'wood') out.push(P(0.37, 0.02, 0.37, 0, 1.75, 0, '#7d5631'));
-    return out;
-  }
+  /** Hit flash + recoil. */
+  flash(id: number) { this.views.get(id)?.ch.hit(1); }
 
-  /** Chest armour: front plate + shoulder straps; steel adds rivets and a belly plate, wood adds plank lines. */
-  private chest(mat: string, col: string) {
-    const P = this.part.bind(this), strap = '#3b2a1c';
-    const out = [P(0.56, 0.5, 0.36, 0, 1.18, 0, col), P(0.07, 0.04, 0.38, -0.17, 1.44, 0, strap), P(0.07, 0.04, 0.38, 0.17, 1.44, 0, strap)];
-    if (mat === 'steel') {
-      out.push(P(0.5, 0.14, 0.38, 0, 0.95, 0, '#7b8288'));
-      for (const x of [-0.2, 0.2]) for (const y of [1.05, 1.32]) out.push(P(0.035, 0.035, 0.02, x, y, 0.185, '#d8dde2'));
-    } else if (mat === 'wood') {
-      for (const y of [1.06, 1.2, 1.34]) out.push(P(0.57, 0.015, 0.37, 0, y, 0, '#7d5631'));
-    } else out.push(P(0.58, 0.05, 0.38, 0, 0.97, 0, strap)); // leather belt
-    return out;
+  /** Animation input for this enemy right now (exported for tests). */
+  static input(e: Enemy, w: World): AnimInput {
+    const dead = e.state === 'dead';
+    let aimYaw: number | null = null, aimPitch = 0;
+    const a = e.attack;
+    const tgt = a ? a.aim : e.target !== null && e.seesTarget ? w.players.get(e.target)?.pos : null;
+    if (tgt) {
+      const dx = tgt.x - e.pos.x, dz = tgt.z - e.pos.z;
+      aimYaw = Math.atan2(dx, dz);
+      aimPitch = -Math.atan2((tgt.y ?? e.pos.y) - e.pos.y, Math.hypot(dx, dz) || 1) * 0.6;
+    }
+    let attack: AnimInput['attack'] = null;
+    if (a && !dead) {
+      const dur = a.phase === 'windup' ? a.def.windup : a.phase === 'recovery' ? a.def.recovery : 0.18;
+      attack = { kind: a.def.kind, phase: a.phase, k: Math.min(1, a.t / Math.max(0.01, dur)) };
+    }
+    return { vx: e.vel.x, vz: e.vel.z, yaw: e.yaw, aimYaw, aimPitch, weapon: 'none', attack, stunned: e.stunT > 0, dead };
   }
-
-  flash(id: number) { const v = this.views.get(id); if (v) v.flash = 0.12; }
 
   sync(alpha: number, dt: number, cam: { x: number; z: number }) {
-    const BB = B();
+    this.n++;
     for (const e of this.world.ai.enemies) {
       const v = this.views.get(e.id);
       if (!v) continue;
+      const ch = v.ch, root = ch.rig.root;
       const dist = Math.hypot(e.pos.x - cam.x, e.pos.z - cam.z);
       const visible = dist < 150;
-      v.root.setEnabled(visible);
-      if (!visible) continue;
-      v.root.position.set(e.prevPos.x + (e.pos.x - e.prevPos.x) * alpha, e.pos.y, e.prevPos.z + (e.pos.z - e.prevPos.z) * alpha);
-      v.root.rotation.y = e.yaw;
+      ch.setEnabled(visible);
       const dead = e.state === 'dead';
-      v.fall += ((dead ? 1 : 0) - v.fall) * Math.min(1, dt * 6);
-      v.root.rotation.x = -v.fall * Math.PI / 2;
-      // Telegraph: glow orange → red during windup; arm raises; ring shows slam / charge area.
-      let glow = 0, red = 0, yellow = 0, armX = 0;
+      if (!visible) { v.ring.setEnabled(false); continue; }
+      // the weapon can change (dev tools / tests)
+      const wd = e.weapon ? e.weapon.uid ?? e.weapon.def : null;
+      if (wd !== v.weaponDef) { ch.setWeapon(e.weapon); v.weaponDef = wd; }
+      root.position.set(e.prevPos.x + (e.pos.x - e.prevPos.x) * alpha, e.pos.y, e.prevPos.z + (e.pos.z - e.prevPos.z) * alpha);
+      root.rotation.y = e.yaw;
+      // Telegraph tint: orange → red during the windup; yellow wobble while stunned.
+      let tint: [number, number, number, number] | null = null;
       const a = e.attack;
       if (a && !dead) {
         const k = a.phase === 'windup' ? Math.min(1, a.t / a.def.windup) : 1;
-        const ranged = a.def.kind === 'ranged';
-        if (a.phase === 'windup') { glow = 0.25 + 0.75 * k; red = k > 0.7 ? 1 : 0; armX = ranged ? -1.55 * Math.min(1, k * 2) : -2.6 * k; }
-        else if (a.phase === 'active') { glow = 1; red = 1; armX = ranged ? -1.55 : 0.5; }
-        else { armX = ranged ? -0.6 : 0.3; }
+        if (a.phase === 'windup') tint = k > 0.7 ? [1, 0.12, 0.05, 0.42] : [1, 0.45, 0.05, 0.1 + 0.3 * k];
+        else if (a.phase === 'active') tint = [1, 0.1, 0.05, 0.45];
         const showRing = (a.def.kind === 'slam' || a.def.kind === 'charge') && a.phase === 'windup';
         v.ring.setEnabled(showRing);
         if (showRing) {
           const r = a.def.kind === 'slam' ? a.def.radius! * (0.35 + 0.65 * k) : 1.3;
-          v.ring.position.set(v.root.position.x, 0.05, v.root.position.z);
+          v.ring.position.set(root.position.x, 0.05, root.position.z);
           v.ring.scaling.set(r, r, 1);
         }
       } else v.ring.setEnabled(false);
-      if (e.stunT > 0 && !dead) { yellow = 0.6 + 0.4 * Math.sin(performance.now() / 90); armX = 0.4; }
-      v.arm.rotation.x += (armX - v.arm.rotation.x) * Math.min(1, dt * 14);
-      v.flash = Math.max(0, v.flash - dt);
-      const f = v.flash > 0 ? 0.8 : 0;
-      v.mat.emissiveColor = new BB.Color3(Math.max(glow * (0.9 + red * 0.1), yellow, f), Math.max(glow * 0.35 * (1 - red), yellow * 0.85, f), f);
+      if (e.stunT > 0 && !dead) tint = [1, 0.9, 0.2, 0.25 + 0.2 * Math.sin(performance.now() / 90)];
+      // LOD: skip animation frames far away (dt is accumulated so motion stays correct).
+      v.acc += dt;
+      const every = dist < 25 || (a && !dead) ? 1 : dist < 55 ? 2 : 4;
+      if ((this.n + v.frame) % every === 0 || dead !== v.wasDead) {
+        const inp = EnemyViews.input(e, this.world);
+        inp.weapon = ch.weaponKind;
+        ch.update(Math.min(0.1, v.acc), inp, tint);
+        v.acc = 0;
+      }
+      v.wasDead = dead;
       // Health bar when hurt or fighting.
       const showBar = !dead && dist < 45 && (e.engaged || e.hp < e.maxHp);
       v.bar.setEnabled(showBar);
       if (showBar) { const r = e.hp / e.maxHp; v.barFg.scaling.x = Math.max(0.001, r); v.barFg.position.x = -(1 - r) * 0.44; }
     }
   }
+
+  /** Test/debug: the character view of an enemy. */
+  view(id: number) { return this.views.get(id)?.ch; }
 }

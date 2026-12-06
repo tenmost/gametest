@@ -2,6 +2,11 @@
 import { AIM, AXE, PLAYER } from '../sim/config';
 import { ITEMS } from '../sim/items';
 import { EnemyViews } from './EnemyViews';
+import { FirstPerson } from './gfx/viewmodel';
+import { ImpactFX, stoneGeo } from './gfx/fx';
+import { atlasMaterial } from './gfx/atlas';
+import { weaponSolid } from './gfx/weapons';
+import { gearSolid, tierOf } from './gfx/outfits';
 import type { MapData, BoxKind } from '../sim/mapData';
 import type { World, ArrowState } from '../sim/World';
 
@@ -17,15 +22,16 @@ export class Renderer {
   private arrowTemplate: any;
   private arrowMeshes = new Map<number, any>();
   private targets = new Map<number, { node: any; bar: any; fall: number; flash: number; mat: any }>();
-  private bow!: { root: any; string: any; arrow: any; tipY: number; tipZ: number };
-  private axe: any;
   private stoneTemplate: any;
-  private shooter!: { root: any; bands: any; pouch: any; stone: any; forkY: number };
   private lootTemplates = new Map<string, any>();
   private lootMeshes = new Map<number, any>();
   private containerMeshes = new Map<number, any>();
   private spin = 0;
   private enemyViews!: EnemyViews;
+  keyLight: any;
+  private fp!: FirstPerson;
+  private fx!: ImpactFX;
+  private arrowLast = new Map<number, { x: number; y: number; z: number; vx: number; vy: number; vz: number; stuck: boolean; stone: boolean }>();
   private aimBlend = 0;
   private eyeSmooth = PLAYER.eye;
   private bob = 0;
@@ -56,14 +62,18 @@ export class Renderer {
     const hemi = new BB.HemisphericLight('h', new BB.Vector3(0.2, 1, 0.1), scene);
     hemi.intensity = 1.05;
     hemi.groundColor = new BB.Color3(0.35, 0.35, 0.4);
+    // Key light for characters only (gives the low-poly models shape); the map keeps the flat hemi look.
+    const key = (this.keyLight = new BB.DirectionalLight('charKey', new BB.Vector3(-0.4, -0.7, 0.6), scene));
+    key.intensity = 0.7; key.specular = new BB.Color3(0.25, 0.25, 0.25);
+    const keyDummy = new BB.Mesh('keyDummy', scene); keyDummy.isPickable = false;
+    key.includedOnlyMeshes = [keyDummy]; // never empty (empty = lights everything)
 
     this.buildMap(world.map);
     this.buildArrowTemplate();
-    this.buildBow();
-    this.buildAxe();
     this.buildStoneTemplate();
-    this.buildShooter();
+    this.fp = new FirstPerson(scene, cam, VIEWMODEL_LAYER, this.arrowTemplate, this.keyLight);
     for (const id of Object.keys(ITEMS)) this.lootTemplates.set(id, this.buildLootTemplate(id));
+    this.keyLight.includedOnlyMeshes.push(...[...this.lootTemplates.values()]);
     for (const c of world.containers.filter((x) => x.kind === 'box')) {
       const m = BB.MeshBuilder.CreateBox(`cont${c.id}`, { width: 1.2, height: 0.8, depth: 0.8 }, this.scene);
       m.position.set(c.pos.x, c.pos.y - 0.4, c.pos.z);
@@ -72,7 +82,7 @@ export class Renderer {
       this.containerMeshes.set(c.id, m);
     }
     for (const t of world.targets) this.buildTarget(t.id);
-    this.enemyViews = new EnemyViews(this.scene, world);
+    this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
   }
 
   mat(key: string, hex: string, opts: { alpha?: number; emissive?: boolean } = {}) {
@@ -223,83 +233,44 @@ export class Renderer {
     this.arrowTemplate.isPickable = false;
   }
 
-  private buildBow() {
-    const BB = B();
-    const root = new BB.TransformNode('bowRoot', this.scene);
-    root.parent = this.camera;
-    const R = 0.5, pts: any[] = [];
-    for (let i = 0; i <= 16; i++) {
-      const a = -1 + (2 * i) / 16;
-      pts.push(new BB.Vector3(0, R * Math.sin(a), R * (Math.cos(a) - 1) * 0.6));
-    }
-    const limb = BB.MeshBuilder.CreateTube('bowLimb', { path: pts, radius: 0.016, tessellation: 6 }, this.scene);
-    limb.parent = root; limb.material = this.mat('bow', '#6b4426');
-    const grip = BB.MeshBuilder.CreateBox('grip', { width: 0.04, height: 0.12, depth: 0.04 }, this.scene);
-    grip.parent = root; grip.material = this.mat('grip', '#2c2c2c');
-    const tipY = R * Math.sin(1), tipZ = R * (Math.cos(1) - 1) * 0.6;
-    const string = BB.MeshBuilder.CreateLines('string', { points: this.stringPts(0, tipY, tipZ), updatable: true }, this.scene);
-    string.parent = root; string.color = new BB.Color3(0.9, 0.9, 0.85);
-    const arrow = this.arrowTemplate.clone('vmArrow');
-    arrow.isVisible = true; arrow.parent = root; arrow.position.x = 0.012;
-    for (const m of [limb, grip, string, arrow]) { m.renderingGroupId = VIEWMODEL_LAYER; m.isPickable = false; }
-    this.bow = { root, string, arrow, tipY, tipZ };
-  }
-
   private buildStoneTemplate() {
     const BB = B();
-    const st = BB.MeshBuilder.CreatePolyhedron('stone', { type: 1, size: 0.035 }, this.scene); // 20-face low-poly pebble
-    st.material = this.mat('stone', '#8d8d86');
-    st.scaling.set(1, 0.85, 1.1); st.bakeCurrentTransformIntoVertices();
+    void BB;
+    const st = stoneGeo(0.045, 2).toMesh('stone', this.scene, atlasMaterial(this.scene)); // chunky low-poly stone (atlas STONE)
     st.isVisible = false; st.isPickable = false;
+    this.keyLight?.includedOnlyMeshes.push(st);
+    this.fx = new ImpactFX(this.scene);
     this.stoneTemplate = st;
   }
 
-  /** Stone Shooter: wooden Y-fork stock with a leather pouch on two bands (primitive, original design). */
-  private buildShooter() {
-    const BB = B(), sc = this.scene;
-    const root = new BB.TransformNode('shooterRoot', sc);
-    root.parent = this.camera;
-    const wood = this.mat('shooterWood', '#8a5a32'), wrap = this.mat('shooterWrap', '#4a3322');
-    const bx = (n: string, w: number, h: number, d: number, x: number, y: number, z: number, rz = 0, m = wood) => {
-      const b = BB.MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, sc);
-      b.position.set(x, y, z); b.rotation.z = rz; b.parent = root; b.material = m; return b;
-    };
-    const parts = [
-      bx('shStock', 0.045, 0.2, 0.05, 0, -0.06, 0),
-      bx('shGrip', 0.052, 0.08, 0.056, 0, -0.1, 0, 0, wrap),
-      bx('shForkL', 0.03, 0.16, 0.035, -0.05, 0.1, 0, 0.45),
-      bx('shForkR', 0.03, 0.16, 0.035, 0.05, 0.1, 0, -0.45),
-      bx('shTipL', 0.036, 0.03, 0.04, -0.085, 0.17, 0, 0, wrap),
-      bx('shTipR', 0.036, 0.03, 0.04, 0.085, 0.17, 0, 0, wrap),
-    ];
-    const forkY = 0.17;
-    const pouch = BB.MeshBuilder.CreateBox('shPouch', { width: 0.06, height: 0.035, depth: 0.02 }, sc);
-    pouch.parent = root; pouch.material = this.mat('shPouch', '#5c3b25'); pouch.position.set(0, forkY, -0.02);
-    const stone = this.stoneTemplate.clone('vmStone'); stone.isVisible = true; stone.parent = pouch; stone.position.z = 0.02;
-    const bands = BB.MeshBuilder.CreateLines('shBands', { points: this.bandPts(0, forkY), updatable: true }, sc);
-    bands.parent = root; bands.color = new BB.Color3(0.25, 0.2, 0.15);
-    for (const m of [...parts, pouch, stone, bands]) { m.renderingGroupId = VIEWMODEL_LAYER; m.isPickable = false; }
-    this.shooter = { root, bands, pouch, stone, forkY };
-  }
-
-  private bandPts(pull: number, y: number) {
-    const BB = B(), z = -0.02 - pull;
-    return [new BB.Vector3(-0.085, y, 0), new BB.Vector3(-0.03, y, z), new BB.Vector3(0.03, y, z), new BB.Vector3(0.085, y, 0)];
-  }
-
-  private buildAxe() {
-    const BB = B();
-    const root = new BB.TransformNode('axeRoot', this.scene);
-    root.parent = this.camera;
-    const handle = BB.MeshBuilder.CreateBox('axeHandle', { width: 0.035, height: 0.6, depth: 0.035 }, this.scene);
-    handle.position.y = 0.18; handle.parent = root; handle.material = this.mat('axeHandle', '#7a5230');
-    const head = BB.MeshBuilder.CreateBox('axeHead', { width: 0.03, height: 0.12, depth: 0.2 }, this.scene);
-    head.position.set(0, 0.42, 0.08); head.parent = root; head.material = this.mat('axeHead', '#9aa3ab');
-    for (const m of [handle, head]) { m.renderingGroupId = VIEWMODEL_LAYER; m.isPickable = false; }
-    this.axe = root;
-  }
-
   /** One small placeholder model per item type; world loot uses instances of it. */
+  /** Equipment on the ground uses the real model for its rarity (built once per item + rarity). */
+  private lootTemplate(def: string, rarity?: string) {
+    const d = ITEMS[def];
+    if (!d?.equipment) return this.lootTemplates.get(def);
+    const key = def + ':' + (rarity ?? 'common');
+    let t = this.lootTemplates.get(key);
+    if (t) return t;
+    const tier = tierOf(rarity), sc = this.scene;
+    const mat = atlasMaterial(sc, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]);
+    if (d.weapon) {
+      const id = d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
+      t = weaponSolid(id as any, tier).toMesh('lt_' + key, sc, mat);
+      t.rotation.set(d.weapon === 'shooter' ? 0 : Math.PI / 2, 0, d.weapon === 'shooter' ? 0 : Math.PI / 2); // lie flat
+      t.position.y = d.weapon === 'shooter' ? 0.1 : 0.04;
+    } else {
+      const kind = d.category === 'helmet' ? 'helmet' : 'armor';
+      t = gearSolid(kind, { material: d.material as any, tier }).toMesh('lt_' + key, sc, mat);
+      t.position.y = kind === 'helmet' ? 0.02 : 0.2;
+      if (kind === 'armor') t.rotation.x = -Math.PI / 2 + 0.25; // laid on its back
+    }
+    t.bakeCurrentTransformIntoVertices(); // instances keep the lying pose
+    t.isVisible = false; t.isPickable = false;
+    this.keyLight.includedOnlyMeshes.push(t);
+    this.lootTemplates.set(key, t);
+    return t;
+  }
+
   private buildLootTemplate(id: string) {
     const BB = B(), d = ITEMS[id], sc = this.scene;
     const m = this.mat(`loot_${id}`, d.color);
@@ -352,11 +323,6 @@ export class Renderer {
     return mesh;
   }
 
-  private stringPts(draw: number, tipY: number, tipZ: number) {
-    const BB = B();
-    return [new BB.Vector3(0, tipY, tipZ), new BB.Vector3(0, 0, tipZ - draw * 0.45), new BB.Vector3(0, -tipY, tipZ)];
-  }
-
   /** Called once per rendered frame. alpha = interpolation between the last two sim ticks. */
   /** Returns the zoom ratio (current FOV / hip FOV) so look sensitivity can follow it. */
   sync(alpha: number, yaw: number, pitch: number, dt: number, aiming = false): number {
@@ -380,35 +346,12 @@ export class Renderer {
       const fovTarget = aiming && weapon ? (weapon === 'axe' ? AIM.meleeFov : AIM.bowFov) : AIM.hipFov;
       this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 12);
       this.aimBlend += ((aiming && (weapon === 'bow' || weapon === 'shooter') ? 1 : 0) - this.aimBlend) * Math.min(1, dt * 12);
-      this.bow.root.setEnabled(weapon === 'bow');
-      this.shooter.root.setEnabled(weapon === 'shooter');
-      if (weapon === 'shooter') {
-        const sh = this.shooter, d2 = me.draw;
-        const k2 = Math.max(Math.min(1, d2 * 2), this.aimBlend);
-        sh.root.position.set(0.28 - 0.26 * k2, -0.26 + 0.14 * k2 + bobY * 0.5, 0.5);
-        sh.root.rotation.set(-0.15 + 0.15 * k2, 0, -0.25 + 0.25 * k2);
-        const pull = d2 * 0.22;
-        sh.pouch.position.z = -0.02 - pull;
-        BB.MeshBuilder.CreateLines('shBands', { points: this.bandPts(pull, sh.forkY), instance: sh.bands });
-        sh.stone.isVisible = w.count(me, 'stones') > 0 && me.cooldown === 0;
-      }
-      this.axe.setEnabled(weapon === 'axe');
-      if (weapon === 'axe') {
-        const s = me.swingT < 0 ? 1 : me.swingT / AXE.swingTime;
-        const lerp = (a: number, b2: number, t: number) => a + (b2 - a) * Math.min(1, Math.max(0, t));
-        const rx = s < 0.25 ? lerp(-0.3, -0.9, s / 0.25) : s < 0.45 ? lerp(-0.9, 1.3, (s - 0.25) / 0.2) : lerp(1.3, -0.3, (s - 0.45) / 0.55);
-        const strike = s > 0.25 && s < 0.7 ? 1 : 0;
-        this.axe.position.set(0.32 - 0.12 * strike, -0.38 + bobY * 0.5, 0.55);
-        this.axe.rotation.set(rx, 0, 0.25 - 0.35 * strike);
-      }
-      // Bow viewmodel: moves toward centre and tilts while drawing.
-      const d = me.draw, b = this.bow;
-      const k = Math.max(Math.min(1, d * 2), this.aimBlend);
-      b.root.position.set(0.3 - 0.2 * k, -0.24 + 0.12 * k + bobY * 0.5, 0.62 - 0.05 * k);
-      b.root.rotation.set(0, 0, -0.35 + 0.3 * k);
-      BB.MeshBuilder.CreateLines('string', { points: this.stringPts(d, b.tipY, b.tipZ), instance: b.string });
-      b.arrow.isVisible = w.count(me, 'arrows') > 0 && me.cooldown === 0;
-      b.arrow.position.z = b.tipZ - d * 0.45 + 0.8;
+      const wst = w.weaponIn(me, me.active);
+      this.fp.update({
+        weapon: wst, armor: me.inv.equip.armor, kind: weapon, draw: me.draw,
+        swing: me.swingT < 0 ? 1 : me.swingT / AXE.swingTime, cooldown: me.cooldown,
+        hasAmmo: w.count(me, weapon === 'shooter' ? 'stones' : 'arrows') > 0, aim: this.aimBlend, bobY, dt,
+      });
     }
 
     // Arrows (instances of one mesh = one draw call).
@@ -419,6 +362,18 @@ export class Renderer {
       if (!m) { m = (a.ammo === 'stones' ? this.stoneTemplate : this.arrowTemplate).createInstance(`a${a.id}`); m.isPickable = false; this.arrowMeshes.set(a.id, m); }
       this.orientArrow(m, a);
     }
+    // Stone impacts: chips + dust when a stone sticks (hit the world) or vanishes mid-flight (hit a body).
+    for (const a of w.arrows) {
+      const l = this.arrowLast.get(a.id), stone = a.ammo === 'stones';
+      if (stone && l && !l.stuck && a.stuck) this.fx.stone(a.pos.x, a.pos.y, a.pos.z, { x: l.vx, y: l.vy, z: l.vz });
+      if (l) { l.x = a.pos.x; l.y = a.pos.y; l.z = a.pos.z; l.vx = a.vel.x; l.vy = a.vel.y; l.vz = a.vel.z; l.stuck = a.stuck; }
+      else this.arrowLast.set(a.id, { x: a.pos.x, y: a.pos.y, z: a.pos.z, vx: a.vel.x, vy: a.vel.y, vz: a.vel.z, stuck: a.stuck, stone });
+    }
+    for (const [id, l] of this.arrowLast) if (!seen.has(id)) {
+      if (l.stone && !l.stuck && l.y > -1) this.fx.stone(l.x + l.vx * 0.016, l.y + l.vy * 0.016, l.z + l.vz * 0.016, { x: l.vx, y: l.vy, z: l.vz }, 0.8);
+      this.arrowLast.delete(id);
+    }
+    this.fx.update(dt);
     for (const [id, m] of this.arrowMeshes) if (!seen.has(id)) { m.dispose(); this.arrowMeshes.delete(id); }
 
     // Loot (instances per item type) and containers.
@@ -428,7 +383,7 @@ export class Renderer {
       lseen.add(l.id);
       let m = this.lootMeshes.get(l.id);
       if (!m) {
-        m = this.lootTemplates.get(l.def).createInstance(`l${l.id}`);
+        m = this.lootTemplate(l.def, l.item?.rarity).createInstance(`l${l.id}`);
         m.isPickable = false; m.position.set(l.pos.x, l.pos.y + 0.02, l.pos.z);
         m.rotation.y = (l.id * 1.7) % 6.28;
         this.lootMeshes.set(l.id, m);

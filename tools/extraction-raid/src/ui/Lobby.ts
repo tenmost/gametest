@@ -11,6 +11,7 @@ import { STAT_RANGES, type StatKey } from '../sim/lootConfig';
 import { STAT_INFO } from '../sim/itemGen';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { RARITY_COLOR, RARITY_LABEL } from '../sim/items';
+import { mountPreview } from '../render/Preview';
 
 const SLOT_LABEL: Record<EquipSlot, string> = {
   helmet: 'Helmet', armor: 'Body armour', backpack: 'Backpack', primary: 'Primary weapon', secondary: 'Secondary weapon', melee: 'Melee weapon',
@@ -134,6 +135,8 @@ export class Lobby {
         <div class="lb-toast"></div>
       </div>`;
     if (this.section === 'stash') this.positionCtx();
+    const e = p.loadout.equip;
+    mountPreview(this.el.querySelector('.lb-char, .figure'), { helmet: e.helmet, armor: e.armor, weapon: e.primary ?? e.secondary ?? e.melee });
   }
 
   private renderSection(p: Profile) {
