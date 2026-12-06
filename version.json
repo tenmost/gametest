@@ -1,6 +1,18 @@
 {
-  "current": "1.84.1",
+  "current": "1.84.2",
   "releases": [
+    {
+      "v": "1.84.2",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: warehouse rendering fixes",
+      "new": [],
+      "fixed": [
+        "Warehouse walls no longer disappear or flicker while you walk around inside",
+        "Fixed see-through gaps under the roof edge, under wall trims and window frames",
+        "Red emergency lights in The Butcher's chamber no longer shine through the walls"
+      ]
+    },
     {
       "v": "1.84.1",
       "game": "extraction-raid",

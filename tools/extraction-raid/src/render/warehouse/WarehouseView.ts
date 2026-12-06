@@ -59,7 +59,7 @@ export class WarehouseView {
   private solids: Box[] = []; // collision boxes used for baked shadows / contact darkening
   private frontCCW = true;
   private camCell: Cell | null = null;
-  private beacons: { node: any; speed: number }[] = [];
+  private beacons: { node: any; speed: number; n?: V3; t?: number; base?: number }[] = [];
   private Z: MapData['zones'];
   private W: Rect; private ix0: number; private ix1: number; private iz0: number; private iz1: number;
   private DIV: number; private CHX: number; private CHZ: number;
@@ -224,7 +224,8 @@ export class WarehouseView {
   /** All six faces of a small solid (props, frames): no subdivision, optional bottom face. */
   private solid(cell: Cell, mat: Mat, mn: V3, mx: V3, tint: V3, mode: UVMode = 'world', bottom = false, cs = 99) {
     for (const f of this.boxFaces(mn, mx)) {
-      if (f.n[1] < -0.5 && !bottom) continue;
+      if (f.n[1] < -0.5 && !bottom && mn[1] < 0.05) continue; // only things standing on the floor may skip their underside
+      if (this.againstWall(f)) continue; // back faces pressed against a wall: never seen
       this.face(cell, mat, f.O, f.U, f.V, f.lu, f.lv, f.n, tint, mode, cs);
     }
   }
@@ -238,6 +239,17 @@ export class WarehouseView {
       { n: [0, 1, 0] as V3, O: [x0, y1, z0] as V3, U: [1, 0, 0] as V3, V: [0, 0, 1] as V3, lu: dx, lv: dz },
       { n: [0, -1, 0] as V3, O: [x0, y0, z0] as V3, U: [1, 0, 0] as V3, V: [0, 0, 1] as V3, lu: dx, lv: dz },
     ];
+  }
+  private inWall(p: V3) { for (const b of this.owned) if (b.kind === 'building' && inBox(b, p)) return true; return false; }
+  /** The whole face lies flat against a wall/roof (sample points 1 cm outside it are inside the wall). */
+  private againstWall(f: { O: V3; U: V3; V: V3; lu: number; lv: number; n: V3 }) {
+    for (const [a, c] of [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9], [0.5, 0.5]]) {
+      const p = add(add(add(f.O, mul(f.U, f.lu * a)), mul(f.V, f.lv * c)), mul(f.n, 0.01));
+      let inWall = false;
+      for (const b of this.owned) if ((b.kind === 'building' || b.kind === 'roof') && inBox(b, p)) { inWall = true; break; }
+      if (!inWall) return false;
+    }
+    return true;
   }
   /** Is a point inside any warehouse collision box other than `self`? (hidden-face removal) */
   private covered(p: V3, self: Box | null) {
@@ -259,8 +271,41 @@ export class WarehouseView {
     }
   }
   private floorDecal(cell: Cell, t: number, x: number, z: number, hx: number, hz: number, col: number[], rep = 1, alongZ = false, y = 0.02) {
+    if (y < 0.1 && cell !== 'out') { // on the floor: clip to the room it belongs to
+      const r = this.roomRect(cell, x, z);
+      if (r) {
+        const x0 = Math.max(x - hx, r[0]), x1 = Math.min(x + hx, r[2]), z0 = Math.max(z - hz, r[1]), z1 = Math.min(z + hz, r[3]);
+        if (x1 <= x0 || z1 <= z0) return;
+        if (x0 > x - hx + 1e-4 || x1 < x + hx - 1e-4 || z0 > z - hz + 1e-4 || z1 < z + hz - 1e-4) {
+          const [u0, v0, u1, v1] = decalRect(t), a = this.A(cell, 'decal'), L = t !== DECAL.SHADOW ? this.light([x, y, z], [0, 1, 0], cell) : [1, 1, 1];
+          const cc = [col[0] * L[0], col[1] * L[1], col[2] * L[2], col[3]], yy = y + 0.017;
+          const fu = (px: number, pz: number): [number, number] => alongZ
+            ? [u0 + (u1 - u0) * ((pz - (z - hz)) / (2 * hz)), v0 + (v1 - v0) * (((x + hx) - px) / (2 * hx))]
+            : [u0 + (u1 - u0) * ((px - (x - hx)) / (2 * hx)), v0 + (v1 - v0) * ((pz - (z - hz)) / (2 * hz))];
+          if (rep === 1) { const P: V3[] = [[x0, yy, z0], [x1, yy, z0], [x1, yy, z1], [x0, yy, z1]]; this.quad(a, P, [0, 1, 0], P.map((p) => fu(p[0], p[2])), [cc, cc, cc, cc]); return; }
+          // repeated strips: emit each tile and drop the ones outside the room
+          const n = rep, len = alongZ ? 2 * hz : 2 * hx;
+          for (let k = 0; k < n; k++) {
+            const s0 = -len / 2 + (len * k) / n, s1 = s0 + len / n;
+            const cx = alongZ ? x : x + (s0 + s1) / 2, cz = alongZ ? z + (s0 + s1) / 2 : z;
+            if (cx < r[0] || cx > r[2] || cz < r[1] || cz > r[3]) continue;
+            this.floorDecal(cell, t, cx, cz, alongZ ? hx : (s1 - s0) / 2, alongZ ? (s1 - s0) / 2 : hz, col, 1, alongZ, y);
+          }
+          return;
+        }
+      }
+    }
     const U: V3 = alongZ ? [0, 0, 1] : [1, 0, 0], V: V3 = alongZ ? [-1, 0, 0] : [0, 0, 1];
     this.decal(cell, t, [x, y + 0.005, z], U, V, alongZ ? hz : hx, alongZ ? hx : hz, [0, 1, 0], col, rep, t !== DECAL.SHADOW);
+  }
+  /** Floor rectangle (x0, z0, x1, z1) of the room part that contains (x, z). */
+  private roomRect(cell: Cell, x: number, z: number): [number, number, number, number] | null {
+    const { ix0, ix1, iz0, iz1, DIV, CHX, CHZ } = this;
+    const rects: Record<string, [number, number, number, number][]> = {
+      shop: [[ix0, iz0, ix1, DIV - 0.15]], storage: [[ix0, DIV + 0.15, CHX - 0.15, iz1], [CHX - 0.15, DIV + 0.15, ix1, CHZ - 0.15]],
+      chamber: [[CHX + 0.15, CHZ + 0.15, ix1, iz1]], tunnel: [[17.73, 2.15, 19.87, 8.35], [11, 6.21, 17.73, 8.35]], ramp: [[CHX + 0.15, CHZ + 0.15, ix1, iz1]],
+    };
+    return (rects[cell] ?? []).find((r) => x >= r[0] - 0.01 && x <= r[2] + 0.01 && z >= r[1] - 0.01 && z <= r[3] + 0.01) ?? null;
   }
   private shadow(cell: Cell, b: { min: { x: number; z: number }; max: { x: number; z: number } }, spread = 0.35, a = 0.55) {
     this.floorDecal(cell, DECAL.SHADOW, (b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2 + spread, (b.max.z - b.min.z) / 2 + spread, [0, 0, 0, a], 1, false, 0.018);
@@ -288,13 +333,14 @@ export class WarehouseView {
       const nx = Math.ceil((x1 - x0) / 1.0), nz = Math.ceil((z1 - z0) / 1.0);
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
         const a = x0 + ((x1 - x0) * i) / nx, b = x0 + ((x1 - x0) * (i + 1)) / nx, c = z0 + ((z1 - z0) * j) / nz, d = z0 + ((z1 - z0) * (j + 1)) / nz;
-        const mx = (a + b) / 2, mz = (c + d) / 2;
-        if (cell === 'chamber' && tunnelRects.some(([p, q, r, s]) => mx > p && mx < r && mz > q && mz < s)) continue;
-        this.face(cell, 'floor', [a, 0.02, c], [1, 0, 0], [0, 0, 1], b - a, d - c, [0, 1, 0], floorTint[cell], 'world', 99);
+        const ym = 0.5, tuck = (x: number, z: number) => (this.inWall([x, ym, z]) ? 0.12 : 0); // only where a wall stands
+        const e0 = i === 0 ? tuck(a - 0.06, (c + d) / 2) : 0, e1 = i === nx - 1 ? tuck(b + 0.06, (c + d) / 2) : 0, f0 = j === 0 ? tuck((a + b) / 2, c - 0.06) : 0, f1 = j === nz - 1 ? tuck((a + b) / 2, d + 0.06) : 0;
+        this.face(cell, 'floor', [a - e0, 0.02, c - f0], [1, 0, 0], [0, 0, 1], b - a + e0 + e1, d - c + f0 + f1, [0, 1, 0], floorTint[cell], 'world', 99);
       }
       // ceiling + beams (I-beams every ~6 m) + purlins
       const ct: V3 = cell === 'chamber' ? [0.5, 0.44, 0.42] : cell === 'shop' ? [0.72, 0.72, 0.74] : [0.6, 0.62, 0.66];
-      this.face(cell, 'metal', [x0, 7, z0], [1, 0, 0], [0, 0, 1], x1 - x0, z1 - z0, [0, -1, 0], ct, 'world', 3);
+      const tk = (x: number, z: number) => (this.inWall([x, 6.5, z]) ? 0.12 : 0), cx0 = tk(x0 - 0.06, (z0 + z1) / 2), cx1 = tk(x1 + 0.06, (z0 + z1) / 2), cz0 = tk((x0 + x1) / 2, z0 - 0.06), cz1 = tk((x0 + x1) / 2, z1 + 0.06);
+      this.face(cell, 'metal', [x0 - cx0, 7, z0 - cz0], [1, 0, 0], [0, 0, 1], x1 - x0 + cx0 + cx1, z1 - z0 + cz0 + cz1, [0, -1, 0], ct, 'world', 3); // tucked 12 cm into the walls (no cracks)
       const bt: V3 = cell === 'chamber' ? [0.55, 0.42, 0.38] : [0.62, 0.66, 0.74];
       for (let z = z0 + 2.5; z < z1 - 1; z += 6) {
         this.solid(cell, 'metal', [x0, 6.55, z - 0.04], [x1, 7, z + 0.04], bt, 'world', false, 3);
@@ -302,7 +348,7 @@ export class WarehouseView {
       }
       for (let x = x0 + 3; x < x1 - 1; x += 6) this.solid(cell, 'metal', [x - 0.05, 6.78, z0], [x + 0.05, 7, z1], bt, 'world', true, 3);
     }
-    for (const [x0, z0, x1, z1] of tunnelRects) this.face('tunnel', 'metal', [x0, 0.02, z0], [1, 0, 0], [0, 0, 1], x1 - x0, z1 - z0, [0, 1, 0], [0.62, 0.55, 0.5], 'world', 1);
+    for (const [x0, z0, x1, z1] of tunnelRects) this.face('tunnel', 'metal', [x0, 0.032, z0], [1, 0, 0], [0, 0, 1], x1 - x0, z1 - z0, [0, 1, 0], [0.62, 0.55, 0.5], 'world', 1);
 
     // ---- every collision box of the building
     let ci = 0;
@@ -321,40 +367,75 @@ export class WarehouseView {
       if (k === 'stairs' || k === 'platform') { this.steel(b, k === 'stairs' ? [1.55, 1.15, 0.28] : [0.85, 0.87, 0.9]); continue; }
       this.generic(b, 'metal', [0.8, 0.8, 0.8]);
     }
+    // the four outer corners: the wall boxes leave a 20 × 20 cm notch outside each corner — close it
+    for (const x of [W.min.x - 0.2, W.max.x]) for (const z of [W.min.z - 0.2, W.max.z]) {
+      this.solid('out', 'concrete', [x, 0, z], [x + 0.2, 1.2, z + 0.2], [0.92, 0.9, 0.86]);
+      this.solid('out', 'metal', [x, 1.2, z], [x + 0.2, 7, z + 0.2], [1.12, 1.02, 0.76], 'big', false, 1.6);
+    }
     for (const c of this.map.containers) { const cell = this.cells.cellOf({ x: c.pos.x, z: c.pos.z }); if (this.owned.has(c.box)) this.shadow(cell, c.box, 0.25, 0.5); }
     this.ramp();
     this.ducts();
     this.frames();
     this.lampsAndLights();
     this.markings();
-    void W;
   }
 
   /** Box faces with the hidden-face test, room assignment and a per-face material choice. */
   private emitBox(b: Box, pick: (f: { n: V3; cell: Cell; outer: boolean }) => { mat: Mat; tint: V3; mode?: UVMode; band?: [number, Mat, V3] } | null, cs = 1.6) {
-    for (const f of this.boxFaces([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z])) {
-      if (f.n[1] < -0.5 && b.min.y < 0.05) continue; // bottom on the floor
-      const ctr = add(f.O, add(mul(f.U, f.lu / 2), mul(f.V, f.lv / 2)));
-      if (this.covered(add(ctr, mul(f.n, 0.03)), b)) continue;
-      const cell = this.cellAt(ctr, f.n);
-      const s = pick({ n: f.n, cell, outer: cell === 'out' });
-      if (!s) continue;
-      const vertical = Math.abs(f.n[1]) < 0.5;
-      const cuts = vertical ? [0.35, 1.1, 2.2, 3.0, 4.5, 6.0].map((y) => y - b.min.y) : [];
-      if (s.band && vertical && b.min.y >= s.band[0]) this.face(cell, s.band[1], f.O, f.U, f.V, f.lu, f.lv, f.n, s.band[2], 'big', cs, cuts);
-      else if (s.band && vertical && b.min.y < s.band[0] && b.max.y > s.band[0]) {
-        const h0 = s.band[0] - b.min.y;
-        this.face(cell, s.mat, f.O, f.U, f.V, f.lu, h0, f.n, s.tint, s.mode, cs, cuts);
-        this.face(cell, s.band[1], add(f.O, mul(f.V, h0)), f.U, f.V, f.lu, f.lv - h0, f.n, s.band[2], 'big', cs, cuts.map((c) => c - h0));
-        const [g0, g1] = aabb(add(f.O, mul(f.V, h0 - 0.06)), add(add(add(f.O, mul(f.U, f.lu)), mul(f.V, h0 + 0.06)), mul(f.n, 0.07)));
-        this.solid(cell, 'metal', g0, g1, [0.5, 0.52, 0.56]); // steel girt where the concrete meets the cladding
-      } else this.face(cell, s.mat, f.O, f.U, f.V, f.lu, f.lv, f.n, s.tint, s.mode, cs, cuts);
-      // dirt along the base of interior walls
-      if (vertical && b.min.y < 0.05 && cell !== 'out' && f.lu > 0.25 && (b.kind === 'building' || b.kind === 'shipping')) {
-        const c: V3 = add(add(f.O, mul(f.U, f.lu / 2)), [0, 0.38, 0]);
-        this.decal(cell, DECAL.GRIME, c, f.U, [0, 1, 0], f.lu / 2, 0.38, f.n, [1, 1, 1, 0.85], Math.max(1, Math.round(f.lu / 2.5)), false);
+    for (const F of this.boxFaces([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z])) {
+      if (F.n[1] < -0.5 && b.min.y < 0.05) continue; // bottom on the floor
+      // A long face can run through several rooms (e.g. the outer east wall: shop, storage, chamber). Split it where
+      // the room changes so every piece is switched on/off with the room it faces.
+      for (const [s0, s1, cell] of this.roomSpans(F)) {
+        const f = { ...F, O: add(F.O, mul(F.U, s0)), lu: s1 - s0 };
+        if (this.allCovered(f, b)) continue; // hidden only if the WHOLE piece is inside other geometry
+        const s = pick({ n: f.n, cell, outer: cell === 'out' });
+        if (!s) continue;
+        const vertical = Math.abs(f.n[1]) < 0.5;
+        const cuts = vertical ? [0.35, 1.1, 2.2, 3.0, 4.5, 6.0].map((y) => y - b.min.y) : [];
+        if (s.band && vertical && b.min.y >= s.band[0]) this.face(cell, s.band[1], f.O, f.U, f.V, f.lu, f.lv, f.n, s.band[2], 'big', cs, cuts);
+        else if (s.band && vertical && b.min.y < s.band[0] && b.max.y > s.band[0]) {
+          const h0 = s.band[0] - b.min.y;
+          this.face(cell, s.mat, f.O, f.U, f.V, f.lu, h0, f.n, s.tint, s.mode, cs, cuts);
+          this.face(cell, s.band[1], add(f.O, mul(f.V, h0)), f.U, f.V, f.lu, f.lv - h0, f.n, s.band[2], 'big', cs, cuts.map((c) => c - h0));
+          if (f.lu > 0.5) {
+            const [g0, g1] = aabb(add(add(f.O, mul(f.U, 0.15)), mul(f.V, h0 - 0.06)), add(add(add(f.O, mul(f.U, f.lu - 0.15)), mul(f.V, h0 + 0.06)), mul(f.n, 0.07)));
+            this.solid(cell, 'metal', g0, g1, [0.5, 0.52, 0.56]); // steel girt where the concrete meets the cladding
+          }
+        } else this.face(cell, s.mat, f.O, f.U, f.V, f.lu, f.lv, f.n, s.tint, s.mode, cs, cuts);
+        // dirt along the base of interior walls
+        if (vertical && b.min.y < 0.05 && cell !== 'out' && f.lu > 0.25 && (b.kind === 'building' || b.kind === 'shipping')) {
+          const c: V3 = add(add(f.O, mul(f.U, f.lu / 2)), [0, 0.38, 0]);
+          this.decal(cell, DECAL.GRIME, c, f.U, [0, 1, 0], f.lu / 2, 0.38, f.n, [1, 1, 1, 0.85], Math.max(1, Math.round(f.lu / 2.5)), false);
+        }
       }
     }
+  }
+  /** Pieces [s0, s1, room] of a face along its U axis where the room in front of it stays the same. */
+  private roomSpans(f: { O: V3; U: V3; V: V3; lu: number; lv: number; n: V3 }): [number, number, Cell][] {
+    const out: [number, number, Cell][] = [], step = 0.1, mid = mul(f.V, f.lv / 2);
+    let start = 0, cur = this.cellAt(add(add(f.O, mid), mul(f.U, Math.min(step / 2, f.lu / 2))), f.n);
+    for (let s = step; s < f.lu; s += step) {
+      const c = this.cellAt(add(add(f.O, mid), mul(f.U, Math.min(s + step / 2, f.lu))), f.n);
+      if (c !== cur) {
+        // refine the boundary to 1 cm
+        let lo = s - step, hi = s + step / 2;
+        for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (this.cellAt(add(add(f.O, mid), mul(f.U, m)), f.n) === cur) lo = m; else hi = m; }
+        const cut = Math.round(((lo + hi) / 2) * 100) / 100;
+        if (cut > start + 0.005) out.push([start, cut, cur]);
+        start = cut; cur = c;
+      }
+    }
+    out.push([start, f.lu, cur]);
+    return out;
+  }
+  /** Every sample point of the face (5 × 5 grid, nudged 3 cm out) lies inside some other collision box. */
+  private allCovered(f: { O: V3; U: V3; V: V3; lu: number; lv: number; n: V3 }, self: Box) {
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      const p = add(add(add(f.O, mul(f.U, f.lu * (0.04 + 0.23 * i))), mul(f.V, f.lv * (0.04 + 0.23 * j))), mul(f.n, 0.03));
+      if (!this.covered(p, self)) return false;
+    }
+    return true;
   }
 
   private wall(b: Box) {
@@ -374,21 +455,33 @@ export class WarehouseView {
     for (const f of this.boxFaces([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z])) {
       if (Math.abs(f.n[1]) > 0.5 || f.lu < 3.5 || b.min.y > 0.1) continue;
       const ctr = add(f.O, add(mul(f.U, f.lu / 2), mul(f.V, f.lv / 2)));
-      if (this.covered(add(ctr, mul(f.n, 0.03)), b)) continue;
-      const cell = this.cellAt(ctr, f.n);
-      if (cell === 'out') continue;
-      const seed = Math.round((ctr[0] * 13.1 + ctr[2] * 7.7) * 10), dmg = cell === 'chamber' ? 2 : 1;
+      if (this.allCovered(f, b) || this.cellAt(ctr, f.n) === 'out') continue;
+      const seed = Math.round((ctr[0] * 13.1 + ctr[2] * 7.7) * 10), dmg = this.cellAt(ctr, f.n) === 'chamber' ? 2 : 1;
       for (let k = 0; k < Math.min(3, Math.floor(f.lu / 6) + dmg); k++) {
         const h = hash(seed + k * 17), s = 1 + h * (f.lu - 2), t = 0.55 + hash(seed + k * 31) * Math.max(0, Math.min(1.4, f.lv - 1.6));
         const kind = hash(seed + k * 7) < 0.45 ? DECAL.DAMAGE : hash(seed + k * 7) < 0.75 ? DECAL.CRACK : DECAL.DIRT;
         const size = kind === DECAL.DAMAGE ? 0.55 + hash(seed + k) * 0.5 : 0.7 + hash(seed + k) * 0.6;
-        this.decal(cell, kind, add(f.O, add(mul(f.U, s), mul(f.V, t))), f.U, f.V, size, size * 0.85, f.n, [1, 1, 1, 0.92]);
+        const p = add(f.O, add(mul(f.U, s), mul(f.V, t))), cell = this.cellAt(p, f.n);
+        if (this.covered(add(p, mul(f.n, 0.03)), b) || cell === 'out') continue;
+        this.decal(cell, kind, p, f.U, f.V, size, size * 0.85, f.n, [1, 1, 1, 0.92]);
       }
-      if (b.max.y > 6) this.decal(cell, DECAL.STREAKS, add(f.O, add(mul(f.U, 1 + hash(seed + 99) * (f.lu - 2)), [0, 5.6, 0])), f.U, f.V, 1.2, 1.3, f.n, [1, 1, 1, 0.7]);
+      if (b.max.y > 6) {
+        const p = add(f.O, add(mul(f.U, 1 + hash(seed + 99) * (f.lu - 2)), [0, 5.6, 0])), cell = this.cellAt(p, f.n);
+        if (cell !== 'out' && !this.covered(add(p, mul(f.n, 0.03)), b)) this.decal(cell, DECAL.STREAKS, p, f.U, f.V, 1.2, 1.3, f.n, [1, 1, 1, 0.7]);
+      }
     }
   }
 
-  private roof(b: Box) { this.emitBox(b, ({ n, cell }) => (n[1] < -0.5 && cell !== 'out' ? null : { mat: 'metal', tint: [0.62, 0.64, 0.68] }), 4); }
+  private roof(b: Box) {
+    this.emitBox(b, ({ n }) => (n[1] < -0.5 ? null : { mat: 'metal', tint: [0.62, 0.64, 0.68] }), 4); // underside = room ceilings + the eaves strips below
+    // underside of the eaves: the ring between the roof edge and the outside face of the outer walls
+    const W = this.W, y = b.min.y, ox0 = W.min.x - 0.2, ox1 = W.max.x + 0.2, oz0 = W.min.z - 0.2, oz1 = W.max.z + 0.2;
+    if (b.min.x < ox0 - 0.05 && b.max.x > ox1 + 0.05 && b.min.z < oz0 - 0.05 && b.max.z > oz1 + 0.05) {
+      const strip = (x0: number, z0: number, x1: number, z1: number) => this.face('out', 'metal', [x0, y, z0], [1, 0, 0], [0, 0, 1], x1 - x0, z1 - z0, [0, -1, 0], [0.5, 0.52, 0.56], 'world', 4);
+      strip(b.min.x, b.min.z, b.max.x, oz0); strip(b.min.x, oz1, b.max.x, b.max.z);
+      strip(b.min.x, oz0, ox0, oz1); strip(ox1, oz0, b.max.x, oz1);
+    }
+  }
   private generic(b: Box, mat: Mat, tint: V3) { this.emitBox(b, () => ({ mat, tint })); }
   private steel(b: Box, tint: V3) { this.emitBox(b, () => ({ mat: 'metal', tint }), 1.2); }
 
@@ -416,8 +509,8 @@ export class WarehouseView {
     }
     // door end (the +x or +z end): seam, four locking bars, handles
     const bar = (s: number) => {
-      if (alongX) { const z = b.min.z + (b.max.z - b.min.z) * s; this.solid(cell, 'metal', [b.max.x - e, 0.2, z - 0.025], [b.max.x - 0.005, h - 0.2, z + 0.025], [0.55, 0.55, 0.58]); this.solid(cell, 'metal', [b.max.x - e, 1.1, z - 0.02], [b.max.x - 0.005, 1.16, z + 0.16], [0.5, 0.5, 0.52]); }
-      else { const x = b.min.x + (b.max.x - b.min.x) * s; this.solid(cell, 'metal', [x - 0.025, 0.2, b.max.z - e], [x + 0.025, h - 0.2, b.max.z - 0.005], [0.55, 0.55, 0.58]); this.solid(cell, 'metal', [x - 0.02, 1.1, b.max.z - e], [x + 0.16, 1.16, b.max.z - 0.005], [0.5, 0.5, 0.52]); }
+      if (alongX) { const z = b.min.z + (b.max.z - b.min.z) * s; this.solid(cell, 'metal', [b.max.x - e, 0.2, z - 0.025], [b.max.x - 0.005, h - 0.2, z + 0.025], [0.55, 0.55, 0.58]); this.solid(cell, 'metal', [b.max.x - e + 0.012, 1.1, z + 0.026], [b.max.x - 0.001, 1.16, z + 0.16], [0.5, 0.5, 0.52]); }
+      else { const x = b.min.x + (b.max.x - b.min.x) * s; this.solid(cell, 'metal', [x - 0.025, 0.2, b.max.z - e], [x + 0.025, h - 0.2, b.max.z - 0.005], [0.55, 0.55, 0.58]); this.solid(cell, 'metal', [x + 0.026, 1.1, b.max.z - e + 0.012], [x + 0.16, 1.16, b.max.z - 0.001], [0.5, 0.5, 0.52]); }
     };
     const endFree = alongX ? !this.covered([b.max.x + 0.1, 1.2, (b.min.z + b.max.z) / 2], b) : !this.covered([(b.min.x + b.max.x) / 2, 1.2, b.max.z + 0.1], b);
     if (endFree) for (const s of [0.2, 0.38, 0.62, 0.8]) bar(s);
@@ -436,8 +529,8 @@ export class WarehouseView {
     // gondola upright (solid 0.7 m × 2.2 m): pegboard spine, end frames, shelf levels and stock in both halves
     const cx = (b.min.x + b.max.x) / 2, z0 = b.min.z, z1 = b.max.z, H = b.max.y, hw = (b.max.x - b.min.x) / 2;
     this.solid(cell, 'shelf', [cx - 0.03, 0.35, z0 + 0.05], [cx + 0.03, H - 0.06, z1 - 0.05], dark, 'world', false, 2);
-    for (const z of [z0, z1 - 0.06]) this.solid(cell, 'shelf', [cx - hw, 0, z], [cx + hw, H, z + 0.06], st);
-    this.solid(cell, 'shelf', [cx - hw, H - 0.06, z0], [cx + hw, H, z1], st, 'world', true, 2);
+    for (const z of [z0 - 0.004, z1 - 0.056]) this.solid(cell, 'shelf', [cx - hw, 0, z], [cx + hw, H, z + 0.06], st); // 4 mm proud of the base + board ends (no z-fighting)
+    this.solid(cell, 'shelf', [cx - hw + 0.005, H - 0.06, z0 + 0.056], [cx + hw - 0.005, H - 0.005, z1 - 0.056], st, 'world', true, 2);
     const levels: [number, number][] = [[0.35, 1.0], [1.08, 1.62], [1.66, H - 0.08]];
     for (const [y0] of levels.slice(2)) this.solid(cell, 'shelf', [cx - hw, y0 - 0.04, z0 + 0.06], [cx + hw, y0, z1 - 0.06], st, 'world', true, 2);
     let seed = Math.round(cx * 31 + z0 * 7);
@@ -482,7 +575,7 @@ export class WarehouseView {
     const cell = this.cells.cellOf({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 });
     this.solid(cell, 'shelf', [b.min.x, 0, b.min.z], [b.max.x, b.max.y - 0.08, b.max.z], [0.78, 0.78, 0.8], 'world', false, 1.5);
     this.solid(cell, 'metal', [b.min.x, b.max.y - 0.08, b.min.z], [b.max.x, b.max.y, b.max.z], [0.3, 0.3, 0.32], 'world', false, 1.5);
-    this.solid(cell, 'shelf', [b.min.x - 0.001, 0, b.min.z - 0.001], [b.max.x + 0.001, 0.12, b.max.z + 0.001], [0.3, 0.3, 0.32]);
+    this.solid(cell, 'shelf', [b.min.x - 0.006, 0, b.min.z - 0.006], [b.max.x + 0.006, 0.12, b.max.z + 0.006], [0.3, 0.3, 0.32]); // 6 mm proud (no z-fighting)
     this.shadow(cell, b, 0.3, 0.55);
   }
 
@@ -591,6 +684,8 @@ export class WarehouseView {
         const cell = this.cellAt([alongX ? (lo + hi) / 2 : f0, 1.5, alongX ? f0 : (lo + hi) / 2], n);
         const bx = (a0: number, a1: number, b0: number, b1: number) => {
           const p: V3 = alongX ? [a0, b0, Math.min(f0, f1)] : [Math.min(f0, f1), b0, a0], q: V3 = alongX ? [a1, b1, Math.max(f0, f1)] : [Math.max(f0, f1), b1, a1];
+          const mid: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+          if (this.inWall(mid)) return; // e.g. the window post next to the outer wall would sit inside it
           this.solid(cell, 'metal', p, q, fr);
         };
         bx(lo - w, lo, y0, y1 + w); bx(hi, hi + w, y0, y1 + w); bx(lo - w, hi + w, y1, y1 + w);
@@ -687,8 +782,9 @@ export class WarehouseView {
       this.solid('chamber', 'metal', [Math.min(q0[0], q1[0]), q0[1], Math.min(q0[2], q1[2])], [Math.max(q0[0], q1[0]), q1[1], Math.max(q0[2], q1[2])], [0.3, 0.3, 0.32]);
       const c = add(p, mul(b.n, 0.18));
       this.put('chamber', 'beaconGlass', [c[0], c[1] + 0.06, c[2]], [1, 1, 1], 0, [1.8, 0.25, 0.15], false);
-      this.put('chamber', 'halo', [c[0], 0.03, c[2]], [3.2, 1, 3.2], 0, [0.35, 0.03, 0.02], false);
-      this.beacons.push({ node: c, speed: 2.6 + this.beacons.length * 0.35 });
+      const g = add(p, mul(b.n, 1.3));
+      this.put('chamber', 'halo', [g[0], 0.03, g[2]], [2.4, 1, 2.4], 0, [0.35, 0.03, 0.02], false);
+      this.beacons.push({ node: c, speed: 1.6 + this.beacons.length * 0.3, n: b.n });
     }
     // chamber: pipe manifold high on the east + north walls, flush fuse cabinets, broken boards on the floor
     {
@@ -708,8 +804,8 @@ export class WarehouseView {
       }
       this.decal('chamber', DECAL.HAZARD, [11.3, 2.42, ch.max.z - 0.01], [1, 0, 0], [0, 1, 0], 1.1, 0.07, [0, 0, -1], [1, 1, 1, 0.9], 4);
       let s = 7;
-      for (const [x, z] of [[21.5, 3.5], [6, 17], [22, 13.5], [14, 3]] as [number, number][]) for (let k = 0; k < 3; k++) {
-        const L = 0.8 + hash(s++) * 0.9;
+      for (const [x, z] of [[21, 4.6], [9.6, 18], [21, 13.5], [14, 4.4]] as [number, number][]) for (let k = 0; k < 3; k++) { // ≥ 1.3 m from every wall
+        const L = 0.8 + hash(s++) * 0.7;
         this.put('chamber', 'board', [x + (hash(s++) - 0.5) * 0.8, 0.02 + k * 0.025, z + (hash(s++) - 0.5) * 0.8], [L, 1, 1], hash(s++) * 6.28, [0.8, 0.72, 0.65]);
       }
     }
@@ -777,8 +873,11 @@ export class WarehouseView {
     const t = TEX[m];
     if (t) mt.diffuseTexture = envTexture(sc, t, this.q);
     if (m === 'decal' || m === 'halo') {
-      mt.diffuseTexture.hasAlpha = true; mt.useAlphaFromDiffuseTexture = true; mt.disableDepthWrite = true; mt.zOffset = -2;
+      mt.diffuseTexture.hasAlpha = true; mt.useAlphaFromDiffuseTexture = true; mt.disableDepthWrite = true;
       mt.backFaceCulling = true;
+      // decals lie on a surface: a small depth bias keeps them above it. Halos float in the air and get NO bias
+      // (a bias grows with distance and let them shine through 30 cm walls).
+      mt.zOffset = m === 'decal' ? -1 : 0;
       if (m === 'halo') { mt.alphaMode = BB.Engine.ALPHA_ADD; mt.backFaceCulling = false; }
     }
     if (m === 'glow') mt.fogEnabled = false;
@@ -856,13 +955,17 @@ export class WarehouseView {
     // animated beams for the red beacons (2 crossed additive quads each, rotated every frame while visible)
     const [u0, v0, u1, v1] = decalRect(DECAL.GLOW);
     this.beacons = this.beacons.map((b, i) => {
-      const beam = BB.MeshBuilder.CreatePlane('beam' + i, { width: 2.6, height: 0.5, frontUVs: new BB.Vector4(u0, v0, u1, v1), backUVs: new BB.Vector4(u0, v0, u1, v1), sideOrientation: BB.Mesh.DOUBLESIDE }, sc);
+      // one beam (two crossed quads) from the lamp outwards along +x; it sweeps ±65° around the wall normal,
+      // so it never reaches through the wall into the next room
+      const beam = BB.MeshBuilder.CreatePlane('beam' + i, { width: 2.2, height: 0.45, frontUVs: new BB.Vector4(u0, v0, (u0 + u1) / 2, v1), backUVs: new BB.Vector4(u0, v0, (u0 + u1) / 2, v1), sideOrientation: BB.Mesh.DOUBLESIDE }, sc);
+      beam.position.x = 1.1; beam.bakeCurrentTransformIntoVertices();
       const b2 = beam.clone('beam2_' + i); b2.rotation.x = Math.PI / 2; b2.bakeCurrentTransformIntoVertices();
       const m = BB.Mesh.MergeMeshes([beam, b2], true, true);
       m.material = this.beamMat(); m.position.set(b.node[0], b.node[1] + 0.06, b.node[2]); m.isPickable = false;
-      m.alwaysSelectAsActiveMesh = false;
+      const n = b.n ?? [1, 0, 0], base = Math.atan2(-n[2], n[0]); // rotation.y that points local +x along the wall normal
+      m.rotation.y = base;
       this.meshes.chamber.push(m);
-      return { node: m, speed: b.speed };
+      return { node: m, speed: b.speed, base, t: i * 1.7 };
     });
     this.stats.meshes = CELLS.reduce((s, c) => s + this.meshes[c].length, 0);
   }
@@ -892,7 +995,7 @@ export class WarehouseView {
       const vis = this.cells.staticVisible(c);
       for (const k of CELLS) for (const m of this.meshes[k]) m.setEnabled(vis[k]);
     }
-    if (c === 'chamber' || c === 'tunnel' || c === 'ramp') for (const b of this.beacons) b.node.rotation.y += dt * b.speed;
+    if (c === 'chamber' || c === 'tunnel' || c === 'ramp') for (const b of this.beacons) { b.t = (b.t ?? 0) + dt * b.speed; b.node.rotation.y = (b.base ?? 0) + Math.sin(b.t) * 1.13; }
     return c;
   }
 }
