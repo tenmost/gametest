@@ -24,7 +24,10 @@ export class TouchControls {
   private joyKnob: HTMLDivElement;
   private joyLock: HTMLDivElement;
   private useBtn: HTMLButtonElement;
+  private joyZone: HTMLDivElement;
   private inSprintZone = false;
+  /** Custom resting place of the joystick (HUD layout), '' = default CSS position. */
+  private joyHome = { left: '', top: '' };
 
   constructor(private input: InputState) {
     const root = (this.root = document.createElement('div'));
@@ -43,6 +46,7 @@ export class TouchControls {
     this.joyKnob = root.querySelector('.joy-knob')!;
     this.joyLock = root.querySelector('.joy-lock')!;
     this.useBtn = root.querySelector('[data-b=use]')!;
+    this.joyZone = root.querySelector('.joy-zone')!;
 
     root.addEventListener('pointerdown', (e) => this.down(e), { passive: false });
     window.addEventListener('pointermove', (e) => this.move(e), { passive: false });
@@ -75,6 +79,21 @@ export class TouchControls {
     if (!v && this.input.aim) { this.input.aim = false; this.mark('aim', false); }
   }
   syncToggles() { this.mark('crouch', this.input.crouch); this.mark('aim', this.input.aim); }
+
+  /** HUD layout: move the joystick's resting place (centre, screen fractions); its touch area follows it. */
+  setJoyHome(x: number | null, y: number | null, s: number) {
+    const z = this.joyZone.style;
+    if (x === null || y === null) {
+      this.joyHome = { left: '', top: '' };
+      z.left = z.top = z.width = z.height = z.bottom = '';
+    } else {
+      this.joyHome = { left: `${x * 100}%`, top: `${y * 100}%` };
+      const w = Math.min(1, 0.4 * Math.max(1, s)), h = 0.76 * Math.max(1, s * 0.9);
+      const l = Math.min(1 - w, Math.max(0, x - w / 2)), t = Math.min(1 - Math.min(1, h), Math.max(0.06, y - h / 2));
+      z.left = `${l * 100}%`; z.width = `${w * 100}%`; z.top = `${t * 100}%`; z.height = `${Math.min(1 - t, h) * 100}%`; z.bottom = 'auto';
+    }
+    if (![...this.roles.values()].some((r) => r.kind === 'joy')) { this.joyBase.style.left = this.joyHome.left; this.joyBase.style.top = this.joyHome.top; }
+  }
 
   private joyRadius() { return this.joyBase.offsetWidth / 2 || 60; }
 
@@ -156,7 +175,7 @@ export class TouchControls {
   private resetJoystick() {
     this.inSprintZone = false;
     this.joyBase.classList.remove('held', 'sprinting');
-    this.joyBase.style.left = ''; this.joyBase.style.top = '';
+    this.joyBase.style.left = this.joyHome.left; this.joyBase.style.top = this.joyHome.top;
     this.joyKnob.style.transform = 'translate(-50%,-50%)';
   }
 

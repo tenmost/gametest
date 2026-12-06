@@ -1,6 +1,21 @@
 {
-  "current": "1.84.2",
+  "current": "1.85.0",
   "releases": [
+    {
+      "v": "1.85.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: your own touch controls, exits on the minimap, no shop",
+      "new": [
+        "Phones and tablets: move, resize and fade every button, the joystick and the minimap (Settings → Customize controls, or ⚙ Controls in the inventory during a raid)",
+        "Save, Cancel or Reset to default — your layout is saved to your profile and follows your joyjoy.gg account",
+        "Your exits are now shown right on the minimap: grey with the time until they open, orange when a key is needed, green when open, blue with a countdown while you extract"
+      ],
+      "fixed": [
+        "Removed the extraction list that always covered the right side of the screen",
+        "Removed the shop and money for now — the game is about surviving, fighting, looting and getting out; rewards will come later"
+      ]
+    },
     {
       "v": "1.84.2",
       "game": "extraction-raid",

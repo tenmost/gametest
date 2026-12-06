@@ -35,27 +35,16 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   const url = 'file:///home/claude/extraction-proto/dist/index.html';
   await pg.goto(url); await pg.evaluate(() => localStorage.clear()); await pg.goto(url); await pg.waitForTimeout(300);
   const tap = touchDev ? (s) => pg.tap(s) : (s) => pg.click(s);
-  const money = async () => +(await pg.textContent('.lb-money')).replace(/[^0-9]/g, '');
   const P = () => pg.evaluate(() => JSON.parse(localStorage.getItem('extraction-proto.profile.v3')));
   const all = (q) => [...q.stash, ...q.loadout.backpack, ...Object.values(q.loadout.equip)].filter(Boolean);
-  ok(await pg.isVisible('#lobby.show') && (await money()) === 2500 && !(await pg.isVisible('#touch')), 'opens in lobby with $2,500, no game controls');
+  ok(await pg.isVisible('#lobby.show') && !(await pg.$('.lb-money')) && !(await pg.$('[data-sec=shop]')) && !/\$\d/.test(await pg.textContent('#lobby')) && !(await pg.isVisible('#touch')), 'opens in lobby: no shop, no money, no game controls');
   ok(/Melee weapon\s*Axe/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')) && !!(await P()).loadout.equip.melee.uid, 'loadout shows the starter axe (a rolled item)');
   await pg.screenshot({ path: `/tmp/uitest/${name}-lobby.png` });
-  // Shop: equipment only, Common rolls
-  await tap('[data-sec=shop]'); await pg.waitForTimeout(80);
-  const shopTxt = (await pg.textContent('#lobby')).replace(/\s+/g, ' ');
-  ok(!/Bandage|Gold watch|Vest|Bunker key|Arrows|Plate carrier/.test(shopTxt) && /Stone Shooter/.test(shopTxt), 'shop lists only current equipment (no legacy items)');
-  await tap('[data-buy=bow]'); await tap('[data-buy=stone_shooter]'); await tap('[data-buy=leather_armor]'); await pg.waitForTimeout(80);
-  ok((await money()) === 2500 - 450 - 450 - 380, `bought bow, stone shooter, leather armour → $${await money()}`);
-  await tap('[data-buy=steel_armor]'); await pg.waitForTimeout(80);
-  ok((await money()) === 270 && await pg.$eval('[data-buy=bow]', (e) => e.classList.contains('no')), 'bought steel armour ($270 left); unaffordable items greyed out');
-  if (touchDev) await pg.tap('[data-buy=bow]', { force: true }); else await pg.click('[data-buy=bow]', { force: true });
-  await pg.waitForTimeout(80);
-  ok((await money()) === 270 && /Not enough money/.test(await pg.textContent('.lb-toast')), 'insufficient funds blocks purchase');
+  // No shop: test gear is put straight into the stash (developer hook).
+  await pg.evaluate(() => window.__dev.gear(['bow', 'stone_shooter', 'leather_armor', 'steel_armor'])); await pg.waitForTimeout(80);
   let pr = await P();
   const ids = all(pr).filter((s) => s.uid).map((s) => s.uid);
-  ok(new Set(ids).size === ids.length && pr.stash.filter(Boolean).every((s) => s.rarity === 'common' && s.stats), 'every bought item is a unique Common instance with stats');
-  await pg.screenshot({ path: `/tmp/uitest/${name}-shop.png` });
+  ok(new Set(ids).size === ids.length && pr.stash.filter(Boolean).every((s) => s.rarity === 'common' && s.stats), 'every stash item is a unique Common instance with stats');
   // Stash: equip bow (drag on PC / tap on touch) + steel armour (double-click / tap), pack the shooter
   await tap('[data-sec=stash]'); await pg.waitForTimeout(80);
   const si = async (def) => (await P()).stash.findIndex((s) => s && s.def === def);
@@ -98,14 +87,14 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await pg.screenshot({ path: `/tmp/uitest/${name}-results.png` });
   await tap('.rs-go'); await pg.waitForTimeout(200);
   pr = await P();
-  ok(await pg.isVisible('#lobby.show') && (await money()) === 270 && pr.money === 270, 'back in lobby, money unchanged (no money rewards)');
+  ok(await pg.isVisible('#lobby.show') && !('money' in pr), 'back in lobby, no currency anywhere');
   const kept = all(pr).find((s) => s.uid === loot.uid);
   ok(!!kept && JSON.stringify(kept) === JSON.stringify(loot) && pr.loadout.equip.primary?.uid === bowUid && !all(pr).some((s) => s.def === 'watch' || s.def === 'arrows' || s.def === 'stones'), 'looted gear kept with exact stats; ammo and legacy items not kept');
   const again = await pg.evaluate(() => window.__game.profiles.settleRaid({ raidId: 'x', outcome: 'extracted', inventory: window.__game.me.inv, time: 1, extract: 'A' }));
   ok(!again.ok && all(await P()).filter((s) => s.uid === loot.uid).length === 1, 'no second settlement possible (no duplication)');
   // Persistence across reload
   await pg.reload(); await pg.waitForTimeout(300);
-  ok((await money()) === 270 && /Primary weapon\s*Bow/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')) && JSON.stringify(all(await P()).find((s) => s.uid === loot.uid)) === JSON.stringify(loot), 'money, loadout and item stats survive a page reload');
+  ok(/Primary weapon\s*Bow/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')) && JSON.stringify(all(await P()).find((s) => s.uid === loot.uid)) === JSON.stringify(loot), 'loadout and item stats survive a page reload');
   // Death: loadout lost, stash safe
   const stashBefore = JSON.stringify((await P()).stash);
   await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(200);
@@ -113,7 +102,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   ok(/Killed in action/i.test(await pg.textContent('#results h1')) && /Bow/.test(await pg.textContent('#results')), 'death results list lost bow');
   await tap('.rs-go'); await pg.waitForTimeout(150);
   pr = await P();
-  ok(!pr.loadout.equip.primary && !pr.loadout.equip.armor && !pr.loadout.equip.melee && JSON.stringify(pr.stash) === stashBefore && pr.money === 270, 'death: loadout gone, stash + money untouched');
+  ok(!pr.loadout.equip.primary && !pr.loadout.equip.armor && !pr.loadout.equip.melee && JSON.stringify(pr.stash) === stashBefore, 'death: loadout gone, stash untouched');
   // No weapon → free axe
   await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => window.__game.me.inv.equip.melee?.def === 'axe'), 'no weapon in loadout: raid starts with a free axe');
@@ -131,7 +120,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await tap('.rs-go'); await pg.waitForTimeout(150);
   await tap('[data-sec=stats]'); await pg.waitForTimeout(60);
   const st = (await pg.textContent('.lb-stats')).replace(/\s+/g, ' ');
-  ok(/4 ?Raids/.test(st) && /1 ?Extracted/.test(st) && /\$0 ?Total earned/.test(st), `statistics: ${st}`);
+  ok(/4 ?Raids/.test(st) && /1 ?Extracted/.test(st) && !/\$|earned|Spent/i.test(st), `statistics (no money tiles): ${st}`);
   await tap('[data-sec=settings]'); await pg.waitForTimeout(60);
   await pg.$eval('[data-set=showFps]', (e) => { e.checked = false; e.dispatchEvent(new Event('input', { bubbles: true })); });
   ok((await P()).settings.showFps === false, 'settings saved');

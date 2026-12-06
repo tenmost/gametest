@@ -216,10 +216,10 @@ GAMES['extraction-raid'] = dict(
          'Search shelves, counters, yellow storage boxes and defeated enemies for <b>weapons, armour and ammo</b>.',
          'Stand in your exit zone until the countdown ends to <b>extract</b>. Everything you carry goes home with you.',
          'If you die or the 15-minute raid runs out, the gear you carried is <b>lost</b>. Your stash at home is always safe.'],
-  keys='On a computer: WASD move, mouse look, left mouse attack (hold to draw a bow or stone shooter), right mouse aim, E pick up / search, TAB inventory, Shift sprint, Ctrl or C crouch, Space jump, 1–3 weapons, Esc pause. On phones and tablets: joystick on the left, swipe to look, ATTACK / DRAW and AIM buttons on the right, the bag button opens the inventory.',
+  keys='On a computer: WASD move, mouse look, left mouse attack (hold to draw a bow or stone shooter), right mouse aim, E pick up / search, TAB inventory, Shift sprint, Ctrl or C crouch, Space jump, 1–3 weapons, Esc pause. On phones and tablets: joystick on the left, swipe to look, ATTACK / DRAW and AIM buttons on the right, the bag button opens the inventory. Your exits are marked on the minimap.',
   modes_cards=[('🎒 Raid', 'A 15-minute trip into the market district: loot, fight and get out alive.'),
-               ('🏠 Lobby & stash', 'Keep the gear you extracted, equip it for the next raid and check your statistics.'),
-               ('🛒 Shop', 'Buy basic weapons and armour with the money you start with.'),
+               ('🏠 Lobby & stash', 'Keep the gear you extracted, equip it for the next raid and check your statistics. There is no shop — all gear is found in raids.'),
+               ('🎛️ Your controls', 'On phones and tablets you can move, resize and fade every button and the minimap (Settings → Customize controls).'),
                ('🚪 Four exits', 'Two exits open after 5 minutes, two bunkers need a key.')],
   extra_title='Gear & rarity',
   extra_intro='Every weapon and armour piece is unique: its stats are rolled when it is found, and better rarities roll better stats.',
@@ -241,7 +241,7 @@ GAMES['extraction-raid'] = dict(
   faq=[('Is Extraction Raid free?', 'Yes, it is free to play in your browser with no download.'),
        ('Is my progress saved?', 'Yes. Logged in to joyjoy.gg, your profile is linked to your account. As a guest it is saved in this browser; when you log in later it moves into your account.'),
        ('Why does it say test version?', 'The game is still being built. Stats, enemies and the map can change, and your progress may be reset during testing.'),
-       ('Does it work on phones?', 'Yes. Turn your phone sideways: a joystick on the left moves you and buttons on the right attack, aim and open the inventory.')])
+       ('Does it work on phones?', 'Yes. Turn your phone sideways: a joystick on the left moves you and buttons on the right attack, aim and open the inventory. You can rearrange, resize and fade all buttons and the minimap in Settings → Customize controls.')])
 
 ORDER = ['extraction-raid', 'stunt-bike', 'moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}

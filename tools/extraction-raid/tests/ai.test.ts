@@ -8,6 +8,7 @@ import { ARMOR_LIMITS } from '../src/sim/lootConfig';
 import { newStack, ITEMS } from '../src/sim/items';
 import { ENEMY_SPAWN, ENEMY_TYPES, TERRITORY } from '../src/sim/ai/enemyConfig';
 import type { Enemy } from '../src/sim/ai/EnemySystem';
+import { worth } from './lootWorth';
 let seq = 0;
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const map = buildRaidMap();
@@ -227,7 +228,7 @@ for (const seed of [1, 2, 3]) {
 {
   const { w, p } = setup(12);
   const kinds = ['scavenger', 'bandit', 'elite', 'boss'];
-  const value = (items: any[]) => items.reduce((a, s) => a + ITEMS[s.def].value * s.qty, 0);
+  const value = (items: any[]) => items.reduce((a, s) => a + worth(s.def) * s.qty, 0);
   const avg: Record<string, number> = {};
   for (const k of kinds) {
     let tot = 0, n = 0;

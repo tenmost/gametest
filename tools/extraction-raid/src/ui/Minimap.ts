@@ -1,8 +1,8 @@
-// North-up minimap of the whole map + the player's own extraction points and their status.
+// North-up minimap of the whole map + the player's own extraction points and their status, drawn on the map
+// (colour = status; circle = standard exit, square = bunker; small label = time until open / key needed / countdown).
 // Only exits this player may use are shown (other players' exits and activity are never drawn).
 import type { BoxKind } from '../sim/mapData';
 import type { ExtractInfo } from '../sim/extraction';
-import { STATUS_LABEL } from '../sim/extraction';
 import type { PlayerState, World } from '../sim/World';
 
 const SOLID: BoxKind[] = ['building', 'house', 'wall', 'berm', 'extractWall', 'shipping', 'bunker'];
@@ -12,23 +12,19 @@ export class Minimap {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private stat: HTMLCanvasElement | null = null;
-  private list: HTMLDivElement;
   private world: World | null = null;
   private me: PlayerState | null = null;
   private acc = 1;
-  private lastList = '';
+  private t = 0;
 
-  constructor(host: HTMLElement, listHost: HTMLElement) {
+  constructor(host: HTMLElement) {
     host.innerHTML = '';
     this.canvas = document.createElement('canvas');
     host.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
-    this.list = document.createElement('div');
-    this.list.id = 'exlist';
-    listHost.appendChild(this.list);
   }
 
-  setWorld(world: World, me: PlayerState) { this.world = world; this.me = me; this.stat = null; this.acc = 1; this.lastList = ''; }
+  setWorld(world: World, me: PlayerState) { this.world = world; this.me = me; this.stat = null; this.acc = 1; }
 
   private fit() {
     const w = this.world!, r = this.canvas.getBoundingClientRect();
@@ -64,23 +60,43 @@ export class Minimap {
   update(dt: number) {
     const w = this.world, me = this.me;
     if (!w || !me) return;
-    const infos = w.allowedExtracts(me).map((e) => w.extractInfo(me, e));
-    this.updateList(infos);
-    this.acc += dt;
+    this.acc += dt; this.t += dt;
     if (this.acc < 0.12) return; // ~8 fps is plenty for a minimap
     this.acc = 0;
+    const infos: ExtractInfo[] = w.allowedExtracts(me).map((e) => w.extractInfo(me, e));
     const f = this.fit();
     if (!this.stat) this.drawStatic(f);
     const g = this.ctx;
     g.clearRect(0, 0, f.W, f.H);
     g.drawImage(this.stat!, 0, 0);
-    // Own extraction points with status colour.
+    // Own extraction points, status colour + shape + short label.
+    const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.min(59, Math.ceil(sec % 60))).padStart(2, '0')}`;
+    const d = f.dpr, pulse = 0.5 + 0.5 * Math.sin(this.t * 5);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const i of infos) {
-      const e = i.point, x = f.toX((e.min.x + e.max.x) / 2), y = f.toY((e.min.z + e.max.z) / 2), r = 7 * f.dpr;
-      g.fillStyle = STATUS_COLOR[i.status]; g.strokeStyle = '#102010'; g.lineWidth = 1.5 * f.dpr;
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = '#0b1a0b'; g.font = `800 ${9 * f.dpr}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const e = i.point, x = f.toX((e.min.x + e.max.x) / 2), y = f.toY((e.min.z + e.max.z) / 2), r = 7 * d;
+      const bunker = i.type.requirements.length > 0; // key-locked exits (bunkers) are squares
+      if (i.status === 'available' || i.status === 'extracting') { // soft glow so open exits stand out
+        g.fillStyle = STATUS_COLOR[i.status]; g.globalAlpha = 0.25 + 0.25 * pulse;
+        g.beginPath(); g.arc(x, y, r * 1.9, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      }
+      g.fillStyle = STATUS_COLOR[i.status]; g.strokeStyle = '#102010'; g.lineWidth = 1.5 * d;
+      g.beginPath();
+      if (bunker) g.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8); else g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill(); g.stroke();
+      if (i.status === 'extracting' && i.remaining > 0) { // ring that fills as the countdown runs
+        g.strokeStyle = '#ffffff'; g.lineWidth = 2 * d;
+        g.beginPath(); g.arc(x, y, r + 3 * d, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * i.progress); g.stroke();
+      }
+      g.fillStyle = '#0b1a0b'; g.font = `800 ${9 * d}px system-ui, sans-serif`;
       g.fillText(e.id, x, y + 0.5);
+      const tag = i.status === 'locked' ? fmt(i.opensIn) : i.status === 'requirement' ? 'KEY' : i.status === 'extracting' ? `${Math.ceil(i.remaining)}s` : '';
+      if (tag) {
+        g.font = `800 ${8 * d}px system-ui, sans-serif`;
+        const tw = g.measureText(tag).width + 6 * d, ty = y + r + 7 * d > f.H - 4 * d ? y - r - 7 * d : y + r + 7 * d;
+        g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(x - tw / 2, ty - 5.5 * d, tw, 11 * d);
+        g.fillStyle = STATUS_COLOR[i.status]; g.fillText(tag, x, ty + 0.5);
+      }
     }
     // Player arrow.
     const px = f.toX(me.pos.x), py = f.toY(me.pos.z), a = me.yaw, L = 7 * f.dpr;
@@ -88,17 +104,5 @@ export class Minimap {
     g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 1 * f.dpr;
     g.beginPath(); g.moveTo(0, -L); g.lineTo(L * 0.6, L * 0.7); g.lineTo(0, L * 0.35); g.lineTo(-L * 0.6, L * 0.7); g.closePath(); g.fill(); g.stroke();
     g.restore();
-  }
-
-  private updateList(infos: ExtractInfo[]) {
-    const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) === 60 ? 59 : Math.ceil(s % 60)).padStart(2, '0')}`;
-    const rows = infos.map((i) => {
-      let st: string = STATUS_LABEL[i.status];
-      if (i.status === 'locked') st += ` ${fmt(i.opensIn)}`;
-      if (i.status === 'requirement') st = i.missing.join(', ') + ' required';
-      if (i.status === 'extracting') st += ` ${Math.ceil(i.remaining)}s`;
-      return `<div class="exrow ${i.status}"><b>${i.point.id}</b><span>${i.type.label}</span><em>${st}</em></div>`;
-    }).join('');
-    if (rows !== this.lastList) { this.lastList = rows; this.list.innerHTML = rows; }
   }
 }

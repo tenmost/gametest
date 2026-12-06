@@ -134,7 +134,7 @@ async function paintMe(session){
   show('vMe');
   // Extraction Raid (test): its cloud profile, when the server has it (ext_profile_get). Missing function = keep the default text.
   try{const {data,error}=await sb.rpc('ext_profile_get');const x=data&&data.data;const el=document.querySelector('#myGames [data-g="extraction-raid"] .n span');
-    if(!error&&el)el.textContent=x?`Test version · ${x.stats?.raids??0} raids · ${x.stats?.extracted??0} extracted · $${(x.money??0).toLocaleString('en-US')}`:'Test version · not started yet'}catch(e){}
+    if(!error&&el)el.textContent=x?`Test version · ${x.stats?.raids??0} raids · ${x.stats?.extracted??0} extracted`:'Test version · not started yet'}catch(e){}
 }
 async function route(){const {data:{session}}=await sb.auth.getSession();
   if(recovering&&session){show('vRecover');return}

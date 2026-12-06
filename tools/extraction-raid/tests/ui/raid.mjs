@@ -38,19 +38,22 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   const G = (f) => pg.evaluate(f);
   const info = await G(() => { const g = window.__game, p = g.me; return { side: g.world.spawnOf(p).side, exits: g.world.allowedExtracts(p).map((e) => e.id) }; });
   ok(info.exits.join('') === (info.side === 'north' ? 'CD' : 'AB'), `spawned ${info.side}, exits ${info.exits.join('/')}`);
-  const rows = await pg.$$eval('#exlist .exrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(rows.length === 2 && /Locked/.test(rows[0]) && /Bunker key required/.test(rows[1]), `minimap list shows only own exits: ${rows.join(' | ')}`);
+  // Exits are shown ON the minimap (no separate list): count pixels of each status colour.
+  const px = (rgb) => pg.$eval('#minimap canvas', (c, rgb) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - rgb[0]) < 6 && Math.abs(d[i + 1] - rgb[1]) < 6 && Math.abs(d[i + 2] - rgb[2]) < 6) n++; return n; }, rgb);
+  const GREEN = [61, 255, 138], ORANGE = [255, 179, 71], GREY = [154, 163, 171], BLUE = [95, 211, 255];
+  ok(!(await pg.$('#exlist, .exrow')), 'no permanent extraction list on screen');
+  ok(await px(GREY) > 20 && await px(ORANGE) > 20 && await px(GREEN) === 0, `minimap marks own exits: locked (grey ${await px(GREY)} px) + key needed (orange ${await px(ORANGE)} px)`);
   ok(await pg.$eval('#minimap canvas', (c) => c.width > 40), 'minimap canvas drawn');
   // Standard exit: skip to 5:00, teleport, extract.
   await G(() => { const g = window.__game; g.world.raidTimeLeft = g.world.duration - 301; g.world.addItem(g.me, 'watch', 1); g.world.addItem(g.me, 'bow', 1); });
   await pg.waitForTimeout(150);
-  const rows2 = await pg.$$eval('#exlist .exrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(/Available/.test(rows2[0]), `standard exit available after 5 min: ${rows2[0]}`);
+  ok(await px(GREEN) > 20, `standard exit turns green on the minimap after 5 min (${await px(GREEN)} px)`);
   await G(() => { const g = window.__game, e = g.world.allowedExtracts(g.me)[0]; g.me.pos = { x: e.min.x + 2, y: 0, z: e.min.z + 2 }; g.me.prevPos = { ...g.me.pos }; });
   await pg.waitForTimeout(800);
   ok(await pg.isVisible('#exbar.show') && /Extracting at/.test(await pg.textContent('#exbar')), `countdown shown: ${(await pg.textContent('#exbar')).replace(/\s+/g, ' ')}`);
-  const rows3 = await pg.$$eval('#exlist .exrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(/Extracting/.test(rows3[0]), `list shows Extracting: ${rows3[0]}`);
+  ok(await px(BLUE) > 20, `minimap shows the exit as extracting (${await px(BLUE)} px)`);
+  await pg.screenshot({ path: `/tmp/uitest/${name}-extracting.png` });
   await G(() => { const m = window.__game.me; m.extracting.t = 14.5; });
   await pg.waitForTimeout(2200);
   ok(await pg.isVisible('#results.show') && /Successfully extracted/i.test(await pg.textContent('#results h1')), `results: "${await pg.textContent('#results h1')}"`);

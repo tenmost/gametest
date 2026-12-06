@@ -35,24 +35,22 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await pg.route('**/cdn.jsdelivr.net/**', (r) => r.abort());
   await pg.addInitScript(stub);
   const url = 'file:///home/claude/extraction-proto/dist/index.html';
-  // Migration from the old (v2) save: money kept, notice shown.
+  // Migration from the old (v2) save: money dropped, stats kept, notice shown.
   await pg.goto(url); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('extraction-proto.profile.v2', JSON.stringify({ version: 2, money: 4321, stash: [{ def: 'watch', qty: 3 }], loadout: { backpack: [], equip: {}, quick: [] }, stats: { raids: 3, extracted: 2, died: 1, mia: 0, earned: 900, bestRaid: 500, spent: 0 }, settings: { sensitivity: 1, showFps: true }, activeRaid: null, settled: [] })); });
   await pg.goto(url); await pg.waitForTimeout(300);
   const P = () => pg.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   const tap = touch ? (s) => pg.tap(s) : (s) => pg.click(s);
   const G = (f, a) => pg.evaluate(f, a);
   let prof = await P();
-  ok(prof && prof.money === 4321 && prof.loadout.equip.melee?.def === 'axe' && !!prof.loadout.equip.melee.uid && !prof.stash.some((s) => s?.def === 'watch'), 'v2 save migrated: money kept, old items replaced with a rolled axe');
+  ok(prof && !('money' in prof) && !('earned' in prof.stats) && prof.stats.raids === 3 && prof.loadout.equip.melee?.def === 'axe' && !!prof.loadout.equip.melee.uid && !prof.stash.some((s) => s?.def === 'watch'), 'v2 save migrated: money removed, stats kept, old items replaced with a rolled axe');
   ok(/Loot update/.test(await pg.textContent('.lb-toast')), 'migration notice shown');
 
-  // Shop: Common items with stat ranges.
-  await tap('[data-sec=shop]'); await pg.waitForTimeout(100);
-  const shopTxt = await pg.textContent('#lobby');
-  ok(/Stone Shooter/.test(shopTxt) && /Steel armour/.test(shopTxt) && /Common · stats rolled on purchase/.test(shopTxt) && !/Bandage|Gold watch/.test(shopTxt), 'shop sells only equipment, rolled at Common, with stat ranges');
-  await tap('[data-buy=bow]'); await pg.waitForTimeout(80); await tap('[data-buy=steel_helmet]'); await pg.waitForTimeout(80);
+  // No shop: test gear straight into the stash (developer hook).
+  ok(!(await pg.$('[data-sec=shop]')) && !(await pg.$('.lb-money')), 'lobby has no shop and no money');
+  await pg.evaluate(() => window.__dev.gear(['bow', 'steel_helmet'])); await pg.waitForTimeout(80);
   prof = await P();
   const bought = prof.stash.find((s) => s?.def === 'bow');
-  ok(!!bought?.uid && bought.rarity === 'common' && bought.stats.damage > 0 && prof.money === 4321 - 450 - 600, `bought bow + steel helmet ($${prof.money} left)`);
+  ok(!!bought?.uid && bought.rarity === 'common' && bought.stats.damage > 0, 'test gear in stash (bow + steel helmet)');
 
   // Stash card: full stats; equip.
   await tap('[data-sec=stash]'); await pg.waitForTimeout(100);

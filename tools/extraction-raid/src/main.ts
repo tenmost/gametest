@@ -22,6 +22,8 @@ import { InventoryUI } from './ui/InventoryUI';
 import { lootCardHtml } from './ui/icons';
 import { BANDAGE } from './sim/config';
 import type { World, PlayerState } from './sim/World';
+import { HudEditor } from './ui/HudEditor';
+import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 
 declare const BABYLON: any;
 
@@ -40,7 +42,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   touch.show(mobile);
   const hud = new Hud();
   const results = new ResultsScreen();
-  const minimap = new Minimap(document.getElementById('minimap')!, document.querySelector('.tb-right-col') as HTMLElement);
+  const minimap = new Minimap(document.getElementById('minimap')!);
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
   if (acct.account) {
@@ -49,7 +51,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       const cloud = acct.cloud;
       cloud.svc = profiles;
       profiles.onSave = (_p, important) => cloud.schedule(important);
-      cloud.onRemote = () => { if (lobby.visible) lobby.render(); };
+      cloud.onRemote = () => { applyHud(); if (lobby.visible) lobby.render(); };
       cloud.schedule(true);
       const flush = () => { if (document.visibilityState === 'hidden') cloud.push(); };
       document.addEventListener('visibilitychange', flush);
@@ -65,8 +67,24 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     document.getElementById('fps')!.style.display = st.showFps ? '' : 'none';
     prewarmEnvTextures(quality()); // paint the warehouse textures in idle time while the player is in the lobby
   };
+  // Custom touch HUD (positions / sizes / opacity) from the profile; edited in Settings or from the inventory.
+  const hudEditor = new HudEditor(touch);
+  const applyHud = () => applyHudLayout(sanitizeLayout(profiles.get().settings.hudLayout), touch);
+  applyHud();
+  const editHud = (after: () => void) => {
+    hudEditor.show(sanitizeLayout(profiles.get().settings.hudLayout), (saved) => {
+      if (saved) {
+        const st = { ...profiles.get().settings };
+        if (Object.keys(saved).length) st.hudLayout = saved; else delete st.hudLayout;
+        profiles.saveSettings(st);
+      }
+      applyHud();
+      after();
+    });
+  };
   applySettings();
   lobby.onSettings = applySettings;
+  lobby.onCustomizeHud = () => editHud(() => lobby.render());
 
   // ---- Raid-scoped objects (replaced on every new raid) ----
   let session: LocalSession | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
@@ -81,10 +99,11 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let devOn = false; try { devOn = localStorage.getItem('ext_dev') === '1' || /^(localhost|127\.|file)/.test(location.hostname || 'file'); } catch { /* ignore */ }
   const dev = devOn ? new DevTools(() => (session ? world : null), 1) : null;
   if (dev) dev.onLobbyCmd = (cmd) => {
-    if (cmd === 'money') profiles.devGrant(5000);
     if (cmd === 'reset') profiles.reset();
+    if (cmd === 'gear') profiles.devGive(['bow', 'stone_shooter', 'leather_armor', 'steel_armor', 'steel_helmet']);
     if (lobby.visible) lobby.render();
   };
+  if (devOn) (window as any).__dev = { gear: (defs: string[]) => { profiles.devGive(defs); if (lobby.visible) lobby.render(); }, hud: () => hudEditor }; // test hooks
   input.cycleWeapon = (dir) => {
     for (let k = 1; k <= WEAPON_SLOTS.length; k++) {
       const i = (((input.weapon + dir * k) % WEAPON_SLOTS.length) + WEAPON_SLOTS.length) % WEAPON_SLOTS.length;
@@ -116,7 +135,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   };
 
   const finishRaid = () => {
-    // Settle exactly once through the profile service: sells valuables, keeps or loses gear.
+    // Settle exactly once through the profile service: keeps or loses gear.
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
     const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt });
     pendingResult = r.receipt ?? null;
@@ -175,6 +194,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     closedByEsc = false;
   };
   touch.onBag = () => inv.toggle(true);
+  inv.onCustomize = () => {
+    touch.releaseAll(); touch.show(false); input.reset();
+    editHud(() => touch.show(isTouch() && !raidOver && !inv.open));
+  };
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Backquote') { dev?.key(e.code); return; }
     if (!session || !playing || raidOver) return;
@@ -200,7 +223,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
 
   start.style.display = 'none';
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
-    : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your money and stats were kept; old items were replaced with a fresh Common axe.' : undefined);
+    : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
 
   let workMs = 0;
   engine.runRenderLoop(() => {
@@ -209,7 +232,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (!session || !renderer) return; // in the lobby: nothing to simulate or draw
     const alive = me.status === 'alive';
     km.enabled = playing && alive;
-    touch.enabled = playing && !inv.open && alive;
+    touch.enabled = playing && !inv.open && !hudEditor.open && alive;
     // Keep the requested weapon slot in step with the server (e.g. after dropping the weapon in hand).
     if (!world.weaponIn(me, input.weapon)) input.weapon = me.active;
     const alpha = session!.update(dt, () => input.buildCmd(), () => input.consumed());

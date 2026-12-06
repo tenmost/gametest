@@ -1,23 +1,20 @@
 import { openAccountPage } from '../meta/account';
-// Main lobby: Play (character + loadout + Enter Raid), Stash, Shop, Statistics, Settings.
+// Main lobby: Play (character + loadout + Enter Raid), Stash, Statistics, Settings.
 // The lobby never edits the profile itself: every change goes through the ProfileService.
 import type { LobbyAction, LobbyRef, Profile } from '../meta/economy';
 import { lget, refKeyL } from '../meta/economy';
 import type { ProfileService } from '../meta/ProfileService';
-import { ECONOMY, EXTRACT_TYPES, RAID, SHOP } from '../sim/config';
+import { ECONOMY, EXTRACT_TYPES, RAID } from '../sim/config';
 import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
-import { CATEGORY_LABEL, type EquipSlot, ITEMS, formatMoney } from '../sim/items';
-import { STAT_RANGES, type StatKey } from '../sim/lootConfig';
-import { STAT_INFO } from '../sim/itemGen';
+import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
-import { RARITY_COLOR, RARITY_LABEL } from '../sim/items';
 import { mountPreview } from '../render/Preview';
 
 const SLOT_LABEL: Record<EquipSlot, string> = {
   helmet: 'Helmet', armor: 'Body armour', backpack: 'Backpack', primary: 'Primary weapon', secondary: 'Secondary weapon', melee: 'Melee weapon',
 };
 const SHORT_LABEL: Record<EquipSlot, string> = { primary: 'Primary', secondary: 'Secondary', melee: 'Melee', helmet: 'Helmet', armor: 'Armour', backpack: 'Backpack' };
-type Section = 'play' | 'stash' | 'shop' | 'stats' | 'settings';
+type Section = 'play' | 'stash' | 'stats' | 'settings';
 type Sel = LobbyRef | { kind: 'q'; i: number };
 const selKey = (s: Sel) => (s.kind === 'q' ? `q:${s.i}` : refKeyL(s));
 function parseSel(k: string): Sel | null {
@@ -67,6 +64,7 @@ export class Lobby {
   private lastPointer = 'mouse';
   onEnterRaid: () => void = () => {};
   onSettings: (s: Profile['settings']) => void = () => {};
+  onCustomizeHud: () => void = () => {};
 
   private ownerName() {
     const o = (this.svc as any).owner as { name: string } | null;
@@ -127,9 +125,9 @@ export class Lobby {
     const nav = (s: Section, t: string) => `<button class="lb-nav-b${this.section === s ? ' on' : ''}" data-sec="${s}">${t}</button>`;
     this.el.innerHTML = `
       <div class="lb-frame">
-        <header class="lb-head"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>${this.saveBadge()}<span class="lb-money">${formatMoney(p.money)}</span></header>
+        <header class="lb-head"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>${this.saveBadge()}</header>
         <div class="lb-body">
-          <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('shop', 'Shop')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}</nav>
+          <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}</nav>
           <main class="lb-main">${this.renderSection(p)}</main>
         </div>
         <div class="lb-toast"></div>
@@ -143,7 +141,6 @@ export class Lobby {
     switch (this.section) {
       case 'play': return this.renderPlay(p);
       case 'stash': return this.renderStash(p);
-      case 'shop': return this.renderShop(p);
       case 'stats': return this.renderStats(p);
       default: return this.renderSettings(p);
     }
@@ -273,26 +270,12 @@ export class Lobby {
     c.style.left = `${x}px`; c.style.top = `${y}px`;
   }
 
-  private renderShop(p: Profile) {
-    const cards = SHOP.map((o) => {
-      const d = ITEMS[o.item];
-      const afford = p.money >= o.price;
-      return `<div class="lb-shop-item card">
-        <div class="sh-top"><span class="sh-ic" style="box-shadow: inset 0 -3px 0 ${RARITY_COLOR[d.rarity]}">${itemIcon(o.item)}</span><div><b>${d.name}${o.qty > 1 ? ` ×${o.qty}` : ''}</b><span><em style="color:${RARITY_COLOR[d.rarity]};font-style:normal">${RARITY_LABEL[d.rarity]}</em> · ${CATEGORY_LABEL[d.category]}</span></div></div>
-        <p>${shopRanges(o.item)}${d.description}</p>
-        <button class="sh-buy${afford ? '' : ' no'}" data-buy="${o.id}" ${afford ? '' : 'aria-disabled="true"'}>${formatMoney(o.price)}${afford ? '' : ' · not enough money'}</button>
-      </div>`;
-    }).join('');
-    const free = p.stash.filter((s) => !s).length;
-    return `<section class="lb-shop"><div class="lb-shop-head"><h3>Shop</h3><span>Purchases go to your stash · ${free} free stash slots</span></div><div class="lb-shop-grid">${cards}</div></section>`;
-  }
-
   private renderStats(p: Profile) {
     const s = p.stats, rate = s.raids ? Math.round((s.extracted / s.raids) * 100) : 0;
     const tile = (v: string, l: string) => `<div class="card lb-stat"><b>${v}</b><span>${l}</span></div>`;
     return `<section class="lb-stats">
       ${tile(String(s.raids), 'Raids')}${tile(String(s.extracted), 'Extracted')}${tile(String(s.died), 'Killed')}${tile(String(s.mia), 'Missing / left')}
-      ${tile(`${rate}%`, 'Survival rate')}${tile(formatMoney(s.earned), 'Total earned')}${tile(formatMoney(s.bestRaid), 'Best raid')}${tile(formatMoney(s.spent), 'Spent in shop')}
+      ${tile(`${rate}%`, 'Survival rate')}
     </section>`;
   }
 
@@ -301,10 +284,11 @@ export class Lobby {
     return `<section class="lb-settings card">
       <label class="lb-set"><span>Look sensitivity <b>${st.sensitivity.toFixed(2)}×</b></span><input type="range" min="0.3" max="2.5" step="0.05" value="${st.sensitivity}" data-set="sensitivity"></label>
       <label class="lb-set"><span>Graphics</span><select data-set="graphics">${(['auto', 'low', 'medium', 'high'] as const).map((g) => `<option value="${g}"${(st.graphics ?? 'auto') === g ? ' selected' : ''}>${{ auto: 'Auto (recommended)', low: 'Low — fastest', medium: 'Medium', high: 'High — sharpest textures' }[g]}</option>`).join('')}</select><span class="lb-note">Used from the next raid.</span></label>
+      <div class="lb-set"><span>Touch controls</span><button class="ib" data-act="hud">Customize controls…</button><span class="lb-note">Move, resize and fade the on-screen buttons and the minimap. ${st.hudLayout && Object.keys(st.hudLayout).length ? 'Custom layout in use.' : 'Default layout.'}</span></div>
       <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>
       <div class="lb-set"><span>Profile</span>
         ${this.confirmReset
-          ? '<div class="lb-row"><button class="ib warn" data-act="reset-yes">Yes, erase everything</button><button class="ib" data-act="reset-no">Cancel</button></div><p class="lb-note">Money, stash, loadout and statistics will be reset to a new player.</p>'
+          ? '<div class="lb-row"><button class="ib warn" data-act="reset-yes">Yes, erase everything</button><button class="ib" data-act="reset-no">Cancel</button></div><p class="lb-note">Stash, loadout and statistics will be reset to a new player.</p>'
           : '<button class="ib warn" data-act="reset">Reset profile…</button>'}
       </div>
       <p class="lb-note">Progress is saved in this browser for now. It will move to your account on the server later.</p>
@@ -316,18 +300,11 @@ export class Lobby {
     const t = e.target as HTMLElement;
     const sec = t.closest('[data-sec]') as HTMLElement | null;
     if (sec) { this.section = sec.dataset.sec as Section; this.selected = null; this.placing = false; this.confirmReset = false; this.render(); return; }
-    const buy = t.closest('[data-buy]') as HTMLElement | null;
-    if (buy) {
-      const o = SHOP.find((x) => x.id === buy.dataset.buy)!;
-      const r = this.svc.buy(o.id);
-      this.render();
-      this.toast(r.ok ? `Bought ${ITEMS[o.item].name}${o.qty > 1 ? ` ×${o.qty}` : ''} → stash` : r.error!);
-      return;
-    }
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'login') { openAccountPage('login'); return; }
+    if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
     if (act === 'reset-yes') { this.svc.reset(); this.confirmReset = false; this.render(); this.toast('Profile reset'); return; }
@@ -427,12 +404,3 @@ export class Lobby {
 }
 
 export { EQUIP_SLOTS };
-
-/** Shop items are rolled at Common on purchase: show the core stat ranges a buyer can get. */
-function shopRanges(def: string) {
-  const r = STAT_RANGES[def];
-  if (!r) return '';
-  const parts = Object.entries(r.core).filter(([k]) => k !== 'durability' && k !== 'weight').slice(0, 3)
-    .map(([k, [a, b]]) => { const i = STAT_INFO[k as StatKey]; return i ? `${i.label} ${i.fmt(a)}–${i.fmt(b)}` : ''; }).filter(Boolean);
-  return `<span class="sh-stat"><b style="color:#b8b8b8">Common</b> · stats rolled on purchase<br>${parts.join(' · ')}</span>`;
-}

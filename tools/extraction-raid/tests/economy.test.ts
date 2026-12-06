@@ -1,26 +1,22 @@
-import { newProfile, startRaid, settleRaid, purchase, lobbyAction, ownedUnits, type Profile } from '../src/meta/economy';
-import { ECONOMY, SHOP } from '../src/sim/config';
+import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, type Profile } from '../src/meta/economy';
+import { ECONOMY } from '../src/sim/config';
 import { rollItem } from '../src/sim/itemGen';
 import { makeRng } from '../src/sim/rng';
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 let p: Profile = newProfile();
-ok(p.money === ECONOMY.startingMoney && p.loadout.equip.melee?.def === 'axe' && !!p.loadout.equip.melee.uid && p.loadout.equip.melee.rarity === 'common', `new player: $${p.money}, rolled Common axe`);
+ok(!('money' in p) && p.loadout.equip.melee?.def === 'axe' && !!p.loadout.equip.melee.uid && p.loadout.equip.melee.rarity === 'common', 'new player: no currency, rolled Common axe');
+ok(Object.keys(p.stats).join() === 'raids,extracted,died,mia', 'stats have no money fields');
+const old = stripCurrency({ ...clone(p), money: 4321, stats: { ...p.stats, earned: 9, bestRaid: 8, spent: 7 } });
+ok(!('money' in old) && !('earned' in old.stats) && !('spent' in old.stats) && old.loadout.equip.melee?.uid === p.loadout.equip.melee!.uid, 'old saves: money and earnings stats are removed, gear kept');
 
-// Shop: every purchase is a unique Common instance with rolled stats
-const bow = SHOP.find((o) => o.id === 'bow')!;
-let r: any = purchase(p, 'bow'); ok(r.ok && r.profile.money === p.money - bow.price && ownedUnits(r.profile).bow === 1, 'buy bow → stash, money deducted');
-p = r.profile;
+// Gear found in earlier raids (no shop: put test items straight into the stash)
+for (const [def, seed] of [['bow', 1], ['leather_armor', 2], ['stone_shooter', 3]] as const) addInstanceToStash(p.stash, rollItem(def, 'common', makeRng(seed)));
 const boughtBow = p.stash.find((s) => s?.def === 'bow')!;
-ok(!!boughtBow.uid && boughtBow.rarity === 'common' && !!boughtBow.stats?.damage && boughtBow.dur === boughtBow.stats.durability, 'bought bow is a Common instance with stats and full durability');
-const poor = { ...clone(p), money: 10 };
-ok(!purchase(poor, 'bow').ok && purchase(poor, 'bow').profile.money === 10, 'cannot buy without enough money');
-const full = clone(p); full.stash = full.stash.map(() => ({ def: 'stones', qty: 1 }));
-ok(purchase(full, 'axe').error === 'Stash is full', 'cannot buy into a full stash');
-p = purchase(p, 'leather_armor').profile; p = purchase(p, 'stone_shooter').profile;
+ok(!!boughtBow.uid && boughtBow.rarity === 'common' && !!boughtBow.stats?.damage, 'stash bow is a Common instance with stats');
 const uids = p.stash.filter(Boolean).map((s) => s!.uid);
-ok(new Set(uids).size === uids.length, 'every bought item has its own uid');
+ok(new Set(uids).size === uids.length, 'every item has its own uid');
 
 // Stash ↔ loadout
 const bi = p.stash.findIndex((s) => s?.def === 'bow');
@@ -49,7 +45,7 @@ ok(JSON.stringify(bowAfter.stats) === JSON.stringify(boughtBow.stats), 'stats un
 const s1 = startRaid(p, 'raid-1');
 ok(s1.ok && !!s1.profile.activeRaid, 'start raid locks loadout');
 ok(s1.kit!.backpack.some((s) => s?.def === 'arrows'), 'raid ammo issued for the bow');
-ok(!lobbyAction(s1.profile, { type: 'store', from: { kind: 'bp', i: 0 } }).ok && !purchase(s1.profile, 'axe').ok, 'no stash/shop changes while gear is in a raid');
+ok(!lobbyAction(s1.profile, { type: 'store', from: { kind: 'bp', i: 0 } }).ok, 'no stash changes while gear is in a raid');
 
 // Raid: extract with looted gear, leftover ammo and legacy valuables
 const kit = clone(s1.kit!);
@@ -60,7 +56,7 @@ kit.backpack[free(kit)] = looted;
 kit.backpack[free(kit)] = { def: 'watch', qty: 1 };
 kit.equip.primary!.dur = (kit.equip.primary!.dur ?? 0) - 9; // the bow was used
 const st = settleRaid(s1.profile, { raidId: 'raid-1', outcome: 'extracted', inventory: kit, time: 300, extract: 'A' });
-ok(st.ok && st.receipt!.earnings === 0 && st.profile.money === s1.profile.money, 'extracted: no money rewards (moneyRewards off)');
+ok(st.ok && !('earnings' in st.receipt!) && !('sold' in st.receipt!) && !('money' in st.profile), 'extracted: no currency, no selling');
 const inStash = st.profile.stash.find((s) => s?.uid === looted.uid);
 ok(!!inStash && inStash.dur === 33 && inStash.rarity === 'epic' && JSON.stringify(inStash.stats) === JSON.stringify(looted.stats), 'looted helmet in stash with exact stats, rarity and durability');
 ok(st.profile.loadout.equip.primary?.uid === boughtBow.uid && st.profile.loadout.equip.primary!.dur === kit.equip.primary!.dur, 'equipped bow stays equipped with its worn durability');
@@ -78,15 +74,15 @@ ok(JSON.stringify(reloaded.stash.find((s) => s?.uid === looted.uid)) === JSON.st
 const stashBefore = clone(p.stash);
 const s2 = startRaid(p, 'raid-2');
 const d = settleRaid(s2.profile, { raidId: 'raid-2', outcome: 'dead', inventory: s2.kit!, time: 120, extract: null });
-ok(d.ok && !d.profile.loadout.equip.primary && !d.profile.loadout.equip.armor && d.profile.money === p.money, 'death: loadout lost, money unchanged');
+ok(d.ok && !d.profile.loadout.equip.primary && !d.profile.loadout.equip.armor, 'death: loadout lost');
 ok(JSON.stringify(d.profile.stash) === JSON.stringify(stashBefore), 'death: stash untouched');
-ok(d.receipt!.lost.some((x) => x.uid === boughtBow.uid) && d.receipt!.earnings === 0, 'death receipt lists lost gear, $0');
+ok(d.receipt!.lost.some((x) => x.uid === boughtBow.uid), 'death receipt lists lost gear');
 p = d.profile;
 
 // Broke player with no weapons still gets a free melee weapon
-const broke = clone(p); broke.money = 0; broke.stash = broke.stash.map(() => null);
+const broke = clone(p); broke.stash = broke.stash.map(() => null);
 const s3 = startRaid(broke, 'raid-3');
-ok(s3.ok && s3.kit!.equip.melee?.def === ECONOMY.freeMelee && s3.freeMelee, 'no gear + no money: free melee weapon to enter raid');
+ok(s3.ok && s3.kit!.equip.melee?.def === ECONOMY.freeMelee && s3.freeMelee, 'no gear: free melee weapon to enter raid');
 // Abandoned raid (game closed mid-raid) counts as a loss
 const ab = settleRaid(s3.profile, { raidId: 'raid-3', outcome: 'abandoned', inventory: s3.profile.loadout, time: 0, extract: null });
 ok(ab.ok && !ab.profile.activeRaid && ab.profile.stats.mia === p.stats.mia + 1, 'abandoned raid settles as a loss');

@@ -6,6 +6,7 @@ import { isFree } from '../src/sim/physics';
 import { segBox } from '../src/sim/math';
 import { ITEMS } from '../src/sim/items';
 import { LocalSession } from '../src/net/Session';
+import { worth } from './lootWorth';
 let seq = 0;
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const map = buildRaidMap();
@@ -43,7 +44,7 @@ for (const e of map.extracts) {
   const val = (tier: string) => {
     const pts = new Set(map.lootPoints.filter((l) => l.tier === tier).map((l) => `${l.pos.x},${l.pos.y},${l.pos.z}`));
     const items = w.loot.filter((l) => pts.has(`${l.pos.x},${l.pos.y},${l.pos.z}`));
-    return items.reduce((a, l) => a + ITEMS[l.def].value * l.qty, 0) / Math.max(1, items.length);
+    return items.reduce((a, l) => a + worth(l.def) * l.qty, 0) / Math.max(1, items.length);
   };
   const h = val('high'), m = val('mid'), l = val('low');
   ok(h > m && m > l, `average loot value high ${h.toFixed(0)} > mid ${m.toFixed(0)} > low ${l.toFixed(0)}`);

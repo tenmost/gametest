@@ -1,21 +1,21 @@
-// Out-of-raid rules: profile, stash, loadout, raid settlement and shop.
+// Out-of-raid rules: profile, stash, loadout and raid settlement. (No shop or currency: progression = the gear you extract.)
 // Every function is pure: (profile, request) → { ok, profile, ... }. The client applies them locally for now;
 // later a server runs the same functions and the client only sends requests (server-authoritative).
-import { ECONOMY, SHOP } from '../sim/config';
+import { ECONOMY } from '../sim/config';
+import type { HudLayout } from '../ui/hudLayout';
 import { EQUIP_SLOTS, type Inventory, newInventory } from '../sim/inventory';
-import { type EquipSlot, ITEMS, type ItemStack, isGeneratable, newStack } from '../sim/items';
+import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
 import { rollItem } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
 
 export interface Profile {
   version: 3;
-  money: number;
   stash: (ItemStack | null)[];
   /** What the player takes into the next raid (equipment, backpack contents, hotbar). */
   loadout: Inventory;
-  stats: { raids: number; extracted: number; died: number; mia: number; earned: number; bestRaid: number; spent: number };
-  settings: { sensitivity: number; showFps: boolean; graphics?: 'auto' | 'low' | 'medium' | 'high' };
+  stats: { raids: number; extracted: number; died: number; mia: number };
+  settings: { sensitivity: number; showFps: boolean; graphics?: 'auto' | 'low' | 'medium' | 'high'; /** Custom touch HUD (positions, sizes, opacity); absent = default layout. */ hudLayout?: HudLayout };
   /** Raid currently in progress. While set, the loadout is "inside the raid" and can't be touched. */
   activeRaid: { id: string; startedAt: number } | null;
   /** When this copy was last saved (ms). Used to pick the newest copy between devices / the cloud. */
@@ -28,14 +28,20 @@ export type Outcome = 'extracted' | 'dead' | 'mia' | 'abandoned';
 export interface RaidReport { raidId: string; outcome: Outcome; inventory: Inventory; time: number; extract: string | null }
 export interface Receipt {
   raidId: string; outcome: Outcome; time: number; extract: string | null;
-  sold: { def: string; qty: number; total: number }[]; // valuables converted to money
-  earnings: number;
   kept: ItemStack[]; // equipment + supplies kept (moved to stash or still equipped)
   lost: ItemStack[]; // everything lost on a failed raid
   overflow: ItemStack[]; // kept items that did not fit in the stash (left in the backpack)
 }
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+/** Remove fields of the old currency system from a saved profile (money, earnings stats). */
+export function stripCurrency(p: any): Profile {
+  if (!p || typeof p !== 'object') return p;
+  const { money: _m, ...rest } = p;
+  if (rest.stats) { const { earned: _e, bestRaid: _b, spent: _s, ...st } = rest.stats; rest.stats = st; }
+  return rest as Profile;
+}
 const fail = (p: Profile, error: string) => ({ ok: false as const, profile: p, error });
 
 export function newProfile(): Profile {
@@ -43,8 +49,8 @@ export function newProfile(): Profile {
   loadout.equip.melee = rollItem('axe', 'common'); // starter axe with its own Common stats
   loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
   const p: Profile = {
-    version: 3, money: ECONOMY.startingMoney, stash: Array(ECONOMY.stashSize).fill(null), loadout,
-    stats: { raids: 0, extracted: 0, died: 0, mia: 0, earned: 0, bestRaid: 0, spent: 0 },
+    version: 3, stash: Array(ECONOMY.stashSize).fill(null), loadout,
+    stats: { raids: 0, extracted: 0, died: 0, mia: 0 },
     settings: { sensitivity: 1, showFps: true, graphics: 'auto' }, activeRaid: null, settled: [],
   };
   for (const [def, qty] of ECONOMY.starterStash) addToStash(p.stash, def, qty);
@@ -56,7 +62,6 @@ export function stashRoom(stash: (ItemStack | null)[], def: string) {
   const d = ITEMS[def];
   return stash.reduce((a, s) => a + (!s ? d.maxStack : s.def === def ? d.maxStack - s.qty : 0), 0);
 }
-/** Adds as much as fits; returns the amount added. */
 /** Put an exact item instance (uid / stats / durability unchanged) into the first free stash slot. */
 export function addInstanceToStash(stash: (ItemStack | null)[], st: ItemStack): number {
   const i = stash.findIndex((s) => !s);
@@ -64,6 +69,7 @@ export function addInstanceToStash(stash: (ItemStack | null)[], st: ItemStack): 
   stash[i] = st;
   return 1;
 }
+/** Adds as much as fits; returns the amount added. */
 export function addToStash(stash: (ItemStack | null)[], def: string, qty: number, dur?: number): number {
   const d = ITEMS[def];
   let left = qty;
@@ -97,30 +103,21 @@ export function startRaid(prev: Profile, raidId: string, now = Date.now()) {
 
 /**
  * Pay out a finished raid exactly once.
- * Extracted: valuables are sold, equipment stays equipped, backpack supplies move to the stash.
+ * Extracted: equipment stays equipped, backpack equipment moves to the stash (ammo, keys and old valuables are dropped).
  * Failed (dead / MIA / abandoned): the whole loadout is lost; the stash is untouched.
  */
 export function settleRaid(prev: Profile, r: RaidReport) {
   if (prev.settled.includes(r.raidId)) return fail(prev, 'Raid already settled');
   if (!prev.activeRaid || prev.activeRaid.id !== r.raidId) return fail(prev, 'Unknown raid');
   const p = clone(prev);
-  const receipt: Receipt = { raidId: r.raidId, outcome: r.outcome, time: r.time, extract: r.extract, sold: [], earnings: 0, kept: [], lost: [], overflow: [] };
+  const receipt: Receipt = { raidId: r.raidId, outcome: r.outcome, time: r.time, extract: r.extract, kept: [], lost: [], overflow: [] };
   if (r.outcome === 'extracted') {
     const inv = clone(r.inventory);
-    // 1. Sell valuables (only when money rewards are enabled) and drop raid-only items (ammo, keys…).
-    // Only current equipment is kept; legacy items (old saves) are never handed out as raid rewards.
-    const keep = (st: ItemStack | null) => !st || !!ITEMS[st.def].fixed || (!ITEMS[st.def].legacy && ECONOMY.persistentCategories.includes(ITEMS[st.def].category));
-    const sell = (st: ItemStack | null) => {
-      if (st && ITEMS[st.def].sellOnExtract && !ECONOMY.moneyRewards) return null;
-      if (!st || !ITEMS[st.def].sellOnExtract) return keep(st) ? st : null;
-      const line = receipt.sold.find((x) => x.def === st.def);
-      const total = ITEMS[st.def].value * st.qty;
-      if (line) { line.qty += st.qty; line.total += total; } else receipt.sold.push({ def: st.def, qty: st.qty, total });
-      receipt.earnings += total;
-      return null;
-    };
-    inv.backpack = inv.backpack.map(sell);
-    for (const s of EQUIP_SLOTS) inv.equip[s] = sell(inv.equip[s]);
+    // 1. Drop raid-only items (ammo, keys, legacy valuables). Only current equipment is kept;
+    // legacy items (old saves) are never handed out as raid rewards.
+    const keep = (st: ItemStack | null) => (!st || !!ITEMS[st.def].fixed || (!ITEMS[st.def].legacy && ECONOMY.persistentCategories.includes(ITEMS[st.def].category))) ? st : null;
+    inv.backpack = inv.backpack.map(keep);
+    for (const s of EQUIP_SLOTS) inv.equip[s] = keep(inv.equip[s]);
     // 2. Equipment stays equipped; backpack contents go to the stash (what doesn't fit stays in the backpack).
     for (const s of EQUIP_SLOTS) { const st = inv.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.kept.push({ ...st }); }
     inv.backpack = inv.backpack.map((st) => {
@@ -133,10 +130,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
       return { def: st.def, qty: st.qty - moved };
     });
     p.loadout = inv;
-    p.money += receipt.earnings;
     p.stats.extracted++;
-    p.stats.earned += receipt.earnings;
-    p.stats.bestRaid = Math.max(p.stats.bestRaid, receipt.earnings);
   } else {
     const lost = r.outcome === 'abandoned' ? prev.loadout : r.inventory; // abandoned: the loadout that went in
     for (const s of EQUIP_SLOTS) { const st = lost.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.lost.push({ ...st }); }
@@ -151,22 +145,6 @@ export function settleRaid(prev: Profile, r: RaidReport) {
   p.activeRaid = null;
   p.settled = [...p.settled, r.raidId].slice(-100);
   return { ok: true as const, profile: p, receipt };
-}
-
-// ---- Shop ----------------------------------------------------------------------------------
-export function purchase(prev: Profile, offerId: string) {
-  const offer = SHOP.find((o) => o.id === offerId);
-  if (!offer) return fail(prev, 'Unknown item');
-  if (!isGeneratable(offer.item)) return fail(prev, 'Item no longer sold');
-  if (prev.activeRaid) return fail(prev, 'Not during a raid');
-  if (prev.money < offer.price) return fail(prev, 'Not enough money');
-  if (stashRoom(prev.stash, offer.item) < offer.qty) return fail(prev, 'Stash is full');
-  const p = clone(prev);
-  p.money -= offer.price;
-  p.stats.spent += offer.price;
-  if (ITEMS[offer.item].equipment) addInstanceToStash(p.stash, rollItem(offer.item, 'common'));
-  else addToStash(p.stash, offer.item, offer.qty);
-  return { ok: true as const, profile: p };
 }
 
 // ---- Stash / loadout management ------------------------------------------------------------

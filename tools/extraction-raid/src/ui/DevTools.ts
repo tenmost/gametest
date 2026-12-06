@@ -18,7 +18,7 @@ export class DevTools {
       <button data-d="skip">Raid clock +5 min <kbd>T</kbd></button>
       <button data-d="tp">Teleport to my exits <kbd>Y</kbd></button>
       <button data-d="fill">Fill backpack</button>
-      <button data-d="money">+$5,000</button>
+      <button data-d="gear">Test gear → stash</button>
       <button data-d="reset">Reset profile</button>
       <div class="dv-note">\` toggles this panel</div>`;
     document.body.append(btn, panel);
@@ -30,7 +30,7 @@ export class DevTools {
   private tpIndex = 0;
   toggle() { this.panel.classList.toggle('show'); }
   run(cmd: string) {
-    if (cmd === 'reset' || cmd === 'money') { this.onLobbyCmd(cmd); return; }
+    if (cmd === 'reset' || cmd === 'gear') { this.onLobbyCmd(cmd); return; }
     const w = this.world();
     const p = w?.players.get(this.id);
     if (!w || !p) return;
@@ -45,8 +45,7 @@ export class DevTools {
       const c = { x: (ex.min.x + ex.max.x) / 2, z: (ex.min.z + ex.max.z) / 2 };
       p.pos = { x: c.x, y: 0, z: c.z }; p.prevPos = { ...p.pos }; p.vel = { x: 0, y: 0, z: 0 };
     }
-    if (cmd === 'fill') w.addItem(p, 'watch', 20);
-    if (cmd === 'reset' || cmd === 'money') this.onLobbyCmd(cmd);
+    if (cmd === 'fill') w.addItem(p, 'bandage', 20);
   }
   key(code: string) {
     if (code === 'KeyK') this.run('dmg');

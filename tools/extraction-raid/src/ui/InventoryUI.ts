@@ -2,7 +2,7 @@
 // PC: click to select (context card), drag-and-drop to move/swap/assign, drag outside to drop, double-click to equip/use.
 // Touch: tap to select, then use the context card (MOVE + tap a slot to place).
 import { BACKPACK_COLS, BACKPACK_SIZE, InvAction, QUICK_SLOTS, SlotRef, WEAPON_SLOTS, get, parseRef, refKey } from '../sim/inventory';
-import { CATEGORY_LABEL, EquipSlot, ITEMS, formatMoney } from '../sim/items';
+import { CATEGORY_LABEL, EquipSlot, ITEMS } from '../sim/items';
 import { BANDAGE, PLAYER } from '../sim/config';
 import type { PlayerState } from '../sim/World';
 import { Hotbar } from './Hotbar';
@@ -27,6 +27,8 @@ export class InventoryUI {
   private lastPointer = 'mouse';
   private drag: { ref: SlotRef; x: number; y: number; id: number; ghost: HTMLDivElement | null } | null = null;
   onToggle: (open: boolean) => void = () => {};
+  /** Touch: open the HUD layout editor from inside the raid. */
+  onCustomize: () => void = () => {};
 
   constructor(private player: () => PlayerState, private send: (a: InvAction) => boolean,
               private count: (def: string) => number, private selectWeapon: (i: number) => void) {
@@ -35,7 +37,7 @@ export class InventoryUI {
     const eq = (s: EquipSlot) => `<div class="slot eq eq-${s}" data-ref="eq:${s}" style="grid-area:${s}"><span class="sl">${SLOT_LABEL[s]}</span></div>`;
     r.innerHTML = `
       <div class="inv-panel">
-        <div class="inv-head"><b>Inventory</b><span class="inv-hint"></span><button class="ib close" data-act="close" aria-label="Close">✕</button></div>
+        <div class="inv-head"><b>Inventory</b><span class="inv-hint"></span><button class="ib inv-hud" data-act="hud">⚙ Controls</button><button class="ib close" data-act="close" aria-label="Close">✕</button></div>
         <div class="inv-main">
           <section class="card eq-card"><h3>Character equipment</h3>
             <div class="eq-grid">
@@ -84,8 +86,8 @@ export class InventoryUI {
     r.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) =>
       b.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Ignore the browser's delayed 'click' from the tap that opened the panel (BAG sits under ✕ on phones).
-        if (b.dataset.act === 'close' && performance.now() - this.openedAt < 400) return;
+        // Ignore the browser's delayed 'click' from the tap that opened the panel (BAG may sit under ✕ / ⚙ — it can be moved).
+        if ((b.dataset.act === 'close' || b.dataset.act === 'hud') && performance.now() - this.openedAt < 400) return;
         this.action(b.dataset.act!);
       }));
     // Hotbar inside the panel must also accept drags (its own pointerdown stops propagation).
@@ -193,6 +195,7 @@ export class InventoryUI {
 
   private action(act: string) {
     if (act === 'close') return this.toggle(false);
+    if (act === 'hud') { this.toggle(false); this.onCustomize(); return; }
     const sel = this.selected;
     if (!sel) return;
     this.lastKey = '';

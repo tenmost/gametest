@@ -79,29 +79,13 @@ export const AIM = { speedMul: 0.6, bowFov: 0.72, meleeFov: 1.05, hipFov: 1.15 }
 
 /** Out-of-raid economy. All values configurable for balancing. */
 export const ECONOMY = {
-  startingMoney: 2500,
   stashSize: 60, // 10 × 6
   stashCols: 10,
   /** New players' stash contents (the axe + basic backpack are equipped separately). */
   starterStash: [] as [string, number][],
   /** Given for free whenever a player would enter a raid without any weapon. */
   freeMelee: 'axe',
-  /** Money from extraction (selling valuables). Off for the equipment-loot testing stage. */
-  moneyRewards: false,
   /** Item types that count as extraction rewards and go to the stash. Ammo and keys are raid-only. */
   persistentCategories: ['weapon', 'armor', 'helmet'] as string[],
 };
 
-/** Shop catalogue: what can be bought, pack size and price. */
-export const SHOP: { id: string; item: string; qty: number; price: number }[] = [
-  // Shop items are rolled at Common rarity (random stats within the Common band).
-  { id: 'axe', item: 'axe', qty: 1, price: 120 },
-  { id: 'bow', item: 'bow', qty: 1, price: 450 },
-  { id: 'stone_shooter', item: 'stone_shooter', qty: 1, price: 450 },
-  { id: 'wood_helmet', item: 'wood_helmet', qty: 1, price: 150 },
-  { id: 'wood_armor', item: 'wood_armor', qty: 1, price: 220 },
-  { id: 'leather_helmet', item: 'leather_helmet', qty: 1, price: 260 },
-  { id: 'leather_armor', item: 'leather_armor', qty: 1, price: 380 },
-  { id: 'steel_helmet', item: 'steel_helmet', qty: 1, price: 600 },
-  { id: 'steel_armor', item: 'steel_armor', qty: 1, price: 950 },
-];

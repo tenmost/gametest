@@ -30,14 +30,14 @@ function server() {
 
 // ---------- Choosing the starting profile ----------
 {
-  const a = { ...newProfile(), money: 100, savedAt: 1000 }, b = { ...newProfile(), money: 200, savedAt: 2000 };
-  ok(chooseProfile(a, b, null).profile?.money === 200, 'cloud copy newer → cloud wins');
-  ok(chooseProfile(b, a, null).profile?.money === 200, 'device copy newer → device wins');
-  const guest = { ...newProfile(), money: 777, stats: { ...newProfile().stats, raids: 3 } };
+  const a = { ...newProfile(), stats: { ...newProfile().stats, raids: 1 }, savedAt: 1000 }, b = { ...newProfile(), stats: { ...newProfile().stats, raids: 2 }, savedAt: 2000 };
+  ok(chooseProfile(a, b, null).profile?.stats.raids === 2, 'cloud copy newer → cloud wins');
+  ok(chooseProfile(b, a, null).profile?.stats.raids === 2, 'device copy newer → device wins');
+  const guest = { ...newProfile(), stats: { ...newProfile().stats, raids: 3 } };
   const g = chooseProfile(null, null, guest);
-  ok(g.profile?.money === 777 && g.adoptedGuest, 'first login: guest progress moves into the account');
+  ok(g.profile?.stats.raids === 3 && g.adoptedGuest, 'first login: guest progress moves into the account');
   ok(chooseProfile(null, null, newProfile()).profile === null, 'an untouched guest profile is not carried over');
-  ok(chooseProfile(null, a, guest).profile?.money === 100 && !chooseProfile(null, a, guest).adoptedGuest, 'an account that already has a cloud save keeps it (guest not merged in)');
+  ok(chooseProfile(null, a, guest).profile?.stats.raids === 1 && !chooseProfile(null, a, guest).adoptedGuest, 'an account that already has a cloud save keeps it (guest not merged in)');
 }
 
 // ---------- Cloud saving ----------
@@ -48,9 +48,9 @@ function server() {
   const f = await cloud.fetch();
   ok(f !== 'missing' && f !== 'error' && f.rev === 0 && f.data === null, 'new account: empty cloud profile');
   svc.onSave = (_p, imp) => cloud.schedule(imp);
-  svc.buy('bow');
+  svc.saveSettings({ ...svc.get().settings, hudLayout: { fire: { x: 0.8, y: 0.7, s: 1.2, a: 0.6 } } });
   await sleep(1700);
-  ok(S.db.rev === 1 && S.db.data.stash.some((s: any) => s?.def === 'bow'), 'buying saves to the cloud (rev 1)');
+  ok(S.db.rev === 1 && S.db.data.settings.hudLayout?.fire?.s === 1.2, 'custom HUD layout saves to the cloud (rev 1)');
   ok(!!localStorage.getItem(accountKey('u1')) && !localStorage.getItem(GUEST_KEY), 'device copy kept under the account key, guest save untouched');
   const s1 = svc.startRaid('r1');
   await sleep(50);
@@ -65,21 +65,21 @@ function server() {
   const cloud2 = new CloudSync(S.client(), svc2);
   const f2 = await cloud2.fetch() as any;
   const pick = chooseProfile(null, f2.data, null).profile!;
-  ok(JSON.stringify(pick.stash) === JSON.stringify(svc.get().stash) && pick.stats.extracted === 1, 'second device: same stash and statistics');
+  ok(JSON.stringify(pick.stash) === JSON.stringify(svc.get().stash) && pick.stats.extracted === 1 && pick.settings.hudLayout?.fire?.a === 0.6, 'second device: same stash, statistics and HUD layout');
 
   // Device 2 saves something newer; device 1 (stale revision) must not overwrite it.
   const dev2 = new LocalProfileService({ key: 'dev2', initial: pick });
   cloud2.svc = dev2; dev2.onSave = (_p, imp) => cloud2.schedule(imp);
-  dev2.buy('steel_helmet'); await sleep(1700);
+  dev2.saveSettings({ ...dev2.get().settings, sensitivity: 1.7 }); await sleep(1700);
   const revAfter2 = S.db.rev;
   // device 1 still has the old rev; its next save is refused and it takes the newer copy instead
   let remote = 0; cloud.onRemote = () => remote++;
   (svc as any).p = { ...svc.get(), savedAt: 1 }; // device 1's copy is older
   await cloud.push();
-  ok(S.db.rev === revAfter2 && remote === 1 && svc.get().stash.some((s) => s?.def === 'steel_helmet'), 'stale device does not overwrite a newer save; it takes the newer copy');
+  ok(S.db.rev === revAfter2 && remote === 1 && svc.get().settings.sensitivity === 1.7, 'stale device does not overwrite a newer save; it takes the newer copy');
   // device 1 now makes a fresh change on top of the right revision
-  svc.buy('wood_armor'); await sleep(1800);
-  ok(S.db.rev === revAfter2 + 1 && S.db.data.stash.some((s: any) => s?.def === 'wood_armor') && S.db.data.stash.some((s: any) => s?.def === 'steel_helmet'), 'its next change saves on top (both purchases kept)');
+  svc.saveSettings({ ...svc.get().settings, showFps: false }); await sleep(1800);
+  ok(S.db.rev === revAfter2 + 1 && S.db.data.settings.showFps === false && S.db.data.settings.sensitivity === 1.7, 'its next change saves on top (both changes kept)');
 }
 
 // ---------- Offline / server without the cloud functions ----------
@@ -89,10 +89,10 @@ function server() {
   const cloud = new CloudSync(S.client(net), svc);
   ok(await cloud.fetch() === 'error', 'offline: fetch fails softly');
   svc.onSave = (_p, imp) => cloud.schedule(imp);
-  svc.buy('axe'); await sleep(1700);
-  ok(S.db.saves === 0 && JSON.parse(localStorage.getItem(accountKey('u2'))!).stash.some((s: any) => s?.def === 'axe'), 'offline: progress kept on the device');
+  svc.saveSettings({ ...svc.get().settings, sensitivity: 0.6 }); await sleep(1700);
+  ok(S.db.saves === 0 && JSON.parse(localStorage.getItem(accountKey('u2'))!).settings.sensitivity === 0.6, 'offline: progress kept on the device');
   net.on = true; await cloud.push();
-  ok(S.db.saves === 1 && S.db.data.stash.some((s: any) => s?.def === 'axe'), 'back online: the next save uploads it');
+  ok(S.db.saves === 1 && S.db.data.settings.sensitivity === 0.6, 'back online: the next save uploads it');
   const missing = new CloudSync({ rpc: async () => ({ error: { code: 'PGRST202', message: 'Could not find the function public.ext_profile_get' } }) }, svc);
   ok(await missing.fetch() === 'missing' && !missing.available, 'server without the cloud table: game falls back to the device copy');
 }

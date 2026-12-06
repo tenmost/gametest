@@ -234,7 +234,7 @@ export class World {
       return this.startBandage(p);
     }
     if (d.weapon) return from.kind === 'bp' ? this.equip(p, from) : false;
-    const reason = d.category === 'valuable' ? `${d.name} can't be used in a raid. Worth $${d.value}.` : `${d.name} can't be used yet.`;
+    const reason = d.category === 'valuable' ? `${d.name} has no use in a raid.` : `${d.name} can't be used yet.`;
     this.events.push({ type: 'invFail', player: p.id, reason });
     return false;
   }

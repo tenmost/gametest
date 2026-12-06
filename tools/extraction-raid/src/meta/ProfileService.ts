@@ -1,13 +1,13 @@
 // Where the profile lives. LocalProfileService = browser storage for testing.
 // A ServerProfileService would send the same requests to the backend, which runs economy.ts itself
-// and returns the new profile; the client never decides money or items on its own.
-import { type LobbyAction, type Profile, type RaidReport, lobbyAction, newProfile, purchase, settleRaid, startRaid } from './economy';
+// and returns the new profile; the client never decides items on its own.
+import { rollItem } from '../sim/itemGen';
+import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, lobbyAction, newProfile, settleRaid, startRaid, stripCurrency } from './economy';
 
 export interface ProfileService {
   get(): Profile;
   startRaid(raidId: string): { ok: boolean; error?: string; kit?: Profile['loadout']; freeMelee?: boolean };
   settleRaid(report: RaidReport): { ok: boolean; error?: string; receipt?: import('./economy').Receipt };
-  buy(offerId: string): { ok: boolean; error?: string };
   lobby(a: LobbyAction): { ok: boolean; error?: string };
   saveSettings(s: Profile['settings']): void;
   reset(): void;
@@ -42,11 +42,10 @@ export class LocalProfileService implements ProfileService {
       p = newProfile();
       try {
         // Upgrading from the previous save: items had no rolled stats, so gear restarts with the new
-        // starter axe; money, statistics and settings carry over.
+        // starter axe; statistics and settings carry over.
         const old = this.key === GUEST_KEY ? localStorage.getItem(OLD_KEY) : null;
         if (old) {
           const o = JSON.parse(old);
-          if (typeof o?.money === 'number') p.money = o.money;
           if (o?.stats) p.stats = { ...p.stats, ...o.stats };
           if (o?.settings) p.settings = { ...p.settings, ...o.settings };
           this.migrated = true;
@@ -54,7 +53,8 @@ export class LocalProfileService implements ProfileService {
         }
       } catch { /* ignore */ }
     }
-    p = { ...newProfile(), ...p, settings: { ...newProfile().settings, ...p.settings } };
+    p = stripCurrency(p);
+    p = { ...newProfile(), ...p, stats: { ...newProfile().stats, ...p.stats }, settings: { ...newProfile().settings, ...p.settings } };
     // A raid that was still open when the game closed counts as abandoned (gear lost). Prevents
     // "close the tab before dying" duplication.
     if (p.activeRaid) {
@@ -77,6 +77,7 @@ export class LocalProfileService implements ProfileService {
   }
   /** Replace the profile with a newer copy from another device (cloud). */
   adopt(p: Profile) {
+    p = stripCurrency(p);
     this.p = p;
     try { localStorage.setItem(this.key, JSON.stringify(p)); } catch { /* ignore */ }
   }
@@ -93,11 +94,6 @@ export class LocalProfileService implements ProfileService {
     this.persist(r.profile, true);
     return { ok: true, receipt: r.receipt };
   }
-  buy(offerId: string) {
-    const r = purchase(this.p, offerId);
-    if (r.ok) this.persist(r.profile);
-    return r.ok ? { ok: true } : { ok: false, error: r.error };
-  }
   lobby(a: LobbyAction) {
     const r = lobbyAction(this.p, a);
     if (r.ok) this.persist(r.profile);
@@ -105,8 +101,13 @@ export class LocalProfileService implements ProfileService {
   }
   saveSettings(s: Profile['settings']) { this.persist({ ...this.p, settings: s }); }
   reset() { this.persist(newProfile(), true); }
-  /** Developer-only test money. */
-  devGrant(money: number) { this.persist({ ...this.p, money: this.p.money + money }); }
+  /** Developer-only: put freshly rolled Common test gear into the stash (there is no shop). */
+  devGive(defs: string[]) {
+    if (this.p.activeRaid) return;
+    const p: Profile = JSON.parse(JSON.stringify(this.p));
+    for (const d of defs) addInstanceToStash(p.stash, rollItem(d, 'common'));
+    this.persist(p);
+  }
 }
 
 /**
