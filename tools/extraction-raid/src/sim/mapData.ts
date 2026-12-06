@@ -143,30 +143,12 @@ export function buildRaidMap(): MapData {
     containers.push({ pos: v3(x, 0.8, z), box: b, tier });
   };
 
-  // Houses: three small houses with alleys between them (low tier).
-  for (const [a, b] of [[78, 100], [106, 128], [134, 156]]) {
-    B({ name: 'Houses', rect: [a, 110, b, 158], h: 3.2, tier: 'low', kind: 'house',
-      doors: [['n', 0.5, 1.6], ['s', 0.35, 1.6]],
-      inside: [[0, 0.45, 0.45, 0.5, 2.6, 'house'], [0.15, 0.85, 0.45, 1, 0.8, 'bed'], [0.6, 0, 1, 0.12, 0.9, 'counter']],
-      containers: [[0.85, 0.75]], lootGrid: 3.5 });
-  }
-  areas.splice(areas.length - 3, 3, { name: 'Houses', min: v3(X(78), 0, Z(158)), max: v3(X(156), 3.2, Z(110)), tier: 'low' });
 
-  B({ name: 'Garage', rect: [211, 110, 285, 158], h: 5, tier: 'mid',
-    doors: [['s', 0.3, 6], ['w', 0.5, 3], ['n', 0.7, 3], ['e', 0.4, 3]],
-    inside: [[0.12, 0.35, 0.32, 0.65, 1.6, 'car'], [0.55, 0.35, 0.75, 0.65, 1.6, 'car'], [0.05, 0.9, 0.45, 1, 1.0, 'counter'], [0.88, 0.1, 1, 0.5, 2.2, 'rack']],
-    containers: [[0.5, 0.92], [0.95, 0.75]] });
 
-  B({ name: 'Shop', rect: [28, 181, 94, 256], h: 4.5, tier: 'mid',
-    doors: [['e', 0.48, 3], ['n', 0.5, 3], ['s', 0.4, 3], ['w', 0.6, 2.5]],
-    inside: [[0.15, 0.2, 0.25, 0.75, 2, 'shelf'], [0.45, 0.2, 0.55, 0.75, 2, 'shelf'], [0.75, 0.2, 0.85, 0.75, 2, 'shelf'], [0.3, 0.88, 0.7, 0.95, 1, 'counter']],
-    containers: [[0.05, 0.05], [0.95, 0.95]] });
 
-  B({ name: 'Warehouse', rect: [267, 181, 333, 256], h: 7, tier: 'mid',
-    doors: [['w', 0.52, 3.5], ['n', 0.4, 4], ['s', 0.6, 5], ['e', 0.5, 3]],
-    inside: [[0.12, 0.15, 0.3, 0.3, 1.8, 'pallet'], [0.62, 0.15, 0.8, 0.3, 1.8, 'pallet'], [0.12, 0.65, 0.3, 0.8, 1.8, 'pallet'],
-      [0.62, 0.65, 0.8, 0.8, 1.8, 'pallet'], [0.42, 0.4, 0.5, 0.6, 3, 'rack'], [0.9, 0.3, 1, 0.7, 3, 'rack']],
-    containers: [[0.38, 0.1], [0.7, 0.9], [0.05, 0.45]] });
+
+  // Dec 2026 (Dainis): every other building (houses, garage, shop, side warehouse, workshop, medical) was removed —
+  // only the main warehouse stands. Their bandit / mini-boss anchors still spawn enemies in the open there.
 
   // ---- Main warehouse (central, square): shop in front, one-way rear route, sealed boss chamber -------
   // Layout (north = up):            ┌───────────────── N wall ─────────────────┐  exit ramp pokes out
@@ -284,16 +266,7 @@ export function buildRaidMap(): MapData {
     window: { min: v3(PX0, SILL, DIV - 0.15), max: v3(PX1, 5.8, DIV + 0.15) },
   };
 
-  B({ name: 'Workshop', rect: [79, 291, 154, 340], h: 4, tier: 'mid',
-    doors: [['n', 0.3, 3], ['e', 0.5, 3], ['s', 0.6, 3]],
-    inside: [[0.05, 0.85, 0.5, 1, 1, 'counter'], [0.6, 0.3, 0.75, 0.7, 1, 'counter'], [0.9, 0.05, 1, 0.45, 2.2, 'rack'], [0.15, 0.2, 0.35, 0.45, 1.6, 'crate']],
-    containers: [[0.55, 0.92], [0.05, 0.1]] });
 
-  B({ name: 'Medical', rect: [211, 291, 285, 340], h: 4, tier: 'mid',
-    doors: [['n', 0.6, 3], ['w', 0.5, 3], ['s', 0.4, 3]],
-    inside: [[0.1, 0.65, 0.25, 0.95, 0.6, 'bed'], [0.35, 0.65, 0.5, 0.95, 0.6, 'bed'], [0.6, 0.65, 0.75, 0.95, 0.6, 'bed'],
-      [0.88, 0.1, 1, 0.55, 1.9, 'rack'], [0.15, 0.1, 0.45, 0.2, 1, 'counter']],
-    containers: [[0.95, 0.85], [0.6, 0.1]] });
 
   // Covered passages: roof on pillars with broken half-walls (cover, several exits).
   const passage = (u0: number, u1: number, v0: number, v1: number) => {

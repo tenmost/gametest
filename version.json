@@ -1,6 +1,16 @@
 {
-  "current": "1.86.1",
+  "current": "1.87.0",
   "releases": [
+    {
+      "v": "1.87.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: only the big warehouse stands",
+      "new": [
+        "All the small buildings are gone — the houses, garage, shop, side warehouse, workshop and medical building. The big central warehouse is now the only building in the district"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.86.1",
       "game": "extraction-raid",

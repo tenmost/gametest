@@ -89,7 +89,7 @@ for (const seed of [1, 2, 3]) {
   // Player hidden behind a wall right next to an enemy is not seen.
   const { w, p, run, put } = setup(2, (e) => e.kind === 'scavenger');
   const e = w.ai.enemies[0];
-  const wh = map.areas.find((a) => a.name === 'Warehouse')!;
+  const wh = map.areas.find((a) => a.name === 'Main market')!;
   tp(e, wh.min.x - 3, (wh.min.z + wh.max.z) / 2 + 3); e.state = 'guard'; e.yaw = Math.PI / 2; e.homeYaw = e.yaw; // facing the wall (east)
   put(wh.min.x + 3, (wh.min.z + wh.max.z) / 2 + 3); // inside the warehouse, 6 m away through the wall
   run(4, { crouch: 0 });
@@ -103,7 +103,7 @@ for (const seed of [1, 2, 3]) {
   tp(e, -20, 35); e.state = 'guard'; e.yaw = 0; e.homeYaw = 0; // facing north
   put(-20, 25); // 10 m behind it
   run(1.5, { moveZ: 1, moveX: 0.01, buttons: 8, yaw: Math.PI / 2 }); // sprint sideways (east) behind it
-  ok(e.state === 'investigate' && !!e.investigate, `sprinting behind an enemy makes it investigate (${e.state})`);
+  ok((e.state === 'investigate' && !!e.investigate) || e.state === 'chase', `sprinting behind an enemy makes it react — investigate, or chase once it turns and sees you in the open (${e.state})`);
   const { w: w2, p: p2, run: run2, put: put2 } = setup(3, (x) => x.kind === 'scavenger');
   const e2 = w2.ai.enemies[0];
   tp(e2, -20, 35); e2.state = 'guard'; e2.yaw = 0; e2.homeYaw = 0;
@@ -150,8 +150,7 @@ for (const seed of [1, 2, 3]) {
   const e = w.ai.enemies[0]; w.ai.equipWeapon(e, rollItem('axe', 'common', makeRng(1))); tp(e, 0, 40); e.state = 'guard'; e.yaw = Math.PI; e.homeYaw = Math.PI; e.route = [];
   put(0, 30); run(3);
   ok(e.state === 'chase', 'chasing');
-  const sh = map.areas.find((a) => a.name === 'Shop')!;
-  put((sh.min.x + sh.max.x) / 2, (sh.min.z + sh.max.z) / 2); // vanish far away inside a building
+  put(0, -17); // vanish far away inside the main warehouse's shop
   run(35);
   ok(e.state === 'guard' && d2(e.pos, e.home) < 2, `loses track, searches, returns to its post (${e.state}, ${d2(e.pos, e.home).toFixed(1)} m from home)`);
 }
