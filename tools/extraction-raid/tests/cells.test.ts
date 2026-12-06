@@ -21,6 +21,9 @@ ok(!cells.dynamicVisible('out', { x: 0, y: 1.6, z: -40 }, 'chamber', { x: 14, y:
 ok(!cells.dynamicVisible('shop', { x: 0, y: 1.6, z: -20 }, 'storage', { x: -10, y: 1, z: 0 }), 'storage is culled from the shop floor');
 ok(cells.dynamicVisible('shop', { x: -21, y: 4.8, z: -8 }, 'storage', { x: -10, y: 1, z: 0 }), 'storage is drawn from the stair platform (window)');
 
+ok(cells.staticVisible('out').storage && cells.staticVisible('out').shop, 'from a doorway the shop AND the storage ceiling seen through the window are drawn (no holes)');
+for (const c of ['out', 'shop', 'storage', 'tunnel'] as const) ok(cells.staticVisible(c).storage && cells.staticVisible(c).shop || c === 'tunnel', `window: shop + storage both drawn from ${c}`);
+
 // random eyes (ground, stair platform) × random targets in and around the warehouse: no visible thing may be culled
 let seed = 12345;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

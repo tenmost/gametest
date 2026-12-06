@@ -37,7 +37,7 @@ export class WarehouseCells {
   staticVisible(cam: Cell): Record<Cell, boolean> {
     const v = { out: true, shop: false, storage: false, tunnel: false, chamber: false, ramp: false };
     switch (cam) {
-      case 'out': v.shop = true; v.ramp = true; break; // shop through the doors, the ramp tube through the hole in the north wall
+      case 'out': v.shop = true; v.storage = true; v.ramp = true; break; // shop through the doors (+ storage ceiling through the shop window), the ramp tube through the hole in the north wall
       case 'shop': v.shop = true; v.storage = true; break; // storage ceiling/upper walls through the window
       case 'storage': v.storage = true; v.shop = true; v.tunnel = true; break;
       case 'tunnel': v.tunnel = true; v.storage = true; v.chamber = true; v.shop = true; break;

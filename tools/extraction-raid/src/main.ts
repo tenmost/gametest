@@ -202,7 +202,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your money and stats were kept; old items were replaced with a fresh Common axe.' : undefined);
 
+  let workMs = 0;
   engine.runRenderLoop(() => {
+    const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (!session || !renderer) return; // in the lobby: nothing to simulate or draw
     const alive = me.status === 'alive';
@@ -262,9 +264,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const zoom = renderer!.sync(alpha, input.yaw, input.pitch, dt, input.aim && !inv.open);
     input.lookScale = zoom;
     renderer!.scene.render();
+    workMs += (performance.now() - t0 - workMs) * 0.05; // smoothed work time per frame
 
     res.update(dt);
-    hud.stats(res.fps || engine.getFps(), res.percent(), engine.webGLVersion);
+    hud.stats(res.fps || engine.getFps(), res.percent(), engine.webGLVersion, workMs);
     const weapon = world.activeWeapon(me);
     const ammoDef = world.ammoFor(me);
     const wIt = world.weaponItem(me);

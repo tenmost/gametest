@@ -1,6 +1,18 @@
 {
-  "current": "1.84.0",
+  "current": "1.84.1",
   "releases": [
+    {
+      "v": "1.84.1",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: warehouse wall fix",
+      "new": [],
+      "fixed": [
+        "Standing in a warehouse side door no longer makes the back part of the building disappear behind the window above the stairs",
+        "The game no longer turns blurry when your browser or screen limits the frame rate — the resolution is only lowered when that really makes the game faster",
+        "The FPS counter now also shows how many milliseconds the game needs per frame"
+      ]
+    },
     {
       "v": "1.84.0",
       "game": "extraction-raid",

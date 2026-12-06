@@ -17,8 +17,9 @@ export class Hud {
   private hitT = 0;
   private msgT = 0;
 
-  stats(fps: number, res: number, gl: number) {
-    this.fps.textContent = `${fps.toFixed(0)} FPS · ${res}% res · WebGL${gl}`;
+  /** work = milliseconds the game itself needs per frame (simulation + drawing); far below 1000/FPS = the browser/display limits FPS. */
+  stats(fps: number, res: number, gl: number, work?: number) {
+    this.fps.textContent = `${fps.toFixed(0)} FPS${work !== undefined ? ` · ${work.toFixed(1)} ms` : ''} · ${res}% res · WebGL${gl}`;
     this.fps.className = fps >= 55 ? 'good' : fps >= 40 ? 'ok' : 'bad';
   }
   setWeapon(name: string, arrows: number | null, label = 'Arrows') {
