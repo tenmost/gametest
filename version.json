@@ -1,6 +1,21 @@
 {
-  "current": "1.85.0",
+  "current": "1.86.0",
   "releases": [
+    {
+      "v": "1.86.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: the city around the district",
+      "new": [
+        "The concrete walls around the map are gone — the district now sits inside a big abandoned city",
+        "North: a huge rock cliff with pine trees and a radio mast on top",
+        "East: tall abandoned apartment blocks with broken windows and collapsed corners",
+        "South: collapsed buildings and rubble blocking the streets",
+        "West: old factories with chimneys and a road tunnel choked with debris",
+        "A ruined skyline, hills and mountains in the distance, a cloudy sky and light fog; the roads lead on out of the district"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.85.0",
       "game": "extraction-raid",

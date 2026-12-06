@@ -21,9 +21,9 @@ export function resolveQuality(setting: string | undefined, mobile: boolean): Qu
 }
 export const TEX_SIZE: Record<Quality, number> = { 0: 256, 1: 512, 2: 1024 };
 export type EnvTex = 'concrete_wall' | 'warehouse_floor' | 'container_red' | 'industrial_metal' | 'crate_wood'
-  | 'shelf_metal' | 'concrete_pillar' | 'cardboard' | 'decals';
+  | 'shelf_metal' | 'concrete_pillar' | 'cardboard' | 'decals' | 'facade' | 'rock' | 'ground_out';
 export const ENV_TEXTURES: EnvTex[] = ['concrete_wall', 'warehouse_floor', 'container_red', 'industrial_metal', 'crate_wood',
-  'shelf_metal', 'concrete_pillar', 'cardboard', 'decals'];
+  'shelf_metal', 'concrete_pillar', 'cardboard', 'decals', 'facade', 'rock', 'ground_out'];
 
 // ---------------------------------------------------------------- seeded random + tileable noise
 function rng(seed: number) {
@@ -465,9 +465,96 @@ function decals(N: number) {
   return cv;
 }
 
+
+// ---------------------------------------------------------------- surroundings (outside the playable area)
+/** Abandoned apartment facade: one tile = 12 m × 12 m = 4 bays × 4 floors of 3 m. Windows are dark glass,
+ *  broken (black), boarded up or burnt (soot plume above). Concrete panels with floor seams and drip stains. */
+function facade(N: number) {
+  const B = new Buf(N);
+  const mott = fbm(N, 4, 4, 5, 1100), grain = fbm(N, 32, 32, 3, 1110), drip = fbm(N, 40, 3, 3, 1120), damp = fbm(N, 5, 5, 3, 1130);
+  const C = 4, cw = N / C; // cell size in px (3 m)
+  const state = (bx: number, fy: number) => { const h = hash2(bx, fy, 1140); return h < 0.46 ? 0 : h < 0.72 ? 1 : h < 0.86 ? 2 : 3; }; // glass, broken, boarded, burnt
+  // window rect inside a cell (fractions): 1.5 m wide, 1.5 m tall, sill at 0.9 m
+  const wx0 = 0.25, wx1 = 0.75, wy0 = 0.3, wy1 = 0.8;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, u = x / N, vTop = y / N; // canvas y=0 is the TOP of the tile
+    const fy = Math.floor((1 - vTop) * C), bx = Math.floor(u * C);
+    const cu = (u * C) % 1, cv = ((1 - vTop) * C) % 1; // within the cell, cv 0 = floor level
+    let c = 0.56 + (mott[i] - 0.5) * 0.2 + (grain[i] - 0.5) * 0.1;
+    let R = 1.0, G = 0.97, Bc = 0.92, h = (grain[i] - 0.5) * 0.3;
+    // horizontal floor band (slab edge) + vertical panel joints
+    if (cv < 0.07) { c *= 0.9; h = 0.6; }
+    if (Math.abs(cu - 0.5) > 0.495 || cv > 0.985) { c *= 0.7; h = -0.4; }
+    // dirt runs down from the window corners and the slab edges
+    const st = state(bx, fy);
+    const under = cu > wx0 - 0.02 && cu < wx1 + 0.02 && cv < wy0;
+    c *= 1 - (under ? sstep(0.45, 0.85, drip[i]) * 0.25 * (1 - cv / wy0) : 0) - sstep(0.62, 0.9, damp[i]) * 0.14;
+    const inW = cu > wx0 && cu < wx1 && cv > wy0 && cv < wy1;
+    if (inW) {
+      const wu = (cu - wx0) / (wx1 - wx0), wv = (cv - wy0) / (wy1 - wy0);
+      h = -1;
+      if (st === 0) { // dark glass with a faint sky reflection and a frame cross
+        const frame = Math.abs(wu - 0.5) < 0.03 || wv > 0.62 && wv < 0.67;
+        c = frame ? 0.3 : 0.16 + wv * 0.12 + (hash2(bx, fy, 7) - 0.5) * 0.06; R = 0.82; G = 0.9; Bc = 1.08;
+      } else if (st === 2) { // boards
+        const plank = Math.floor(wv * 5), seam = (wv * 5) % 1 < 0.08;
+        c = seam ? 0.18 : 0.42 + (hash2(plank, bx * 13 + fy, 3) - 0.5) * 0.12 + (grain[i] - 0.5) * 0.1; R = 1.12; G = 0.9; Bc = 0.62;
+      } else { c = 0.05 + (grain[i] - 0.5) * 0.03; R = G = Bc = 1; } // broken / burnt: black void
+      // a little glass left in a broken frame
+      if (st === 1 && wv > 0.7 && wu < 0.35 && wu + (wv - 0.7) * 1.4 < 0.3) { c = 0.24; Bc = 1.1; }
+    } else if (cu > wx0 - 0.03 && cu < wx1 + 0.03 && cv > wy0 - 0.04 && cv < wy1 + 0.02) { c *= 0.72; h = 0.8; } // reveal / sill
+    // burnt windows: soot plume above
+    if (st === 3 && !inW) {
+      const du = Math.abs(cu - 0.5), above = cv - wy1;
+      if (above > -0.02 && above < 0.5) c *= 1 - Math.max(0, 0.75 - du * 2.2 - above * 1.2) * (0.7 + (mott[i] - 0.5) * 0.4);
+    }
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(1.2);
+  return B.toCanvas();
+}
+
+/** Layered rock (cliff, boulders, rubble): one tile = 16 m. Horizontal strata, vertical joints, lichen patches. */
+function rockTex(N: number) {
+  const B = new Buf(N);
+  const strata = fbm(N, 2, 18, 4, 1200, 0.55), big = fbm(N, 3, 3, 5, 1210), fine = fbm(N, 28, 28, 3, 1220), joint = layer(N, 9, 2, 1230), lichen = fbm(N, 7, 7, 4, 1240);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    let c = 0.5 + (strata[i] - 0.5) * 0.28 + (big[i] - 0.5) * 0.18 + (fine[i] - 0.5) * 0.14;
+    let h = strata[i] * 0.8 + fine[i] * 0.5 + big[i] * 0.6;
+    const j = Math.abs(joint[i] - 0.5);
+    if (j < 0.008) { c *= 0.72; h -= 0.5; }
+    let R = 1.04, G = 0.98, Bc = 0.9;
+    const l = sstep(0.62, 0.8, lichen[i]);
+    R += (0.94 - R) * l * 0.6; G += (0.98 - G) * l * 0.6; Bc += (0.84 - Bc) * l * 0.6;
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(2.4);
+  return B.toCanvas();
+}
+
+/** Ground outside the play area: patchy cracked asphalt, dust and gravel. One tile = 16 m. */
+function groundOut(N: number) {
+  const B = new Buf(N), r = rng(1300);
+  const patch = fbm(N, 3, 3, 5, 1310), fine = fbm(N, 40, 40, 3, 1320), gravel = layer(N, Math.min(N, 200), Math.min(N, 200), 1330), stain = fbm(N, 6, 6, 3, 1340);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    const dust = sstep(0.42, 0.62, patch[i]);
+    let c = 0.4 + dust * 0.16 + (fine[i] - 0.5) * 0.12 + (gravel[i] > 0.82 ? 0.08 : gravel[i] < 0.15 ? -0.06 : 0);
+    c *= 1 - sstep(0.6, 0.85, stain[i]) * 0.2;
+    const R = 1 + dust * 0.08, G = 0.99, Bc = 0.95 - dust * 0.1;
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = fine[i] * 0.4 + (gravel[i] > 0.82 ? 0.5 : 0);
+  }
+  B.relief(1.2);
+  const cv = B.toCanvas(), ctx = cv.getContext('2d')!;
+  for (let k = 0; k < 9; k++) crack(ctx, N, r, r() * N, r() * N, N * (0.15 + r() * 0.3), r() * Math.PI * 2, Math.max(1, N / 380));
+  return cv;
+}
+
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
   concrete_wall: concreteWall, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
   crate_wood: crateWood, shelf_metal: shelfMetal, concrete_pillar: concretePillar, cardboard, decals,
+  facade, rock: rockTex, ground_out: groundOut,
 };
 
 // ---------------------------------------------------------------- cache + GPU upload

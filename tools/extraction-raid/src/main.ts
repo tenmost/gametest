@@ -23,6 +23,7 @@ import { lootCardHtml } from './ui/icons';
 import { BANDAGE } from './sim/config';
 import type { World, PlayerState } from './sim/World';
 import { HudEditor } from './ui/HudEditor';
+import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 
 declare const BABYLON: any;
@@ -65,7 +66,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const st = profiles.get().settings;
     input.sens = st.sensitivity;
     document.getElementById('fps')!.style.display = st.showFps ? '' : 'none';
-    prewarmEnvTextures(quality()); // paint the warehouse textures in idle time while the player is in the lobby
+    prewarmEnvTextures(quality()); // paint the warehouse + surroundings textures in idle time while the player is in the lobby
+    prewarmSky(quality());
   };
   // Custom touch HUD (positions / sizes / opacity) from the profile; edited in Settings or from the inventory.
   const hudEditor = new HudEditor(touch);

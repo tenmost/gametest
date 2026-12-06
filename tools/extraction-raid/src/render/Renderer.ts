@@ -9,6 +9,8 @@ import { weaponSolid } from './gfx/weapons';
 import { gearSolid, tierOf } from './gfx/outfits';
 import type { MapData, BoxKind } from '../sim/mapData';
 import { WarehouseView } from './warehouse/WarehouseView';
+import { Surroundings } from './surroundings/Surroundings';
+import { HAZE } from './surroundings/layout';
 import type { Cell } from './warehouse/cells';
 import type { Quality } from './gfx/envTextures';
 import type { World, ArrowState } from '../sim/World';
@@ -54,10 +56,11 @@ export class Renderer {
     const BB = B();
     this.engine = engine;
     const scene = (this.scene = new BB.Scene(this.engine));
-    scene.clearColor = new BB.Color4(0.62, 0.7, 0.78, 1);
-    // Cheap linear fog: softens the far edge and hides pop-in on the bigger outdoor map.
-    scene.fogMode = BB.Scene.FOGMODE_LINEAR; scene.fogStart = 70; scene.fogEnd = 175;
-    scene.fogColor = new BB.Color3(0.62, 0.7, 0.78);
+    // Haze: the sky's horizon, the fog and the far scenery all fade into the same colour (see surroundings).
+    scene.clearColor = new BB.Color4(HAZE[0], HAZE[1], HAZE[2], 1);
+    // Cheap linear fog: atmosphere + softens the surrounding city; far mountains/skyline have their haze baked in.
+    scene.fogMode = BB.Scene.FOGMODE_LINEAR; scene.fogStart = 80; scene.fogEnd = 340;
+    scene.fogColor = new BB.Color3(HAZE[0], HAZE[1], HAZE[2]);
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;
     scene.blockMaterialDirtyMechanism = true;
@@ -66,7 +69,7 @@ export class Renderer {
 
     const cam = (this.camera = new BB.UniversalCamera('cam', new BB.Vector3(0, 1.6, 0), scene));
     cam.inputs.clear();
-    cam.minZ = 0.05; cam.maxZ = 180; cam.fov = 1.15;
+    cam.minZ = 0.05; cam.maxZ = 1200; cam.fov = 1.15; // far plane reaches the distant mountains
 
     const hemi = (this.hemi = new BB.HemisphericLight('h', new BB.Vector3(0.2, 1, 0.1), scene));
     hemi.intensity = 1.05; void hemi;
@@ -94,7 +97,11 @@ export class Renderer {
     }
     for (const t of world.targets) this.buildTarget(t.id);
     this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
+    // Surrounding city + sky (built last: the sky's material sorts last, so it only fills uncovered pixels).
+    this.surroundings = new Surroundings(scene, world.map.size, quality);
   }
+  /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
+  surroundings!: Surroundings;
 
   mat(key: string, hex: string, opts: { alpha?: number; emissive?: boolean } = {}) {
     let m = this.mats.get(key);

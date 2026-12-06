@@ -103,13 +103,15 @@ export function buildRaidMap(): MapData {
   const coverPoints: V3[] = [];
   const W = SW * S, D = SH * S;
 
-  // Ground + perimeter fence (open sky, no global ceiling).
+  // Ground + boundary (open sky, no global ceiling). The boundary is INVISIBLE collision on the map edge;
+  // what players see there is the surrounding city (cliff, apartment blocks, ruins, industry), drawn just
+  // outside the line by render/surroundings. Tall enough that nothing can be jumped or thrown over.
   boxes.push(box(-W / 2 - 2, -1, -D / 2 - 2, W / 2 + 2, 0, D / 2 + 2, 'floor'));
-  const PT = 1, PH = 4.5;
-  boxes.push(box(-W / 2 - PT, 0, D / 2, W / 2 + PT, PH, D / 2 + PT, 'wall'));
-  boxes.push(box(-W / 2 - PT, 0, -D / 2 - PT, W / 2 + PT, PH, -D / 2, 'wall'));
-  boxes.push(box(-W / 2 - PT, 0, -D / 2, -W / 2, PH, D / 2, 'wall'));
-  boxes.push(box(W / 2, 0, -D / 2, W / 2 + PT, PH, D / 2, 'wall'));
+  const PT = 1, PH = 30;
+  boxes.push(box(-W / 2 - PT, 0, D / 2, W / 2 + PT, PH, D / 2 + PT, 'hidden'));
+  boxes.push(box(-W / 2 - PT, 0, -D / 2 - PT, W / 2 + PT, PH, -D / 2, 'hidden'));
+  boxes.push(box(-W / 2 - PT, 0, -D / 2, -W / 2, PH, D / 2, 'hidden'));
+  boxes.push(box(W / 2, 0, -D / 2, W / 2 + PT, PH, D / 2, 'hidden'));
 
   // ---- Buildings ---------------------------------------------------------------------------
   const B = (spec: BuildingSpec) => {
