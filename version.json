@@ -1,6 +1,21 @@
 {
-  "current": "1.83.0",
+  "current": "1.84.0",
   "releases": [
+    {
+      "v": "1.84.0",
+      "game": "extraction-raid",
+      "date": "2026-12-06",
+      "title": "Extraction Raid: the warehouse gets real graphics",
+      "new": [
+        "The warehouse and The Butcher's chamber now have detailed walls, floors, rusty shipping containers, wooden crates, metal shelves full of boxes, ceiling beams, hanging lamps, vents and warning signs",
+        "The Butcher's chamber is darker, with red emergency lights and meat hooks hanging from the ceiling",
+        "The exit container is now a real weathered shipping container you run up through",
+        "New Graphics setting in Settings: Auto, Low, Medium or High"
+      ],
+      "fixed": [
+        "Better frame rate in and around the warehouse: enemies and loot behind walls are no longer drawn"
+      ]
+    },
     {
       "v": "1.83.0",
       "game": "extraction-raid",

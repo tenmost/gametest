@@ -8,6 +8,9 @@ import { atlasMaterial } from './gfx/atlas';
 import { weaponSolid } from './gfx/weapons';
 import { gearSolid, tierOf } from './gfx/outfits';
 import type { MapData, BoxKind } from '../sim/mapData';
+import { WarehouseView } from './warehouse/WarehouseView';
+import type { Cell } from './warehouse/cells';
+import type { Quality } from './gfx/envTextures';
 import type { World, ArrowState } from '../sim/World';
 
 declare const BABYLON: any;
@@ -35,13 +38,19 @@ export class Renderer {
   private aimBlend = 0;
   private eyeSmooth = PLAYER.eye;
   private bob = 0;
+  /** Main warehouse (textured, baked light, room culling). */
+  warehouse!: WarehouseView;
+  private hemi: any; private camCell: Cell = 'out';
+  private lootCell = new Map<number, Cell>(); private contCell = new Map<number, Cell>();
+  private lootOn = new Map<number, boolean>(); private contOn = new Map<number, boolean>();
+  private light = { k: 1, r: 1, g: 1, b: 1 };
 
   /** One WebGL engine for the whole session; each raid gets a fresh scene. */
   static createEngine(canvas: HTMLCanvasElement, mobile: boolean) {
     return new (B().Engine)(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', antialias: !mobile }, false);
   }
 
-  constructor(engine: any, private world: World, private localId: number) {
+  constructor(engine: any, private world: World, private localId: number, readonly quality: Quality = 1) {
     const BB = B();
     this.engine = engine;
     const scene = (this.scene = new BB.Scene(this.engine));
@@ -59,8 +68,8 @@ export class Renderer {
     cam.inputs.clear();
     cam.minZ = 0.05; cam.maxZ = 180; cam.fov = 1.15;
 
-    const hemi = new BB.HemisphericLight('h', new BB.Vector3(0.2, 1, 0.1), scene);
-    hemi.intensity = 1.05;
+    const hemi = (this.hemi = new BB.HemisphericLight('h', new BB.Vector3(0.2, 1, 0.1), scene));
+    hemi.intensity = 1.05; void hemi;
     hemi.groundColor = new BB.Color3(0.35, 0.35, 0.4);
     // Key light for characters only (gives the low-poly models shape); the map keeps the flat hemi look.
     const key = (this.keyLight = new BB.DirectionalLight('charKey', new BB.Vector3(-0.4, -0.7, 0.6), scene));
@@ -68,6 +77,7 @@ export class Renderer {
     const keyDummy = new BB.Mesh('keyDummy', scene); keyDummy.isPickable = false;
     key.includedOnlyMeshes = [keyDummy]; // never empty (empty = lights everything)
 
+    this.warehouse = new WarehouseView(scene, world.map, quality);
     this.buildMap(world.map);
     this.buildArrowTemplate();
     this.buildStoneTemplate();
@@ -80,6 +90,7 @@ export class Renderer {
       m.material = this.mat('containerClosed', '#c9a227');
       m.isPickable = false; m.freezeWorldMatrix();
       this.containerMeshes.set(c.id, m);
+      this.contCell.set(c.id, this.warehouse.cells.cellOf(c.pos));
     }
     for (const t of world.targets) this.buildTarget(t.id);
     this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
@@ -110,6 +121,7 @@ export class Renderer {
     const groups = new Map<BoxKind, any[]>();
     map.boxes.forEach((b, i) => {
       if (b.kind === 'floor' || b.kind === 'container' || b.kind === 'hidden') return; // ground drawn below; containers drawn individually; hidden = collision only
+      if (this.warehouse.owned.has(b)) return; // the main warehouse has its own textured view
       const m = BB.MeshBuilder.CreateBox(`b${i}`, { width: b.max.x - b.min.x, height: b.max.y - b.min.y, depth: b.max.z - b.min.z }, this.scene);
       m.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
       (groups.get(b.kind) ?? groups.set(b.kind, []).get(b.kind)!).push(m);
@@ -121,7 +133,7 @@ export class Renderer {
     }
 
     // Inclined shipping containers (exit ramps): floor, roof and two sides, tilted; both ends open.
-    for (const [i, r] of (map.ramps ?? []).entries()) {
+    for (const [i, r] of (this.warehouse ? [] : map.ramps ?? []).entries()) { // drawn by WarehouseView
       const L = Math.hypot(r.z1 - r.z0, r.y1 - r.y0), W = r.x1 - r.x0, T = 0.1, ang = Math.atan2(r.y1 - r.y0, r.z1 - r.z0);
       const parts = [
         BB.MeshBuilder.CreateBox(`rf${i}`, { width: W, height: T, depth: L }, this.scene), // floor
@@ -350,6 +362,7 @@ export class Renderer {
     const BB = B();
     const w = this.world;
     const me = w.players.get(this.localId);
+    void BB;
     if (me) {
       const x = me.prevPos.x + (me.pos.x - me.prevPos.x) * alpha;
       const y = me.prevPos.y + (me.pos.y - me.prevPos.y) * alpha;
@@ -361,6 +374,8 @@ export class Renderer {
       const bobY = me.grounded ? Math.sin(this.bob) * 0.025 * Math.min(1, hs / 4) : 0;
       this.camera.position.set(x, y + this.eyeSmooth + bobY, z);
       this.camera.rotation.set(pitch, yaw, 0);
+      this.camCell = this.warehouse.update(this.camera.position, dt);
+      this.roomLight(dt);
 
       const weapon = w.activeWeapon(me);
       // Aim (right mouse / AIM button): zoom in, strongest with the bow.
@@ -407,10 +422,22 @@ export class Renderer {
         m = this.lootTemplate(l.def, l.item?.rarity).createInstance(`l${l.id}`);
         m.isPickable = false; m.position.set(l.pos.x, l.pos.y + 0.02, l.pos.z);
         m.rotation.y = (l.id * 1.7) % 6.28;
+        m.freezeWorldMatrix(); // loot never moves once it lies on the ground
         this.lootMeshes.set(l.id, m);
+        this.lootCell.set(l.id, this.warehouse.cells.cellOf(l.pos));
       }
     }
-    for (const [id, m] of this.lootMeshes) if (!lseen.has(id)) { m.dispose(); this.lootMeshes.delete(id); }
+    for (const [id, m] of this.lootMeshes) if (!lseen.has(id)) { m.dispose(); this.lootMeshes.delete(id); this.lootCell.delete(id); this.lootOn.delete(id); }
+    // Room culling: loot and loot boxes behind walls are not drawn.
+    const cam = this.camera.position, cells = this.warehouse.cells, cc = this.camCell;
+    for (const [id, m] of this.lootMeshes) {
+      const oc = this.lootCell.get(id)!, on = oc === cc || cells.dynamicVisible(cc, cam, oc, m.position);
+      if (this.lootOn.get(id) !== on) { m.setEnabled(on); this.lootOn.set(id, on); }
+    }
+    for (const [id, m] of this.containerMeshes) {
+      const oc = this.contCell.get(id)!, on = oc === cc || cells.dynamicVisible(cc, cam, oc, m.position);
+      if (this.contOn.get(id) !== on) { m.setEnabled(on); this.contOn.set(id, on); }
+    }
     for (const c of w.containers) {
       const m = this.containerMeshes.get(c.id);
       if (!m) continue; // enemy bodies have no box mesh
@@ -433,11 +460,23 @@ export class Renderer {
         v.mat.emissiveColor = new BB.Color3(1, 1, 1).scale(Math.max(0, v.flash) * 3);
       }
     }
-    this.enemyViews.sync(alpha, dt, this.camera.position);
+    this.enemyViews.sync(alpha, dt, cam, (e) => { const p = { x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }; return cells.dynamicVisible(cc, cam, cells.cellOf(p), p); });
     return this.camera.fov / AIM.hipFov;
   }
 
   dispose() { this.scene.dispose(); }
+
+  /** Characters, loot and the first-person arms are lit by the hemi light; dim + tint it to match the room. */
+  private roomLight(dt: number) {
+    const T: Record<Cell, [number, number, number, number]> = {
+      out: [1.05, 1, 1, 1], shop: [0.9, 1, 0.9, 0.78], storage: [0.75, 0.92, 0.94, 1], tunnel: [0.45, 1, 0.85, 0.7],
+      chamber: [0.62, 1, 0.55, 0.5], ramp: [0.7, 0.95, 0.95, 1],
+    };
+    const [k, r, g, b] = T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
+    L.k += (k - L.k) * a; L.r += (r - L.r) * a; L.g += (g - L.g) * a; L.b += (b - L.b) * a;
+    this.hemi.intensity = L.k; this.hemi.diffuse.set(L.r, L.g, L.b);
+    this.keyLight.intensity = 0.7 * Math.min(1, L.k / 0.9);
+  }
 
   flashTarget(id: number) { const v = this.targets.get(id); if (v) v.flash = 0.15; else this.enemyViews.flash(id); }
 

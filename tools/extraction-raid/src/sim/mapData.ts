@@ -274,6 +274,12 @@ export function buildRaidMap(): MapData {
     tunnel: { min: v3(T2X0, 0, CHZ + 0.15), max: v3(TX1, TH, TZ1) },
     ramp: { min: v3(RX - RW / 2, 0, RZ0), max: v3(RX + RW / 2, RY + RH, RZ1) },
     exitDrop: { min: v3(RX - 1.8, 0, LZ0), max: v3(RX + 1.8, RY, LZ1) },
+    // Renderer only (room visibility + materials): outer wall centre lines and the three ground-floor doors.
+    warehouse: { min: v3(wx0, 0, wz0), max: v3(wx1, WH, wz1) },
+    doorS: { min: v3((wx0 + wx1) / 2 - 3, 0, wz0 - 0.2), max: v3((wx0 + wx1) / 2 + 3, 2.6, wz0 + 0.2) },
+    doorW: { min: v3(wx0 - 0.2, 0, -15.5), max: v3(wx0 + 0.2, 2.6, -12.5) },
+    doorE: { min: v3(wx1 - 0.2, 0, -15.5), max: v3(wx1 + 0.2, 2.6, -12.5) },
+    window: { min: v3(PX0, SILL, DIV - 0.15), max: v3(PX1, 5.8, DIV + 0.15) },
   };
 
   B({ name: 'Workshop', rect: [79, 291, 154, 340], h: 4, tier: 'mid',

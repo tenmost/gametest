@@ -300,6 +300,7 @@ export class Lobby {
     const st = p.settings;
     return `<section class="lb-settings card">
       <label class="lb-set"><span>Look sensitivity <b>${st.sensitivity.toFixed(2)}×</b></span><input type="range" min="0.3" max="2.5" step="0.05" value="${st.sensitivity}" data-set="sensitivity"></label>
+      <label class="lb-set"><span>Graphics</span><select data-set="graphics">${(['auto', 'low', 'medium', 'high'] as const).map((g) => `<option value="${g}"${(st.graphics ?? 'auto') === g ? ' selected' : ''}>${{ auto: 'Auto (recommended)', low: 'Low — fastest', medium: 'Medium', high: 'High — sharpest textures' }[g]}</option>`).join('')}</select><span class="lb-note">Used from the next raid.</span></label>
       <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>
       <div class="lb-set"><span>Profile</span>
         ${this.confirmReset
@@ -354,6 +355,7 @@ export class Lobby {
     const s = { ...this.p().settings };
     if (k === 'sensitivity') s.sensitivity = +t.value;
     if (k === 'showFps') s.showFps = t.checked;
+    if (k === 'graphics') s.graphics = t.value as typeof s.graphics;
     this.svc.saveSettings(s);
     this.onSettings(s);
     if (k === 'sensitivity') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${s.sensitivity.toFixed(2)}×`; }

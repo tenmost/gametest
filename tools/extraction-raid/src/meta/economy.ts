@@ -15,7 +15,7 @@ export interface Profile {
   /** What the player takes into the next raid (equipment, backpack contents, hotbar). */
   loadout: Inventory;
   stats: { raids: number; extracted: number; died: number; mia: number; earned: number; bestRaid: number; spent: number };
-  settings: { sensitivity: number; showFps: boolean };
+  settings: { sensitivity: number; showFps: boolean; graphics?: 'auto' | 'low' | 'medium' | 'high' };
   /** Raid currently in progress. While set, the loadout is "inside the raid" and can't be touched. */
   activeRaid: { id: string; startedAt: number } | null;
   /** When this copy was last saved (ms). Used to pick the newest copy between devices / the cloud. */
@@ -45,7 +45,7 @@ export function newProfile(): Profile {
   const p: Profile = {
     version: 3, money: ECONOMY.startingMoney, stash: Array(ECONOMY.stashSize).fill(null), loadout,
     stats: { raids: 0, extracted: 0, died: 0, mia: 0, earned: 0, bestRaid: 0, spent: 0 },
-    settings: { sensitivity: 1, showFps: true }, activeRaid: null, settled: [],
+    settings: { sensitivity: 1, showFps: true, graphics: 'auto' }, activeRaid: null, settled: [],
   };
   for (const [def, qty] of ECONOMY.starterStash) addToStash(p.stash, def, qty);
   return p;

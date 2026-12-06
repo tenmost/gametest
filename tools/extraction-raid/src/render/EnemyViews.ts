@@ -71,17 +71,18 @@ export class EnemyViews {
     return { vx: e.vel.x, vz: e.vel.z, yaw: e.yaw, aimYaw, aimPitch, weapon: 'none', attack, stunned: e.stunT > 0, dead };
   }
 
-  sync(alpha: number, dt: number, cam: { x: number; z: number }) {
+  /** `seen` (optional) = room culling: enemies behind the warehouse walls are hidden and not animated. */
+  sync(alpha: number, dt: number, cam: { x: number; z: number }, seen?: (e: Enemy) => boolean) {
     this.n++;
     for (const e of this.world.ai.enemies) {
       const v = this.views.get(e.id);
       if (!v) continue;
       const ch = v.ch, root = ch.rig.root;
       const dist = Math.hypot(e.pos.x - cam.x, e.pos.z - cam.z);
-      const visible = dist < 150;
+      const visible = dist < 150 && (!seen || seen(e));
       ch.setEnabled(visible);
       const dead = e.state === 'dead';
-      if (!visible) { v.ring.setEnabled(false); continue; }
+      if (!visible) { v.ring.setEnabled(false); v.bar.setEnabled(false); v.acc = Math.min(0.1, v.acc + dt); continue; }
       // the weapon can change (dev tools / tests)
       const wd = e.weapon ? e.weapon.uid ?? e.weapon.def : null;
       if (wd !== v.weaponDef) { ch.setWeapon(e.weapon); v.weaponDef = wd; }

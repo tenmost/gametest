@@ -8,6 +8,7 @@ import { InputState } from './input/InputState';
 import { KeyboardMouse } from './input/KeyboardMouse';
 import { TouchControls } from './input/TouchControls';
 import { Renderer } from './render/Renderer';
+import { prewarmEnvTextures, resolveQuality } from './render/gfx/envTextures';
 import { AdaptiveResolution } from './render/AdaptiveResolution';
 import { Hud } from './ui/Hud';
 import { Hotbar } from './ui/Hotbar';
@@ -56,10 +57,13 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     }
   }
   const lobby = new Lobby(profiles);
+  const gfxQ = new URLSearchParams(location.search).get('gfx'); // testing: ?gfx=low|medium|high
+  const quality = () => resolveQuality(gfxQ ?? profiles.get().settings.graphics, mobile);
   const applySettings = () => {
     const st = profiles.get().settings;
     input.sens = st.sensitivity;
     document.getElementById('fps')!.style.display = st.showFps ? '' : 'none';
+    prewarmEnvTextures(quality()); // paint the warehouse textures in idle time while the player is in the lobby
   };
   applySettings();
   lobby.onSettings = applySettings;
@@ -100,7 +104,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     session = new LocalSession(buildRaidMap(), r.kit!); // random free spawn of the six
     world = session.world;
     me = world.players.get(session.localId)!;
-    renderer = new Renderer(engine, world, session.localId);
+    renderer = new Renderer(engine, world, session.localId, quality());
     input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
     touch.releaseAll(); touch.show(isTouch());
     minimap.setWorld(world, me);
