@@ -838,6 +838,14 @@ function armedShow(k,c){
   return wait(650);
 }
 
+/* MY RECORD (v1.128.0, Dainis: "display progress in each game" on /account/): lifetime results on this device,
+   localStorage "fiar_rec" = {g games, w won, l lost, d draws, cpu:{level:[won,lost]}, on:[won,lost], best = hardest computer level beaten, t last played}. */
+function myRecord(res, md, lvl){ try{
+  const R = JSON.parse(localStorage.getItem("fiar_rec")||"{}"); R.g=(R.g||0)+1; R[res]=(R[res]||0)+1; R.cpu=R.cpu||{}; R.on=R.on||[0,0];
+  if(md==="online"){ if(res!=="d") R.on[res==="w"?0:1]++; }
+  else { const c=R.cpu[lvl]||[0,0]; if(res!=="d") c[res==="w"?0:1]++; R.cpu[lvl]=c; if(res==="w") R.best=Math.max(R.best||0, lvl); }
+  R.t=Date.now(); localStorage.setItem("fiar_rec", JSON.stringify(R));
+}catch(e){} }
 function endGame(winner,line){
   S.over=true; lastWinner=winner;
   if(winner) scores[winner]++;
@@ -857,6 +865,7 @@ function endGame(winner,line){
   else if(winner) beep(160,.3);
   chEnd(winner);
   try{ fiarLog(winner); }catch(e){}
+  if(mode==="ai"||mode==="online"){ const me=mode==="online"?NET.me:1; myRecord(!winner?"d":winner===me?"w":"l", mode, aiLevel); }
   const my=gid; setTimeout(()=>{ if(my!==gid||!S.over) return; $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on"); }, 1300);
 }
 

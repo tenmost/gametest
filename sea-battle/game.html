@@ -1188,6 +1188,14 @@ function aiTurn(){
     } else { busy=false; act(a); }
   }, 550 + Math.random()*450);
 }
+/* MY RECORD (v1.128.0, Dainis: "display progress in each game" on /account/): lifetime results on this device,
+   localStorage "sea_rec" = {g games, w won, l lost, d draws, cpu:{level:[won,lost]}, on:[won,lost], best = hardest computer level beaten, t last played}. */
+function myRecord(res, md, lvl){ try{
+  const R = JSON.parse(localStorage.getItem("sea_rec")||"{}"); R.g=(R.g||0)+1; R[res]=(R[res]||0)+1; R.cpu=R.cpu||{}; R.on=R.on||[0,0];
+  if(md==="online"){ if(res!=="d") R.on[res==="w"?0:1]++; }
+  else { const c=R.cpu[lvl]||[0,0]; if(res!=="d") c[res==="w"?0:1]++; R.cpu[lvl]=c; if(res==="w") R.best=Math.max(R.best||0, lvl); }
+  R.t=Date.now(); localStorage.setItem("sea_rec", JSON.stringify(R));
+}catch(e){} }
 function endGame(winner){
   S.over = true; S.again = false; armed = null;
   scores[winner]++; starter = 3-starter;
@@ -1200,6 +1208,7 @@ function endGame(winner){
   else beep(160,.3);
   chEnd(winner);
   try{ seaLog(winner); }catch(e){}
+  if(mode==="ai"||mode==="online"){ const me=mode==="online"?NET.me:1; myRecord(winner===me?"w":"l", mode, aiLevel); }
   const my = gid;
   setTimeout(()=>{ if(my!==gid || !S.over) return; $("popTitle").textContent = title; $("popSub").textContent = sub; $("pop").classList.add("on"); }, 1700);
 }

@@ -45,10 +45,11 @@ input:focus{outline:2px solid #d8b25a;border-color:transparent}
 .me{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .av{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#3a3420,#1f1c14);border:2px solid #d8b25a;display:flex;align-items:center;justify-content:center;color:#d8b25a;font:400 30px 'Lilita One',sans-serif}
 .me b{font-size:22px;display:block}.me span{color:#a8a294;font-size:14px}
-.games{display:grid;gap:10px}
+.games{display:grid;gap:10px}.gNote{margin:-6px 0 12px;font-size:13px;color:#a8a294}
 .g{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:#181c25;border:1px solid #2c313b}
 .g .e{font-size:28px;width:40px;text-align:center}.g .n{flex:1;min-width:0}.g .n b{display:block}.g .n span{font-size:13px;color:#a8a294}
 .g .btn{min-height:38px;padding:0 16px;font-size:13px}
+.g .n span.pr{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;color:#d9d4c6}.g .pr i{flex:0 1 160px;height:7px;border-radius:9px;background:#2c313b;overflow:hidden}.g .pr i b{display:block;height:100%;background:linear-gradient(90deg,#f0cf7e,#c7962e);border-radius:9px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 [hidden]{display:none!important}
 footer{border-top:1px solid #2e2a20;color:#a8a294;font-size:13px;padding:20px clamp(14px,3vw,36px);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
@@ -103,6 +104,7 @@ footer a{color:#c9c3b2;text-decoration:none;font-weight:700;margin-left:14px}
       <div class="msg" id="mMe"></div>
     </div>
     <h2>Your games</h2>
+    <p class="gNote">RPS Rivals and Extraction Raid are saved to your account. The other games save your progress in this browser.</p>
     <div class="games" id="myGames"></div>
   </section>
 </main>
@@ -115,22 +117,48 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const show=v=>{for(const id of ['vLoading','vAuth','vForgot','vRecover','vMe'])$(id).hidden=id!==v};
 const msg=(id,t,ok)=>{const m=$(id);m.textContent=t||'';m.className='msg'+(t?(ok?' ok':' err'):'')};
-const GAMES=[['extraction-raid','🏹','Extraction Raid','Test version · your stash and stats are linked to this account'],['stunt-bike','🏍️','Stunt Bike','Stars and best times are saved on this device'],['moving-day','🚚','Moving Day','Progress is saved on this device'],['dragon-blaze','🐉','Dragon Blaze','Play the computer or a friend online'],
-  ['sea-battle','🚢','Sea Battle','Play the computer or a friend online'],['four-in-a-row','🔴','Four in a Row','Play the computer or a friend online'],
+const GAMES=[['extraction-raid','🏹','Extraction Raid','Test version · your stash and stats are linked to this account'],['stunt-bike','🏍️','Stunt Bike','Not played on this device yet'],['moving-day','🚚','Moving Day','Not played on this device yet'],['dragon-blaze','🐉','Dragon Blaze','No games on this device yet'],
+  ['sea-battle','🚢','Sea Battle','No games on this device yet'],['four-in-a-row','🔴','Four in a Row','No games on this device yet'],
   ['rps-rivals','✊','RPS Rivals','']];
 let sb,tab='login',recovering=/type=recovery/.test(location.hash);
 function setTab(t){tab=t;$('tLogin').classList.toggle('on',t==='login');$('tReg').classList.toggle('on',t==='register');$('nameRow').hidden=t!=='register';
   $('bAuth').textContent=t==='register'?'CREATE ACCOUNT':'LOG IN';$('iPass').autocomplete=t==='register'?'new-password':'current-password';$('bForgot').hidden=t==='register';msg('mAuth','')}
 $('tLogin').onclick=()=>setTab('login');$('tReg').onclick=()=>setTab('register');
 $('bForgot').onclick=()=>{$('iFEmail').value=$('iEmail').value;msg('mForgot','');show('vForgot')};$('bBack').onclick=()=>show('vAuth');
+/* PROGRESS PER GAME (v1.128.0, Dainis: "display progress in each game"): read what each game saves in this browser
+   (same site = same localStorage). Stunt Bike bike_save, Moving Day move_p2, Four in a Row fiar_rec, Sea Battle sea_rec,
+   Dragon Blaze blaze_rec (the last three = win/loss records the games keep since v1.128.0). Device only, not the account. */
+const LS=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const LV=['','Easy','Normal','Hard','4-dragon battle'];
+function recText(R,lv){if(!R||!R.g)return null;const a=[`${R.g} game${R.g>1?'s':''}`,`${R.w||0} won`,`${R.l||0} lost`];if(R.d)a.push(`${R.d} draw${R.d>1?'s':''}`);
+  const on=R.on||[0,0];if(on[0]+on[1])a.push(`online ${on[0]}–${on[1]}`);
+  let bl=0;for(const k of [1,2,3])if(R.cpu&&R.cpu[k]&&R.cpu[k][0])bl=k;
+  const best=bl?`Best: beat the computer on ${lv[bl]}`:'Not beaten the computer yet';
+  const hard=R.cpu&&R.cpu[3]?R.cpu[3][0]:0;return{t:a.join(' · '),bar:[bl,3,best+(hard?` (${hard}× on Hard)`:'')]}}
+function localProgress(s){
+  if(s==='stunt-bike'){const b=LS('bike_save');if(!b||!b.best||!Object.keys(b.best).length)return null;
+    const st=Object.values(b.stars||{}).reduce((x,y)=>x+y,0),lv=Object.keys(b.best).length,bikes=1+(st>=15)+(st>=30);
+    return{t:`${lv} of 12 levels done · ${bikes} of 3 bikes`,bar:[st,36,`★ ${st} / 36 stars`]}}
+  if(s==='moving-day'){const m=LS('move_p2');if(!m||!(m.done||[]).length&&!m.money)return null;
+    const VN=['Rental van','Old SWB van','LWB van','Luton van','7.5-tonne truck','12-tonne truck','18-tonne lorry'];
+    const st=(m.stars||[]).reduce((x,y)=>x+(y||0),0),dn=(m.done||[]).length;
+    return{t:`$${m.money||0} · drives the ${VN[m.own||0]||'van'} · ★ ${st} / 60 stars`,bar:[dn,20,`${dn} of 20 jobs done`]}}
+  if(s==='four-in-a-row')return recText(LS('fiar_rec'),LV.slice(0,4));
+  if(s==='sea-battle')return recText(LS('sea_rec'),LV.slice(0,4));
+  if(s==='dragon-blaze'){const R=LS('blaze_rec');if(!R||!R.g)return null;const r=recText(R,LV.slice(0,4));
+    if(R.cpu&&R.cpu[4])r.t+=` · 4-dragon battles won ${R.cpu[4][0]}`;return r}
+  return null}
 async function paintMe(session){
   const u=session.user;let p=null;
   try{const r=await sb.from('sd_player_profiles').select('username,crystals,pink_crystals,wins,losses').eq('id',u.id).maybeSingle();p=r.data}catch(e){}
   const name=(p&&p.username)||(u.user_metadata&&u.user_metadata.username)||u.email.split('@')[0];
   $('meName').textContent=name;$('meAv').textContent=name[0].toUpperCase();$('meMail').textContent=u.email;
   $('myGames').innerHTML=GAMES.map(([s,e,n,d])=>{let info=d;
-    if(s==='rps-rivals')info=p?`💎 ${p.crystals??0} · 💗 ${p.pink_crystals??0} pink · ${p.wins??0} wins`:'Not started yet — open the game to make your player';
-    return `<div class="g" data-g="${s}"><span class="e" aria-hidden="true">${e}</span><span class="n"><b>${n}</b><span>${esc(info)}</span></span><a class="btn gold" href="/${s}/">PLAY</a></div>`}).join('');
+    let bar=null;
+    if(s==='rps-rivals')info=p?`💎 ${p.crystals??0} · 💗 ${p.pink_crystals??0} pink · ${p.wins??0} wins · ${p.losses??0} losses`:'Not started yet — open the game to make your player';
+    else{const L=localProgress(s);if(L){info=L.t;bar=L.bar}}
+    const pr=bar?`<span class="pr"><i><b style="width:${Math.round(Math.min(1,bar[0]/bar[1])*100)}%"></b></i>${esc(bar[2])}</span>`:'';
+    return `<div class="g" data-g="${s}"><span class="e" aria-hidden="true">${e}</span><span class="n"><b>${n}</b><span>${esc(info)}</span>${pr}</span><a class="btn gold jjKeep" href="/${s}/">PLAY</a></div>`}).join('');
   show('vMe');
   // Extraction Raid (test): its cloud profile, when the server has it (ext_profile_get). Missing function = keep the default text.
   try{const {data,error}=await sb.rpc('ext_profile_get');const x=data&&data.data;const el=document.querySelector('#myGames [data-g="extraction-raid"] .n span');
