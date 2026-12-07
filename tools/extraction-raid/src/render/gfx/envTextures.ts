@@ -537,7 +537,7 @@ function rockTex(N: number) {
 
 // ---------------------------------------------------------------- CARTOON STYLE (Dec 2026, Dainis: bright, clean,
 // kid-friendly — like the cartoon depot). Painted directly, big simple shapes, no noise; NOT run through paintify.
-const TOON = new Set<string>(['ground_out', 'asphalt', 'paving', 'facade', 'rock', 'concrete_wall', 'warehouse_floor', 'container_red', 'industrial_metal', 'crate_wood', 'shelf_metal', 'cardboard', 'corrugated', 'roof_corr', 'garage_floor']);
+const TOON = new Set<string>(['ground_out', 'asphalt', 'paving', 'facade', 'rock', 'concrete_wall', 'warehouse_floor', 'container_red', 'industrial_metal', 'crate_wood', 'shelf_metal', 'cardboard', 'corrugated', 'roof_corr', 'garage_floor', 'vehicle']);
 const cs = (r: number, g: number, b: number, a = 1) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 /** Seamless soft blotch (drawn 9× so it wraps). */
 function tblot(g: CanvasRenderingContext2D, N: number, x: number, y: number, rad: number, col: string) {
@@ -769,6 +769,17 @@ function floorToon(N: number, n: number, seed: number, base: [number, number, nu
   return c;
 }
 
+/** Cartoon vehicle paint (near-white; vertex colour = the car's colour, 2 m tile): soft highlight patches,
+ *  two cartoon dents and a couple of simplified rust spots — no scratches or grime noise. */
+function vehicleToon(N: number) {
+  const [c, g] = mk(N), r = rng(3700), k = N / 512;
+  g.fillStyle = cs(236, 234, 230); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 8; i++) tblot(g, N, r() * N, r() * N, N * (0.1 + r() * 0.12), r() < 0.6 ? 'rgba(255,255,255,0.55)' : 'rgba(206,202,196,0.35)');
+  for (let i = 0; i < 2; i++) { const x = r() * N, y = r() * N, w = N * (0.05 + r() * 0.04); tblot(g, N, x, y, w, 'rgba(150,146,140,0.35)'); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2 * k; g.beginPath(); g.ellipse(x - w * 0.1, y - w * 0.1, w * 0.7, w * 0.45, 0.4, Math.PI, Math.PI * 1.8); g.stroke(); }
+  for (let i = 0; i < 2; i++) rustSpot(g, N, r, r() * N, r() * N, N * (0.025 + r() * 0.02));
+  return c;
+}
+
 /** Ground outside the play area: patchy cracked asphalt, dust and gravel. One tile = 16 m. */
 function groundOut(N: number) {
   const B = new Buf(N), r = rng(1300);
@@ -974,7 +985,7 @@ function garageFloor(N: number) {
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
   concrete_wall: concreteToon, warehouse_floor: (N) => floorToon(N, 2, 3500, [206, 200, 190]), container_red: containerToon, industrial_metal: metalToon,
   crate_wood: crateToon, shelf_metal: shelfToon, concrete_pillar: concretePillar, cardboard: cardboardToon, decals,
-  facade: facadeToon, rock: rockToon, ground_out: groundToon, asphalt: asphaltToon, paving: pavingToon, vehicle,
+  facade: facadeToon, rock: rockToon, ground_out: groundToon, asphalt: asphaltToon, paving: pavingToon, vehicle: vehicleToon,
   corrugated: corrugatedToon, roof_corr: roofToon, garage_floor: (N) => floorToon(N, 2, 3600, [200, 198, 192]),
 };
 

@@ -35,7 +35,7 @@ export function militaryGeo(m: Military, C: GeoCtx) {
   };
 
   // ------------------------------------------------------------------ yard: dusty asphalt
-  { const [x0, z0, x1, z1] = m.yard; flat('asphalt', x0, z0, x1, z1, 0.02, [0.8, 0.77, 0.7]); }
+  { const [x0, z0, x1, z1] = m.yard; flat('asphalt', x0, z0, x1, z1, 0.02, [1.12, 1.08, 0.98]); /* cartoon: bright like the district roads */ }
 
   // ------------------------------------------------------------------ collision boxes with their look
   for (const { b, look } of m.vis) {

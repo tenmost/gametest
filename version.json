@@ -1,6 +1,17 @@
 {
-  "current": "1.112.0",
+  "current": "1.113.0",
   "releases": [
+    {
+      "v": "1.113.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Cartoon cars and a brighter military yard",
+      "new": [
+        "Cars, vans, lorries and the tanker have clean cartoon paint with a few simple dents and rust spots",
+        "The military base yard is as bright as the roads"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.112.0",
       "game": "extraction-raid",
