@@ -1,6 +1,18 @@
 {
-  "current": "1.92.0",
+  "current": "1.92.1",
   "releases": [
+    {
+      "v": "1.92.1",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: walk into the FBI tent",
+      "new": [
+        "The FBI tent is open on one side now — walk in and search the table with boxes inside"
+      ],
+      "fixed": [
+        "The tent's roof no longer flickers — it has a flat roof now"
+      ]
+    },
     {
       "v": "1.92.0",
       "game": "extraction-raid",

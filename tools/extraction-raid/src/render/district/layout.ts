@@ -506,17 +506,30 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     }
     // rubble (concrete lumps + slabs round the crash)
     for (const r of c.rubble) lbox(frame(r.x, Y0 - 0.05, r.z, r.yaw, (R() - 0.5) * 0.5, (R() - 0.5) * 0.4), -r.s * 0.6, 0, -r.s * 0.5, r.s * 0.6, r.s * 0.7, r.s * 0.5, all('concrete', tint(CON, 0.75 + R() * 0.3)));
-    // ---- FBI tent: olive walls, pitched roof, FBI on the front, open door flap
-    { const t = c.tent, hw = t.w / 2, hl = t.l / 2, wh = 1.85, OL: RGB = [0.36, 0.4, 0.27];
-      const xf = frame(t.x, Y0, t.z, 0);
-      lbox(xf, -hw, 0, -hl, hw, wh, hl, { s: { m: 'vehicle', c: OL }, n: { m: 'vehicle', c: OL }, w: { m: 'vehicle', c: tint(OL, 0.92) }, e: { m: 'vehicle', c: tint(OL, 0.92) }, t: null, b: null });
-      quad('vehicle', xf(hw + 0.08, wh, -hl - 0.08), xf(-hw - 0.08, wh, -hl - 0.08), xf(-hw - 0.08, t.h, 0), xf(hw + 0.08, t.h, 0), tint(OL, 1.05));
-      quad('vehicle', xf(-hw - 0.08, wh, hl + 0.08), xf(hw + 0.08, wh, hl + 0.08), xf(hw + 0.08, t.h, 0), xf(-hw - 0.08, t.h, 0), tint(OL, 0.85));
-      tri('vehicle', xf(hw, wh, -hl), xf(hw, wh, hl), xf(hw, t.h, 0), tint(OL, 0.9)); tri('vehicle', xf(-hw, wh, hl), xf(-hw, wh, -hl), xf(-hw, t.h, 0), tint(OL, 0.9));
-      quadUV('label', xf(hw - 0.4, 0.75, -hl - 0.015), xf(hw - 1.9, 0.75, -hl - 0.015), xf(hw - 1.9, 1.55, -hl - 0.015), xf(hw - 0.4, 1.55, -hl - 0.015), LBL.fbiTent);
-      panel(xf, 'z', -hl, -1, -hw + 0.5, -hw + 1.6, 0, 1.7, 'vehicle', [0.05, 0.05, 0.04]); // open door
-      quadUV('label', xf(-hw + 1.3, 0.85, hl + 0.015), xf(-hw + 2.8, 0.85, hl + 0.015), xf(-hw + 2.8, 1.65, hl + 0.015), xf(-hw + 1.3, 1.65, hl + 0.015), LBL.fbiTent);
-      for (const [a, b] of [[-hw - 0.6, -hl - 0.6], [hw + 0.6, -hl - 0.6], [-hw - 0.6, hl + 0.6], [hw + 0.6, hl + 0.6]]) { const p = xf(a, 0.02, b), q = xf(a * 0.82, t.h * 0.7, b * 0.75); quad('metal', p, [p[0] + 0.02, p[1], p[2] + 0.02], [q[0] + 0.02, q[1], q[2] + 0.02], q, [0.7, 0.68, 0.6]); }
+    // ---- FBI tent: olive walls on three sides, flat roof, open on the south side; table with boxes inside
+    { const t = c.tent, x0 = t.x - t.w / 2, x1 = t.x + t.w / 2, z0 = t.z - t.l / 2, z1 = t.z + t.l / 2, T = t.t, H = t.h;
+      const OL: RGB = [0.36, 0.4, 0.27], o = (cc: RGB): Face => ({ m: 'vehicle', c: cc }), ins: Face = { m: 'vehicle', c: [0.24, 0.27, 0.18], u: true };
+      lbox(I, x0, Y0, z0, x0 + T, H, z1, { s: o(tint(OL, 0.9)), n: null, w: o(tint(OL, 0.92)), e: ins, t: null, b: null });
+      lbox(I, x1 - T, Y0, z0, x1, H, z1, { s: o(tint(OL, 0.9)), n: null, w: ins, e: o(tint(OL, 0.92)), t: null, b: null });
+      lbox(I, x0, Y0, z1 - T, x1, H, z1, { s: ins, n: o(tint(OL, 0.85)), w: o(tint(OL, 0.92)), e: o(tint(OL, 0.92)), t: null, b: null });
+      // flat roof: one slab, a little overhang; dark underside
+      const ov = 0.18;
+      lbox(I, x0 - ov, H, z0 - ov, x1 + ov, H + 0.1, z1 + ov, { s: o(tint(OL, 0.8)), n: o(tint(OL, 0.8)), w: o(tint(OL, 0.8)), e: o(tint(OL, 0.8)), t: o(tint(OL, 1.05)), b: { m: 'vehicle', c: [0.2, 0.22, 0.15], u: true } });
+      // corner poles at the open side + a dark tarp floor
+      for (const x of [x0 + 0.02, x1 - 0.06]) lbox(I, x, Y0, z0 - 0.02, x + 0.04, H, z0 + 0.02, all('metal', [0.55, 0.55, 0.5]));
+      quad('vehicle', [x0 + T, Y0 + 0.008, z1 - T], [x1 - T, Y0 + 0.008, z1 - T], [x1 - T, Y0 + 0.008, z0], [x0 + T, Y0 + 0.008, z0], [0.2, 0.22, 0.17], false);
+      // FBI on the outside of the north wall and both side walls
+      quadUV('label', [t.x - 0.75, 0.8, z1 + 0.015], [t.x + 0.75, 0.8, z1 + 0.015], [t.x + 0.75, 1.6, z1 + 0.015], [t.x - 0.75, 1.6, z1 + 0.015], LBL.fbiTent);
+      quadUV('label', [x1 + 0.015, 0.8, t.z + 0.75], [x1 + 0.015, 0.8, t.z - 0.75], [x1 + 0.015, 1.6, t.z - 0.75], [x1 + 0.015, 1.6, t.z + 0.75], LBL.fbiTent);
+      quadUV('label', [x0 - 0.015, 0.8, t.z - 0.75], [x0 - 0.015, 0.8, t.z + 0.75], [x0 - 0.015, 1.6, t.z + 0.75], [x0 - 0.015, 1.6, t.z - 0.75], LBL.fbiTent);
+      // table + boxes (inside = unlit)
+      const uf = (m: DMat, cc: RGB) => { const r = all(m, cc); for (const k in r) if (r[k]) r[k] = { ...r[k]!, u: true }; return r; };
+      const tb = t.table;
+      lbox(I, tb.x - tb.w / 2, 0.72, tb.z - tb.l / 2, tb.x + tb.w / 2, 0.76, tb.z + tb.l / 2, uf('metal', [0.52, 0.52, 0.5]));
+      for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lx = tb.x + a2 * (tb.w / 2 - 0.06), lz = tb.z + b2 * (tb.l / 2 - 0.06); lbox(I, lx - 0.02, Y0, lz - 0.02, lx + 0.02, 0.72, lz + 0.02, uf('metal', DK)); }
+      for (const bx of t.boxes) lbox(frame(bx.x, bx.y || Y0, bx.z, bx.yaw), -bx.s / 2, 0, -bx.s / 2, bx.s / 2, bx.s * (bx.y ? 0.75 : 1), bx.s / 2, uf('wood', [0.7, 0.6, 0.45]));
+      // guy ropes from the roof corners
+      for (const [a2, b2] of [[x0 - 0.7, z0 - 0.7], [x1 + 0.7, z0 - 0.7], [x0 - 0.7, z1 + 0.7], [x1 + 0.7, z1 + 0.7]]) { const qx = a2 < t.x ? x0 - ov : x1 + ov, qz = b2 < t.z ? z0 - ov : z1 + ov; quad('metal', [a2, 0.02, b2], [a2 + 0.02, 0.02, b2 + 0.02], [qx + 0.02, H, qz + 0.02], [qx, H, qz], [0.7, 0.68, 0.6]); }
     }
     // ---- tables with monitors + laptop
     for (const t of c.tables) {

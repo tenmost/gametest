@@ -19,7 +19,8 @@ export interface CrashSite {
   pumps: { x: number; z: number; broken?: boolean }[];
   ufo: { x: number; y: number; z: number; r: number; roll: number; pitch: number };
   vehicles: DVehicle[];
-  tent: { x: number; z: number; w: number; l: number; h: number };
+  /** FBI tent: three walls + flat roof, open on the south side; a table with boxes inside. */
+  tent: { x: number; z: number; w: number; l: number; h: number; t: number; table: { x: number; z: number; w: number; l: number }; boxes: { x: number; z: number; y: number; s: number; yaw: number }[] };
   tables: { x: number; z: number; yaw: number }[];
   floods: { x: number; z: number; yaw: number }[];
   generators: { x: number; z: number; yaw: number }[];
@@ -64,7 +65,13 @@ export function buildCrashSite(hw: number): CrashSite {
     { kind: 'car', y: PAD_H, x: 72.2, z: 14.6, yaw: -1.25, color: [0.07, 0.075, 0.08], rust: 0.1, smashed: true },
     { kind: 'tanker', y: PAD_H, x: 71.6, z: 36.4, yaw: Math.PI / 2 + 0.05, color: [0.86, 0.85, 0.8], cab: [0.62, 0.15, 0.12], rust: 0.55 },
   ];
-  const tent = { x: 61.6, z: 15.8, w: 4.4, l: 3.6, h: 2.7 };
+  const tent = {
+    x: 61.6, z: 15.8, w: 4.4, l: 3.6, h: 2.4, t: 0.1,
+    table: { x: 61.4, z: 16.95, w: 1.6, l: 0.7 },
+    // on the table (y .76) + two on the floor in the north-east corner
+    boxes: [{ x: 61.45, z: 16.95, y: 0.76, s: 0.34, yaw: 0.2 }, { x: 62.0, z: 17.0, y: 0.76, s: 0.28, yaw: -0.35 }, { x: 62.02, z: 16.98, y: 0.97, s: 0.2, yaw: 0.5 },
+      { x: 63.2, z: 17.0, y: 0, s: 0.5, yaw: 0.1 }, { x: 63.3, z: 16.35, y: 0, s: 0.4, yaw: -0.25 }],
+  };
   const tables = [{ x: 56.4, z: 18.9, yaw: 0.12 }, { x: 66.8, z: 18.6, yaw: -0.4 }];
   const floods = [{ x: 55.2, z: 22.2, yaw: 0.6 }, { x: 66.2, z: 15.4, yaw: -0.5 }, { x: 76.8, z: 15.6, yaw: 0.9 }, { x: 50.2, z: 27.6, yaw: 2.2 }];
   const generators = [{ x: 64.6, z: 13.4, yaw: 0.2 }];
@@ -120,7 +127,11 @@ export function buildCrashSite(hw: number): CrashSite {
   // the saucer: stepped boxes under its tilted disc (low on the west where it dug in)
   for (const [x0, x1, h] of [[65.6, 67.8, 1.2], [67.8, 70.5, 2.6], [70.5, 73.5, 4.2], [73.5, 77.8, 5.6]] as [number, number, number][])
     boxes.push(B(x0, 0, ufo.z - ufo.r * 0.8, x1, h, ufo.z + ufo.r * 0.82));
-  boxes.push(B(tent.x - tent.w / 2, 0, tent.z - tent.l / 2, tent.x + tent.w / 2, tent.h, tent.z + tent.l / 2));
+  // tent: west, east and north walls (south side open), the table and the floor boxes
+  { const x0 = tent.x - tent.w / 2, x1 = tent.x + tent.w / 2, z0 = tent.z - tent.l / 2, z1 = tent.z + tent.l / 2, T = tent.t, tb = tent.table;
+    boxes.push(B(x0, 0, z0, x0 + T, tent.h, z1), B(x1 - T, 0, z0, x1, tent.h, z1), B(x0, 0, z1 - T, x1, tent.h, z1));
+    boxes.push(B(tb.x - tb.w / 2, 0, tb.z - tb.l / 2, tb.x + tb.w / 2, 0.76, tb.z + tb.l / 2));
+    for (const b of tent.boxes) if (b.y === 0) boxes.push(B(b.x - b.s / 2, 0, b.z - b.s / 2, b.x + b.s / 2, b.s, b.z + b.s / 2)); }
   for (const t of tables) boxes.push(B(t.x - 0.95, 0, t.z - 0.45, t.x + 0.95, 0.8, t.z + 0.45));
   for (const g of generators) boxes.push(B(g.x - 0.55, 0, g.z - 0.4, g.x + 0.55, 0.75, g.z + 0.4));
   for (const c of crates) boxes.push(B(c.x - c.s / 2, 0, c.z - c.s / 2, c.x + c.s / 2, c.s, c.z + c.s / 2));
@@ -132,7 +143,7 @@ export function buildCrashSite(hw: number): CrashSite {
 
   const scav = [v3(52, 0, 24.5), v3(56.5, 0, 36.3), v3(67.2, 0, 16.6), v3(74.6, 0, 33.2), v3(49.2, 0, 13.4)];
   // loot: around the camp + inside the shop (on the table, the counter, between the shelves)
-  const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(55.2, 0, 27.4), v3(51.0, 0.77, 36.6), v3(50.6, 1.01, 32.75), v3(58, 0, 36.3), v3(59.8, 0, 39.0), v3(50.8, 0, 34.2)];
+  const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(55.2, 0, 27.4), v3(51.0, 0.77, 36.6), v3(50.6, 1.01, 32.75), v3(58, 0, 36.3), v3(59.8, 0, 39.0), v3(50.8, 0, 34.2), v3(60.95, 0.77, 16.85)]; // last = on the tent table
   return {
     pad, shop, shopIn, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, rubble: rub, fires,
     area: { min: v3(pad[0], 0, pad[1]), max: v3(pad[2], 0, pad[3]) }, scav, loot, cases, boxes,

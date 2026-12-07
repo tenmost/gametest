@@ -114,6 +114,14 @@ void VEH;
   const a = nav.nearestWalkable(56.5, 36.3, 1.5), dd = nav.nearestWalkable(55, 29, 2);
   ok(!!a && !!dd && nav.connected(dd, a), 'crash site: enemies can walk in and out of the shop too');
   ok(map.lootPoints.filter((l) => inShop(l.pos)).length >= 4 && map.containers.some((c) => inShop(c.pos)), 'crash site: loot + a storage box inside the shop');
+  // the FBI tent: open on the south side, walk in up to the table
+  const T = C.tent; p.pos = { x: 60.4, y: 0.12, z: 12.2 }; p.hp = 100;
+  for (let i = 0; i < 300; i++) W2.step(1 / 60, new Map([[1, { seq: 1300 + i, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]]));
+  const inTent = (q: { x: number; z: number }) => Math.abs(q.x - T.x) < T.w / 2 && Math.abs(q.z - T.z) < T.l / 2;
+  ok(inTent(p.pos), `crash site: you can walk into the FBI tent (${p.pos.x.toFixed(1)}, ${p.pos.z.toFixed(1)})`);
+  const tin = nav.nearestWalkable(T.x, T.z - 0.6, 1), tout = nav.nearestWalkable(T.x, T.z - 3.2, 1);
+  ok(!!tin && !!tout && nav.connected(tout, tin), 'crash site: enemies can walk into the tent');
+  ok(map.lootPoints.some((l) => inTent(l.pos) && l.pos.y > 0.5), 'crash site: loot on the tent table');
   const inC = map.lootPoints.filter((l) => inCrash(l.pos)).length + map.containers.filter((c) => inCrash(c.pos)).length;
   ok(inC >= 5, `crash site: loot spots + evidence cases (${inC})`);
 }
