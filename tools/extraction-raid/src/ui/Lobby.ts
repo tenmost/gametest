@@ -9,6 +9,7 @@ import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
 import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
+import { campScene, NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
 
 const SLOT_LABEL: Record<EquipSlot, string> = {
   helmet: 'Helmet', armor: 'Body armour', backpack: 'Backpack', primary: 'Primary weapon', secondary: 'Secondary weapon', melee: 'Melee weapon',
@@ -136,14 +137,19 @@ export class Lobby {
   // ---------------------------------------------------------------- rendering
   render() {
     const p = this.p();
-    const level = 1 + Math.floor(p.stats.extracted / 3);
-    const nav = (s: Section, t: string) => `<button class="lb-nav-b${this.section === s ? ' on' : ''}" data-sec="${s}">${t}</button>`;
+    const level = 1 + Math.floor(p.stats.extracted / 3), xp = p.stats.extracted % 3;
+    const nav = (s: Section, t: string) => `<button class="lb-nav-b${s === 'play' ? ' play' : ''}${this.section === s ? ' on' : ''}" data-sec="${s}"><i>${NAV_ICON[s]}</i><span>${t}</span></button>`;
     this.el.innerHTML = `
+      <div class="lb-bg">${campScene()}</div>
       <div class="lb-frame">
-        <header class="lb-head"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>${this.saveBadge()}</header>
+        <header class="lb-head">
+          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>
+            <div class="lb-xp"><i style="width:${Math.round((xp / 3) * 100)}%"></i></div><small>${xp} / 3 extractions to level ${level + 1}</small></div></div>
+          <div class="lb-tr">${this.saveBadge()}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
+        </header>
         <div class="lb-body">
           <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
-          <main class="lb-main">${this.renderSection(p)}</main>
+          <main class="lb-main lb-s-${this.section}">${this.renderSection(p)}</main>
         </div>
         <div class="lb-toast"></div>
       </div>`;
@@ -165,17 +171,22 @@ export class Lobby {
     const e = p.loadout.equip;
     const rows = (['helmet', 'armor', 'backpack', 'primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => {
       const st = e[s];
-      return `<div class="lb-lo-row"><span>${SLOT_LABEL[s]}</span><em class="${st ? 'has' : ''}">${st ? `<i class="lb-mini">${itemIcon(st.def)}</i>${ITEMS[st.def].name}` : 'Empty'}</em></div>`;
+      return `<div class="lb-lo-row${st ? ' has' : ''}"><i class="lb-lo-ic"${st ? ` style="--rc:${rarityColor(st)}"` : ''}>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${SLOT_LABEL[s]}</span><em${st ? ` class="has" style="color:${rarityColor(st)}"` : ''}>${st ? ITEMS[st.def].name : 'Empty'}</em></div>`;
     }).join('');
     const bp = p.loadout.backpack.filter(Boolean);
     const noWeapon = !e.primary && !e.secondary && !e.melee;
     const st = EXTRACT_TYPES.standard, bu = EXTRACT_TYPES.bunker;
+    const info = (ic: string, t: string, cls = '') => `<li class="${cls}"><b>${ic}</b><span>${t}</span></li>`;
     return `
       <section class="lb-play">
-        <div class="lb-char card">${figure(p)}<div class="lb-char-cap">${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
-        <div class="lb-lo card"><h3>Current loadout</h3>${rows}
-          ${noWeapon ? `<p class="lb-note">No weapon equipped: you will get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.</p>` : ''}
-          <p class="lb-note">Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side · standard exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown}s) · bunkers need a key (${bu.countdown}s). Everything you carry in is lost if you die.</p>
+        <div class="lb-char">${figure(p)}<div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
+        <div class="lb-lo lb-panel"><h3>Current loadout</h3>${rows}
+          <ul class="lb-info">
+            ${noWeapon ? info('🪓', `No weapon equipped: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
+            ${info('⏱', `Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side.`)}
+            ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · bunkers need a key (${bu.countdown} s).`)}
+            ${info('⚠', 'Everything you carry in is lost if you die.', 'warn')}
+          </ul>
         </div>
       </section>`;
   }
@@ -286,10 +297,10 @@ export class Lobby {
 
   private renderStats(p: Profile) {
     const s = p.stats, rate = s.raids ? Math.round((s.extracted / s.raids) * 100) : 0;
-    const tile = (v: string, l: string) => `<div class="card lb-stat"><b>${v}</b><span>${l}</span></div>`;
+    const tile = (ic: string, v: string, l: string, c: string) => `<div class="card lb-stat" style="--tc:${c}"><i>${ic}</i><div><b>${v}</b><span>${l}</span></div></div>`;
     return `<section class="lb-stats">
-      ${tile(String(s.raids), 'Raids')}${tile(String(s.extracted), 'Extracted')}${tile(String(s.died), 'Killed')}${tile(String(s.mia), 'Missing / left')}
-      ${tile(`${rate}%`, 'Survival rate')}
+      ${tile('🗺', String(s.raids), 'Raids', '#4fb0ff')}${tile('🏁', String(s.extracted), 'Extracted', '#5fd35a')}${tile('💀', String(s.died), 'Killed', '#ff6b5a')}${tile('❓', String(s.mia), 'Missing / left', '#ffb43a')}
+      ${tile('❤', `${rate}%`, 'Survival rate', '#ff7aa8')}
     </section>`;
   }
 
@@ -321,7 +332,7 @@ export class Lobby {
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
-    if (act === 'login') { openAccountPage('login'); return; }
+    if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }

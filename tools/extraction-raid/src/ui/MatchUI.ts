@@ -6,17 +6,18 @@ import { type Matchmaker } from '../net/Matchmaker';
 
 const css = `
   .lb-nav { min-height: 0; }
-  .lb-mm { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-  .lb-go { min-height: 56px; border-radius: 8px; border: 0; color: #fff; font: 800 14px system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; line-height: 1.15; padding: 6px 8px; }
-  .lb-go.on { background: #3d6fa8; } .lb-go.on:hover { background: #4a80bd; }
-  .lb-go.off { background: #6b8150; } .lb-go.off:hover { background: #7a925d; }
-  .lb-go.wait { background: #24486f; border: 2px solid #5aa0e6; animation: lbPulse 1.4s ease-in-out infinite; }
-  .lb-go.found { background: #b8862a; border: 2px solid #ffd36b; }
-  .lb-go small { display: block; font: 600 11px system-ui, sans-serif; letter-spacing: 0; text-transform: none; opacity: .85; margin-top: 3px; }
-  .lb-go .x { display: block; font: 700 11px system-ui, sans-serif; margin-top: 4px; opacity: .9; text-decoration: underline; }
-  .lb-mm .err { font-size: 11px; color: #ffb36b; line-height: 1.3; }
+  .lb-mm { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .lb-go { min-height: 64px; border-radius: 14px; border: 2px solid; color: #fff; font: 400 18px 'Lilita One', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; line-height: 1.1; padding: 8px 10px; text-shadow: 0 2px 0 rgba(0,0,0,.3); transition: transform .08s, filter .08s; }
+  .lb-go:hover { filter: brightness(1.1); } .lb-go:active { transform: translateY(2px); }
+  .lb-go.on { background: linear-gradient(#4fb0ff, #1f6fd6); border-color: #b5e2ff; box-shadow: 0 4px 0 #124a99, 0 8px 18px rgba(0,30,80,.35); }
+  .lb-go.off { background: linear-gradient(#6fd34a, #2fa83a); border-color: #c4f5a6; box-shadow: 0 4px 0 #1d6e25, 0 8px 18px rgba(0,60,10,.3); }
+  .lb-go.wait { background: linear-gradient(#2a6cc0, #163f78); border-color: #5aa0e6; box-shadow: 0 4px 0 #0c2a55; animation: lbPulse 1.4s ease-in-out infinite; }
+  .lb-go.found { background: linear-gradient(#ffb43a, #ff7a1a); border-color: #ffe08a; box-shadow: 0 4px 0 #b9530c; }
+  .lb-go small { display: block; font: 700 11px system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; opacity: .9; margin-top: 3px; text-shadow: none; }
+  .lb-go .x { display: block; font: 700 11px system-ui, sans-serif; margin-top: 4px; opacity: .9; text-decoration: underline; text-shadow: none; }
+  .lb-mm .err { font: 700 11px system-ui, sans-serif; color: #fff; background: rgba(160,40,30,.85); border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
   @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(90,160,230,.25); } }
-  @media (max-height: 520px) { .lb-go { min-height: 42px; font-size: 11px; } .lb-go small { font-size: 9.5px; } }
+  @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 8.5px; } }
   /* Match found: a slim bar over the lobby's top header (never over the stash / loadout), clicks go through. */
   #mmCount { position: fixed; left: 50%; top: max(6px, 1.2vh); transform: translateX(-50%); z-index: 70; pointer-events: none; display: none; align-items: center; gap: 12px;
     background: rgba(10,14,12,.92); border: 2px solid #ffd36b; border-radius: 10px; padding: 2px 14px; color: #fff; font-family: system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.55); white-space: nowrap; }
