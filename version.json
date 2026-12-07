@@ -1,6 +1,17 @@
 {
-  "current": "1.123.0",
+  "current": "1.124.0",
   "releases": [
+    {
+      "v": "1.124.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Distance haze",
+      "new": [
+        "Far-away buildings and mountains now fade softly into the blue sky, so the world looks deeper",
+        "Things close to you stay sharp and colourful — fights are as clear as before"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.123.0",
       "game": "extraction-raid",

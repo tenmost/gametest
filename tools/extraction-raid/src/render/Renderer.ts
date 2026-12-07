@@ -17,6 +17,7 @@ import { DepotView } from './toon/DepotView';
 import { ConstructionView } from './construction/ConstructionView';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
+import { applyFog, fogFromUrl, type FogConfig } from './fog';
 import type { Cell } from './warehouse/cells';
 import type { Quality } from './gfx/envTextures';
 import type { World, ArrowState } from '../sim/World';
@@ -55,6 +56,10 @@ export class Renderer {
   private lootCell = new Map<number, Cell>(); private contCell = new Map<number, Cell>();
   private lootOn = new Map<number, boolean>(); private contOn = new Map<number, boolean>();
   private light = { k: 1, r: 1, g: 1, b: 1 };
+  /** Fog settings in use (render/fog.ts). */
+  fog!: FogConfig;
+  /** Change the fog live (tuning / tests): `renderer.setFog({ density: 0.005 })`. */
+  setFog(c: Partial<FogConfig>) { this.fog = { ...this.fog, ...c }; applyFog(this.scene, B(), this.fog); }
 
   /** One WebGL engine for the whole session; each raid gets a fresh scene. */
   static createEngine(canvas: HTMLCanvasElement, mobile: boolean) {
@@ -69,9 +74,9 @@ export class Renderer {
     // Dec 2026 (Dainis): the whole map a bit darker — one exposure for every material + the clear colour.
     scene.imageProcessingConfiguration.isEnabled = true; scene.imageProcessingConfiguration.exposure = EXPOSURE;
     scene.clearColor = new BB.Color4(HAZE[0] * EXPOSURE, HAZE[1] * EXPOSURE, HAZE[2] * EXPOSURE, 1);
-    // Cheap linear fog: atmosphere + softens the surrounding city; far mountains/skyline have their haze baked in.
-    scene.fogMode = BB.Scene.FOGMODE_LINEAR; scene.fogStart = 110; scene.fogEnd = 420; // cartoon look: lighter, bluer haze further out
-    scene.fogColor = new BB.Color3(HAZE[0], HAZE[1], HAZE[2]);
+    // Atmospheric distance fog (render/fog.ts: mode, density, strength, colour — ?fog=off|linear|exp2, ?fogd, ?fogs):
+    // built-in per-pixel EXP2 fog, near = crisp, far = soft blue; far mountains/skyline have the same fade baked in.
+    applyFog(scene, BB, (this.fog = fogFromUrl()));
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;
     scene.blockMaterialDirtyMechanism = true;

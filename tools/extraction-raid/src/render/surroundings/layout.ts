@@ -13,7 +13,8 @@ export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'm
 export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 12, glow: 1 };
 /** Haze / fog colour: horizon of the sky, fog of near scenery and the colour far scenery fades into. */
 // Cartoon look (Dec 2026): light sky blue, a bit over 1 so it stays clear blue under the scene's exposure (0.8)
-export const HAZE: [number, number, number] = [0.86, 0.99, 1.14];
+import { HAZE, FOG, fogAmount } from '../fog';
+export { HAZE };
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
@@ -67,7 +68,8 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   /** Haze for far scenery (0 = none). Far material is not fogged, so the fade is baked in here. */
   const farHaze = (x: number, y: number, z: number) => {
     const d = Math.hypot(x, z);
-    return clamp(0.3 + (d - 230) / 1100 + (1 - sstep(0, 60, y)) * 0.16, 0, 0.9);
+    // the same curve as the scene fog (render/fog.ts), seen from the middle of the map; low parts a touch hazier
+    return clamp(fogAmount(d) + (1 - sstep(0, 60, y)) * 0.08, 0, FOG.farMax);
   };
   /** Hard guarantee: decoration never enters the play area — a vertex inside is pushed out to the line. */
   const keepOut = (p: V3): V3 => {
