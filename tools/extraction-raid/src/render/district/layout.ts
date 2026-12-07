@@ -19,7 +19,8 @@ export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'gfloor', 'concrete
 export const DTILE: Record<DMat, number> = { ground: 16, asphalt: 12, paint: 12, paving: 3, concrete: 4, vehicle: 2, metal: 4, wood: 1.2, label: 1, tape: 1, glow: 1,
   corr: 6, roof: 4, gfloor: 6, container: 2.4, fence: 1 };
 /** Colour of plain road asphalt (× texture × light) — the outside roads use the same so the seam is invisible. */
-export const ROAD_COL = 0.85;
+export const ROAD_COL = 1.18; // cartoon look: bright clean road (texture holds the colour)
+export const GROUND_COL: [number, number, number] = [1.2, 1.2, 1.12]; // cartoon grass; = the surroundings' ground ring
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
@@ -150,9 +151,9 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   };
 
   // ------------------------------------------------------------------ colours
-  const G: RGB = [0.5, 0.5, 0.48]; // = the surroundings' ground ring (seamless at the map edge)
-  const ASP: RGB = [ROAD_COL, ROAD_COL, ROAD_COL], LOT: RGB = [0.8, 0.8, 0.81];
-  const PAVE: RGB = [0.92, 0.9, 0.86], KERB: RGB = [0.86, 0.85, 0.8];
+  const G: RGB = GROUND_COL; // = the surroundings' ground ring (seamless at the map edge)
+  const ASP: RGB = [ROAD_COL, ROAD_COL, ROAD_COL], LOT: RGB = [1.12, 1.12, 1.14];
+  const PAVE: RGB = [1.2, 1.18, 1.14], KERB: RGB = [1.15, 1.12, 1.06];
   const GLASS: RGB = [0.14, 0.16, 0.18], GLASS_X: RGB = [0.36, 0.38, 0.38], DARK: RGB = [0.2, 0.2, 0.21];
   const white = () => { const k = 2.0 + R() * 0.9; return [k, k, k * 0.97] as RGB; };
   const YEL: RGB = [2.6, 2.2, 1.1];

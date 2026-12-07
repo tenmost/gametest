@@ -464,13 +464,13 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
 
   // ================================================================== ground + roads beyond the line
   {
-    const G: RGB = [0.5, 0.5, 0.48], E = 900, ix = HW + 2, iz = HD + 2;
+    const G: RGB = [1.2, 1.2, 1.12], E = 900, ix = HW + 2, iz = HD + 2;
     // ring around the inner ground (no overlap = no z-fighting)
     quad('ground', [-E, 0, iz], [E, 0, iz], [E, 0, E], [-E, 0, E], G);
     quad('ground', [-E, 0, -E], [E, 0, -E], [E, 0, -iz], [-E, 0, -iz], G);
     quad('ground', [ix, 0, -iz], [E, 0, -iz], [E, 0, iz], [ix, 0, iz], G);
     quad('ground', [-E, 0, -iz], [-ix, 0, -iz], [-ix, 0, iz], [-E, 0, iz], G);
-    const A: RGB = [0.85, 0.85, 0.85], road = // = ROAD_COL of the district's asphalt (same texture → no seam at the line)
+    const A: RGB = [1.18, 1.18, 1.18], road = // = ROAD_COL of the district's asphalt (same texture → no seam at the line)
       (ax: number, az: number, bx: number, bz: number, w: number) => {
       const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), nx = (-dz / l) * w / 2, nzz = (dx / l) * w / 2;
       quad('road', [ax - nx, 0.03, az - nzz], [bx - nx, 0.03, bz - nzz], [bx + nx, 0.03, bz + nzz], [ax + nx, 0.03, az + nzz], A);

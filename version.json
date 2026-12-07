@@ -1,6 +1,17 @@
 {
-  "current": "1.107.1",
+  "current": "1.108.0",
   "releases": [
+    {
+      "v": "1.108.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Bright cartoon roads and grass",
+      "new": [
+        "The ground is now fresh cartoon grass, the roads and car park are clean blue-grey with neat patches, and the pavements are warm cream slabs",
+        "The whole map around the play area uses the same bright ground and roads"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.107.1",
       "game": "extraction-raid",

@@ -535,6 +535,78 @@ function rockTex(N: number) {
   return B.toCanvas();
 }
 
+// ---------------------------------------------------------------- CARTOON STYLE (Dec 2026, Dainis: bright, clean,
+// kid-friendly — like the cartoon depot). Painted directly, big simple shapes, no noise; NOT run through paintify.
+const TOON = new Set<string>(['ground_out', 'asphalt', 'paving']);
+const cs = (r: number, g: number, b: number, a = 1) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
+/** Seamless soft blotch (drawn 9× so it wraps). */
+function tblot(g: CanvasRenderingContext2D, N: number, x: number, y: number, rad: number, col: string) {
+  for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
+    const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+    gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)'));
+    g.fillStyle = gr; g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2);
+  }
+}
+/** Seamless irregular blob shape (filled + outlined). */
+function tshape(g: CanvasRenderingContext2D, N: number, r: () => number, cx: number, cy: number, w: number, h: number, fill: string, edge?: string, lw = 2) {
+  const k = 9, rad = Array.from({ length: k }, () => 0.75 + r() * 0.4);
+  for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
+    g.beginPath();
+    for (let i = 0; i <= k; i++) { const a = (i / k) * Math.PI * 2, rr = rad[i % k]; const x = cx + dx + Math.cos(a) * w * rr, y = cy + dy + Math.sin(a) * h * rr; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+    g.closePath(); g.fillStyle = fill; g.fill(); if (edge) { g.strokeStyle = edge; g.lineWidth = lw; g.stroke(); }
+  }
+}
+/** Simple cartoon crack: a few straight segments, dark line with a light lip. */
+function tcrack(g: CanvasRenderingContext2D, N: number, r: () => number, x: number, y: number, len: number, lw: number) {
+  const pts: [number, number][] = [[x, y]]; let a = r() * Math.PI * 2;
+  for (let i = 0; i < 4; i++) { a += (r() - 0.5) * 1.1; const l = len / 4 * (0.7 + r() * 0.6); x += Math.cos(a) * l; y += Math.sin(a) * l; pts.push([x, y]); }
+  for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) for (const [col, w, o] of [['rgba(255,255,255,0.28)', lw * 1.8, 1], ['rgba(40,44,54,0.75)', lw, 0]] as [string, number, number][]) {
+    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+    pts.forEach(([px, py], i) => (i ? g.lineTo(px + dx + o, py + dy + o) : g.moveTo(px + dx + o, py + dy + o))); g.stroke();
+  }
+}
+/** Cartoon grass: fresh green with lighter / darker soft patches, little sandy bare spots and grass strokes. 16 m. */
+function groundToon(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2300), k = N / 512;
+  g.fillStyle = cs(138, 196, 92); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 22; i++) tblot(g, N, r() * N, r() * N, N * (0.06 + r() * 0.14), r() < 0.5 ? 'rgba(170,220,110,0.55)' : 'rgba(96,160,70,0.45)');
+  for (let i = 0; i < 4; i++) tshape(g, N, r, r() * N, r() * N, N * (0.04 + r() * 0.05), N * (0.03 + r() * 0.04), cs(222, 196, 140), cs(160, 140, 96, 0.6), 2 * k);
+  for (let i = 0; i < 260; i++) { // grass strokes: light tips, dark roots
+    const x = r() * N, y = r() * N, h = (5 + r() * 7) * k, lean = (r() - 0.5) * 4 * k;
+    g.strokeStyle = r() < 0.5 ? 'rgba(80,140,58,0.8)' : 'rgba(186,232,128,0.85)'; g.lineWidth = Math.max(1, 1.6 * k); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean, y - h); g.stroke();
+  }
+  for (let i = 0; i < 40; i++) { const x = r() * N, y = r() * N, s = (2 + r() * 2.5) * k; g.fillStyle = 'rgba(120,110,96,0.8)'; g.beginPath(); g.ellipse(x, y + s * 0.4, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(230,226,214,1)'; g.beginPath(); g.ellipse(x, y, s * 0.8, s * 0.55, 0, 0, Math.PI * 2); g.fill(); }
+  return c;
+}
+/** Cartoon road: clean blue-grey asphalt, soft tone patches, a couple of neat repair patches and simple cracks. 12 m. */
+function asphaltToon(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2400), k = N / 512;
+  g.fillStyle = cs(104, 112, 128); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 18; i++) tblot(g, N, r() * N, r() * N, N * (0.08 + r() * 0.16), r() < 0.55 ? 'rgba(126,134,150,0.5)' : 'rgba(86,94,110,0.4)');
+  for (let i = 0; i < 2; i++) { // repair patches: slightly darker rounded rectangles with a light rim
+    const x = r() * N, y = r() * N, w = N * (0.12 + r() * 0.1), h = N * (0.07 + r() * 0.08);
+    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x + dx, y + dy, w, h, 6 * k) : g.rect(x + dx, y + dy, w, h); g.fillStyle = cs(92, 100, 116); g.fill(); g.strokeStyle = 'rgba(160,168,182,0.7)'; g.lineWidth = 2 * k; g.stroke(); }
+  }
+  for (let i = 0; i < 5; i++) tcrack(g, N, r, r() * N, r() * N, N * (0.08 + r() * 0.12), Math.max(1.5, 2.2 * k));
+  for (let i = 0; i < 90; i++) { const x = r() * N, y = r() * N, s = (1 + r() * 1.6) * k; g.fillStyle = r() < 0.5 ? 'rgba(150,158,172,0.7)' : 'rgba(80,86,100,0.6)'; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill(); } // a few chunky pebbles
+  return c;
+}
+/** Cartoon paving: warm cream slabs (5 × 5 per 3 m tile), each its own tone, bevel light/dark edges, clean joints. */
+function pavingToon(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2500), n = 5, s = N / n, j = Math.max(2, N / 128), b = Math.max(2, N / 90);
+  g.fillStyle = cs(150, 132, 112); g.fillRect(0, 0, N, N); // joints
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const t = 0.92 + r() * 0.14, hue = r(), px = x * s + j / 2, py = y * s + j / 2, w = s - j;
+    const base: [number, number, number] = hue < 0.2 ? [236, 214, 186] : hue < 0.35 ? [226, 222, 210] : [240, 226, 196];
+    g.fillStyle = cs(base[0] * t, base[1] * t, base[2] * t); g.fillRect(px, py, w, w);
+    g.fillStyle = 'rgba(255,252,240,0.6)'; g.fillRect(px, py, w, b); g.fillRect(px, py, b, w); // lit top-left bevel
+    g.fillStyle = 'rgba(120,96,70,0.28)'; g.fillRect(px, py + w - b, w, b); g.fillRect(px + w - b, py, b, w); // shaded bottom-right
+    if (r() < 0.22) { g.fillStyle = 'rgba(150,120,90,0.18)'; g.beginPath(); g.ellipse(px + w * (0.3 + r() * 0.4), py + w * (0.3 + r() * 0.4), w * 0.18, w * 0.12, r() * 3, 0, Math.PI * 2); g.fill(); }
+  }
+  return c;
+}
+
 /** Ground outside the play area: patchy cracked asphalt, dust and gravel. One tile = 16 m. */
 function groundOut(N: number) {
   const B = new Buf(N), r = rng(1300);
@@ -740,7 +812,7 @@ function garageFloor(N: number) {
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
   concrete_wall: concreteWall, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
   crate_wood: crateWood, shelf_metal: shelfMetal, concrete_pillar: concretePillar, cardboard, decals,
-  facade, rock: rockTex, ground_out: groundOut, asphalt, paving, vehicle,
+  facade, rock: rockTex, ground_out: groundToon, asphalt: asphaltToon, paving: pavingToon, vehicle,
   corrugated, roof_corr: roofCorr, garage_floor: garageFloor,
 };
 
@@ -822,7 +894,7 @@ export function envCanvas(name: EnvTex, q: Quality): HTMLCanvasElement {
   if (!c) {
     const t0 = performance.now();
     c = PAINTERS[name](N);
-    if (name !== 'decals') c = paintify(c, false, name); // decals keep their crisp alpha shapes
+    if (name !== 'decals' && !TOON.has(name)) c = paintify(c, false, name); // decals keep their crisp alpha shapes
     texStats.generated++; texStats.ms += performance.now() - t0;
     canvases.set(key, c);
   }
