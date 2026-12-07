@@ -89,7 +89,7 @@ export class EnemySystem {
       }
     };
     const out = ENEMY_SPAWN.outdoors;
-    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash')) : [];
+    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash' && a.area !== 'garage')) : [];
     fill(scav, ENEMY_SPAWN.scavengers, 7, (a, p) => {
       const others = r.shuffle(scav.filter((b) => b !== a && d2(b.pos, a.pos) < 70).slice()).slice(0, 2).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 6)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
@@ -124,6 +124,12 @@ export class EnemySystem {
     if (ct) fill(crash, ENEMY_SPAWN.crashScavengers, 2.5, (a, p) => {
       const others = crash.filter((b) => b !== a).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 4)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, 'crash', [p, ...r.shuffle(others).slice(0, 2)], ct);
+    });
+    // Repair garage (area 4): scavengers in the hall and the yard (spawned last too).
+    const gt = m.territories.garage, gar = of('scavenger').filter((a) => a.area === 'garage');
+    if (gt) fill(gar, ENEMY_SPAWN.garageScavengers, 2, (a, p) => {
+      const others = gar.filter((b) => b !== a).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 4)).filter(Boolean) as V3[];
+      this.add(newId(), 'scavenger', p, 'garage', [p, ...r.shuffle(others).slice(0, 2)], gt);
     });
   }
 

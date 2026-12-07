@@ -1,6 +1,19 @@
 {
-  "current": "1.92.1",
+  "current": "1.93.0",
   "releases": [
+    {
+      "v": "1.93.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: the old repair garage",
+      "new": [
+        "A new place to fight and loot: an abandoned Repair Garage across the road from the petrol station",
+        "Walk into the big workshop through either open bay, the side door or the back door. A pickup hangs on a lift (you can walk under it), and there are tool cabinets, a workbench, shelves and a small office",
+        "The fenced yard has several ways in, plus a forklift, a wrecked car, a rusty container, a storage corner under an old canopy, and lots of pallets, tyres, barrels and crates to hide behind",
+        "Scavengers search the garage, and there is loot on the workbench, in the office and around the yard"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.92.1",
       "game": "extraction-raid",

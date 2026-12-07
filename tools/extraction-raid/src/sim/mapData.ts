@@ -3,6 +3,7 @@
 import { V3, v3 } from './math';
 import { isFree } from './physics';
 import { buildCrashSite, type CrashSite } from './crashSite';
+import { buildGarage, type Garage } from './garage';
 import { buildDistrict, type District } from './district';
 
 export type BoxKind =
@@ -52,6 +53,8 @@ export interface MapData {
   /** Road, car park, pavements, vehicles and props around the main warehouse (drawn by render/district). */
   district: District;
   crash: CrashSite;
+  /** Abandoned repair garage across the road from the crash site (area 4; render/garage). */
+  garage: Garage;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
@@ -285,6 +288,11 @@ export function buildRaidMap(): MapData {
   boxes.push(...crash.boxes);
   for (const p of crash.loot) loot.push({ pos: p, tier: 'mid' });
   for (const [x, z] of crash.cases) addContainer(x, z, 'mid');
+  // ---- Abandoned repair garage (area 4): south of the east road leg, across from the petrol station
+  const garage = buildGarage(W / 2);
+  boxes.push(...garage.boxes);
+  for (const p of garage.loot) loot.push({ pos: p, tier: 'mid' });
+  for (const [x, z] of garage.cases) addContainer(x, z, 'mid');
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
@@ -334,9 +342,9 @@ export function buildRaidMap(): MapData {
   // ---- Enemy layout (from the enemy sketch) ------------------------------------------------
   const P = (u: number, v: number) => v3(X(u), 0, Z(v));
   const aiAnchors: AiAnchor[] = [
-    ...[[35, 110], [325, 110], [35, 300], [325, 300], [115, 140], [248, 140], [115, 320], [248, 320], [175, 105], [175, 345]]
+    ...[[35, 110], [325, 110], [35, 300], [325, 345], [115, 140], [248, 140], [115, 320], [248, 320], [175, 105], [175, 345]]
       .map(([u, v]) => ({ kind: 'scavenger' as const, pos: P(u, v), area: 'open' })),
-    ...[[48, 204, 'shop'], [75, 248, 'shop'], [280, 204, 'warehouse'], [310, 248, 'warehouse'], [108, 274, 'workshop'], [252, 167, 'garage']]
+    ...[[48, 204, 'shop'], [75, 248, 'shop'], [280, 204, 'warehouse'], [310, 232, 'warehouse'], [108, 274, 'workshop'], [252, 167, 'garage']]
       .map(([u, v, a]) => ({ kind: 'bandit' as const, pos: P(u as number, v as number), area: a as string })),
     ...[[-10, -2], [-10, 15]].map(([x, z]) => ({ kind: 'bandit' as const, pos: v3(x, 0, z), area: 'storage' })), // restricted storage
     ...[[10, 12], [21, 16], [8.5, 4], [16, 4.5]].map(([x, z]) => ({ kind: 'elite' as const, pos: v3(x, 0, z), area: 'market' })), // inside the chamber
@@ -344,6 +352,7 @@ export function buildRaidMap(): MapData {
     { kind: 'miniboss', pos: P(300, 226), area: 'warehouse' },
     { kind: 'boss', pos: v3(12.8, 0, 11.2), area: 'market' }, // open lanes east + north for his charge
     ...crash.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'crash' })), // UFO crash site
+    ...garage.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'garage' })), // repair garage
   ];
   const ch = zones.chamber;
   const territories: Record<string, Territory> = {
@@ -354,10 +363,12 @@ export function buildRaidMap(): MapData {
     warehouse: { center: P(300, 218.5), radius: 15 },
     crash: { center: v3((crash.area.min.x + crash.area.max.x) / 2, 0, (crash.area.min.z + crash.area.max.z) / 2), radius: 26,
       rect: { min: v3(crash.area.min.x - 1.5, 0, crash.area.min.z - 1.5), max: v3(crash.area.max.x, 0, crash.area.max.z + 1) } },
+    garage: { center: v3((garage.area.min.x + garage.area.max.x) / 2, 0, (garage.area.min.z + garage.area.max.z) / 2), radius: 24,
+      rect: { min: v3(garage.area.min.x - 1, 0, garage.area.min.z - 1), max: v3(garage.area.max.x, 0, garage.area.max.z + 1) } },
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

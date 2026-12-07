@@ -12,7 +12,10 @@ const inWH = (p: { x: number; z: number }, m = 0) => p.x > w.min.x - 0.2 - m && 
 const hit = (a: Box, b: Box, m = 0) => a.min.x < b.max.x + m && a.max.x > b.min.x - m && a.min.z < b.max.z + m && a.max.z > b.min.z - m && a.min.y < b.max.y && a.max.y > b.min.y;
 const doorX = (Z.doorS.min.x + Z.doorS.max.x) / 2;
 // UFO crash site (petrol station + FBI camp): its own loot, evidence cases and scavengers are allowed there.
-const C = map.crash, inCrash = (p: { x: number; z: number }) => p.x > C.area.min.x - 2 && p.x < C.area.max.x + 2 && p.z > C.area.min.z - 2 && p.z < C.area.max.z + 2;
+const C = map.crash, inCrash0 = (p: { x: number; z: number }) => p.x > C.area.min.x - 2 && p.x < C.area.max.x + 2 && p.z > C.area.min.z - 2 && p.z < C.area.max.z + 2;
+// Repair garage (area 4, across the road): its own yard, loot, tool chests and scavengers too.
+const G = map.garage, inGar = (p: { x: number; z: number }) => p.x > G.area.min.x - 1 && p.x < G.area.max.x + 1 && p.z > G.area.min.z - 1 && p.z < G.area.max.z + 1;
+const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p);
 
 // ---- only the warehouse + the edge of the map
 ok(map.areas.length === 1 && map.areas[0].name === 'Main market', 'only one building on the map (the main warehouse)');
@@ -29,18 +32,23 @@ ok(map.lootPoints.every((l) => inWH(l.pos) || inCrash(l.pos)) && map.containers.
 for (const seed of [1, 2, 3]) {
   const W = new World(map, seed), es = W.ai.enemies;
   const c = (k: string) => es.filter((e) => e.kind === k).length;
-  const crash = es.filter((e) => e.area === 'crash');
-  ok(es.filter((e) => e.area !== 'crash').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash(e.pos)) && c('miniboss') === 0 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage'),
+  const crash = es.filter((e) => e.area === 'crash'), gar = es.filter((e) => e.area === 'garage');
+  ok(gar.length === 3 && gar.every((e) => e.kind === 'scavenger' && inGar(e.pos)), `seed ${seed}: 3 scavengers in the repair garage`);
+  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 0 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage'),
     `seed ${seed}: ${es.length} enemies, inside the warehouse + 5 scavengers at the crash site (${c('bandit')} storage bandits, ${c('elite')} elites, ${c('boss')} boss)`);
 }
 
 // ---- collision: every vehicle / prop / post is solid, nothing cuts into walls or each other
-const crashSet = new Set(C.boxes);
+const crashSet = new Set([...C.boxes, ...G.boxes]);
 const props = map.boxes.filter((b) => b.kind === 'prop' && !crashSet.has(b));
 ok(props.length === D.boxes.length && props.length > 30, `${props.length} collision boxes for vehicles, trolleys, bins, barriers, posts`);
 const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25) && !crashSet.has(b));
 const cut = props.filter((p) => solid.some((s) => hit(p, s)));
 ok(cut.length === 0, `no prop cuts into a wall / extraction / spawn shield (${cut.length})`);
+const garCut = G.boxes.filter((b) => solid.some((s) => hit(b, s)) || props.some((s) => hit(b, s)) || C.boxes.some((s) => hit(b, s)));
+ok(garCut.length === 0, `the repair garage (${G.boxes.length} boxes) touches nothing else on the map (${garCut.length})`);
+ok(G.boxes.every((b) => b.max.x < map.size.w / 2 - 1 && b.min.z > -map.size.d / 2 + 5) && !G.boxes.some((b) => map.extracts.some((e) => b.max.x > e.min.x - 6 && b.min.x < e.max.x + 6 && b.max.z > e.min.z - 6 && b.min.z < e.max.z + 6)), 'the garage stays inside the map and away from the extraction');
+ok(!G.boxes.some((b) => [...D.road.rects, ...D.walks].some((r) => b.max.x > r[0] && b.min.x < r[2] && b.max.z > r[1] && b.min.z < r[3])), 'the garage does not touch the road or the pavements');
 const crashCut = C.boxes.filter((b) => solid.some((s) => hit(b, s)) || props.some((s) => hit(b, s)));
 ok(crashCut.length === 0, `the UFO crash site (${C.boxes.length} boxes) touches nothing else on the map (${crashCut.length})`);
 ok(props.every((p) => !inWH({ x: (p.min.x + p.max.x) / 2, z: (p.min.z + p.max.z) / 2 }, 0.3)), 'no prop inside the warehouse');
@@ -124,4 +132,28 @@ void VEH;
   ok(map.lootPoints.some((l) => inTent(l.pos) && l.pos.y > 0.5), 'crash site: loot on the tent table');
   const inC = map.lootPoints.filter((l) => inCrash(l.pos)).length + map.containers.filter((c) => inCrash(c.pos)).length;
   ok(inC >= 5, `crash site: loot spots + evidence cases (${inC})`);
+}
+
+// ---- Repair garage (area 4): entrances, hall doors, office, fence, loot
+{
+  const W3 = new World(map, 5), nav = W3.ai.nav;
+  const P = (x: number, z: number) => nav.nearestWalkable(x, z, 1.5)!;
+  const road = P(60, 0), front = P(62, -10), hall = P(64, -25), office = P(76, -20), back = P(65, -44), west = P(51, -29), east = P(76, -40), lift = P(59.2, -24.2);
+  ok([road, front, hall, office, back, west, east, lift].every(Boolean) && [front, hall, office, back, west, east, lift].every((q) => nav.connected(road, q)), 'garage: yard, hall (under the lift too), office, back yard and side yards are all reachable');
+  const p = W3.addPlayer(1, 0, null); W3.ai.enemies = [];
+  let seq = 2000;
+  const walk = (x: number, z: number, mx: number, mz: number, n = 300) => { p.pos = { x, y: 0, z }; p.vel = { x: 0, y: 0, z: 0 } as any; p.yaw = 0; for (let i = 0; i < n; i++) W3.step(1 / 60, new Map([[1, { seq: seq++, moveX: mx, moveZ: mz, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); return p.pos; };
+  const H = G.hall, inHall = (q: { x: number; z: number }) => q.x > H.x0 && q.x < H.x1 && q.z > H.z0 && q.z < H.z1;
+  let q = walk(52.8, -1, 0, -1, 240); ok(q.z < -8, `garage: walk in from the road through the west driveway (z ${q.z.toFixed(1)})`);
+  q = walk(66.5, -1, 0, -1, 240); ok(q.z < -8, `garage: walk in through the bay gate (z ${q.z.toFixed(1)})`);
+  q = walk(60.5, -9, 0, 1, 200); ok(q.z < -6.2, `garage: the chain-link fence blocks the way (stopped at z ${q.z.toFixed(1)})`);
+  q = walk(68.8, -13.5, 0, -1, 140); ok(inHall(q), `garage: walk into the hall through bay 2 (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`);
+  q = walk(59.2, -19, 0, -1, 160); ok(q.z < -27, `garage: walk under the pickup on the lift (z ${q.z.toFixed(1)})`);
+  q = walk(64.5, -40, 0, 1, 160); ok(inHall(q), `garage: in through the back door (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`);
+  const s1 = walk(51, -26.3, 1, 0, 160), s2 = walk(51, -26.3, -1, 0, 160);
+  ok(inHall(s1) || inHall(s2), `garage: in through the side door (${s1.x.toFixed(1)} / ${s2.x.toFixed(1)})`);
+  const inG = map.lootPoints.filter((l) => inGar(l.pos)).length, cg = map.containers.filter((c) => inGar(c.pos)).length;
+  ok(inG >= 5 && cg >= 2 && map.lootPoints.some((l) => inHall(l.pos) && l.pos.y > 0.5), `garage: loot spots (${inG}) + tool chests (${cg}), some on the workbench`);
+  // cover: plenty of solid things in the yard + hall to fight around
+  ok(G.boxes.filter((b) => b.max.y >= 0.85).length > 40, `garage: plenty of cover (${G.boxes.length} solid pieces)`);
 }

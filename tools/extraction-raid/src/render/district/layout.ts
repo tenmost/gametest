@@ -7,11 +7,15 @@ import { Buf, shade } from '../surroundings/layout';
 import { type District, type DLamp, type DProp, type DVehicle, VEH, WALK_H, toWorld } from '../../sim/district';
 import { type CrashSite, PAD_H } from '../../sim/crashSite';
 import { LBL, type LabelKey } from '../crash/atlas';
+import type { Garage } from '../../sim/garage';
+import { garageGeo } from '../garage/geo';
 
-export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow';
-export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'concrete', 'metal', 'vehicle', 'wood', 'label', 'tape', 'glow', 'paint'];
+export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
+  | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence';
+export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'gfloor', 'concrete', 'metal', 'vehicle', 'wood', 'corr', 'roof', 'container', 'label', 'tape', 'glow', 'paint', 'fence'];
 /** World size (m) of one texture tile per material (paint uses the asphalt texture, so it lines up with it). */
-export const DTILE: Record<DMat, number> = { ground: 16, asphalt: 12, paint: 12, paving: 3, concrete: 4, vehicle: 2, metal: 4, wood: 1.2, label: 1, tape: 1, glow: 1 };
+export const DTILE: Record<DMat, number> = { ground: 16, asphalt: 12, paint: 12, paving: 3, concrete: 4, vehicle: 2, metal: 4, wood: 1.2, label: 1, tape: 1, glow: 1,
+  corr: 6, roof: 4, gfloor: 6, container: 2.4, fence: 1 };
 /** Colour of plain road asphalt (× texture × light) — the outside roads use the same so the seam is invisible. */
 export const ROAD_COL = 0.85;
 
@@ -29,7 +33,7 @@ function rng(seed: number) {
 export interface DistrictGeo { bufs: Map<DMat, Buf>; stats: { triangles: number; vertices: number } }
 
 /** @param hole  rectangle [x0, z0, x1, z1] the ground leaves out (the main warehouse has its own floor) */
-export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null): DistrictGeo {
+export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null): DistrictGeo {
   const bufs = new Map<DMat, Buf>(DMATS.map((m) => [m, new Buf()]));
   const R = rng(61206);
 
@@ -58,6 +62,12 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     const n = norm(cross(sub(b, a), sub(dd, a))), B = bufs.get(m)!, base = B.verts, [u0, v0, u1, v1] = uv;
     const U: [number, number][] = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]]; // a = bottom-right as seen from the front
     [a, b, c, dd].forEach((p, k) => { B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(U[k][0], U[k][1]); B.c.push(col[0], col[1], col[2], 1); });
+    B.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  /** Quad with its own colour per corner (baked light pools); unshaded. */
+  const quadV = (m: DMat, a: V3, b: V3, c: V3, dd: V3, cols: RGB[]) => {
+    const n = norm(cross(sub(b, a), sub(dd, a))), B = bufs.get(m)!, base = B.verts;
+    [a, b, c, dd].forEach((p, k) => { const [u, v] = uvOf(m, p, n); B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(u, v); B.c.push(cols[k][0], cols[k][1], cols[k][2], 1); });
     B.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   /** Flat up-facing rectangle. */
@@ -256,6 +266,17 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       lbox(xf, -1.0, 0.36, 2.38, 1.0, 0.62, 2.52, all('vehicle', DARK)); lbox(xf, -1.0, 0.36, -2.52, 1.0, 0.62, -2.38, all('vehicle', DARK));
       lights(2.4, -2.4, 0.86, 0.9);
       for (const z of [1.55, -1.55]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.4, z, 0.4, 0.28);
+    } else if (v.kind === 'pickup') {
+      // pickup: cab + open bed with low sides, bull bar
+      lbox(xf, -0.95, 0.42, -2.6, 0.95, 1.05, 2.6, all('vehicle', v.color));
+      lprism(xf, 1.05, [-0.92, 0.92, -0.55, 1.3], 1.78, [-0.86, 0.86, -0.45, 0.72], { s: body(), n: glass(), w: glass(), e: glass(), t: body(1.05), b: null });
+      for (const sd of [-1, 1] as (1 | -1)[]) lbox(xf, sd * 0.95 - (sd > 0 ? 0.07 : 0), 1.05, -2.6, sd * 0.95 + (sd < 0 ? 0.07 : 0), 1.42, -0.6, all('vehicle', tint(v.color, 0.92)));
+      lbox(xf, -0.95, 1.05, -2.6, 0.95, 1.42, -2.52, all('vehicle', tint(v.color, 0.9)));
+      lbox(xf, -0.9, 1.05, -2.5, 0.9, 1.07, -0.62, all('vehicle', DARK)); // bed floor
+      panel(xf, 'z', -0.55, -1, -0.8, 0.8, 1.15, 1.68, 'vehicle', GLASS);
+      lbox(xf, -0.85, 0.35, 2.6, 0.85, 0.95, 2.72, all('metal', DARK)); lbox(xf, -0.97, 0.3, -2.7, 0.97, 0.52, -2.6, all('vehicle', DARK));
+      lights(2.6, -2.6, 0.8, 0.86);
+      for (const z of [1.65, -1.65]) for (const x of [-0.85, 0.85]) wheel(xf, x, 0.42, z, 0.42, 0.3);
     } else if (v.kind === 'tanker') {
       const cab = v.cab ?? [0.6, 0.15, 0.12];
       lbox(xf, -1.0, 0.45, -4.7, 1.0, 0.92, 2.4, all('vehicle', DARK));
@@ -569,6 +590,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   }
 
   if (crash) crashGeo(crash);
+  if (garage) garageGeo(garage, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
 
   let tris = 0, verts = 0;
   for (const b of bufs.values()) { tris += b.i.length / 3; verts += b.verts; }

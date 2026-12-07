@@ -3,11 +3,12 @@
 import { type Quality, envTexture, type EnvTex } from '../gfx/envTextures';
 import type { MapData } from '../../sim/mapData';
 import { type DMat, buildDistrictGeo } from './layout';
-import { crashLabelTexture, crashTapeTexture } from '../crash/atlas';
+import { chainTexture, crashLabelTexture, crashTapeTexture } from '../crash/atlas';
 
 declare const BABYLON: any;
 
-const TEX: Partial<Record<DMat, EnvTex>> = { ground: 'ground_out', asphalt: 'asphalt', paint: 'asphalt', paving: 'paving', concrete: 'concrete_wall', vehicle: 'vehicle', metal: 'industrial_metal', wood: 'crate_wood' };
+const TEX: Partial<Record<DMat, EnvTex>> = { ground: 'ground_out', asphalt: 'asphalt', paint: 'asphalt', paving: 'paving', concrete: 'concrete_wall', vehicle: 'vehicle', metal: 'industrial_metal', wood: 'crate_wood',
+  corr: 'corrugated', roof: 'roof_corr', gfloor: 'garage_floor', container: 'container_red' };
 
 /** layout writes counter-clockwise triangles (right-handed); Babylon's front face is the other order. */
 function flip(i: number[]) { const o = i.slice(); for (let k = 0; k < o.length; k += 3) { const t = o[k + 1]; o[k + 1] = o[k + 2]; o[k + 2] = t; } return o; }
@@ -19,7 +20,7 @@ export class DistrictView {
   constructor(scene: any, map: MapData, q: Quality) {
     const BB = BABYLON, w = map.zones.warehouse;
     // ground hole = the warehouse's outer walls (its own floor covers the inside)
-    const geo = buildDistrictGeo(map.district, map.size, [w.min.x - 0.2, w.min.z - 0.2, w.max.x + 0.2, w.max.z + 0.2], q, map.crash);
+    const geo = buildDistrictGeo(map.district, map.size, [w.min.x - 0.2, w.min.z - 0.2, w.max.x + 0.2, w.max.z + 0.2], q, map.crash, map.garage);
     for (const [m, b] of geo.bufs) {
       if (!b.i.length) continue;
       const mesh = new BB.Mesh('dst_' + m, scene), vd = new BB.VertexData();
@@ -30,9 +31,11 @@ export class DistrictView {
       if (TEX[m]) mt.diffuseTexture = envTexture(scene, TEX[m]!, q);
       else if (m === 'label') mt.diffuseTexture = crashLabelTexture(scene);
       else if (m === 'tape') { mt.diffuseTexture = crashTapeTexture(scene); mt.backFaceCulling = false; }
+      else if (m === 'fence') { mt.diffuseTexture = chainTexture(scene); mt.backFaceCulling = false; mt.transparencyMode = 1; mt.useAlphaFromDiffuseTexture = true; mt.alphaCutOff = 0.4; }
+      if (m === 'roof' || m === 'corr') mt.backFaceCulling = true;
       if (m === 'glow') mt.fogEnabled = false; // lamp faces / saucer glass stay bright in the haze
       // flat layers a few cm apart: a small depth bias keeps them in order far away
-      if (m === 'asphalt') mt.zOffset = -1;
+      if (m === 'asphalt' || m === 'gfloor') mt.zOffset = -1;
       if (m === 'paint') mt.zOffset = -3;
       if (m === 'ground') mt.backFaceCulling = true;
       mt.freeze();

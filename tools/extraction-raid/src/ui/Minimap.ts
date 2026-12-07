@@ -58,7 +58,17 @@ export class Minimap {
     g.strokeStyle = 'rgba(240,200,40,0.95)'; g.lineWidth = Math.max(1, 0.35 * f.s);
     for (const [x0, z0, x1, z1] of C.tape) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
     for (const fi of C.fires) { g.fillStyle = 'rgba(255,120,30,0.95)'; g.beginPath(); g.arc(f.toX(fi.x), f.toY(fi.z), Math.max(1.5, fi.r * f.s), 0, Math.PI * 2); g.fill(); }
-    for (const v of [...D.vehicles, ...C.vehicles]) {
+    // repair garage (area 4): yard, hall, office, container, fence
+    const GG = m.garage;
+    if (GG) {
+      rect(GG.yard, 'rgba(112,112,108,0.95)');
+      rect([GG.hall.x0, GG.hall.z0, GG.hall.x1, GG.hall.z1], 'rgba(150,120,96,0.95)');
+      rect([GG.office.x0, GG.office.z0, GG.office.x1, GG.office.z1], 'rgba(130,104,86,0.95)');
+      rect(GG.container.r, 'rgba(170,60,45,0.95)');
+      g.strokeStyle = 'rgba(200,200,190,0.8)'; g.lineWidth = Math.max(1, 0.25 * f.s);
+      for (const [x0, z0, x1, z1] of GG.fence) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
+    }
+    for (const v of [...D.vehicles, ...C.vehicles, ...(GG?.vehicles ?? [])]) {
       const { hw, hl } = VEH[v.kind];
       g.save(); g.translate(f.toX(v.x), f.toY(v.z)); g.rotate(v.yaw); // yaw turns +z (up on the map) towards +x (right)
       g.fillStyle = C.vehicles.includes(v) && v.kind !== 'tanker' ? 'rgba(40,44,52,0.98)' : 'rgba(205,120,80,0.95)'; g.fillRect(-hw * f.s, -hl * f.s, hw * 2 * f.s, hl * 2 * f.s); g.restore();

@@ -7,7 +7,7 @@ import type { Box } from './mapData';
 
 /** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
 export type R2 = [number, number, number, number];
-export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker';
+export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker' | 'pickup';
 export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number }
 export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
@@ -34,6 +34,7 @@ export const VEH = {
   lorry: { hw: 1.22, hl: 4.3, h: 3.5 },
   suv: { hw: 0.98, hl: 2.4, h: 1.85 },
   tanker: { hw: 1.25, hl: 4.7, h: 3.2 },
+  pickup: { hw: 0.95, hl: 2.6, h: 1.8 },
 } as const;
 const PROP = { trolley: [0.29, 0.48, 1.0], bin: [0.3, 0.37, 1.1], dumpster: [0.95, 0.55, 1.35], jersey: [1.0, 0.3, 0.85], trolleyDown: [0.5, 0.48, 0.6] } as const;
 
@@ -61,6 +62,7 @@ export function vehicleBoxes(v: DVehicle): Box[] {
     if (v.kind === 'lorry') h = f > 0.74 ? 2.9 : d.h;
     if (v.kind === 'suv') h = f > 0.8 ? 1.2 : d.h;
     if (v.kind === 'tanker') h = f > 0.74 ? 2.9 : d.h;
+    if (v.kind === 'pickup') h = f < 0.42 ? 1.05 : f > 0.82 ? 1.15 : d.h;
     const [cx, cz] = toWorld(v.x, v.z, v.yaw, 0, mid);
     out.push(obb(cx, cz, d.hw, (b - a) / 2, v.yaw, 0, h));
   }

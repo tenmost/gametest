@@ -21,9 +21,11 @@ export function resolveQuality(setting: string | undefined, mobile: boolean): Qu
 }
 export const TEX_SIZE: Record<Quality, number> = { 0: 256, 1: 512, 2: 1024 };
 export type EnvTex = 'concrete_wall' | 'warehouse_floor' | 'container_red' | 'industrial_metal' | 'crate_wood'
-  | 'shelf_metal' | 'concrete_pillar' | 'cardboard' | 'decals' | 'facade' | 'rock' | 'ground_out' | 'asphalt' | 'paving' | 'vehicle';
+  | 'shelf_metal' | 'concrete_pillar' | 'cardboard' | 'decals' | 'facade' | 'rock' | 'ground_out' | 'asphalt' | 'paving' | 'vehicle'
+  | 'corrugated' | 'roof_corr' | 'garage_floor';
 export const ENV_TEXTURES: EnvTex[] = ['concrete_wall', 'warehouse_floor', 'container_red', 'industrial_metal', 'crate_wood',
-  'shelf_metal', 'concrete_pillar', 'cardboard', 'decals', 'facade', 'rock', 'ground_out', 'asphalt', 'paving', 'vehicle'];
+  'shelf_metal', 'concrete_pillar', 'cardboard', 'decals', 'facade', 'rock', 'ground_out', 'asphalt', 'paving', 'vehicle',
+  'corrugated', 'roof_corr', 'garage_floor'];
 
 // ---------------------------------------------------------------- seeded random + tileable noise
 function rng(seed: number) {
@@ -644,10 +646,102 @@ function vehicle(N: number) {
   return cv;
 }
 
+/** Weathered corrugated wall cladding (repair garage). One tile = 4 m: 16 vertical ribs, 1 m sheet overlaps,
+ *  rust patches + streaks running down from the sheet tops and a rusty band at the bottom, scratches, dents.
+ *  Fairly neutral grey so vertex colours can tint it. Canvas bottom = ground level (v 0). */
+function corrugated(N: number) {
+  const B = new Buf(N), r = rng(1700);
+  const tone = fbm(N, 4, 4, 4, 1710), fine = layer(N, Math.min(N, 140), Math.min(N, 140), 1720), rustA = fbm(N, 5, 5, 5, 1730);
+  const streak = layer(N, 26, 1, 1740), streakV = fbm(N, 3, 4, 3, 1750), dent = fbm(N, 6, 3, 3, 1760), bottom = fbm(N, 10, 3, 3, 1770);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, u = x / N, v = y / N; // v 0 = top of the canvas (= 4 m up), v 1 = ground
+    const ph = (u * 16) % 1, rib = 0.5 + 0.5 * Math.cos(ph * Math.PI * 2);
+    let h = rib * 2.4 + (dent[i] - 0.5) * 1.2 + (fine[i] - 0.5) * 0.12;
+    const sheet = Math.floor(u * 4), sv = (v * 2) % 1; // 1 m wide, 2 m high sheets
+    let c = 0.46 * (0.9 + hash2(sheet, Math.floor(v * 2), 3) * 0.16) + (tone[i] - 0.5) * 0.1 + (fine[i] - 0.5) * 0.04;
+    let R = 1, G = 1.0, Bc = 1.03;
+    if (sv < 0.012) { c *= 0.55; h -= 0.6; } else if (sv < 0.03) { c *= 1.08; }
+    if (Math.abs(((u * 4) % 1) - 0.5) > 0.494) { c *= 0.7; } // sheet overlap
+    // rust: patches, streaks from the overlaps down, bottom band
+    const top = sv; // 0 at a sheet's top edge
+    const st = sstep(0.55, 0.88, streak[i]) * Math.pow(1 - top, 1.4) * (0.4 + 0.6 * streakV[i]);
+    const bt = sstep(0.78, 1.0, v + (bottom[i] - 0.5) * 0.25);
+    const pa = sstep(0.68, 0.84, rustA[i]) * 0.85;
+    const rust = Math.min(1, st * 0.85 + bt * 0.9 + pa);
+    if (rust > 0) {
+      const k = rust * (0.8 + (fine[i] - 0.5) * 0.6), dark = rustA[i] > 0.74 ? 0.75 : 1;
+      R += (1.42 * dark - R) * k; G += (0.78 * dark - G) * k; Bc += (0.42 * dark - Bc) * k; c *= 1 - 0.1 * k; h += k * (fine[i] - 0.5) * 0.8;
+    }
+    // ridge highlights catch the light, valleys hold dirt
+    c *= 0.8 + rib * 0.32;
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(1.4);
+  const cv = B.toCanvas(), ctx = cv.getContext('2d')!;
+  // rivet rows at the sheet joins
+  ctx.fillStyle = 'rgba(30,22,16,0.55)';
+  for (const vy of [0, 0.5]) for (let k = 0; k < 32; k++) { const x = (k + 0.5) / 32 * N, y = vy * N + N * 0.02; ctx.beginPath(); ctx.arc(x, y, Math.max(1, N / 512), 0, Math.PI * 2); ctx.fill(); }
+  scratches(ctx, N, r, Math.round(60 * N / 512), 'rgba(220,215,205,0.22)', 'rgba(20,12,8,0.3)', 0.06);
+  return cv;
+}
+
+/** Corrugated roof sheets seen from above/below. One tile = 4 m: ribs run ACROSS the canvas rows (they follow the
+ *  slope when uv u = x), sheets 1 m wide with dark overlaps, heavy rust, a few patched sheets. */
+function roofCorr(N: number) {
+  const B = new Buf(N), r = rng(1800);
+  const tone = fbm(N, 4, 4, 4, 1810), fine = layer(N, Math.min(N, 140), Math.min(N, 140), 1820), rust = fbm(N, 6, 6, 5, 1830), moss = fbm(N, 8, 8, 3, 1840);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, u = x / N, v = y / N;
+    const rib = 0.5 + 0.5 * Math.cos(((v * 16) % 1) * Math.PI * 2);
+    const sheet = Math.floor(v * 4) * 7 + Math.floor(u * 2);
+    let c = 0.44 * (0.85 + hash2(sheet, 5) * 0.25) + (tone[i] - 0.5) * 0.1;
+    let R = 1, G = 1, Bc = 1.02, h = rib * 2.2 + (fine[i] - 0.5) * 0.15;
+    if (Math.abs(((u * 2) % 1) - 0.5) > 0.49) { c *= 0.55; h -= 0.5; } // overlap of sheet ends
+    const rs = sstep(0.5, 0.75, rust[i] + (1 - rib) * 0.08);
+    if (rs > 0) { const k = rs * (0.75 + fine[i] * 0.4); R += (1.45 - R) * k; G += (0.74 - G) * k; Bc += (0.4 - Bc) * k; c *= 1 - 0.18 * k; }
+    const ms = sstep(0.72, 0.85, moss[i]) * (1 - rib) * 0.6; G += 0.12 * ms; R -= 0.06 * ms; Bc -= 0.08 * ms; c *= 1 - 0.15 * ms;
+    c *= 0.78 + rib * 0.34;
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(1.3);
+  const cv = B.toCanvas(), ctx = cv.getContext('2d')!;
+  scratches(ctx, N, r, Math.round(40 * N / 512), 'rgba(220,210,200,0.18)', 'rgba(20,10,5,0.3)', 0.05);
+  return cv;
+}
+
+/** Garage / yard concrete: 3 m slabs with saw joints, grey variation, cracks, dark oil stains, tyre smears, dirt
+ *  and worn edges. One tile = 6 m. */
+function garageFloor(N: number) {
+  const B = new Buf(N), r = rng(1900);
+  const mott = fbm(N, 4, 4, 5, 1910), grain = fbm(N, 28, 28, 3, 1920), dirt = fbm(N, 5, 5, 4, 1930), pores = layer(N, Math.min(N, 180), Math.min(N, 180), 1940);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, u = x / N, v = y / N;
+    const slab = Math.floor(u * 2) + Math.floor(v * 2) * 2;
+    let c = 0.6 * (0.93 + hash2(slab, 9) * 0.12) + (mott[i] - 0.5) * 0.18 + (grain[i] - 0.5) * 0.08;
+    let h = (grain[i] - 0.5) * 0.4, R = 1, G = 0.985, Bc = 0.95;
+    const ju = Math.abs(((u * 2) % 1) - 0.5), jv = Math.abs(((v * 2) % 1) - 0.5);
+    if (ju > 0.497 || jv > 0.497) { c *= 0.55; h -= 1; } else if (ju > 0.488 || jv > 0.488) { c *= 0.9; } // joints, worn edges
+    if (pores[i] > 0.94) { c *= 0.75; h -= 0.5; }
+    const d = sstep(0.55, 0.85, dirt[i]); c *= 1 - 0.22 * d; R += 0.03 * d; Bc -= 0.05 * d;
+    B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
+  }
+  B.relief(1.2);
+  const cv = B.toCanvas(), ctx = cv.getContext('2d')!;
+  wrapped(ctx, N, () => {
+    const rr = rng(77);
+    for (let k = 0; k < 9; k++) { const x = rr() * N, y = rr() * N, s = N * (0.02 + rr() * 0.06); blob(ctx, x, y, s, 'rgba(14,12,10,0.62)', 'rgba(14,12,10,0)'); blob(ctx, x + s * 0.4, y - s * 0.2, s * 0.6, 'rgba(10,9,8,0.45)', 'rgba(10,9,8,0)'); } // oil
+    for (let k = 0; k < 4; k++) { const x = rr() * N, y = rr() * N; ctx.strokeStyle = 'rgba(25,22,20,0.22)'; ctx.lineWidth = N * 0.018; ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + N * 0.1, y + N * 0.05, x + N * 0.2, y - N * 0.03, x + N * 0.35, y + N * 0.02); ctx.stroke(); } // tyre smears
+  });
+  for (let i = 0; i < 9; i++) crack(ctx, N, r, r() * N, r() * N, N * (0.1 + r() * 0.25), r() * Math.PI * 2, Math.max(1, N / 380));
+  scratches(ctx, N, r, Math.round(35 * N / 512), 'rgba(255,255,255,0.08)', 'rgba(0,0,0,0.2)', 0.06);
+  return cv;
+}
+
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
   concrete_wall: concreteWall, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
   crate_wood: crateWood, shelf_metal: shelfMetal, concrete_pillar: concretePillar, cardboard, decals,
   facade, rock: rockTex, ground_out: groundOut, asphalt, paving, vehicle,
+  corrugated, roof_corr: roofCorr, garage_floor: garageFloor,
 };
 
 // ---------------------------------------------------------------- cache + GPU upload
