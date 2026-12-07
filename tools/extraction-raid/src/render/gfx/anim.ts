@@ -1,3 +1,4 @@
+import { stepLength } from '../../sim/gait';
 // PROCEDURAL ANIMATION for the skinned rig. No keyframes: every pose is computed each frame from the
 // character's real movement and combat state, so it always matches the simulation.
 //  • Gait: the planted foot moves back EXACTLY as far as the body moves forward (stance thigh angle solved
@@ -80,8 +81,11 @@ export class Animator {
     this.hipYaw = damp(this.hipYaw, hipTarget, 8, dt);
 
     // ---------------- gait: stride from speed (real distance → cycle phase)
-    const stepLen = lerp(0.55, 1.05, this.run) * Math.min(1, 0.55 + this.speed * 0.22);
-    this.phase += (this.speed * dt) / (2 * stepLen) * Math.PI * 2 * (this.back > 0.5 ? -1 : 1);
+    // cadence from the shared gait (sim/gait.ts) so the footstep sounds land on the feet; the leg pose uses a
+    // capped length (long sprint strides would over-stretch the legs — the feet slide a little instead)
+    const gaitLen = stepLength(this.speed);
+    const stepLen = Math.min(gaitLen, lerp(0.75, 1.2, this.run)) * Math.min(1, 0.55 + this.speed * 0.22);
+    this.phase += (this.speed * dt) / (2 * gaitLen) * Math.PI * 2 * (this.back > 0.5 ? -1 : 1);
     this.phase = ((this.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const amp = clamp(this.speed / 0.6, 0, 1); // fade the cycle in from standing
     const kneeStance = lerp(0.08, 0.32, this.run) + (s.crouch ? 0.6 : 0);

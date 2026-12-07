@@ -5,8 +5,11 @@ import { buildRaidMap } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
 import { SIM_DT } from '../src/sim/config';
 import { v3 } from '../src/sim/math';
-import { AudioDirector, surfaceMap, LAUGH, type SfxName, type SoundSink } from '../src/audio/AudioDirector';
+import { AudioDirector, surfaceMap, LAUGH, SURFACES, type SfxName, type SoundSink } from '../src/audio/AudioDirector';
 import { SFX_MANIFEST } from '../src/audio/sfxManifest';
+import { hqSteps } from '../src/sim/military';
+import { Btn } from '../src/sim/protocol';
+import { stepInterval } from '../src/sim/gait';
 import type { EnemyKind } from '../src/sim/ai/enemyConfig';
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const map = buildRaidMap();
@@ -31,17 +34,27 @@ const surf = surfaceMap(map), D = map.district;
 const road = D.road.rects[0], wk = D.walks[0];
 ok(surf((road[0] + road[2]) / 2, (road[1] + road[3]) / 2) === 'concrete', 'road = concrete');
 ok(surf((wk[0] + wk[2]) / 2, (wk[1] + wk[3]) / 2) === 'concrete', 'pavement = concrete');
-ok(surf(0, 0) === 'concrete', 'inside the main warehouse = concrete');
+ok(surf(0, -20) === 'tile', 'main warehouse shop floor = tile');
+const zr = (map.zones as any).restricted; ok(surf((zr.min.x + zr.max.x) / 2, zr.max.z - 2) === 'stone', 'storage / boss chamber = stone');
 const tz = (map.zones as any).tunnel; ok(surf((tz.min.x + tz.max.x) / 2, (tz.min.z + tz.max.z) / 2) === 'steel', 'container tunnel to the boss = steel');
 const sd = map.construction.sand[0]; ok(surf((sd.x0 + sd.x1) / 2, (sd.z0 + sd.z1) / 2) === 'sand', 'sand mound = sand');
 const anc = map.vegetation.trees.find((t) => t.kind === 'ancient')!;
 ok(surf(anc.x + 6 * anc.s + 2, anc.z) === 'leaves' || surf(anc.x - 6 * anc.s - 2, anc.z) === 'leaves', 'under the ancient trees = leaves');
 const pth = map.vegetation.paths[0].pts[1]; ok(surf(pth[0], pth[1]) === 'dirt', 'a footpath = dirt');
 const g = map.park!.gazebo; ok(surf(g.x, g.z) === 'wood', 'the park gazebo deck = wood');
-ok(Object.keys(SFX_MANIFEST.steps).length === 16 && ['grass', 'leaves', 'dirt', 'concrete', 'wood', 'steel', 'sand', 'heavy'].every((k) => SFX_MANIFEST.steps[`${k}.walk` as 'grass.walk'].length === 4 && SFX_MANIFEST.steps[`${k}.run` as 'grass.run'].length === 4), 'every surface has 4 walk + 4 run recordings');
+ok([...SURFACES, 'heavy'].every((k) => (SFX_MANIFEST.steps as any)[`${k}.walk`]?.length === 6 && (SFX_MANIFEST.steps as any)[`${k}.run`]?.length === 6), 'all 16 surfaces (+ boss stomps) have 6 walk + 6 run recordings');
+ok(SURFACES.every((k) => (SFX_MANIFEST.scuffs as any)[`${k}.scuff`]?.length === 6) && !('heavy.scuff' in SFX_MANIFEST.scuffs), 'every surface has 6 scuffs');
+ok(!Object.keys(SFX_MANIFEST.steps).some((k) => /monster|dino|golem|zombie|creature|mecha|beast|insect/.test(k)), 'no creature footsteps for people');
+{ const st = map.boxes.find((b) => b.kind === 'stairs')!; ok(surf((st.min.x + st.max.x) / 2, (st.min.z + st.max.z) / 2, st.max.y) === 'metalgrate', 'warehouse broken stairs = metal grating'); }
+{ const st = hqSteps(map.military!)[5]; ok(surf((st.x0 + st.x1) / 2, (st.z0 + st.z1) / 2, st.top) === 'woodstairs', 'military HQ stairs = wooden stairs');
+  const h = map.military!.hq; ok(surf((h.x0 + h.x1) / 2, h.z1 - 1, h.slab) === 'carpet', 'HQ offices upstairs = carpet'); }
+{ const c = map.crash!.shop; ok(surf((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2) === 'tile', 'petrol station shop = tile'); }
+{ const pa = map.vegetation.patches[0]; if (pa) ok(surf(pa.x, pa.z) === 'mud', 'forest dirt patch = mud'); }
+{ const f = map.vegetation.trees.find((t) => t.nat && t.kind === 'fallen')!; ok(surf(f.x + 0.9, f.z + 0.9) === 'woodtwigs' || surf(f.x - 0.9, f.z - 0.9) === 'woodtwigs', 'next to a fallen trunk = twigs'); }
+{ const r = map.vegetation.rocks.find((r) => r.size === 'huge')!; ok(surf(r.x, r.z, 1.5) === 'rock', 'standing on a big rock = rock'); }
 ok(SFX_MANIFEST.monsters.growl.length === 17 && SFX_MANIFEST.monsters.laugh.length === 2, '17 monster growls + 2 laughs in the sprite');
 ok(surf(-64, -30) === 'wood', 'Warehouse 1 hall floor = wood');
-ok(surf(-60, -60) === 'dirt', 'construction yard = dirt');
+ok(surf(-60, -60) === 'sand', 'construction yard = sand');
 ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
 
 // ---- your own footsteps: cadence by speed, quieter crouching, none standing still
@@ -49,7 +62,7 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
   const s = setup(); s.p.pos = v3(15, 0, 30); s.p.prevPos = { ...s.p.pos }; s.p.grounded = true; frame(s);
   for (let i = 0; i < 120; i++) { s.p.pos.x += 4.2 / 60; frame(s); } // 2 s walking at 4.2 m/s
   const n = s.f.count('step');
-  ok(n >= 5 && n <= 8, `walking 2 s at 4.2 m/s = ${n} footsteps (≈3 a second)`);
+  ok(n >= 5 && n <= 6, `walking 2 s at 4.2 m/s = ${n} footsteps (one every ${stepInterval(4.2).toFixed(2)} s)`);
   const ss = s.f.plays.filter((p) => p.name === 'step'); ok(ss.every((p) => p.at === null) && ss.every((p) => ['grass', 'dirt'].includes(p.surface!)) && new Set(ss.map((p) => p.surface)).size >= 1, `your own steps play in your head and follow the ground (${ss.map((p) => p.surface).join(' ')})`);
   const before = s.f.count('step'); for (let i = 0; i < 60; i++) frame(s);
   ok(s.f.count('step') === before, 'standing still = no footsteps');
@@ -69,8 +82,8 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
     for (let i = 0; i < 120; i++) { e.pos.x += 4.6 / 60; frame(s); }
     ok(s.f.count('step') === 0, 'a bandit 80 m away is silent');
     e.pos = v3(18, 0, 30); frame(s); s.f.plays.length = 0;
-    for (let i = 0; i < 60; i++) { e.pos.x += 4.6 / 60; frame(s); }
-    ok(s.f.plays.some((p) => p.name === 'step' && p.run) , 'a running enemy uses the run recordings');
+    for (let i = 0; i < 60; i++) { e.pos.x += (e.type.walk + 2) / 60; frame(s); }
+    ok(s.f.plays.some((p) => p.name === 'step' && p.run), 'a running enemy uses the run recordings');
   }
 }
 // ---- kept effects + removed ones
@@ -121,4 +134,45 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
     s.d.voices = false; s.f.plays.length = 0; bo.state = 'search'; frame(s); bo.state = 'chase'; frame(s);
     ok(s.f.count('growl') === 0, 'monster sounds off in settings = no growls');
   }
+}
+
+// ---- the real simulation: cadence matches the gait, walk vs run, start/stop, airborne, surface changes, fps
+{
+  const run = (buttons: number, secs: number, fps: number, at = v3(0, 0, -45)) => {
+    const w = new World(map, 5); w.ai.enemies.length = 0; const p = w.addPlayer(1)!; p.pos = at; p.prevPos = { ...p.pos };
+    const out: { t: number; run?: boolean; surface?: string; name: string }[] = []; let t = 0;
+    const d = new AudioDirector({ listener() {}, play(name: any, o: any) { if (name === 'step' || name === 'scuff') out.push({ t, name, run: o.run, surface: o.surface }); } } as any, map);
+    let acc = 0;
+    for (let f = 0; f < secs * fps; f++) {
+      acc += 1 / fps;
+      while (acc >= SIM_DT) { w.step(SIM_DT, new Map([[1, { seq: f, moveX: 0, moveZ: buttons < 0 ? 0 : 1, yaw: 0, pitch: 0, buttons: Math.max(0, buttons), weapon: 2 }]])); acc -= SIM_DT; }
+      t += 1 / fps; d.update(w, 1, 0, 1 / fps);
+    }
+    return { out, p, w, d };
+  };
+  const walk = run(0, 4, 60).out.filter((x) => x.name === 'step'), gaps = walk.slice(2).map((x, i) => x.t - walk[i + 1].t);
+  const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  ok(Math.abs(avg - stepInterval(4.2)) < 0.03 && walk.every((x) => !x.run), `walking: a step every ${avg.toFixed(3)} s (gait ${stepInterval(4.2).toFixed(2)} s), walk recordings`);
+  const spr = run(Btn.Sprint, 4, 60).out.filter((x) => x.name === 'step'), g2 = spr.slice(3).map((x, i) => x.t - spr[i + 2].t), a2 = g2.reduce((a, b) => a + b, 0) / g2.length;
+  ok(Math.abs(a2 - stepInterval(6.8)) < 0.03 && spr.slice(3).every((x) => x.run), `sprinting: a step every ${a2.toFixed(3)} s (gait ${stepInterval(6.8).toFixed(2)} s), run recordings`);
+  const crouch = run(Btn.Crouch, 4, 60).out.filter((x) => x.name === 'step'); const g3 = crouch.slice(2).map((x, i) => x.t - crouch[i + 1].t), a3 = g3.reduce((a, b) => a + b, 0) / g3.length;
+  ok(Math.abs(a3 - stepInterval(2)) < 0.05, `crouch-walking: a step every ${a3.toFixed(3)} s`);
+  const f30 = run(0, 4, 30).out.length, f144 = run(0, 4, 144).out.length;
+  ok(Math.abs(f30 - f144) <= 1 && Math.abs(f30 - walk.length) <= 1, `same number of steps at 30 / 60 / 144 fps (${f30} / ${walk.length} / ${f144})`);
+  ok(walk[0].t < 0.35, `the first step comes right after you start walking (${walk[0].t.toFixed(2)} s)`);
+  ok(run(-1, 3, 60).out.length === 0, 'standing still: no footsteps');
+  // stop suddenly from a sprint → one scuff, then silence
+  { const r = run(Btn.Sprint, 2, 60); const n = r.out.length; const p = r.p; let t2 = 0; const o2: string[] = [];
+    const d2 = r.d as any; d2.sink = { listener() {}, play(name: string) { o2.push(name); } };
+    for (let f = 0; f < 90; f++) { r.w.step(SIM_DT, new Map([[1, { seq: 999 + f, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); t2 += SIM_DT; r.d.update(r.w, 1, 0, SIM_DT); }
+    ok(n > 0 && o2.filter((x) => x === 'scuff').length === 1 && o2.filter((x) => x === 'step').length <= 1, `a sudden stop from a sprint scuffs once (${o2.join(',')}); then nothing (pos ${p.pos.z.toFixed(1)})`); }
+  // airborne: no steps while in the air, one on landing
+  { const r = run(0, 1, 60); const o3: string[] = []; (r.d as any).sink = { listener() {}, play(name: string) { o3.push(name); } };
+    let air = 0; for (let f = 0; f < 70; f++) { r.w.step(SIM_DT, new Map([[1, { seq: 2000 + f, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: f === 0 ? Btn.Jump : 0, weapon: 2 }]])); if (!r.p.grounded) { air++; if (o3.length) o3.push('AIR'); } r.d.update(r.w, 1, 0, SIM_DT); if (!r.p.grounded && o3.length && o3[o3.length - 1] === 'step') o3.push('X'); }
+    ok(air > 10 && !o3.includes('X'), `no footsteps while airborne (${air} frames in the air, sounds: ${o3.filter((x) => x !== 'AIR').join(',')})`); }
+  // surface change: walking from the grass onto the road switches at once
+  { const r = run(0, 0.1, 60, v3(0, 0, -36)); const o4: string[] = []; (r.d as any).sink = { listener() {}, play(name: string, o: any) { if (name === 'step') o4.push(o.surface); } };
+    for (let f = 0; f < 240; f++) { r.w.step(SIM_DT, new Map([[1, { seq: 3000 + f, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); r.d.update(r.w, 1, 0, SIM_DT); }
+    const sm = surfaceMap(map); const kinds = [...new Set(o4)];
+    ok(kinds.length >= 2 && o4.includes('tile'), `walking north into the shop changes the step sound as the ground changes (${o4.join(' ')})`); }
 }

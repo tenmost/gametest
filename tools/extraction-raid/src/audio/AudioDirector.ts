@@ -7,14 +7,23 @@ import type { World } from '../sim/World';
 import type { MapData } from '../sim/mapData';
 import type { SimEvent } from '../sim/protocol';
 import type { Enemy } from '../sim/ai/EnemySystem';
+import { footfall } from '../sim/gait';
+import { hqSteps } from '../sim/military';
 
-export type Surface = 'grass' | 'leaves' | 'dirt' | 'concrete' | 'wood' | 'steel' | 'sand';
+/** Footstep surfaces = the folders of the footstep pack used in the game (+ 'heavy' = the boss's stomps). */
+export const SURFACES = ['grass', 'dirt', 'leaves', 'woodtwigs', 'concrete', 'rock', 'stone', 'wood', 'woodstairs', 'steel', 'metalgrate', 'tile', 'sand', 'mud', 'puddle', 'carpet'] as const;
+export type Surface = typeof SURFACES[number];
+export type Gait = 'walk' | 'run' | 'scuff';
 export type SfxName =
-  | 'step' | 'swing' | 'heavySwing' | 'fireArrow' | 'fireStone'
+  | 'step' | 'scuff' | 'swing' | 'heavySwing' | 'fireArrow' | 'fireStone'
   | 'fleshHit' | 'armourHit' | 'woodKnock' | 'woodBreak' | 'growl' | 'laugh';
 /** Where a sound comes from: null = in your head (your own body). */
 export interface SoundAt { x: number; y: number; z: number }
 export interface SfxOpts { at?: SoundAt | null; vol?: number; surface?: Surface; heavy?: number; range?: number; run?: boolean; rate?: number }
+/** Volume per gait (Dainis's spec): walk .35, run .5, scuff .25 — distance fade comes on top for other characters. */
+export const STEP_VOL = { walk: 0.35, run: 0.5, scuff: 0.25, crouch: 0.22 };
+/** Players: a footstep is a RUN step from this speed (walk 4.2 → walk, sprint 6.8 → run). Enemies: faster than their walk. */
+export const RUN_FROM = 5.2;
 export interface SoundSink {
   listener(x: number, y: number, z: number, yaw: number): void;
   play(name: SfxName, o: SfxOpts): void;
@@ -24,55 +33,87 @@ type R4 = [number, number, number, number];
 const inR = (r: R4, x: number, z: number) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 const rr = (a: { min: { x: number; z: number }; max: { x: number; z: number } }): R4 => [a.min.x, a.min.z, a.max.x, a.max.z];
 
-/** What the ground under (x, z) sounds like. */
+/** What the ground under (x, z, standing height y) sounds like — areas checked from most specific to least. */
 export function surfaceMap(map: MapData) {
-  const hard: R4[] = [], dirt: R4[] = [], wood: R4[] = [], steel: R4[] = [], sand: R4[] = [];
-  const D = map.district;
-  if (D) hard.push(...D.road.rects, ...D.road.entries, ...D.walks, D.lot);
-  const z = map.zones as any;
-  if (z?.tunnel) steel.push(rr(z.tunnel));
-  if (z?.ramp) steel.push(rr(z.ramp));
-  if (z?.warehouse) hard.push(rr(z.warehouse));
-  if (map.crash) hard.push(rr(map.crash.area));
-  if (map.garage) hard.push(rr(map.garage.area));
-  if (map.military) hard.push(rr(map.military.area));
-  for (const d of [map.depot, map.depot2]) if (d) { const h = d.hall; wood.push([h.x0, h.z0, h.x1, h.z1]); dirt.push(d.yard); }
+  const A: [Surface, R4[]][] = [];
+  const add = (s: Surface, ...r: R4[]) => { let e = A.find((x) => x[0] === s); if (!e) A.push(e = [s, []]); e[1].push(...r); };
+  const z = map.zones as Record<string, { min: { x: number; z: number }; max: { x: number; z: number } }> | undefined;
+  // raised things you stand on (y > .25): stairs, grating, steel, carpeted offices, rocks …
+  const up: [Surface, R4, number, number][] = []; // surface, rect, y min, y max of the standing height
+  for (const b of map.boxes) {
+    const r: R4 = [b.min.x, b.min.z, b.max.x, b.max.z];
+    if (b.kind === 'stairs' || b.kind === 'platform') up.push(['metalgrate', r, 0.05, 9]); // the warehouse's broken steel stairs
+  }
+  if (z?.tunnel) add('steel', rr(z.tunnel));
+  if (z?.ramp) up.push(['steel', rr(z.ramp), -1, 9]);
+  const M = map.military;
+  if (M) {
+    for (const st of hqSteps(M)) up.push(['woodstairs', [st.x0, st.z0, st.x1, st.z1], 0.05, 9]);
+    const h = M.hq; up.push(['carpet', [h.x0, h.z0, h.x1, h.z1], h.slab - 0.3, h.slab + 1]); // offices upstairs
+    const c = M.post; add('carpet', [c.x0, c.z0, c.x1, c.z1]); // command building
+  }
   const C = map.construction;
-  if (C) { dirt.push(...C.yard); for (const s of C.sand) sand.push([s.x0, s.z0, s.x1, s.z1]); }
-  const g = map.park?.gazebo;
-  if (g) wood.push([g.x - g.half, g.z - g.half, g.x + g.half, g.z + g.half]);
+  if (C) {
+    const j = C.crane.jib; up.push(['steel', [j.x - j.w / 2, Math.min(j.z0, j.z1), j.x + j.w / 2, Math.max(j.z0, j.z1)], 0.2, 9]);
+    for (const s of C.sand) add('sand', [s.x0, s.z0, s.x1, s.z1]);
+    add('sand', ...C.yard); // the construction site is sandy ground
+  }
   const V = map.vegetation;
-  // the ancient forest = within reach of its big trees; footpaths + dirt patches are dirt
-  const forest = (V?.trees ?? []).filter((t) => t.kind === 'ancient' || (t.nat && t.kind !== 'fallen' && t.z > 56)); // north forest only, not the park
-  const fr = (t: { kind: string; s: number }) => (t.kind === 'ancient' ? 14 * t.s : 6 * t.s);
-  const onPath = (x: number, zz: number) => (V?.paths ?? []).some((p) => {
-    for (let i = 1; i < p.pts.length; i++) {
-      const [ax, az] = p.pts[i - 1], [bx, bz] = p.pts[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
-      const k = Math.max(0, Math.min(1, ((x - ax) * dx + (zz - az) * dz) / L2));
-      if (Math.hypot(x - ax - k * dx, zz - az - k * dz) <= p.w / 2 + 0.3) return true;
-    }
-    return false;
-  }) || (V?.patches ?? []).some((q) => Math.hypot(x - q.x, zz - q.z) <= q.r);
+  for (const r of V?.rocks ?? []) { const k = r.r ? Math.max(r.r[0], r.r[2]) : r.size === 'huge' ? 1.6 : r.size === 'big' ? 0.9 : 0.5; up.push(['rock', [r.x - k, r.z - k, r.x + k, r.z + k], 0.2, 9]); }
+  if (map.crash) add('tile', [map.crash.shop.x0, map.crash.shop.z0, map.crash.shop.x1, map.crash.shop.z1]); // petrol station shop
+  if (z?.shop) add('tile', rr(z.shop)); // shop floor of the main warehouse
+  if (z?.restricted) add('stone', rr(z.restricted)); // storage + the Butcher's chamber: bare stone floor
+  if (z?.chamber) add('stone', rr(z.chamber));
+  for (const d of [map.depot, map.depot2]) if (d) { const h = d.hall; add('wood', [h.x0, h.z0, h.x1, h.z1]); }
+  const g = map.park?.gazebo;
+  if (g) add('wood', [g.x - g.half, g.z - g.half, g.x + g.half, g.z + g.half]);
+  const D = map.district;
+  if (D) add('concrete', ...D.road.rects, ...D.road.entries, ...D.walks, D.lot);
+  if (z?.warehouse) add('concrete', rr(z.warehouse));
+  if (map.crash) add('concrete', rr(map.crash.area));
+  if (map.garage) add('concrete', rr(map.garage.area));
+  if (M) add('concrete', rr(M.area));
+  for (const d of [map.depot, map.depot2]) if (d) add('dirt', d.yard);
+  // forest: fallen trunks + stumps = snapping twigs, dirt patches = mud, trails = dirt, under the giants = leaves
+  const trees = V?.trees ?? [];
+  const twigs = trees.filter((t) => t.nat && (t.kind === 'fallen' || t.kind === 'stump' || t.kind === 'broken'));
+  const forest = trees.filter((t) => t.kind === 'ancient' || (t.nat && t.kind !== 'fallen' && t.z > 56));
+  const segD = (x: number, zz: number, ax: number, az: number, bx: number, bz: number) => {
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - ax) * dx + (zz - az) * dz) / L2));
+    return Math.hypot(x - ax - k * dx, zz - az - k * dz);
+  };
+  const onPath = (x: number, zz: number) => (V?.paths ?? []).some((p) => p.pts.some((q, i) => i > 0 && segD(x, zz, p.pts[i - 1][0], p.pts[i - 1][1], q[0], q[1]) <= p.w / 2 + 0.3));
+  const inMud = (x: number, zz: number) => (V?.patches ?? []).some((q) => Math.hypot(x - q.x, zz - q.z) <= q.r);
+  const nearTwigs = (x: number, zz: number) => twigs.some((t) => {
+    if (t.kind !== 'fallen') return Math.hypot(x - t.x, zz - t.z) < 2.2 * Math.max(1, t.s);
+    const L = (t.len ?? 9 * t.s) / 2 + 1, dx = Math.sin(t.yaw) * L, dz = Math.cos(t.yaw) * L;
+    return segD(x, zz, t.x - dx, t.z - dz, t.x + dx, t.z + dz) < 1.6 * Math.max(1, t.s);
+  });
+  const inForest = (x: number, zz: number) => forest.some((t) => Math.hypot(x - t.x, zz - t.z) < (t.kind === 'ancient' ? 14 * t.s : 6 * t.s));
   return (x: number, zz: number, y = 0): Surface => {
-    if (steel.some((r) => inR(r, x, zz))) return 'steel';
-    if (wood.some((r) => inR(r, x, zz))) return 'wood';
-    if (sand.some((r) => inR(r, x, zz))) return 'sand';
-    if (y > 0.3 || hard.some((r) => inR(r, x, zz))) return 'concrete';
-    if (dirt.some((r) => inR(r, x, zz)) || onPath(x, zz)) return 'dirt';
-    if (forest.some((t) => Math.hypot(x - t.x, zz - t.z) < fr(t))) return 'leaves';
+    for (const [s, r, y0, y1] of up) if (y >= y0 && y <= y1 && inR(r, x, zz)) return s;
+    if (y > 0.3) return 'concrete'; // any other raised floor (slabs, platforms)
+    for (const [s, rs] of A) if (rs.some((r) => inR(r, x, zz))) return s;
+    if (inMud(x, zz)) return 'mud';
+    if (onPath(x, zz)) return 'dirt';
+    if (nearTwigs(x, zz)) return 'woodtwigs';
+    if (inForest(x, zz)) return 'leaves';
     return 'grass';
   };
 }
 
-/** Distance a foot travels per step at a given speed (m/s): ~0.8 m walking, ~1.5 m running. */
-export const stride = (speed: number) => 0.45 + 0.22 * speed;
+/** World metres between two foot contacts — same gait as the walk animation (sim/gait.ts). */
+export const stride = footfall;
+
 /** How far away (m) you hear things. */
 export const HEAR = { step: 26, bigStep: 40, swing: 22, shot: 60, hit: 32, wood: 30, growl: 55, laugh: 34 };
 /** Laugh limits for scavengers / bandits / elites: rare on purpose (Dainis: "don't laugh non-stop"). */
 export const LAUGH = { gap: 28, perEnemy: 75, onSpot: 0.35, onTaunt: 0.18, onHitYou: 0.3 };
 
-interface Track { x: number; z: number; acc: number; swing: number; hp: number }
-interface ETrack { x: number; z: number; acc: number; hp: number; att: string; st: string; dead: boolean; growlCd: number; tauntT: number; laughCd: number }
+/** Foot tracker per character: distance since the last contact, smoothed speed, recent top speed (for scuffs). */
+interface Feet { acc: number; spd: number; top: number; air: number }
+interface Track extends Feet { x: number; z: number; swing: number; hp: number }
+interface ETrack extends Feet { x: number; z: number; hp: number; att: string; st: string; dead: boolean; growlCd: number; tauntT: number; laughCd: number }
 
 const BIG = (k: string) => k === 'boss' || k === 'miniboss';
 
@@ -116,18 +157,14 @@ export class AudioDirector {
     for (const p of w.players.values()) {
       let t = this.pl.get(p.id);
       const own = p.id === meId;
-      if (!t) { t = { x: p.pos.x, z: p.pos.z, acc: 0, swing: p.swingT, hp: p.hp }; this.pl.set(p.id, t); }
+      if (!t) { t = { x: p.pos.x, z: p.pos.z, acc: -1, spd: 0, top: 0, air: 0, swing: p.swingT, hp: p.hp }; this.pl.set(p.id, t); }
       const at = own ? null : { x: p.pos.x, y: p.pos.y, z: p.pos.z };
       if (p.status === 'alive' && !quiet) {
-        const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z), speed = dt > 0 ? d / dt : 0;
-        // footsteps (only while walking on something; teleports are ignored)
-        if (p.grounded && d < 3 && speed > 0.6) {
-          t.acc += d;
-          if (t.acc >= stride(speed)) {
-            t.acc = 0;
-            if (own || !far(p.pos, HEAR.step)) S.play('step', { at, surface: this.surface(p.pos.x, p.pos.z, p.pos.y), run: speed > 5, vol: (p.crouch ? 0.35 : speed > 5 ? 1 : 0.75) * (own ? 0.6 : 1) });
-          }
-        } else if (!p.grounded) t.acc = 0.35 * stride(4); // so the first step after landing comes quickly
+        const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z);
+        this.feet(t, d, dt, p.grounded, 1, RUN_FROM, (g) => {
+          if (own || !far(p.pos, HEAR.step)) S.play(g === 'scuff' ? 'scuff' : 'step', { at, surface: this.surface(p.pos.x, p.pos.z, p.pos.y), run: g === 'run',
+            vol: g === 'scuff' ? STEP_VOL.scuff : p.crouch ? STEP_VOL.crouch : STEP_VOL[g] });
+        });
         // axe swing / punch
         if (p.swingT >= 0 && (t.swing < 0 || p.swingT < t.swing)) if (own || !far(p.pos, HEAR.swing)) S.play('swing', { at, vol: own ? 0.75 : 1 });
         if (own && p.hp < t.hp - 0.5) youHurt = true;
@@ -138,20 +175,19 @@ export class AudioDirector {
     // ---------------------------------------------------------------- enemies
     for (const e of w.ai.enemies) {
       let t = this.en.get(e.id);
-      if (!t) { t = { x: e.pos.x, z: e.pos.z, acc: 0, hp: e.hp, att: '', st: e.state, dead: e.state === 'dead', growlCd: 0, tauntT: 6 + this.rnd() * 6, laughCd: 0 }; this.en.set(e.id, t); }
+      if (!t) { t = { x: e.pos.x, z: e.pos.z, acc: -1, spd: 0, top: 0, air: 0, hp: e.hp, att: '', st: e.state, dead: e.state === 'dead', growlCd: 0, tauntT: 6 + this.rnd() * 6, laughCd: 0 }; this.en.set(e.id, t); }
       t.growlCd = Math.max(0, t.growlCd - dt); t.laughCd = Math.max(0, t.laughCd - dt);
       const dist = Math.hypot(e.pos.x - L.x, e.pos.z - L.z), big = BIG(e.kind);
       const at = { x: e.pos.x, y: e.pos.y + 1.4 * e.type.scale, z: e.pos.z };
       const att = e.attack ? `${e.attack.def.id}:${e.attack.phase}` : '';
       if (!quiet && e.state !== 'dead') {
-        const d = Math.hypot(e.pos.x - t.x, e.pos.z - t.z), speed = dt > 0 ? d / dt : 0;
-        if (d < 3 && speed > 0.5) {
-          t.acc += d;
-          if (t.acc >= stride(speed) * (big ? 1.2 : 1)) {
-            t.acc = 0;
-            if (dist < (big ? HEAR.bigStep : HEAR.step)) S.play('step', { at: { x: e.pos.x, y: e.pos.y, z: e.pos.z }, surface: this.surface(e.pos.x, e.pos.z, e.pos.y), run: speed > e.type.walk + 0.6, vol: speed > e.type.walk + 0.6 ? 1 : 0.75, heavy: big ? 1 : 0 });
-          }
-        }
+        const d = Math.hypot(e.pos.x - t.x, e.pos.z - t.z);
+        // only the Butcher (boss) has the big stomping steps; everyone else steps on the ground under them
+        const stomp = e.kind === 'boss';
+        this.feet(t, d, dt, true, e.type.scale, e.type.walk + 0.6, (g) => {
+          if (dist < (big ? HEAR.bigStep : HEAR.step)) S.play(g === 'scuff' ? 'scuff' : 'step', { at: { x: e.pos.x, y: e.pos.y, z: e.pos.z }, surface: this.surface(e.pos.x, e.pos.z, e.pos.y),
+            run: g === 'run', vol: g === 'scuff' ? STEP_VOL.scuff : STEP_VOL[g] * (stomp ? 1.6 : 1), heavy: stomp && g !== 'scuff' ? 1 : 0 });
+        });
         // melee swings whoosh when they become active; bosses growl on the wind-up of their big attacks
         if (att !== t.att && e.attack) {
           const k = e.attack.def.kind, ph = e.attack.phase;
@@ -193,6 +229,29 @@ export class AudioDirector {
       this.br.set(b.id, b.hits);
     }
     this.first = false;
+  }
+
+  /** Footsteps for one character: one sound per foot contact. Distance walked is measured from the real position
+   *  change and divided into strides of the same length the walk animation uses, so the timing does not depend on
+   *  the frame rate. No steps standing still or in the air; a fast stop from a run gives one scuff. */
+  private feet(t: Feet, d: number, dt: number, grounded: boolean, scale: number, runFrom: number, play: (g: Gait) => void) {
+    if (dt <= 0) return;
+    if (d > 3) { t.acc = -1; return; } // teleport / respawn
+    const k = 1 - Math.exp(-dt * 10);
+    t.spd += (d / dt - t.spd) * k;
+    t.top = Math.max(t.spd, t.top - dt * 2.5); // recent top speed (decays slowly)
+    if (!grounded) { t.air += dt; t.acc = -1; return; }
+    if (t.air > 0.25 && t.spd > 0.4) { t.air = 0; t.acc = 0; play(t.spd > runFrom ? 'run' : 'walk'); return; } // landing = a foot contact
+    t.air = 0;
+    if (t.top > runFrom && t.spd < 1.6 && t.acc >= 0) { play('scuff'); t.top = 0; t.acc = -1; return; } // stopped suddenly from a run
+    if (t.spd < 0.5 || d === 0 && t.spd < 1.2) {
+      if (t.spd < 0.5) t.acc = -1;
+      return;
+    }
+    const len = footfall(t.spd, scale);
+    if (t.acc < 0) t.acc = len * 0.8; // the first foot comes down quickly after you start moving
+    t.acc += d;
+    if (t.acc >= len) { t.acc -= len; if (t.acc > len) t.acc = 0; play(t.spd > runFrom ? 'run' : 'walk'); }
   }
 
   /** Boss / mini-boss growl (recorded monster sounds, lower for the boss). */

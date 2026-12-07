@@ -5,7 +5,7 @@
 import type { SfxName, SfxOpts, SoundAt, SoundSink } from './AudioDirector';
 import { SFX_MANIFEST } from './sfxManifest';
 
-const SFX_V = 1; // bump when the sprite files change
+const SFX_V = 2; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 
 type AC = AudioContext;
@@ -17,25 +17,25 @@ export class Sound implements SoundSink {
   private L = { x: 0, y: 0, z: 0, yaw: 0 };
   private live = 0; // sounds playing (cap so a big fight can't pile up hundreds of nodes)
   private volume = 0.8;
-  private bufs: { steps?: AudioBuffer; monsters?: AudioBuffer } = {};
-  private raw: { steps?: Promise<ArrayBuffer | null>; monsters?: Promise<ArrayBuffer | null> } = {};
+  private bufs: { steps?: AudioBuffer; scuffs?: AudioBuffer; monsters?: AudioBuffer } = {};
+  private raw: { steps?: Promise<ArrayBuffer | null>; scuffs?: Promise<ArrayBuffer | null>; monsters?: Promise<ArrayBuffer | null> } = {};
   private last = new Map<string, number>(); // last clip index per list (so the same step never plays twice in a row)
   voicesOn = true;
 
   constructor(private base = 'sfx/') {
     // download the sprites early (small: ~450 KB); they are decoded once the audio context exists
-    if (typeof fetch !== 'undefined') for (const k of ['steps', 'monsters'] as const)
+    if (typeof fetch !== 'undefined') for (const k of ['steps', 'monsters', 'scuffs'] as const)
       this.raw[k] = fetch(`${this.base}${k}.mp3?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   }
   private decodeAll() {
     const c = this.ctx!;
-    for (const k of ['steps', 'monsters'] as const) this.raw[k]?.then((ab) => {
+    for (const k of ['steps', 'monsters', 'scuffs'] as const) this.raw[k]?.then((ab) => {
       if (!ab || this.bufs[k]) return;
       c.decodeAudioData(ab.slice(0)).then((b) => { this.bufs[k] = b; }).catch(() => {});
     });
   }
   /** Tests: are the recorded sprites decoded? */
-  get loaded() { return !!this.bufs.steps && !!this.bufs.monsters; }
+  get loaded() { return !!this.bufs.steps && !!this.bufs.monsters && !!this.bufs.scuffs; }
 
   /** Create / resume the audio context. Must be called from a user gesture (click, key, touch). */
   unlock() {
@@ -130,15 +130,16 @@ export class Sound implements SoundSink {
     if (!c || (c.state !== 'running' && !this.offline) || !this.master) return;
     if ((name === 'growl' || name === 'laugh') && !this.voicesOn) return;
     const vol = o.vol ?? 1, heavy = o.heavy ?? 0, t = c.currentTime + 0.005;
-    const range = o.range ?? (name === 'fireArrow' || name === 'fireStone' ? 60 : name === 'growl' ? 55 : name === 'laugh' ? 38 : name === 'step' ? (heavy > 0.5 ? 40 : 26) : 34);
+    const range = o.range ?? (name === 'fireArrow' || name === 'fireStone' ? 60 : name === 'growl' ? 55 : name === 'laugh' ? 38 : name === 'step' || name === 'scuff' ? (heavy > 0.5 ? 40 : 26) : 34);
     const d = this.out(o.at, vol, range);
     if (!d) return;
     const R = Math.random;
     switch (name) {
       case 'step': {
         const s = heavy > 0.5 ? 'heavy' : o.surface ?? 'concrete';
-        return this.clip(d, t, 'steps', `${s}.${o.run ? 'run' : 'walk'}`, (o.rate ?? 1) * (0.94 + R() * 0.12), heavy > 0.5 ? 1 : 0.85);
+        return this.clip(d, t, 'steps', `${s}.${o.run ? 'run' : 'walk'}`, 0.95 + R() * 0.1, 1);
       }
+      case 'scuff': return this.clip(d, t, 'scuffs', `${o.surface ?? 'concrete'}.scuff`, 0.95 + R() * 0.1, 1);
       case 'growl': return this.clip(d, t, 'monsters', 'growl', (o.rate ?? 1) * (0.95 + R() * 0.1), 1);
       case 'laugh': return this.clip(d, t, 'monsters', 'laugh', (o.rate ?? 1) * (0.96 + R() * 0.08), 0.9);
       case 'swing': this.nz(d, t, 0.26, { f0: 380, f1: 2200, q: 1.6, g: 0.95, a: 0.07 }); this.nz(d, t + 0.12, 0.14, { f0: 1800, f1: 600, q: 1.2, g: 0.45 }); return;
@@ -165,7 +166,7 @@ export class Sound implements SoundSink {
   }
 
   /** One recorded clip from a sprite: a random variation of list `key` (never the same one twice in a row). */
-  private clip(d: AudioNode, t: number, sheet: 'steps' | 'monsters', key: string, rate: number, g: number) {
+  private clip(d: AudioNode, t: number, sheet: 'steps' | 'scuffs' | 'monsters', key: string, rate: number, g: number) {
     const buf = this.bufs[sheet], list = (SFX_MANIFEST[sheet] as Record<string, Clip>)[key];
     if (!buf || !list?.length) return;
     let i = Math.floor(Math.random() * list.length);

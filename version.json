@@ -1,7 +1,32 @@
 {
-  "current": "1.135.0",
+  "current": "1.136.0",
   "releases": [
-    {"v": "1.135.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: a new lobby picture", "new": ["The lobby now shows a painted forest camp under giant trees, with your character standing on the path between the tents and the campfire.", "Your character casts a soft shadow, warm campfire light falls on them, and a little dust and floating sparkles drift around their feet."], "fixed": []},
+    {
+      "v": "1.136.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: footsteps that match your feet",
+      "new": [
+        "Every footstep now makes a sound, in time with the legs: quicker when you sprint, slower when you sneak.",
+        "Walking and running sound different, and a sudden stop from a sprint makes a little scuff.",
+        "New ground sounds: shop tiles, stone floors, wooden stairs, metal grating, carpet in the army offices, rocks, mud, snapping twigs by fallen trees and sand on the construction site."
+      ],
+      "fixed": [
+        "Footsteps are soft and natural now — no more big booming steps for normal people (only the Butcher stomps).",
+        "No footsteps while standing still or in the air."
+      ]
+    },
+    {
+      "v": "1.135.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: a new lobby picture",
+      "new": [
+        "The lobby now shows a painted forest camp under giant trees, with your character standing on the path between the tents and the campfire.",
+        "Your character casts a soft shadow, warm campfire light falls on them, and a little dust and floating sparkles drift around their feet."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.134.1",
       "game": "site",
