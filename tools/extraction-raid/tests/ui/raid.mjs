@@ -37,16 +37,17 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(200);
   const G = (f) => pg.evaluate(f);
   const info = await G(() => { const g = window.__game, p = g.me; return { side: g.world.spawnOf(p).side, exits: g.world.allowedExtracts(p).map((e) => e.id) }; });
-  ok(info.exits.join('') === (info.side === 'north' ? 'CD' : 'AB'), `spawned ${info.side}, exits ${info.exits.join('/')}`);
+  ok(info.exits.join('') === (info.side === 'north' ? 'CD' : 'B'), `spawned ${info.side}, exits ${info.exits.join('/')}`);
   // Exits are shown ON the minimap (no separate list): count pixels of each status colour.
   const px = (rgb) => pg.$eval('#minimap canvas', (c, rgb) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
     for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - rgb[0]) < 6 && Math.abs(d[i + 1] - rgb[1]) < 6 && Math.abs(d[i + 2] - rgb[2]) < 6) n++; return n; }, rgb);
   const GREEN = [61, 255, 138], ORANGE = [255, 179, 71], GREY = [154, 163, 171], BLUE = [95, 211, 255];
   ok(!(await pg.$('#exlist, .exrow')), 'no permanent extraction list on screen');
-  ok(await px(GREY) > 20 && await px(ORANGE) > 20 && await px(GREEN) === 0, `minimap marks own exits: locked (grey ${await px(GREY)} px) + key needed (orange ${await px(ORANGE)} px)`);
+  const south = info.side === 'south'; // since v1.100.0 the south side only has bunker B (extraction A was deleted)
+  ok((south || await px(GREY) > 20) && await px(ORANGE) > 20 && await px(GREEN) === 0, `minimap marks own exits: locked (grey ${await px(GREY)} px) + key needed (orange ${await px(ORANGE)} px)`);
   ok(await pg.$eval('#minimap canvas', (c) => c.width > 40), 'minimap canvas drawn');
   // Standard exit: skip to 5:00, teleport, extract.
-  await G(() => { const g = window.__game; g.world.raidTimeLeft = g.world.duration - 301; g.world.addItem(g.me, 'watch', 1); g.world.addItem(g.me, 'bow', 1); });
+  await G(() => { const g = window.__game; g.world.raidTimeLeft = g.world.duration - 301; g.world.addItem(g.me, 'watch', 1); g.world.addItem(g.me, 'bow', 1); if (g.world.spawnOf(g.me).side === 'south') g.world.addItem(g.me, 'bunker_key', 1); });
   await pg.waitForTimeout(150);
   ok(await px(GREEN) > 20, `standard exit turns green on the minimap after 5 min (${await px(GREEN)} px)`);
   await G(() => { const g = window.__game, e = g.world.allowedExtracts(g.me)[0]; g.me.pos = { x: e.min.x + 2, y: 0, z: e.min.z + 2 }; g.me.prevPos = { ...g.me.pos }; });
