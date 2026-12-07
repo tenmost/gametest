@@ -628,9 +628,14 @@ export class World {
       this.noise(p.pos, NOISE.meleeSwing, p.id);
     }
 
-    // Bow: hold to draw, release to shoot. Needs arrows in the inventory.
+    // Stone Shooter: fires the moment you press (one shot per tap, no draw bar, never full-auto),
+    // then waits its rolled "time between shots". Bow: hold to draw, release to shoot.
     const ammoDef = this.ammoFor(p);
     if (!ammoDef) { p.drawing = false; p.draw = 0; }
+    else if (weapon === 'shooter') {
+      p.drawing = false; p.draw = 0;
+      if ((pressed & Btn.Fire) && p.cooldown === 0 && this.count(p, ammoDef) > 0) this.shoot(p, 1);
+    }
     else if (fire && this.count(p, ammoDef) > 0 && p.cooldown === 0) {
       p.drawing = true;
       p.draw = Math.min(1, p.draw + (dt / BOW.drawTime) * this.weaponStats(p).speed);
@@ -656,14 +661,14 @@ export class World {
     return v3(p.pos.x, p.pos.y + (p.crouch ? PLAYER.crouchEye : PLAYER.eye), p.pos.z);
   }
 
-  private shoot(p: PlayerState) {
+  private shoot(p: PlayerState, drawn = p.draw) {
     const w = this.weaponItem(p)!, ammoDef = ITEMS[w.def].ammo!;
     // Accuracy: random spread cone (perfect accuracy = no spread).
     const spread = (1 - stat(w, 'accuracy')) * 0.08;
     const yaw = p.yaw + (this.rng.next() - 0.5) * 2 * spread, pitch = p.pitch + (this.rng.next() - 0.5) * spread;
     const f = forward(yaw, pitch);
-    const power = 0.35 + 0.65 * p.draw * p.draw;
-    const speed = stat(w, 'velocity') * (0.35 + 0.65 * p.draw * p.draw);
+    const power = 0.35 + 0.65 * drawn * drawn;
+    const speed = stat(w, 'velocity') * power;
     const e = this.eyePos(p);
     this.noise(p.pos, NOISE.bowShot, p.id);
     const a: ArrowState = {
@@ -675,9 +680,9 @@ export class World {
     };
     this.arrows.push(a);
     this.removeItem(p, ammoDef, 1);
-    p.cooldown = BOW.cooldown / stat(w, 'recovery');
+    p.cooldown = ITEMS[w.def].weapon === 'shooter' ? stat(w, 'fireDelay') : BOW.cooldown / stat(w, 'recovery');
     this.wearWeapon(p);
-    this.events.push({ type: 'arrowFired', owner: p.id, arrow: a.id, power: p.draw });
+    this.events.push({ type: 'arrowFired', owner: p.id, arrow: a.id, power: drawn });
   }
 
   private stepArrows(dt: number) {

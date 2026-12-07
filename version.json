@@ -1,6 +1,18 @@
 {
-  "current": "1.96.0",
+  "current": "1.97.0",
   "releases": [
+    {
+      "v": "1.97.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: Stone Shooter fires on tap",
+      "new": [
+        "The Stone Shooter fires the moment you tap — no more holding to charge it like a bow",
+        "One stone per tap (it never fires on its own), then a short wait before the next shot",
+        "New weapon stat \"Time between shots\": 1.0 s on a weak shooter, down to 0.7 s on the best rare finds"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.96.0",
       "game": "extraction-raid",

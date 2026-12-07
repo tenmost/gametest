@@ -181,9 +181,10 @@ export function weaponAttack(type: EnemyType, weapon: ItemStack): AttackDef {
     ...common, id: 'weapon', kind: 'ranged',
     label: volley > 1 ? (stones ? 'Stone barrage' : 'Arrow volley') : stones ? 'Stone shot' : 'Arrow',
     ammo: d.ammo, gravity: stones ? 1.15 : 1,
-    windup: (BOW.drawTime + 0.15) * c.windupMul / speed, // full draw, slower for clumsy shooters
+    // Bow: full draw, slower for clumsy shooters. Stone Shooter: a short aim, then its rolled time between shots.
+    windup: stones ? (0.3 + 0.35 * stat(weapon, 'fireDelay')) * c.windupMul : (BOW.drawTime + 0.15) * c.windupMul / speed,
     recovery: 0.35 * c.tempo,
-    cooldown: (BOW.cooldown + 0.8) * c.tempo / recovery,
+    cooldown: stones ? (stat(weapon, 'fireDelay') + 0.5) * c.tempo : (BOW.cooldown + 0.8) * c.tempo / recovery,
     damage: Math.round(stat(weapon, 'damage') * c.rangedDmg * broken),
     projSpeed: stat(weapon, 'velocity') || 45,
     spread: weaponSpread(stat(weapon, 'accuracy') || 0.85) * c.aimMul + c.aimSpread + (volley > 1 ? 0.03 : 0),
