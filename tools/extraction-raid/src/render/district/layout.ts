@@ -422,14 +422,28 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   // ------------------------------------------------------------------ street lights
   for (const l of d.lamps) lampGeo(l);
   function lampGeo(l: DLamp) {
-    lbox((a, b, c) => [a, b, c], l.x - 0.22, 0, l.z - 0.22, l.x + 0.22, 0.28, l.z + 0.22, all('concrete', KERB));
+    // cartoon street lamp (Dec 2026): two-step cream plinth, chunky teal pole with gold collars, arm, rounded lantern
+    // head with a glowing warm underside. Pieces overlap by ≥ 1 cm, never in the same plane (quality rules).
+    // clean painted metal = the untextured 'glow' material (flat colour + baked face light)
+    const TEAL: RGB = [0.3, 0.6, 0.64], DTEAL: RGB = [0.22, 0.46, 0.52], GOLD: RGB = [0.95, 0.72, 0.28], LIT: RGB = [2.4, 2.1, 1.3];
+    const W = (a: number, b: number, c: number): V3 => [a, b, c], seg = quality === 0 ? 8 : 12;
+    lbox(W, l.x - 0.3, 0, l.z - 0.3, l.x + 0.3, 0.22, l.z + 0.3, all('paving', KERB));
+    lbox(W, l.x - 0.21, 0.22, l.z - 0.21, l.x + 0.21, 0.4, l.z + 0.21, all('paving', tint(KERB, 1.04)));
     const lean = l.lean ?? 0;
-    if (!lean) cylV(l.x, l.z, 0.28, 6.2, 0.09, 0.065, quality === 0 ? 6 : 8, 'metal', [0.5, 0.52, 0.54]);
+    if (!lean) {
+      cylV(l.x, l.z, 0.4, 5.9, 0.11, 0.08, seg, 'glow', TEAL);
+      for (const [y0, y1, r] of [[0.4, 0.62, 0.15], [2.6, 2.72, 0.125], [5.72, 5.9, 0.11]] as [number, number, number][]) { cylV(l.x, l.z, y0, y1, r, r, seg, 'glow', GOLD); }
+    }
     const xf = frame(l.x, 0, l.z, l.yaw, lean);
-    if (lean) lbox(xf, -0.07, 0.28, -0.07, 0.07, 6.2, 0.07, all('metal', [0.5, 0.52, 0.54]));
-    lbox(xf, -0.04, 5.95, 0, 0.04, 6.03, 1.75, all('metal', [0.5, 0.52, 0.54], ''));
-    lbox(xf, -0.19, 5.82, 1.3, 0.19, 5.98, 2.0, all('metal', [0.34, 0.35, 0.36], 'b'));
-    quad('metal', xf(-0.16, 5.815, 1.34), xf(0.16, 5.815, 1.34), xf(0.16, 5.815, 1.96), xf(-0.16, 5.815, 1.96), [0.95, 0.93, 0.82], false);
+    if (lean) lbox(xf, -0.09, 0.4, -0.09, 0.09, 5.9, 0.09, all('glow', TEAL));
+    lbox(xf, -0.07, 5.82, -0.02, 0.07, 5.96, 1.5, all('glow', TEAL, '')); // arm
+    lbox(xf, -0.03, 5.5, 0.05, 0.03, 5.82, 0.11, all('glow', GOLD, '')); // little bracket under the arm
+    lbox(xf, -0.03, 5.62, 0.11, 0.03, 5.68, 0.62, all('glow', GOLD, ''));
+    // lantern head: wide teal hood, narrower cap, gold finial, glowing bottom
+    lbox(xf, -0.3, 5.7, 1.28, 0.3, 5.86, 1.96, all('glow', DTEAL, 'b'));
+    lbox(xf, -0.21, 5.86, 1.38, 0.21, 6.0, 1.86, all('glow', TEAL, 'b'));
+    lbox(xf, -0.05, 6.0, 1.57, 0.05, 6.12, 1.67, all('glow', GOLD, 'b'));
+    quad('glow', xf(-0.26, 5.695, 1.32), xf(0.26, 5.695, 1.32), xf(0.26, 5.695, 1.92), xf(-0.26, 5.695, 1.92), LIT, false);
   }
 
   // ------------------------------------------------------------------ weeds (along kerbs, in the car park, round posts)
