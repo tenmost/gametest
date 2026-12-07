@@ -1,6 +1,18 @@
 {
-  "current": "1.137.1",
+  "current": "1.138.0",
   "releases": [
+    {
+      "v": "1.138.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Footsteps on grass, wood and metal",
+      "new": [
+        "Footsteps now sound different on grass, on wooden warehouse floors and inside metal containers"
+      ],
+      "fixed": [
+        "The wind is quieter"
+      ]
+    },
     {
       "v": "1.137.1",
       "game": "site",

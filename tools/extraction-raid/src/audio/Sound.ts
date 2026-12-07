@@ -5,8 +5,12 @@
 import type { SfxName, SfxOpts, SoundAt, SoundSink } from './AudioDirector';
 import { SFX_MANIFEST } from './sfxManifest';
 
-const SFX_V = 3; // bump when the sprite files change
+const SFX_V = 4; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
+/** v1.138.0: the one-step test got its own short clip for grass, wood floors and steel (containers); every other ground keeps the concrete one. */
+const ONE: Record<string, 'step-grass' | 'step-wood' | 'step-steel'> = { grass: 'step-grass', wood: 'step-wood', steel: 'step-steel' };
+const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'step-grass', 'step-wood', 'step-steel', 'wind'] as const;
+type Sheet = typeof SHEETS[number];
 
 type AC = AudioContext;
 
@@ -17,8 +21,8 @@ export class Sound implements SoundSink {
   private L = { x: 0, y: 0, z: 0, yaw: 0 };
   private live = 0; // sounds playing (cap so a big fight can't pile up hundreds of nodes)
   private volume = 0.8;
-  private bufs: { steps?: AudioBuffer; scuffs?: AudioBuffer; monsters?: AudioBuffer; step?: AudioBuffer; wind?: AudioBuffer } = {};
-  private raw: Partial<Record<'steps' | 'scuffs' | 'monsters' | 'step' | 'wind', Promise<ArrayBuffer | null>>> = {};
+  private bufs: Partial<Record<Sheet, AudioBuffer>> = {};
+  private raw: Partial<Record<Sheet, Promise<ArrayBuffer | null>>> = {};
   /** v1.137.0 (Dainis's test): ONE short concrete step (sfx/step.wav) for every footstep on every surface. */
   oneStep = true;
   private windSrc: AudioBufferSourceNode | null = null;
@@ -29,18 +33,18 @@ export class Sound implements SoundSink {
 
   constructor(private base = 'sfx/') {
     // download the sprites early (small: ~450 KB); they are decoded once the audio context exists
-    if (typeof fetch !== 'undefined') for (const k of ['steps', 'monsters', 'scuffs', 'step', 'wind'] as const)
-      this.raw[k] = fetch(`${this.base}${k}.${k === 'step' ? 'wav' : 'mp3'}?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    if (typeof fetch !== 'undefined') for (const k of SHEETS)
+      this.raw[k] = fetch(`${this.base}${k}.${k.startsWith('step') && k !== 'steps' ? 'wav' : 'mp3'}?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   }
   private decodeAll() {
     const c = this.ctx!;
-    for (const k of ['steps', 'monsters', 'scuffs', 'step', 'wind'] as const) this.raw[k]?.then((ab) => {
+    for (const k of SHEETS) this.raw[k]?.then((ab) => {
       if (!ab || this.bufs[k]) return;
       c.decodeAudioData(ab.slice(0)).then((b) => { this.bufs[k] = b; if (k === 'wind') this.startWind(); }).catch(() => {});
     });
   }
   /** Tests: are the recorded sprites decoded? */
-  get loaded() { return !!this.bufs.steps && !!this.bufs.monsters && !!this.bufs.scuffs && !!this.bufs.step && !!this.bufs.wind; }
+  get loaded() { return SHEETS.every((k) => !!this.bufs[k]); }
 
   /** Create / resume the audio context. Must be called from a user gesture (click, key, touch). */
   unlock() {
@@ -96,7 +100,7 @@ export class Sound implements SoundSink {
   wind(level: number, muffle: boolean) {
     const c = this.ctx;
     if (!c || !this.windGain || !this.windLp) return;
-    this.windGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.9, c.currentTime, 0.8);
+    this.windGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.45, c.currentTime, 0.8);
     this.windLp.frequency.setTargetAtTime(muffle ? 700 : 9000, c.currentTime, 0.5);
   }
 
@@ -163,7 +167,7 @@ export class Sound implements SoundSink {
     switch (name) {
       case 'step': {
         const s = heavy > 0.5 ? 'heavy' : o.surface ?? 'concrete';
-        if (this.oneStep && heavy <= 0.5) return this.one(d, t, (o.run ? 1.02 : 0.97) + (R() - 0.5) * 0.1);
+        if (this.oneStep && heavy <= 0.5) return this.one(d, t, (o.run ? 1.02 : 0.97) + (R() - 0.5) * 0.1, o.surface);
         return this.clip(d, t, 'steps', `${s}.${o.run ? 'run' : 'walk'}`, 0.95 + R() * 0.1, 1);
       }
       case 'scuff': if (this.oneStep) return; return this.clip(d, t, 'scuffs', `${o.surface ?? 'concrete'}.scuff`, 0.95 + R() * 0.1, 1);
@@ -193,8 +197,8 @@ export class Sound implements SoundSink {
   }
 
   /** The one test step (sfx/step.wav, 0.24 s, the hit is right at the start). */
-  private one(d: AudioNode, t: number, rate: number) {
-    const buf = this.bufs.step;
+  private one(d: AudioNode, t: number, rate: number, surface?: string) {
+    const buf = this.bufs[(surface && ONE[surface]) || 'step'] ?? this.bufs.step;
     if (!buf) return;
     const c = this.ctx!, s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     s.connect(d); s.start(t);
