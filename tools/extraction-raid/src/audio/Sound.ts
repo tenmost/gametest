@@ -5,14 +5,12 @@
 import type { SfxName, SfxOpts, SoundAt, SoundSink } from './AudioDirector';
 import { SFX_MANIFEST } from './sfxManifest';
 
-const SFX_V = 5; // bump when the sprite files change
+const SFX_V = 6; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 /** v1.138.0: the one-step test got its own short clip for grass, wood floors and steel (containers); every other ground keeps the concrete one. */
-const ONE = { grass: 'step-grass' } as const;
 /** v1.144.0 (Dainis): RUNNING plays the pack's WALK clips (one clean hit, quieter, highs muffled) — never together with the walk step. */
-const RUN = { grass: 'run-grass' } as const;
-const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'step-grass', 'run-concrete', 'run-grass', 'wind'] as const;
-const WAV = (k: string) => (k.startsWith('step') && k !== 'steps') || k.startsWith('run-');
+const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'grass', 'run-concrete', 'wind'] as const;
+const WAV = (k: string) => (k.startsWith('step') && k !== 'steps') || k.startsWith('run-') || k === 'grass';
 type Sheet = typeof SHEETS[number];
 
 type AC = AudioContext;
@@ -201,9 +199,9 @@ export class Sound implements SoundSink {
 
   /** The one test step (sfx/step.wav, 0.24 s, the hit is right at the start). */
   private one(d: AudioNode, t: number, rate: number, surface: string | undefined, run: boolean, own: boolean) {
-    // v1.145.2 (Dainis): grass keeps its own walk/run steps; EVERY other surface (concrete, wood, steel…) plays the one
+    // v1.145.3 (Dainis): grass = one grass scuff (sfx/grass.wav) for walking AND running; EVERY other surface (concrete, wood, steel…) plays the one
     // running step (run-concrete) for walking AND running — only the pace changes.
-    const buf = surface === 'grass' ? this.bufs[run ? RUN.grass : ONE.grass] ?? this.bufs['run-concrete'] ?? this.bufs.step
+    const buf = surface === 'grass' ? this.bufs.grass ?? this.bufs['run-concrete'] ?? this.bufs.step
       : this.bufs['run-concrete'] ?? this.bufs.step;
     if (!buf) return;
     const c = this.ctx!;

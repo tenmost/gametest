@@ -1,6 +1,16 @@
 {
-  "current": "1.145.2",
+  "current": "1.145.3",
   "releases": [
+    {
+      "v": "1.145.3",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "New grass footsteps",
+      "new": [],
+      "fixed": [
+        "Walking and running on grass now use one soft grass sound — only the pace changes."
+      ]
+    },
     {
       "v": "1.145.2",
       "game": "extraction-raid",
