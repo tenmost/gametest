@@ -12,7 +12,7 @@ import { garageGeo } from '../garage/geo';
 import type { Military } from '../../sim/military';
 import { militaryGeo } from '../military/geo';
 import { type Mound, moundY } from '../../sim/vegetation';
-import { type VEmit, outN, carGeo } from '../vehicles/geo';
+import { type VEmit, outN, carGeo, truckGeo } from '../vehicles/geo';
 import { PAL } from '../vehicles/regions';
 
 export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
@@ -270,7 +270,11 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   { const [cx0, cz0, cx1, cz1] = d.road.crossing;
     for (let z = cz0 + 0.5; z < cz1 - 0.5; z += 1.0) flat('paint', cx0, z, cx1, z + 0.5, PY, white()); }
   // contact shadows under vehicles + props (darker asphalt)
-  for (const v of d.vehicles) { const s = VEH[v.kind]; flatR('paint', v.x, v.z, s.hw + 0.18, s.hl + 0.15, v.yaw, PY - 0.004, [0.42, 0.42, 0.43]); }
+  for (const v of d.vehicles) {
+    const s = VEH[v.kind], tip = Math.abs(v.flat ?? 0) > 1; // a vehicle on its side lies next to its own spot
+    const [x, z] = tip ? toWorld(v.x, v.z, v.yaw, -Math.sign(v.flat!) * s.h / 2, 0) : [v.x, v.z];
+    flatR('paint', x, z, (tip ? s.h / 2 : s.hw) + 0.18, s.hl + 0.15, v.yaw, PY - 0.004, [0.42, 0.42, 0.43]);
+  }
 
   // ------------------------------------------------------------------ label helpers (texture atlas, self-lit)
   /** Label on a ±x side of a local frame: z range a0..a1 (a0 = rear), y range. */
@@ -287,11 +291,17 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   // v1.146.0 cartoon vehicles: one painted atlas, rounded lofted shapes, every face wound away from a point inside it.
   // Each vehicle keeps one body colour for good: the first palette colour (from a start picked by its position)
   // that no vehicle within 32 m already has.
-  const placed: { x: number; z: number; p: number }[] = [];
+  const placed: { x: number; z: number; p: number; k: string }[] = [];
   const palFor = (v: DVehicle) => {
+    if (v.pal != null) { placed.push({ x: v.x, z: v.z, p: v.pal, k: v.kind }); return v.pal; }
+    // nobody within 32 m may share the colour; among the rest, the colour used least by this kind of vehicle wins
     const h = Math.abs(Math.floor(v.x * 7.31 + v.z * 13.17)) % PAL.length, near = new Set(placed.filter((q) => Math.hypot(q.x - v.x, q.z - v.z) < 32).map((q) => q.p));
-    let p = h; for (let k = 0; k < PAL.length; k++) { const c = (h + k * 3) % PAL.length; if (!near.has(c)) { p = c; break; } }
-    placed.push({ x: v.x, z: v.z, p }); return p;
+    let p = h, best = 1e9;
+    for (let k = 0; k < PAL.length; k++) {
+      const c = (h + k * 3) % PAL.length, score = (near.has(c) ? 1000 : 0) + placed.filter((q) => q.k === v.kind && q.p === c).length * 10 + k * 0.01;
+      if (score < best) { best = score; p = c; }
+    }
+    placed.push({ x: v.x, z: v.z, p, k: v.kind }); return p;
   };
   const vemit = (xf: XF, g: (ly: number) => number): VEmit => (P, uv, ref, k = 1) => {
     const W = P.map((q) => xf(q[0], q[1], q[2])), rW = xf(ref[0], ref[1], ref[2]);
@@ -315,6 +325,12 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       carGeo(vemit(xf, g), { pal: palFor(v), stripe: h % 3 === 0, smashed: !!v.smashed, flat: v.wreck || v.flat ? h % 4 : -1, q: quality });
       return;
     }
+    if (v.kind === 'van') { // v1.147.0: the vans are now small cargo trucks (same size + collision)
+      const h = Math.abs(Math.floor(v.x * 3.7 + v.z * 5.3));
+      const g = (ly: number) => (v.wreck ? 0.86 : 0.94) + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.8));
+      truckGeo(vemit(xf, g), { pal: palFor(v), smashed: !!v.smashed, flat: v.wreck && Math.abs(roll) < 1 ? h % 4 : -1, q: quality });
+      return;
+    }
     const body = (k = 1): Face => ({ m: 'vehicle', c: tint(v.color, k) });
     const glass = (): Face => ({ m: 'vehicle', c: v.smashed ? GLASS_X : GLASS });
     const dark: Face = { m: 'vehicle', c: DARK };
@@ -325,20 +341,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       panel(xf, 'z', zf, 1, -hw2, -hw2 + 0.32, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]); panel(xf, 'z', zf, 1, hw2 - 0.32, hw2, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]);
       panel(xf, 'z', zb, -1, -hw2, -hw2 + 0.26, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]); panel(xf, 'z', zb, -1, hw2 - 0.26, hw2, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]);
     };
-    if (v.kind === 'van') {
-      rbox(xf, -0.97, 0.32, -2.45, 0.97, 1.0, 2.45, v.color, 0.05, 0.05, 0.06, grime);
-      rbox(xf, -0.95, 1.0, -2.45, 0.95, 1.93, 1.05, v.color, 0.2, 0.001, 0.05, grime);
-      lprism(xf, 1.0, [-0.94, 0.94, 1.05, 2.05], 1.93, [-0.9, 0.9, 1.05, 1.3], { s: null, n: glass(), w: glass(), e: glass(), t: body(0.97), b: null });
-      for (const sd of [-1, 1] as (1 | -1)[]) {
-        panel(xf, 'x', 0.95 * sd, sd, -2.15, -0.25, 1.22, 1.74, 'vehicle', v.smashed ? GLASS_X : GLASS);
-        panel(xf, 'x', 0.95 * sd, sd, 0.05, 1.0, 1.22, 1.74, 'vehicle', GLASS);
-        panel(xf, 'x', 0.97 * sd, sd, -0.12, -0.08, 0.4, 1.0, 'vehicle', DARK); // sliding-door seam
-      }
-      panel(xf, 'z', -2.45, -1, -0.8, 0.8, 1.28, 1.76, 'vehicle', GLASS);
-      lbox(xf, -0.99, 0.28, 2.42, 0.99, 0.52, 2.56, all('vehicle', DARK)); lbox(xf, -0.99, 0.28, -2.56, 0.99, 0.52, -2.42, all('vehicle', DARK));
-      lights(2.45, -2.45, 0.76, 0.9);
-      for (const z of [1.6, -1.6]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.36, z, 0.36, 0.26, quality === 0 ? 8 : 12);
-    } else if (v.kind === 'suv') {
+    if (v.kind === 'suv') {
       // big black SUV (FBI): tall body, glass band, roof light bar base, FBI letters on the sides + bonnet
       rbox(xf, -0.98, 0.42, -2.4, 0.98, 1.12, 2.4, v.color, 0.1, 0.05, 0.06, grime);
       lprism(xf, 1.12, [-0.95, 0.95, -2.3, 1.15], 1.8, [-0.9, 0.9, -2.2, 0.62], { s: body(), n: glass(), w: body(), e: body(), t: body(1.1), b: null });

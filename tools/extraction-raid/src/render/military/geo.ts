@@ -233,7 +233,7 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     lbox(I, x - 0.06, h, z + r * 0.4, x + 0.06, h + 0.04, z + r * 0.4 + 0.12, all('metal', BK)); // bung
   } }
   // the minibus in the concrete building (shared district vehicle model)
-  C.vehicleGeo({ kind: 'van', x: m.hq.van.x, z: m.hq.van.z, yaw: m.hq.van.yaw, color: [0.52, 0.76, 0.34], rust: 0.2 });
+  C.vehicleGeo({ kind: 'van', x: m.hq.van.x, z: m.hq.van.z, yaw: m.hq.van.yaw, color: [0.52, 0.76, 0.34], rust: 0.2, pal: 3 });
 
   // ------------------------------------------------------------------ towers: braced legs, pyramid roof, searchlight
   for (const t of m.towers) {

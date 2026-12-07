@@ -3,7 +3,7 @@
 // (regions.ts / atlas.ts), so a whole car is ~600 triangles in ONE material that every vehicle on the map shares.
 // Faces are emitted in vehicle-local space (x right, y up, z = nose) with a reference point INSIDE the shape;
 // the emitter winds every face away from it, so no surface can end up facing inwards (= invisible from outside).
-import { type UVR, VR, CAR, at } from './regions';
+import { type UVR, VR, CAR, TRUCK, at } from './regions';
 
 export type V3 = [number, number, number];
 export type UV = [number, number];
@@ -168,4 +168,115 @@ export function wheel(E: VEmit, sx: number, xc: number, r: number, z: number, w:
   const out = ring(x1), inn = ring(x0);
   E(out.P, out.uv, [C[0] - sx, C[1], C[2]]);
   E(inn.P, inn.P.map(() => at(VR.dark, 0.5, 0.5)), [C[0] + sx, C[1], C[2]]);
+}
+
+// ======================================================================================= v1.147.0 cargo truck
+type Sec = { z: number; w: number; yb: number; yt: number; rt: number; rb?: number };
+/** Loft rounded-rect sections along z. uv(P, n, seg, bottom, t) gets the face's points, its outward unit normal,
+ *  and per point the round-the-section parameter t (0 = right bottom … 1 = left bottom). Flat end caps optional. */
+function loftZ(E: VEmit, S: Sec[], n: number, uv: (P: V3[], nrm: V3, bottom: boolean, t: number[]) => UV[], caps?: { back?: (p: V3) => UV; front?: (p: V3) => UV }) {
+  const ring = (s: Sec) => {
+    const R = rrect(s.w, s.yb, s.yt, s.rt, s.rb ?? 0.05, n), t = [0];
+    for (let k = 1; k < R.length; k++) t.push(t[k - 1] + Math.hypot(R[k].p[0] - R[k - 1].p[0], R[k].p[1] - R[k - 1].p[1]));
+    const L = t[t.length - 1]; return R.map((q, k) => ({ p: q.p, t: t[k] / L }));
+  };
+  for (let i = 0; i < S.length - 1; i++) {
+    const A = ring(S[i]), B = ring(S[i + 1]), za = S[i].z, zb = S[i + 1].z;
+    for (let k = 0; k < A.length; k++) {
+      const k2 = (k + 1) % A.length, bottom = k2 === 0;
+      const P: V3[] = [[A[k].p[0], A[k].p[1], za], [A[k2].p[0], A[k2].p[1], za], [B[k2].p[0], B[k2].p[1], zb], [B[k].p[0], B[k].p[1], zb]];
+      const ref: V3 = [0, (S[i].yb + S[i].yt) / 2, (za + zb) / 2], N = outN(P, ref), l = Math.hypot(...N) || 1;
+      E(P, uv(P, [N[0] / l, N[1] / l, N[2] / l], bottom, [A[k].t, bottom ? 1 : A[k2].t, bottom ? 1 : B[k2].t, B[k].t]), ref);
+    }
+  }
+  for (const [s, d, f] of [[S[0], -1, caps?.back], [S[S.length - 1], 1, caps?.front]] as [Sec, number, ((p: V3) => UV) | undefined][]) {
+    if (!f) continue;
+    const P = ring(s).map((q) => [q.p[0], q.p[1], s.z] as V3);
+    E(P, P.map(f), [0, (s.yb + s.yt) / 2, s.z - d]);
+  }
+}
+/** Soft, chunky tyre: rounded shoulders (3 bands across the width), rim painted on the outer face. */
+export function softWheel(E: VEmit, sx: number, xc: number, r: number, z: number, w: number, seg: number, flat: boolean) {
+  const xs = [xc - w / 2, xc - w * 0.3, xc + w * 0.3, xc + w / 2].map((x) => sx * x), rs = [r * 0.84, r, r, r * 0.84];
+  const sq = flat ? r * 0.3 : 0, cy = r - sq * 0.0;
+  const pt = (t: number, x: number, rr: number): V3 => {
+    let y = r + Math.cos(t) * rr, zz = z + Math.sin(t) * rr, xx = x;
+    const lim = r - rr * 0.45;
+    if (flat && y < lim) { const d = lim - y; y = lim - d * 0.25; zz = z + Math.sin(t) * rr * (1 + d * 1.2); xx = x + Math.sign(x) * d * 0.3; }
+    return [xx, Math.max(0.005, y - sq), zz];
+  };
+  const C: V3 = [sx * xc, cy - sq, z];
+  for (let b = 0; b < 3; b++) for (let k = 0; k < seg; k++) {
+    const a = (k / seg) * Math.PI * 2, c = ((k + 1) / seg) * Math.PI * 2, v0 = b / 3, v1 = (b + 1) / 3;
+    E([pt(a, xs[b], rs[b]), pt(c, xs[b], rs[b]), pt(c, xs[b + 1], rs[b + 1]), pt(a, xs[b + 1], rs[b + 1])],
+      [at(VR.tread, k / seg, v0), at(VR.tread, (k + 1) / seg, v0), at(VR.tread, (k + 1) / seg, v1), at(VR.tread, k / seg, v1)], C);
+  }
+  const face = (x: number, rr: number, reg: UVR) => { const P: V3[] = [], uv: UV[] = []; for (let k = 0; k < seg; k++) { const t = (k / seg) * Math.PI * 2; P.push(pt(t, x, rr)); uv.push(at(reg, 0.5 + 0.5 * Math.sin(t) * sx, 0.5 + 0.5 * Math.cos(t))); } return { P, uv }; };
+  const o = face(xs[3], rs[3], VR.rim), i = face(xs[0], rs[0], VR.dark);
+  E(o.P, o.uv, [C[0] - sx, C[1], C[2]]);
+  E(i.P, i.uv, [C[0] + sx, C[1], C[2]]);
+}
+/** Rounded mudguard arch over a wheel (half ring, thickness th, across x0..x1 on side sx). */
+function fender(E: VEmit, sx: number, x0: number, x1: number, cy: number, cz: number, R: number, th: number, seg: number, reg: UVR) {
+  const P = (a: number, rr: number, x: number): V3 => [sx * x, cy + Math.sin(a) * rr, cz + Math.cos(a) * rr];
+  for (let k = 0; k < seg; k++) {
+    const a = (k / seg) * Math.PI, b = ((k + 1) / seg) * Math.PI, m = (a + b) / 2;
+    const out: V3 = [sx * (x0 + x1) / 2, cy, cz], far: V3 = [sx * (x0 + x1) / 2, cy + Math.sin(m) * (R + 3), cz + Math.cos(m) * (R + 3)];
+    E([P(a, R + th, x0), P(b, R + th, x0), P(b, R + th, x1), P(a, R + th, x1)], [at(reg, 0, k / seg), at(reg, 0, (k + 1) / seg), at(reg, 1, (k + 1) / seg), at(reg, 1, k / seg)], out);
+    E([P(a, R, x0), P(b, R, x0), P(b, R, x1), P(a, R, x1)], [at(VR.dark, 0.5, 0.5), at(VR.dark, 0.5, 0.5), at(VR.dark, 0.5, 0.5), at(VR.dark, 0.5, 0.5)], far);
+    if (k === 0 || k === seg - 1) { const e = k === 0 ? a : b, f = k === 0 ? 1 : -1; // close the two ends of the arch
+      E([P(e, R, x0), P(e, R + th, x0), P(e, R + th, x1), P(e, R, x1)], [at(reg, 0, 0), at(reg, 0, 0.1), at(reg, 1, 0.1), at(reg, 1, 0)], [sx * (x0 + x1) / 2, cy + Math.sin(e + f * 0.3) * (R + th / 2), cz + Math.cos(e + f * 0.3) * (R + th / 2)]); }
+    for (const [x, d] of [[x0, -1], [x1, 1]] as [number, number][]) E([P(a, R, x), P(b, R, x), P(b, R + th, x), P(a, R + th, x)], [at(reg, 0.2, 0.2), at(reg, 0.4, 0.2), at(reg, 0.4, 0.4), at(reg, 0.2, 0.4)], [sx * (x - d), cy + Math.sin(m) * (R + th / 2), cz + Math.cos(m) * (R + th / 2)]);
+  }
+}
+
+export interface TruckOpts { pal: number; smashed: boolean; flat: number; q: 0 | 1 | 2 }
+/** Small cargo truck: rounded cab + short bonnet + canvas-covered bed, soft chunky tyres under mudguards. */
+export function truckGeo(E: VEmit, o: TruckOpts) {
+  const n = o.q === 0 ? 2 : 3, T = TRUCK, paint = VR.paint(o.pal), door = VR.truckDoor(o.pal), tarpR = VR.tarp(o.pal), D = at(VR.dark, 0.5, 0.5);
+  const dark = (P: V3[]) => P.map(() => D);
+  const paintUV = (P: V3[], nrm: V3) => P.map((p) => Math.abs(nrm[0]) > 0.6 ? at(paint, (p[2] + T.hl) / (2 * T.hl), Math.min(1, Math.max(0, (p[1] - 0.4) / 1.6)))
+    : Math.abs(nrm[1]) > Math.abs(nrm[2]) ? at(paint, (p[0] + 1) / 2, (p[2] + T.hl) / (2 * T.hl)) : at(paint, (p[0] + 1) / 2, Math.min(1, p[1] / 2)));
+  // ---------------------------------------------------------------- chassis + bed
+  softBar(E, 'z', -0.6, 0.42, -T.hl + 0.1, 0.6, 0.74, T.cab1 - 0.1, 0.05, 1, VR.dark);
+  softBar(E, 'z', -T.hw, 0.78, -T.hl, T.hw, 0.97, 0.72, 0.04, 1, VR.bed);
+  // ---------------------------------------------------------------- canvas tarp over the bed (slight sag in the middle)
+  loftZ(E, [{ z: -T.hl + 0.02, w: 0.95, yb: 0.95, yt: 1.94, rt: 0.36 }, { z: -0.85, w: 0.94, yb: 0.95, yt: 1.86, rt: 0.38 }, { z: 0.7, w: 0.95, yb: 0.95, yt: 1.93, rt: 0.36 }], n + 1,
+    (P, _nrm, bottom, t) => bottom ? dark(P) : P.map((p, i) => at(tarpR, (p[2] + T.hl) / (0.7 + T.hl), t[i])),
+    { back: (p) => at(tarpR, 0.5 + p[0] * 0.25, (p[1] - 0.95)), front: (p) => at(tarpR, 0.5 + p[0] * 0.25, (p[1] - 0.95)) });
+  // ---------------------------------------------------------------- cab
+  const cabUV = (P: V3[], nrm: V3, bottom: boolean) => bottom ? dark(P) : Math.abs(nrm[0]) > 0.7
+    ? P.map((p) => at(door, (p[2] - T.cab0) / (T.cab1 - T.cab0), Math.min(1, Math.max(0, (p[1] - T.cy0) / (T.cy1 - T.cy0))))) : paintUV(P, nrm);
+  loftZ(E, [{ z: T.cab0, w: 0.95, yb: T.cy0, yt: 1.9, rt: 0.24 }, { z: T.cab0 + 0.14, w: 0.97, yb: T.cy0, yt: T.cy1, rt: 0.26 }, { z: T.cab1 - 0.14, w: 0.97, yb: T.cy0, yt: T.cy1, rt: 0.26 }, { z: T.cab1, w: 0.94, yb: 0.8, yt: 1.88, rt: 0.24 }], n, cabUV,
+    { back: (p) => at(paint, (p[0] + 1) / 2, p[1] / 2), front: (p) => at(paint, (p[0] + 1) / 2, p[1] / 2) });
+  // windows: windscreen, side windows (painted, opaque), roof marker lights (off)
+  const zf = T.cab1 + 0.006, ws = o.smashed ? VR.windshieldX : VR.windshield;
+  E([[-0.8, 1.2, zf], [0.8, 1.2, zf], [0.78, 1.78, zf], [-0.78, 1.78, zf]], [at(ws, 1, 0), at(ws, 0, 0), at(ws, 0, 1), at(ws, 1, 1)], [0, 1.5, zf - 1]);
+  for (const sx of [-1, 1]) { const X = sx * 0.976; E([[X, 1.28, T.cab0 + 0.35], [X, 1.28, T.cab1 - 0.12], [X, 1.76, T.cab1 - 0.16], [X, 1.76, T.cab0 + 0.38]], [at(VR.rear, 0, 0), at(VR.rear, 1, 0), at(VR.rear, 1, 1), at(VR.rear, 0, 1)], [0, 1.5, (T.cab0 + T.cab1) / 2]); }
+  for (const x of [-0.45, 0, 0.45]) softBar(E, 'x', x - 0.1, T.cy1 - 0.02, T.cab1 - 0.3, x + 0.1, T.cy1 + 0.07, T.cab1 - 0.18, 0.03, 1, VR.amber);
+  for (const sx of [-1, 1]) { // mirrors on arms
+    softBar(E, 'x', sx > 0 ? 0.96 : -1.14, 1.5, T.cab1 - 0.08, sx > 0 ? 1.14 : -0.96, 1.54, T.cab1 - 0.04, 0.015, 1, VR.dark);
+    softBar(E, 'z', sx > 0 ? 1.1 : -1.2, 1.3, T.cab1 - 0.12, sx > 0 ? 1.2 : -1.1, 1.62, T.cab1, 0.03, 1, VR.bumper);
+  }
+  // ---------------------------------------------------------------- bonnet, grille, headlights (off), bumper with hooks
+  loftZ(E, [{ z: T.cab1 - 0.06, w: 0.9, yb: 0.5, yt: 1.16, rt: 0.2 }, { z: T.hl - 0.16, w: 0.9, yb: 0.5, yt: 1.13, rt: 0.22 }, { z: T.hl - 0.02, w: 0.85, yb: 0.52, yt: 1.06, rt: 0.18 }], n, (P, nrm, b) => b ? dark(P) : paintUV(P, nrm),
+    { back: (p) => at(paint, (p[0] + 1) / 2, p[1] / 2), front: (p) => at(paint, (p[0] + 1) / 2, p[1] / 2) });
+  const zn = T.hl - 0.012;
+  E([[-0.42, 0.58, zn], [0.42, 0.58, zn], [0.42, 1.0, zn], [-0.42, 1.0, zn]], [at(VR.grille, 0, 0), at(VR.grille, 1, 0), at(VR.grille, 1, 1), at(VR.grille, 0, 1)], [0, 0.8, zn - 1]);
+  for (const sx of [-1, 1]) disc(E, [sx * 0.64, 0.8, zn + 0.002], 0.14, [0, 0, 1], VR.head, n * 4);
+  softBar(E, 'x', -0.96, 0.4, T.hl - 0.06, 0.96, 0.6, T.hl + 0.1, 0.06, n, VR.bumper);
+  for (const sx of [-1, 1]) softBar(E, 'x', sx * 0.55 - 0.05, 0.46, T.hl + 0.1, sx * 0.55 + 0.05, 0.56, T.hl + 0.18, 0.02, 1, VR.amber);
+  // rear: bumper bar with tail lights + plate
+  softBar(E, 'x', -0.96, 0.55, -T.hl - 0.12, 0.96, 0.78, -T.hl + 0.02, 0.05, n, VR.bumper);
+  const zr = -T.hl - 0.126;
+  for (const sx of [-1, 1]) E([[sx * 0.62, 0.6, zr], [sx * 0.88, 0.6, zr], [sx * 0.88, 0.74, zr], [sx * 0.62, 0.74, zr]], [at(VR.tail, 0, 0), at(VR.tail, 1, 0), at(VR.tail, 1, 1), at(VR.tail, 0, 1)], [sx * 0.75, 0.67, zr + 1]);
+  E([[-0.2, 0.6, zr], [0.2, 0.6, zr], [0.2, 0.74, zr], [-0.2, 0.74, zr]], [at(VR.plate, 1, 0), at(VR.plate, 0, 0), at(VR.plate, 0, 1), at(VR.plate, 1, 1)], [0, 0.67, zr + 1]);
+  // fuel tank (rounded) on the left between the wheels
+  softBar(E, 'z', -0.98, 0.42, 0.2, -0.62, 0.74, 0.95, 0.14, n, VR.bumper);
+  // ---------------------------------------------------------------- wheels under rounded mudguards
+  const seg = o.q === 0 ? 10 : 14;
+  T.axle.forEach((z, ai) => [-1, 1].forEach((sx, si) => {
+    softWheel(E, sx, 0.8, T.r, z, 0.3, seg, o.flat === ai * 2 + si);
+    fender(E, sx, 0.62, 0.99, T.r, z, T.r + 0.08, 0.05, o.q === 0 ? 5 : 7, z > 0 ? paint : VR.bed);
+  }));
 }

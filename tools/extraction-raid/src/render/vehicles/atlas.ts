@@ -3,6 +3,7 @@
 // lights that are switched OFF, grille, rusty bumper metal, tyre tread, rusty orange rims, number plate.
 import { VA, ROW, PAL, PX, CAR } from './regions';
 
+
 declare const BABYLON: any;
 type G = CanvasRenderingContext2D;
 type Rect = readonly [number, number, number, number];
@@ -135,6 +136,8 @@ function parts(g: G) {
   { const [x, y, w, h] = PX.tread; g.fillStyle = '#2a2827'; g.fillRect(x, y, w, h); g.fillStyle = '#403d3b';
     for (let k = 0; k < 16; k++) { const X = x + k * 16; g.beginPath(); g.moveTo(X, y + 6); g.lineTo(X + 10, y + h / 2); g.lineTo(X, y + h - 6); g.lineTo(X + 6, y + h - 6); g.lineTo(X + 16, y + h / 2); g.lineTo(X + 6, y + 6); g.closePath(); g.fill(); } }
   { const [x, y, w, h] = PX.dark; g.fillStyle = '#28252a'; g.fillRect(x, y, w, h); }
+  { const [x, y, w, h] = PX.amber; g.fillStyle = '#7c4a1c'; g.fillRect(x, y, w, h); g.fillStyle = '#d78a2c'; g.fillRect(x + 8, y + 8, w - 16, h - 16); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(x + 12, y + 12, w - 30, 8); }
+  { const [x, y, w, h] = PX.bed; g.fillStyle = '#6a5038'; g.fillRect(x, y, w, h); g.fillStyle = '#4c3826'; for (let k = 0; k < 4; k++) g.fillRect(x, y + k * 16 + 14, w, 2); for (let i = 0; i < 3; i++) rust(g, r, x + r() * w, y + r() * h, 5); }
   for (const R of [PX.rim]) { // tyre wall + rusty orange rim, hub and nuts
     const [x, y, w] = R, cx = x + w / 2, cy = y + w / 2, R0 = w / 2;
     g.fillStyle = '#242221'; g.fillRect(x, y, w, w);
@@ -151,6 +154,47 @@ function parts(g: G) {
   }
 }
 
+/** Canvas tarp over the cargo bed: u = along the truck, v = round the section (0/1 = the two bottom hems, .5 = top).
+ *  Beige canvas, folds, a band in the truck's colour on both sides, straps, patches, ivy hanging down. */
+function tarp(g: G, R: Rect, col: [number, number, number], r: () => number) {
+  const [x, y, w, h] = R, bz: [number, number, number] = [214, 184, 140];
+  g.fillStyle = rgb(bz); g.fillRect(x, y, w, h);
+  for (let i = 0; i < 9; i++) { const X = x + (i + 0.5) * w / 9; const gr = g.createLinearGradient(X - 14, 0, X + 14, 0); gr.addColorStop(0, 'rgba(120,90,60,0)'); gr.addColorStop(0.5, 'rgba(120,90,60,0.22)'); gr.addColorStop(1, 'rgba(120,90,60,0)'); g.fillStyle = gr; g.fillRect(X - 14, y, 28, h); }
+  const gt = g.createLinearGradient(0, y, 0, y + h); gt.addColorStop(0, 'rgba(80,55,35,0.35)'); gt.addColorStop(0.18, 'rgba(255,240,210,0)'); gt.addColorStop(0.5, 'rgba(255,245,220,0.25)'); gt.addColorStop(0.82, 'rgba(255,240,210,0)'); gt.addColorStop(1, 'rgba(80,55,35,0.35)');
+  g.fillStyle = gt; g.fillRect(x, y, w, h);
+  for (const v of [0.2, 0.8]) { // painted band in the truck colour (chipped)
+    g.fillStyle = rgb(col, 0.95); g.beginPath(); g.moveTo(x, y + h * (v - 0.05)); g.lineTo(x + w, y + h * (v - 0.07)); g.lineTo(x + w, y + h * (v + 0.04)); g.lineTo(x, y + h * (v + 0.05)); g.closePath(); g.fill();
+    for (let i = 0; i < 8; i++) blob(g, r, x + r() * w, y + h * (v + (r() - 0.5) * 0.08), 4, 3, rgb(bz));
+  }
+  for (const v of [0.04, 0.96]) { g.fillStyle = '#7a5a3a'; g.fillRect(x, y + h * v - 3, w, 6); } // hems
+  for (let i = 0; i < 6; i++) { const X = x + (i + 0.5) * w / 6; g.fillStyle = '#5e4630'; g.fillRect(X - 3, y, 6, h * 0.12); g.fillRect(X - 3, y + h * 0.88, 6, h * 0.12); g.fillStyle = '#c87a2e'; g.fillRect(X - 5, y + h * 0.08, 10, 6); g.fillRect(X - 5, y + h * 0.92 - 6, 10, 6); }
+  for (let i = 0; i < 3; i++) { const px = x + 20 + r() * (w - 40), py = y + h * (0.3 + r() * 0.4); g.fillStyle = 'rgba(150,120,85,0.9)'; g.fillRect(px, py, 22, 16); g.strokeStyle = 'rgba(90,65,40,0.8)'; g.setLineDash([3, 3]); g.strokeRect(px, py, 22, 16); g.setLineDash([]); }
+  for (let i = 0; i < 4; i++) { const px = x + r() * w, py = y + h * (0.35 + r() * 0.3); blob(g, r, px, py, 10, 6, 'rgba(95,70,45,0.35)'); } // stains
+  // ivy hanging over the top, down both sides
+  for (let k = 0; k < 2; k++) {
+    const X = x + w * (0.15 + r() * 0.6);
+    g.strokeStyle = '#3d6b25'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X, y + h * 0.5);
+    for (const s of [-1, 1]) { g.moveTo(X, y + h * 0.5); let cx = X, cy = y + h * 0.5; for (let i = 0; i < 7; i++) { cx += (r() - 0.5) * 10; cy += s * h * 0.055; g.lineTo(cx, cy); } }
+    g.stroke();
+    for (let i = 0; i < 18; i++) { const s = r() < 0.5 ? -1 : 1, cy = y + h * (0.5 + s * r() * 0.38), cx = X + (r() - 0.5) * 16; g.fillStyle = r() < 0.5 ? '#5fa236' : '#86c447'; g.beginPath(); g.ellipse(cx, cy, 5, 3, r() * 3, 0, 7); g.fill(); }
+  }
+}
+/** Truck cab door: u 0 = back of the cab → 1 = front, top = roof. Door panel, handle, step, rust, moss. */
+function truckDoor(g: G, R: Rect, col: [number, number, number], r: () => number) {
+  const [x, y, w, h] = R;
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, rgb(col, 1.22)); gr.addColorStop(0.15, rgb(col, 1.06)); gr.addColorStop(0.8, rgb(col, 0.95)); gr.addColorStop(1, rgb(col, 0.72));
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  rrPath(g, x + w * 0.12, y + h * 0.08, w * 0.72, h * 0.8, 14); g.strokeStyle = rgb(col, 0.45); g.lineWidth = 3; g.stroke();
+  rrPath(g, x + w * 0.12 + 2, y + h * 0.08 + 3, w * 0.72, h * 0.8, 14); g.strokeStyle = rgb(col, 1.3, 0.7); g.lineWidth = 1.5; g.stroke();
+  rrPath(g, x + w * 0.2, y + h * 0.5, 34, 10, 4); g.fillStyle = '#3a3634'; g.fill();
+  g.fillStyle = '#5a5550'; g.fillRect(x + w * 0.2, y + h * 0.9, w * 0.6, 8); // step
+  for (let i = 0; i < 6; i++) blob(g, r, x + r() * w, y + h * (0.2 + r() * 0.5), w * 0.08, h * 0.08, rgb(col, 1.15, 0.35));
+  chips(g, r, x, y + 10, w, h - 20, 12, 3);
+  for (let i = 0; i < 3; i++) rust(g, r, x + w * (0.1 + r() * 0.8), y + h * (0.78 + r() * 0.15), 6 + r() * 5);
+  rust(g, r, x + w * (0.3 + r() * 0.5), y + h * (0.25 + r() * 0.3), 5);
+  moss(g, r, x + w * (0.2 + r() * 0.6), y + h - 6, 9);
+}
+
 let cached: HTMLCanvasElement | null = null;
 export function paintVehicleAtlas(): HTMLCanvasElement {
   if (cached) return cached;
@@ -162,7 +206,8 @@ export function paintVehicleAtlas(): HTMLCanvasElement {
     carSide(g, PX.carSide(p), col, r);
     paintPanel(g, PX.paint(p), col, r, false);
     paintPanel(g, PX.stripe(p), col, r, true);
-    paintPanel(g, PX.spare(p), mixc(col, [140, 130, 120], 0.15), r, false);
+    tarp(g, PX.tarp(p), col, r);
+    truckDoor(g, PX.truckDoor(p), col, r);
   });
   const r = rng(77);
   glass(g, PX.windshield, r, 'front', false); glass(g, PX.windshieldX, r, 'front', true);

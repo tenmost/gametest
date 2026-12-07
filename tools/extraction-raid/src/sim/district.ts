@@ -8,7 +8,7 @@ import type { Box } from './mapData';
 /** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
 export type R2 = [number, number, number, number];
 export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker' | 'pickup';
-export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number; /** suv without the FBI letters + light bar */ civil?: boolean; /** abandoned wreck: dirty, a flat tyre, a door left open (render only) */ wreck?: boolean }
+export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number; /** suv without the FBI letters + light bar */ civil?: boolean; /** abandoned wreck: dirty, a flat tyre, a door left open (render only) */ wreck?: boolean; /** fixed body colour (index into the vehicle palette) */ pal?: number }
 export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
 export interface DLamp { x: number; z: number; yaw: number; lean?: number }
@@ -69,11 +69,14 @@ export function vehicleBoxes(v: DVehicle): Box[] {
     const f = (mid + d.hl) / (2 * d.hl); // 0 = rear, 1 = nose
     let h: number = d.h;
     if (v.kind === 'car') h = f < 0.22 ? 1.0 : f > 0.75 ? 0.95 : d.h;
-    if (v.kind === 'van') h = f > 0.8 ? 1.25 : d.h;
     if (v.kind === 'lorry') h = f > 0.74 ? 2.9 : d.h;
     if (v.kind === 'suv') h = f > 0.8 ? 1.2 : d.h;
     if (v.kind === 'tanker') h = f > 0.74 ? 2.9 : d.h;
     if (v.kind === 'pickup') h = f < 0.42 ? 1.05 : f > 0.82 ? 1.15 : d.h;
+    if (Math.abs(v.flat ?? 0) > 1) { // lying on its side: the roof points sideways, the body is 2·hw high
+      const s = Math.sign(v.flat!), [cx, cz] = toWorld(v.x, v.z, v.yaw, -s * h / 2, mid);
+      out.push(obb(cx, cz, h / 2, (b - a) / 2, v.yaw, 0, 2 * d.hw)); continue;
+    }
     const [cx, cz] = toWorld(v.x, v.z, v.yaw, 0, mid);
     out.push(obb(cx, cz, d.hw, (b - a) / 2, v.yaw, 0, h));
   }
@@ -165,7 +168,7 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     { kind: 'suv', x: 24.6, z: lotN - 7.4, yaw: 1.95, color: [0.78, 0.76, 0.7], rust: 0.5, civil: true, wreck: true, smashed: true },
     { kind: 'pickup', x: LX + 1.6, z: -19.5, yaw: 0.12, color: [0.42, 0.56, 0.36], rust: 0.8, wreck: true, flat: 0.05 },
     { kind: 'car', x: -63.5, z: RZ + 2.2, yaw: 1.72, color: [0.86, 0.84, 0.78], rust: 0.7, wreck: true, smashed: true },
-    { kind: 'van', x: 16, z: NZ + 1.4, yaw: 1.66, color: [0.38, 0.5, 0.62], rust: 0.6, wreck: true },
+    { kind: 'van', x: 16, z: NZ + 1.4, yaw: 1.66, color: [0.38, 0.5, 0.62], rust: 0.6, wreck: true, smashed: true, flat: Math.PI / 2 }, // tipped over on its side
     { kind: 'pickup', x: 73.5, z: RZ + 2.0, yaw: -1.85, color: [0.7, 0.42, 0.3], rust: 0.9, wreck: true, flat: -0.05 },
     { kind: 'car', x: LX - 1.0, z: 18, yaw: 0.18, color: [0.55, 0.6, 0.48], rust: 0.8, wreck: true, flat: 0.06 },
     // road block 1: north branch (two cars across, a barrier, a gap by the east kerb)

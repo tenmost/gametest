@@ -1,6 +1,17 @@
 {
-  "current": "1.146.0",
+  "current": "1.147.0",
   "releases": [
+    {
+      "v": "1.147.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Cargo trucks instead of vans",
+      "new": [
+        "The vans are now rounded cartoon cargo trucks with a canvas cover, big soft tyres, mudguards and a different colour each.",
+        "One truck lies tipped over on its side in the road."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.146.0",
       "game": "extraction-raid",
