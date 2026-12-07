@@ -298,6 +298,8 @@ export class Lobby {
     return `<section class="lb-settings card">
       <label class="lb-set"><span>Look sensitivity <b>${st.sensitivity.toFixed(2)}×</b></span><input type="range" min="0.3" max="2.5" step="0.05" value="${st.sensitivity}" data-set="sensitivity"></label>
       <label class="lb-set"><span>Graphics</span><select data-set="graphics">${(['auto', 'low', 'medium', 'high'] as const).map((g) => `<option value="${g}"${(st.graphics ?? 'auto') === g ? ' selected' : ''}>${{ auto: 'Auto (recommended)', low: 'Low — fastest', medium: 'Medium', high: 'High — sharpest textures' }[g]}</option>`).join('')}</select><span class="lb-note">Used from the next raid.</span></label>
+      <label class="lb-set"><span>Sound volume <b>${Math.round((st.volume ?? 0.8) * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${st.volume ?? 0.8}" data-set="volume"></label>
+      <label class="lb-set lb-check"><input type="checkbox" ${st.voices !== false ? 'checked' : ''} data-set="voices"><span>Enemy voices (they shout when they spot you; uses your browser's speech)</span></label>
       <div class="lb-set"><span>Touch controls</span><button class="ib" data-act="hud">Customize controls…</button><span class="lb-note">Move, resize and fade the on-screen buttons and the minimap. ${st.hudLayout && Object.keys(st.hudLayout).length ? 'Custom layout in use.' : 'Default layout.'}</span></div>
       <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>
       <div class="lb-set"><span>Profile</span>
@@ -349,9 +351,12 @@ export class Lobby {
     if (k === 'sensitivity') s.sensitivity = +t.value;
     if (k === 'showFps') s.showFps = t.checked;
     if (k === 'graphics') s.graphics = t.value as typeof s.graphics;
+    if (k === 'volume') s.volume = +t.value;
+    if (k === 'voices') s.voices = t.checked;
     this.svc.saveSettings(s);
     this.onSettings(s);
     if (k === 'sensitivity') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${s.sensitivity.toFixed(2)}×`; }
+    if (k === 'volume') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${Math.round(s.volume! * 100)}%`; }
   }
 
   private selAt(el: HTMLElement | null): Sel | null {

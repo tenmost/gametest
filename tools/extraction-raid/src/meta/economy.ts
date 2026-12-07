@@ -15,7 +15,7 @@ export interface Profile {
   /** What the player takes into the next raid (equipment, backpack contents, hotbar). */
   loadout: Inventory;
   stats: { raids: number; extracted: number; died: number; mia: number };
-  settings: { sensitivity: number; showFps: boolean; graphics?: 'auto' | 'low' | 'medium' | 'high'; /** Custom touch HUD (positions, sizes, opacity); absent = default layout. */ hudLayout?: HudLayout };
+  settings: { sensitivity: number; showFps: boolean; graphics?: 'auto' | 'low' | 'medium' | 'high'; /** Sound volume 0–1 (default 0.8). */ volume?: number; /** Enemy voices (text-to-speech), default on. */ voices?: boolean; /** Custom touch HUD (positions, sizes, opacity); absent = default layout. */ hudLayout?: HudLayout };
   /** Raid currently in progress. While set, the loadout is "inside the raid" and can't be touched. */
   activeRaid: { id: string; startedAt: number } | null;
   /** When this copy was last saved (ms). Used to pick the newest copy between devices / the cloud. */

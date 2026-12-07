@@ -159,6 +159,9 @@ export class EnemySystem {
     });
   }
 
+  /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */
+  spawnAt(kind: EnemyKind, pos: V3): Enemy { return this.add(5000 + this.enemies.length, kind, pos, 'test', [pos], null); }
+
   private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']): Enemy {
     const type = ENEMY_TYPES[kind], r = this.rng;
     const source = LOOT_SOURCES[kind] ? kind : 'boss';

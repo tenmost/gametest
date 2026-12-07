@@ -29,6 +29,8 @@ import type { World, PlayerState } from './sim/World';
 import { HudEditor } from './ui/HudEditor';
 import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
+import { Sound } from './audio/Sound';
+import { AudioDirector } from './audio/AudioDirector';
 
 declare const BABYLON: any;
 
@@ -66,8 +68,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const lobby = new Lobby(profiles);
   const gfxQ = new URLSearchParams(location.search).get('gfx'); // testing: ?gfx=low|medium|high
   const quality = () => resolveQuality(gfxQ ?? profiles.get().settings.graphics, mobile);
+  // Sound (v1.126.0): all synthesised; the audio context starts on the first click / key / touch.
+  const sound = new Sound();
+  (window as any).__sound = sound;
+  for (const ev of ['pointerdown', 'keydown', 'touchstart'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true, passive: true });
+  let audio: AudioDirector | null = null;
   const applySettings = () => {
     const st = profiles.get().settings;
+    sound.setVolume(st.volume ?? 0.8); sound.voicesOn = st.voices !== false;
     input.sens = st.sensitivity;
     document.getElementById('fps')!.style.display = st.showFps ? '' : 'none';
     prewarmEnvTextures(quality()); // paint the warehouse + surroundings textures in idle time while the player is in the lobby
@@ -150,6 +158,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     me = world.players.get(session.localId)!;
     const names = session.names;
     renderer = new Renderer(engine, world, session.localId, quality(), (id) => names?.get(id) ?? 'Player');
+    audio = new AudioDirector(sound, world.map); audio.voices = profiles.get().settings.voices !== false;
     input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
     touch.releaseAll(); touch.show(isTouch());
     minimap.setWorld(world, me);
@@ -173,7 +182,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       && !confirm('Your friends are still in the raid. It runs in your game: if you leave now, the raid ends for them and they lose what they carry. Leave anyway?')) return;
     results.hide();
     session?.dispose();
-    renderer?.dispose(); renderer = null; session = null;
+    renderer?.dispose(); renderer = null; session = null; audio = null; sound.hush();
     room.setBusy(false);
     if (room.connected) room.leave(); // a match is one raid; search again for the next one
     if (inv.open) inv.toggle(false);
@@ -309,6 +318,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
 
     for (const e of session!.drainEvents()) {
       if ('player' in e && e.player !== session!.localId) continue; // only this player's events
+      audio?.event(e, session!.localId, world);
       if (e.type === 'hit' && e.owner === session!.localId) {
         hud.hitMarker(e.zone === 'head');
         renderer!.flashTarget(e.victim);
@@ -356,6 +366,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       results.show(pendingResult);
     }
 
+    audio?.update(world, session!.localId, input.yaw, dt);
     const zoom = renderer!.sync(alpha, input.yaw, input.pitch, dt, input.aim && !inv.open);
     input.lookScale = zoom;
     renderer!.scene.render();
