@@ -1,6 +1,20 @@
 {
-  "current": "1.126.1",
+  "current": "1.127.0",
   "releases": [
+    {
+      "v": "1.127.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Sound!",
+      "new": [
+        "Footsteps — yours and every enemy's, and they sound different on roads, grass, dirt and wooden floors",
+        "The axe whooshes, the Arrow Thrower twangs, the Stone Thrower thwacks, and you hear arrows fly past your head",
+        "Hits sound different on bodies and on armour, crates knock and crash when you smash them",
+        "Enemies talk: \"Hey, who's there?\", \"Get out of my territory!\", \"Where did he go?\" — scavengers sound nervous, bandits rough, elite guards talk on the radio, the bosses are deep and scary",
+        "Sound volume and enemy voices can be changed in Settings"
+      ],
+      "fixed": []
+    },
     {"v": "1.126.1", "game": "site", "date": "2026-12-07", "title": "Light mode leaves the games alone", "new": [], "fixed": ["Switching the website to light mode no longer changes colours around the game — the game window and the bar under it stay dark"]},
     {"v": "1.126.0", "game": "stunt-bike", "date": "2026-12-07", "title": "Stunt Bike: real riding skill", "new": ["The bike no longer lands by itself — in the air GAS tips the bike forward and BRAKE tips it back, so you have to land on both wheels", "Riding fast over bumps and small hills now throws you into the air — just holding gas won't get you through any more", "Flips: hold BRAKE on a big jump, then tap GAS to stop the spin and land"], "fixed": []},
     {
