@@ -24,12 +24,13 @@ function init() {
     scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
     const cam = new BABYLON.ArcRotateCamera('pc', Math.PI / 2, 1.42, 4.3, new BABYLON.Vector3(0, 0.98, 0), scene);
     cam.fov = 0.6; cam.minZ = 0.1;
-    const hemi = new BABYLON.HemisphericLight('ph', new BABYLON.Vector3(0.2, 1, -0.3), scene);
-    hemi.intensity = 0.85; hemi.groundColor = new BABYLON.Color3(0.32, 0.3, 0.3);
-    const key = new BABYLON.DirectionalLight('pk', new BABYLON.Vector3(-0.5, -0.6, 0.7), scene); key.intensity = 0.75;
-    const shadow = BABYLON.MeshBuilder.CreateDisc('psh', { radius: 0.42, tessellation: 24 }, scene);
-    shadow.rotation.x = Math.PI / 2; shadow.position.y = 0.01;
-    const sm = new BABYLON.StandardMaterial('pshm', scene); sm.diffuseColor = BABYLON.Color3.Black(); sm.alpha = 0.25; sm.disableLighting = true; shadow.material = sm;
+    // Lit to match the lobby picture (sunny forest camp): warm dirt bounce from below, warm key from the
+    // campfire side (screen right), a soft green-gold rim from the sunbeams behind.
+    const hemi = new BABYLON.HemisphericLight('ph', new BABYLON.Vector3(0.1, 1, -0.2), scene);
+    hemi.intensity = 0.72; hemi.diffuse = new BABYLON.Color3(1, 0.96, 0.86); hemi.groundColor = new BABYLON.Color3(0.52, 0.36, 0.24);
+    const key = new BABYLON.DirectionalLight('pk', new BABYLON.Vector3(0.55, -0.55, -0.62), scene); key.intensity = 0.8; key.diffuse = new BABYLON.Color3(1, 0.8, 0.56);
+    const rim = new BABYLON.DirectionalLight('pr', new BABYLON.Vector3(0.35, -0.3, 0.9), scene); rim.intensity = 0.55; rim.diffuse = new BABYLON.Color3(0.95, 1, 0.7); rim.specular = BABYLON.Color3.Black();
+    // (the contact shadow, warm light pool and mist under the feet are drawn by the lobby's CSS: .lb-shade/.lb-glow/.lb-mist)
     P = { canvas, engine, scene, cam, key, ch: null, gearKey: '', t: 0, last: 0, yaw: 0.45, drag: null };
     // drag to turn the character
     canvas.addEventListener('pointerdown', (e) => { P!.drag = e.clientX; canvas.setPointerCapture(e.pointerId); });

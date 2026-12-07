@@ -9,7 +9,7 @@ import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
 import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
-import { campScene, NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
+import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
 
 const SLOT_LABEL: Record<EquipSlot, string> = {
   helmet: 'Helmet', armor: 'Body armour', backpack: 'Backpack', primary: 'Primary weapon', secondary: 'Secondary weapon', melee: 'Melee weapon',
@@ -140,7 +140,7 @@ export class Lobby {
     const level = 1 + Math.floor(p.stats.extracted / 3), xp = p.stats.extracted % 3;
     const nav = (s: Section, t: string) => `<button class="lb-nav-b${s === 'play' ? ' play' : ''}${this.section === s ? ' on' : ''}" data-sec="${s}"><i>${NAV_ICON[s]}</i><span>${t}</span></button>`;
     this.el.innerHTML = `
-      <div class="lb-bg">${campScene()}</div>
+      <div class="lb-bg"></div>
       <div class="lb-frame">
         <header class="lb-head">
           <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>
@@ -179,7 +179,7 @@ export class Lobby {
     const info = (ic: string, t: string, cls = '') => `<li class="${cls}"><b>${ic}</b><span>${t}</span></li>`;
     return `
       <section class="lb-play">
-        <div class="lb-char">${figure(p)}<div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
+        <div class="lb-char"><i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i><div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
         <div class="lb-lo lb-panel"><h3>Current loadout</h3>${rows}
           <ul class="lb-info">
             ${noWeapon ? info('🪓', `No weapon equipped: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}

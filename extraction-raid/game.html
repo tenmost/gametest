@@ -208,8 +208,29 @@
     --fh: 'Lilita One', system-ui, sans-serif;
     padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   #lobby.show { display: flex; align-items: stretch; justify-content: center; }
-  .lb-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-  .lb-camp { width: 100%; height: 100%; display: block; }
+  .lb-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #3d6b3a url('lobby-bg.jpg?v=1') center 62% / cover no-repeat; }
+  .lb-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, transparent 55%, rgba(8,28,30,.42) 100%); }
+  @media (max-width: 1000px), (max-height: 560px) { .lb-bg { background-image: url('lobby-bg-s.jpg?v=1'); } }
+  /* the character stands IN the picture: warm light pool + low drifting dust/mist over the feet + sunlit motes */
+  /* feet sit at ~17 % from the bottom of .lb-char (camera target is fixed), so everything is sized in cqh */
+  .lb-glow { position: absolute; left: 50%; bottom: 10cqh; width: 62cqh; height: 15cqh; transform: translateX(-50%); z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 55%, rgba(255,200,130,.42), rgba(255,170,90,.14) 45%, transparent 70%); }
+  .lb-shade { position: absolute; left: 50%; bottom: 12.6cqh; width: 44cqh; height: 9cqh; transform: translateX(-52%); z-index: 0; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(38,18,6,.8), rgba(38,18,6,.62) 50%, rgba(38,18,6,.3) 78%, transparent 100%); }
+  .lb-shade::after { content: ''; position: absolute; right: 45%; top: 32%; width: 110%; height: 70%; transform: rotate(7deg); transform-origin: right center;
+    background: radial-gradient(closest-side, rgba(38,18,6,.4), rgba(38,18,6,.18) 60%, transparent 100%); }
+  .lb-char > .lb-3d, .lb-char > svg { position: relative; z-index: 1; }
+  .lb-mist { position: absolute; left: 50%; bottom: 3cqh; width: 84cqh; height: 12cqh; transform: translateX(-50%); z-index: 2; pointer-events: none; opacity: .8;
+    background: radial-gradient(ellipse 30% 40% at 26% 60%, rgba(255,240,215,.32), transparent 72%), radial-gradient(ellipse 30% 40% at 74% 64%, rgba(255,236,205,.28), transparent 72%),
+      radial-gradient(ellipse 55% 42% at 50% 78%, rgba(250,232,200,.34), transparent 74%);
+    filter: blur(4px); animation: lbMist 9s ease-in-out infinite alternate; }
+  @keyframes lbMist { from { transform: translateX(-53%) scaleX(1); opacity: .7; } to { transform: translateX(-47%) scaleX(1.06); opacity: .9; } }
+  .lb-motes { position: absolute; inset: 18% 10% 6%; z-index: 2; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(255,240,190,.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgba(255,226,150,.75) 0 1.2px, transparent 2.2px), radial-gradient(circle, rgba(255,250,215,.8) 0 1px, transparent 2px);
+    background-size: 160px 190px, 230px 150px, 120px 210px; background-position: 10px 20px, 80px 60px, 40px 120px; opacity: .7; animation: lbMotes 14s linear infinite; }
+  @keyframes lbMotes { to { background-position: 40px -170px, 50px -90px, 70px -90px; } }
+  @media (prefers-reduced-motion: reduce) { .lb-mist, .lb-motes { animation: none; } }
+  .lb-stash .lb-glow, .lb-stash .lb-mist, .lb-stash .lb-motes { display: none; }
   .lb-frame { position: relative; z-index: 1; width: min(1500px, 100%); min-height: 100%; display: flex; flex-direction: column; gap: 10px; }
   .lb-panel, .lb-main .card { background: linear-gradient(#2468b8, #17427e); border: 2px solid var(--nvB); border-radius: 14px;
     box-shadow: 0 4px 0 var(--nvS), 0 10px 24px rgba(0,20,60,.3), inset 0 1px 0 rgba(255,255,255,.28); }
@@ -248,10 +269,10 @@
   .lb-toast.show { opacity: 1; }
   /* Play */
   .lb-play { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 340px); gap: 14px; }
-  .lb-char { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; position: relative; }
+  .lb-char { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; position: relative; isolation: isolate; container-type: size; }
   .lb-char .lb-3d { width: 100%; height: 100%; min-height: 200px; display: block; touch-action: pan-y; }
   .lb-fig { height: 100%; max-height: 420px; width: auto; min-height: 120px; }
-  .lb-char-cap { font: 700 12px system-ui, sans-serif; margin-top: 4px; background: rgba(12,42,85,.75); border: 2px solid rgba(108,192,255,.6); border-radius: 999px; padding: 4px 12px; }
+  .lb-char-cap { position: relative; z-index: 3; font: 700 12px system-ui, sans-serif; margin-top: 4px; background: rgba(12,42,85,.75); border: 2px solid rgba(108,192,255,.6); border-radius: 999px; padding: 4px 12px; }
   .lb-lo { overflow: auto; align-self: start; max-height: 100%; padding: 12px !important; }
   .lb-lo-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; background: rgba(8,30,66,.55);
     border: 1px solid rgba(108,192,255,.35); border-radius: 10px; padding: 6px 8px; margin-bottom: 6px; }
@@ -481,7 +502,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.134.0"></script>
+<script src="game.js?v=1.135.0"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.
