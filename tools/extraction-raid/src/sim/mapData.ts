@@ -7,6 +7,7 @@ import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
 /** Warehouse 2 = Warehouse 1 moved by this (yard x -37..-7.5, z 33..65). */
+export interface WhProps { racks: [number, number, number, number, number][]; crates: { x: number; z: number; s: number; y: number }[]; boxes: Box[] }
 export const DEPOT2_OFF = [41.5, 78] as const;
 import { buildDistrict, type District } from './district';
 
@@ -63,6 +64,8 @@ export interface MapData {
   depot: Depot;
   /** Warehouse 2: the same cartoon depot north of the main warehouse, other racks/crates inside. */
   depot2: Depot;
+  /** Main warehouse props in the cartoon style (storage racks along the shop walls, crates in three sizes). */
+  whProps: WhProps;
   /** Abandoned military base in the north-west corner (extraction A on its helipad; render/military). */
   military: Military;
 }
@@ -175,6 +178,7 @@ export function buildRaidMap(): MapData {
   //   winding corridors / containers ─ strip ─ tunnel door
   //   ════ solid divider (window only above the stair platform) ════
   //   shop / retail area (main entrance south, side entrances west + east)
+  const whProps: WhProps = { racks: [], crates: [], boxes: [] };
   const WH = 7; // wall height = roof height: every inner wall is sealed to the roof
   const wx0 = X(127), wx1 = X(232), wz0 = Z(287), wz1 = Z(183); // ≈ 47 × 47 m
   const DIV = -6; // divider wall between the shop and the restricted zone
@@ -195,8 +199,9 @@ export function buildRaidMap(): MapData {
   const PX0 = ix0, PX1 = -19.6; // platform x range
   wallX(DIV, ix0, ix1, [[(PX0 + PX1) / 2, PX1 - PX0, SILL, 5.8]]);
 
-  // 2) Shop / retail area (z iz0..DIV): a few shelves, checkouts by the main entrance, pallets.
-  for (const x of [-12, -4, 4, 12]) {
+  // 2) Shop / retail area (z iz0..DIV): two shelf aisles in the middle, checkouts by the main entrance, pallets,
+  //    cartoon storage racks along the walls + crates in three sizes (drawn by the toon kit, `whProps`).
+  for (const x of [-4, 4]) {
     const za = -22, zb = -13, zc = (za + zb) / 2, L = zb - za;
     boxes.push(box(x - 0.35, 0, zc - L / 2, x + 0.35, 2.2, zc + L / 2, 'shelf'));
     boxes.push(box(x - 0.75, 0, zc - L / 2, x + 0.75, 0.35, zc + L / 2, 'shelf'));
@@ -206,6 +211,27 @@ export function buildRaidMap(): MapData {
   for (const x of [-9, 9]) { boxes.push(box(x - 0.5, 0, iz0 + 3, x + 0.5, 1, iz0 + 5.4, 'counter')); loot.push({ pos: v3(x, 1, iz0 + 4.2), tier: 'mid' }); }
   for (const [x, z] of [[-20, -24], [19, -24], [19, -9]]) { boxes.push(box(x - 1, 0, z - 1, x + 1, 1.4, z + 1, 'pallet')); loot.push({ pos: v3(x, 1.4, z), tier: 'mid' }); }
   addContainer(-21.5, -16, 'mid'); addContainer(21.3, -19, 'mid');
+  {
+    const RD = 0.85, RH2 = 2.5, [sx0, sz0, sx1, sz1] = [ix0 + 0.2, iz0 + 0.2, ix1 - 0.2, DIV - 0.35]; // 20 cm off the shop walls
+    whProps.racks.push(
+      [sx0, -25.4, sx0 + RD, -18.0, RH2], [sx1 - RD, -25.4, sx1, -18.0, RH2], [sx1 - RD, -11.6, sx1, -7.0, RH2], // west / east walls
+      [-21.6, sz0, -12.6, sz0 + RD, RH2], [12.6, sz0, 21.6, sz0 + RD, RH2], // south wall, either side of the checkouts
+      [2.0, sz1 - RD, 10.0, sz1, RH2], [12.5, sz1 - RD, 20.5, sz1, RH2]); // divider (shop side)
+    const L = 1.5, M = 1.1, S = 0.8, put = (x: number, z: number, sz: number, on = 0) => whProps.crates.push({ x, z, s: sz, y: on });
+    put(-21.6, -20.0, L); put(-21.7, -20.1, S, L); put(-14.5, -24.0, M); put(-13.25, -24.1, S);
+    put(15.5, -10.5, L); put(16.95, -10.6, M); put(15.5, -10.5, M, L); put(8.0, -10.0, S); put(14.8, -24.2, M);
+    for (const [a, b, c, e, h] of whProps.racks) {
+      whProps.boxes.push(box(a, 0, b, c, h, e, 'prop'));
+      const alongX = c - a > e - b, n = Math.max(1, Math.floor((alongX ? c - a : e - b) / 3));
+      for (let k = 0; k < n; k++) for (const y of [0.24, h * 0.4 + 0.12]) {
+        const u = (k + 0.5) / n, px = alongX ? a + (c - a) * u : (a + c) / 2, pz = alongX ? (b + e) / 2 : b + (e - b) * u;
+        loot.push({ pos: v3(px, y, pz), tier: 'mid' });
+      }
+    }
+    for (const c of whProps.crates) whProps.boxes.push(box(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2, 'prop'));
+    boxes.push(...whProps.boxes);
+    loot.push({ pos: v3(-21.6, L, -20.0 + 0.45), tier: 'mid' }, { pos: v3(15.5, L + M, -10.5), tier: 'mid' });
+  }
   for (let x = -18; x <= 18; x += 6) for (const z of [-25, -10]) loot.push({ pos: v3(x, 0, z), tier: 'mid' });
 
   // 3) Broken stairs: up along the divider to the platform; steps 3 and 6 are missing (jump the gaps).
@@ -396,7 +422,7 @@ export function buildRaidMap(): MapData {
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, depot, depot2,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

@@ -5,11 +5,19 @@
 //  4. no NaN / inside-out faces
 import { buildRaidMap } from '../src/sim/mapData';
 import { buildDepotGeo } from '../src/render/toon/DepotView';
+import { makeKit } from '../src/render/toon/kit';
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 type V = [number, number, number];
 const map = buildRaidMap();
-for (const D of [map.depot, map.depot2]) for (const q of [0, 1, 2] as const) {
-  const { bufs, faces } = buildDepotGeo(D, q);
+const whGeo = () => { // main warehouse racks + crates (same kit, plain light)
+  const k = makeKit(() => 1); for (const r of map.whProps.racks) k.rack(r); for (const [ci, c] of map.whProps.crates.entries()) k.crate(c, ci);
+  return { bufs: k.bufs, faces: k.faces };
+};
+const SRC: [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>][] = [
+  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()]];
+for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
+  console.log(`-- ${name}`);
+  const { bufs, faces } = geo(q);
   let nan = 0; for (const b of bufs.values()) for (const v of [...b.p, ...b.uv, ...b.c]) if (!Number.isFinite(v)) nan++;
   ok(nan === 0, `q${q}: no NaN in ${faces.length} faces`);
   // 1. coplanar overlaps (bucket by plane)
@@ -48,7 +56,7 @@ for (const D of [map.depot, map.depot2]) for (const q of [0, 1, 2] as const) {
   ok(bad === 0, `q${q}: wood grain runs along every long plank/beam face (${checked} checked, ${bad} wrong) ${bex.join('; ')}`);
 }
 // 3. stacks rest on something
-for (const D of [map.depot, map.depot2]) {
+for (const D of [map.depot, map.depot2, map.whProps]) {
 const under = D.crates.filter((c) => c.y > 0 && !D.crates.some((o) => o !== c && Math.abs(o.y + o.s - c.y) < 0.01 && Math.abs(o.x - c.x) < o.s / 2 && Math.abs(o.z - c.z) < o.s / 2));
 ok(under.length === 0, `every stacked crate sits on a crate (${under.length} floating)`);
 }

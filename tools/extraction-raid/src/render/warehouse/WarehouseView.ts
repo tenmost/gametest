@@ -13,7 +13,13 @@
 import type { MapData, Box, Rect } from '../../sim/mapData';
 import { WarehouseCells, CELLS, type Cell } from './cells';
 import { envTexture, DECAL, decalRect, type Quality, type EnvTex } from '../gfx/envTextures';
+import { makeKit, type V } from '../toon/kit';
+import { toonMeshes } from '../toon/DepotView';
 declare const BABYLON: any;
+
+/** Main warehouse props in the cartoon kit: yellow racks with teal beams, painted crates (Warehouse 1/2 = blue + orange, plain wood). */
+const WH_RACK = { up: [1.3, 1.0, 0.34] as V, beam: [0.34, 0.86, 0.9] as V };
+const WH_CRATES: V[] = [[1.16, 0.62, 0.5], [0.64, 0.88, 1.1], [0.8, 1.04, 0.62], [1.08, 0.98, 0.82], [1.16, 0.92, 0.52]];
 
 type V3 = [number, number, number];
 type Mat = 'concrete' | 'floor' | 'container' | 'metal' | 'crate' | 'shelf' | 'pillar' | 'cardboard' | 'decal' | 'glow' | 'halo';
@@ -59,6 +65,7 @@ export class WarehouseView {
   private meshes: Record<Cell, any[]> = { out: [], shop: [], storage: [], tunnel: [], chamber: [], ramp: [] };
   private mats = new Map<Mat, any>();
   private lamps: Lamp[] = [];
+  private toonOwned = new Set<Box>();
   private solids: Box[] = []; // collision boxes used for baked shadows / contact darkening
   private frontCCW = true;
   /** Debug: source label of the quads being emitted (only kept when window.__whDebug is set). */
@@ -82,9 +89,12 @@ export class WarehouseView {
     this.frontCCW = dot(cross(sub(p1, p0), sub(p2, p0)), [Nn[I[0] * 3], Nn[I[0] * 3 + 1], Nn[I[0] * 3 + 2]]) > 0;
 
     for (const b of map.boxes) if (this.mine(b)) { this.owned.add(b); if (b.kind !== 'floor') this.solids.push(b); }
+    // cartoon props (racks, crates) are drawn by the toon kit, not as plain collision boxes
+    for (const b of map.whProps?.boxes ?? []) if (this.owned.has(b)) this.toonOwned.add(b);
     this.placeLamps();
     this.build();
     this.finish();
+    this.toonProps();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
 
@@ -390,7 +400,7 @@ export class WarehouseView {
     let ci = 0;
     for (const b of this.owned) {
       const k = b.kind; if (DEBUG_TAGS) this.tg = k + '@' + [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => v.toFixed(2)).join(',');
-      if (k === 'hidden' || k === 'container' || k === 'scaffold') continue;
+      if (k === 'hidden' || k === 'container' || k === 'scaffold' || this.toonOwned.has(b)) continue;
       if (k === 'shipping') { const thin = Math.min(b.max.x - b.min.x, b.max.z - b.min.z) < 0.5 || b.min.y > 0.1; if (thin) this.tunnelPiece(b); else this.container(b, ci++); continue; }
       if (k === 'building') { this.wall(b); continue; }
       if (k === 'roof') { this.roof(b); continue; }
@@ -456,6 +466,7 @@ export class WarehouseView {
   private emitted: Box[] | null = null;
   private emitsBox(b: Box) {
     const k = b.kind;
+    if (this.toonOwned.has(b)) return false;
     if (k === 'shipping') return Math.min(b.max.x - b.min.x, b.max.z - b.min.z) < 0.5 || b.min.y > 0.1;
     return !['hidden', 'container', 'scaffold', 'shelf', 'crate', 'pallet', 'counter', 'berm', 'barrier'].includes(k);
   }
@@ -1058,6 +1069,22 @@ export class WarehouseView {
     this.mats.set('beam' as Mat, m);
     return m;
   }
+  /** Racks + crates in the cartoon kit, lit by the same baked room/lamp light as the rest of the building. */
+  private toonProps() {
+    const P = this.map.whProps; if (!P) return;
+    const byCell = new Map<Cell, ReturnType<typeof makeKit>>();
+    const kitFor = (cell: Cell) => {
+      let k = byCell.get(cell);
+      if (!k) byCell.set(cell, (k = makeKit((n, at) => { const L = this.light(at as V3, n as V3, cell); return [L[0] * 1.14, L[1] * 1.14, L[2] * 1.14]; }, 7654321)));
+      return k;
+    };
+    for (const r of P.racks) kitFor(this.cells.cellOf({ x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2 })).rack(r, WH_RACK);
+    for (const [ci, c] of P.crates.entries()) kitFor(this.cells.cellOf({ x: c.x, z: c.z })).crate(c, ci, WH_CRATES);
+    for (const [cell, k] of byCell) for (const m of toonMeshes(this.scene, k.bufs, this.q, undefined, `wh_${cell}_toon_`)) {
+      m.isPickable = false; this.meshes[cell].push(m); this.stats.triangles += m.getTotalIndices() / 3;
+    }
+  }
+
   private track(cell: Cell, m: any, mat: Mat) {
     m.isPickable = false; m.doNotSyncBoundingInfo = true; m.freezeWorldMatrix();
     if (mat === 'decal') m.renderingGroupId = 0;
