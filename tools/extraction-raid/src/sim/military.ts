@@ -17,7 +17,7 @@ import type { Box } from './mapData';
 import { type R2, toWorld, vehicleBoxes } from './district';
 import { type GWall, wallBoxes } from './garage';
 
-export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail' | 'crate' | 'tank' | 'barrel';
+export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail' | 'crate' | 'tank' | 'barrel' | 'rocket';
 /** Cartoon supply crate (drawn by the toon kit): centre, size, what it stands on; army = painted green, else wood. */
 export interface MCrate { x: number; z: number; s: number; y: number; army: boolean }
 /** Parked tank (look only, solid hull + turret): local +z = nose; turret turned by `gun` (radians). */
@@ -43,6 +43,8 @@ export interface Military {
   trucks: { x: number; z: number; yaw: number }[];
   crates: MCrate[];
   tank: { x: number; z: number; yaw: number; gun: number };
+  /** A rocket on a trailer (look only, solid), north of the command building; local +z = nose. */
+  rocket: { x: number; z: number; yaw: number; len: number };
   area: { min: V3; max: V3 };
   scav: V3[];
   guards: V3[];
@@ -138,7 +140,10 @@ export function buildMilitary(hw: number): Military {
   put(-49.0, 22.2, L, 0, false); put(-49.0, 22.2, M, L); // by the south-east tower
   put(-57.5, 31.2, L); put(-56.0, 31.0, M, 0, false); // open yard: cover in the middle
   put(-45.6, 45.0, S, 0, false); put(-45.6, 45.85, S); // inside the command building
+  put(-71.9, 66.0, M); put(-70.3, 66.1, S, 0, false); put(-61.5, 54.5, S); // two-storey building, ground floor
+  put(-66.7, 62.1, S, 4.3, false); put(-65.0, 62.1, M, 4.3); // ... upstairs (on the first-floor slab, y = hq.slab)
   const tank = { x: -73.5, z: 36.6, yaw: Math.PI, gun: -0.75 }; // nose south, gun turned toward the gate
+  const rocket = { x: -55.0, z: 65.3, yaw: -Math.PI / 2, len: 5.2 }; // on a trailer along the north fence, nose west
 
   // ---- collision (+ look of each box)
   const boxes: Box[] = [], vis: Military['vis'] = [];
@@ -183,10 +188,8 @@ export function buildMilitary(hw: number): Military {
     // ground floor: the minibus, crates, a workbench; first floor: desks, radio, lockers, crates
     for (const b of vehicleBoxes({ kind: 'van', x: H.van.x, z: H.van.z, yaw: H.van.yaw, color: [0.4, 0.44, 0.3], rust: 0.5 })) add(b, 'van');
     add(B(-60.6, 0, 59.8, -59.3, 0.92, 62.6), 'wood'); // workbench (east wall)
-    for (const r of [[-72.6, 65.4, -71.2, 66.6, 1.2], [-70.9, 65.6, -69.7, 66.6, 0.6], [-62.2, 54.0, -60.8, 55.0, 0.6]]) add(B(r[0], 0, r[1], r[2], r[4], r[3]), 'olive');
     for (const r of [[-63.4, 65.6, -60.8, 66.6, 0.76], [-71.6, 65.6, -69.2, 66.6, 0.76]]) add(B(r[0], U, r[1], r[2], U + r[4], r[3]), 'wood'); // desks
     add(B(-59.75, U, 54.4, -59.2, U + 1.9, 56.0), 'olive'); add(B(-59.75, U, 59.0, -59.2, U + 1.5, 61.2), 'dark'); // lockers, radio rack
-    for (const r of [[-67.4, 61.6, -66.0, 62.6, 0.6], [-65.6, 61.6, -64.4, 62.6, 1.2]]) add(B(r[0], U, r[1], r[2], U + r[4], r[3]), 'olive');
   }
   for (const x of [gate.x0, gate.x1]) add(B(x - gate.pillar / 2, 0, gate.z - gate.pillar / 2, x + gate.pillar / 2, gate.h, gate.z + gate.pillar / 2), 'concrete');
   for (const [x0, z0, x1, z1] of fence) add(B(x0 - 0.12, 0, z0 - 0.12, x1 + 0.12, fenceH, z1 + 0.12), 'fence');
@@ -211,6 +214,7 @@ export function buildMilitary(hw: number): Military {
   }
   for (const [x, z] of barrels) add(B(x - 0.3, 0, z - 0.3, x + 0.3, 0.95, z + 0.3), 'barrel');
   for (const c of crates) add(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2), 'crate');
+  add(obb(rocket.x, rocket.z, 0.75, rocket.len / 2 + 0.2, rocket.yaw, 0, 1.75, 0.02), 'rocket'); // rocket + trailer
   // the tank: hull (tracks + body) + turret are solid; the gun is above head height
   add(obb(tank.x, tank.z, TANK.hw, TANK.hl, tank.yaw, 0, TANK.hull, 0.02), 'tank');
   { const [tx, tz] = toWorld(tank.x, tank.z, tank.yaw, 0, TANK.turret.z), r = TANK.turret.r; add(B(tx - r, TANK.turret.y0, tz - r, tx + r, TANK.turret.y1, tz + r), 'tank'); }
@@ -233,7 +237,7 @@ export function buildMilitary(hw: number): Military {
     { x: -62.6, z: 58.2, y: U, tier: 'high' as const }]; // upstairs
 
   return {
-    yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, crates, tank,
+    yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, crates, tank, rocket,
     area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
   };
 }

@@ -57,7 +57,8 @@ for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
 }
 // 3. stacks rest on something
 for (const D of [map.depot, map.depot2, map.whProps, map.military]) {
-const under = D.crates.filter((c) => c.y > 0 && !D.crates.some((o) => o !== c && Math.abs(o.y + o.s - c.y) < 0.01 && Math.abs(o.x - c.x) < o.s / 2 && Math.abs(o.z - c.z) < o.s / 2));
+const floorY = (D as any).hq?.slab ?? -1; // military: crates upstairs stand on the first-floor slab
+const under = D.crates.filter((c) => c.y > 0 && Math.abs(c.y - floorY) > 1e-6 && !D.crates.some((o) => o !== c && Math.abs(o.y + o.s - c.y) < 0.01 && Math.abs(o.x - c.x) < o.s / 2 && Math.abs(o.z - c.z) < o.s / 2));
 ok(under.length === 0, `every stacked crate sits on a crate (${under.length} floating)`);
 }
 process.exit(fails ? 1 : 0);

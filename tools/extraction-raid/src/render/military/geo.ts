@@ -20,9 +20,9 @@ const LOOK: Record<MLook, [DMat, RGB]> = {
   wood: ['wood', [1.0, 0.82, 0.58]], sand: ['vehicle', [0.9, 0.78, 0.52]], olive: ['vehicle', GRN],
   truck: ['vehicle', GRN], canvas: ['vehicle', [0.78, 0.86, 0.52]], step: ['metal', [0.6, 0.6, 0.56]],
   barrier: ['concrete', [1.0, 0.96, 0.9]], dark: ['metal', [0.3, 0.34, 0.32]], van: ['vehicle', GRN],
-  leg: ['metal', POST], ladder: ['metal', CAP], boom: ['metal', [1, 1, 1]], rail: ['vehicle', GRN], crate: ['wood', [1, 1, 1]], tank: ['vehicle', GRN], barrel: ['vehicle', GRN],
+  leg: ['metal', POST], ladder: ['metal', CAP], boom: ['metal', [1, 1, 1]], rail: ['vehicle', GRN], crate: ['wood', [1, 1, 1]], tank: ['vehicle', GRN], barrel: ['vehicle', GRN], rocket: ['vehicle', GRN],
 };
-const CUSTOM = new Set<MLook>(['sand', 'barrier', 'truck', 'canvas', 'van', 'ladder', 'boom', 'rail', 'crate', 'tank', 'barrel']); // crates: the toon kit (DepotView) // drawn with their own shapes below
+const CUSTOM = new Set<MLook>(['sand', 'barrier', 'truck', 'canvas', 'van', 'ladder', 'boom', 'rail', 'crate', 'tank', 'barrel', 'rocket']); // crates: the toon kit (DepotView) // drawn with their own shapes below
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
 export function militaryGeo(m: Military, C: GeoCtx) {
@@ -35,6 +35,30 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     const c: RGB = [l, l, l];
     if (axis === 'z') { if (out > 0) quadUV('label', [a, y0, at], [b, y0, at], [b, y1, at], [a, y1, at], LBL[k], c); else quadUV('label', [b, y0, at], [a, y0, at], [a, y1, at], [b, y1, at], LBL[k], c); }
     else { if (out > 0) quadUV('label', [at, y0, b], [at, y0, a], [at, y1, a], [at, y1, b], LBL[k], c); else quadUV('label', [at, y0, a], [at, y0, b], [at, y1, b], [at, y1, a], LBL[k], c); }
+  };
+
+  /** Horizontal cylinder / cone along local z in frame f (both open ends; r1 = 0 makes a cone). */
+  const hcyl = (f: (x: number, y: number, z: number) => V3, cy: number, z0: number, z1: number, r0: number, r1: number, seg: number, mat: DMat, col: RGB) => {
+    for (let k = 0; k < seg; k++) { const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2;
+      const P = (r: number, a: number, z: number) => f(Math.cos(a) * r, cy + Math.sin(a) * r, z);
+      quad(mat, P(r0, a0, z0), P(r0, a1, z0), P(r1, a1, z1), P(r1, a0, z1), col); }
+  };
+  /** Desk computer: monitor on a stand (screen faces -z or +x etc. via frame), keyboard in front. */
+  const computer = (x: number, z: number, y: number, yaw: number) => {
+    const f = frame(x, y, z, yaw);
+    lbox(f, -0.06, 0, -0.06, 0.06, 0.18, 0.06, all('metal', BK)); lbox(f, -0.15, 0, -0.1, 0.15, 0.03, 0.1, all('metal', BK));
+    lbox(f, -0.3, 0.18, -0.04, 0.3, 0.56, 0.04, all('metal', [0.32, 0.34, 0.36]));
+    const a = f(-0.27, 0.21, 0.042), b = f(0.27, 0.21, 0.042), c = f(0.27, 0.53, 0.042), d = f(-0.27, 0.53, 0.042);
+    quadUV('label', a, b, c, d, LBL.monitor, [1.15, 1.15, 1.15]);
+    lbox(f, -0.24, 0, 0.18, 0.24, 0.03, 0.34, all('metal', [0.86, 0.86, 0.84])); // keyboard
+    lbox(f, 0.32, 0, 0.22, 0.4, 0.03, 0.32, all('metal', [0.86, 0.86, 0.84])); // mouse
+  };
+  /** Poster / screen with a dark frame on a wall (same arguments as label). */
+  const framed = (k: LabelKey, axis: 'x' | 'z', at: number, out: 1 | -1, a: number, b: number, y0: number, y1: number, fc: RGB) => {
+    const o = 0.025 * out;
+    if (axis === 'z') lbox(I, a - 0.06, y0 - 0.06, Math.min(at, at + o), b + 0.06, y1 + 0.06, Math.max(at, at + o), all('metal', fc));
+    else lbox(I, Math.min(at, at + o), y0 - 0.06, a - 0.06, Math.max(at, at + o), y1 + 0.06, b + 0.06, all('metal', fc));
+    label(k, axis, at + o + 0.01 * out, out, a, b, y0, y1, 1.05);
   };
 
   // ------------------------------------------------------------------ yard: dusty asphalt
@@ -250,6 +274,34 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     label('command', 'z', zf, -1, -54.2, -48.2, 2.55, 3.3);
     label('map', 'z', P.z1 - P.t / 2 - 0.012, -1, -56.0, -53.0, 1.2, 2.6, 0.9);
     label('screens', 'z', 51.94, -1, -49.5, -46.5, 0.95, 1.45, 1.0);
+  }
+
+  // ------------------------------------------------------------------ inside (v1.120.0): computers, screens, posters
+  { const H = m.hq, U = H.slab, zN = H.z1 - H.t / 2, xW = H.x0 + H.t / 2, xE = H.x1 - H.t / 2;
+    computer(-61.4, 66.2, U + 0.76, Math.PI); computer(-71.15, 66.2, U + 0.76, Math.PI); // upstairs desks (screens face the room)
+    framed('tactical', 'z', zN, -1, -67.5, -64.6, U + 1.0, U + 2.45, [0.22, 0.24, 0.22]); // big tactical screen
+    framed('gearPoster', 'x', xW, 1, 59.4, 60.6, U + 1.1, U + 2.9, [0.85, 0.72, 0.45]); // above the stairs
+    framed('rocketPoster', 'z', zN, -1, -66.4, -65.2, 1.1, 2.9, [0.85, 0.72, 0.45]); // ground floor
+    framed('gearPoster', 'x', xE, -1, 60.0, 61.2, 1.3, 3.1, [0.85, 0.72, 0.45]); // over the workbench
+    for (let k = 0; k < 6; k++) lbox(I, -59.78, U + 0.25 + k * 0.08, 59.2 + (k % 3) * 0.08, -59.74, U + 0.3 + k * 0.08, 59.25 + (k % 3) * 0.08, all('glow', k % 2 ? [0.4, 1.4, 0.5] : [1.4, 0.4, 0.3], '')); // rack LEDs
+  }
+  { const P = m.post, xW = P.x0 + P.t / 2, xE = P.x1 - P.t / 2;
+    computer(-55.9, 52.0, 0.76, Math.PI); computer(-51.4, 52.0, 0.76, Math.PI);
+    framed('gearPoster', 'x', xW, 1, 49.0, 50.2, 1.0, 2.8, [0.85, 0.72, 0.45]);
+    framed('rocketPoster', 'x', xE, -1, 47.6, 48.8, 1.0, 2.8, [0.85, 0.72, 0.45]);
+  }
+  // ------------------------------------------------------------------ rocket on a trailer (look only, the trailer box is solid)
+  { const r = m.rocket, f = frame(r.x, 0, r.z, r.yaw), L = r.len / 2, seg = Q ? 14 : 10, cy = 1.22, R0 = 0.38;
+    lbox(f, -0.7, 0.45, -L - 0.1, 0.7, 0.7, L + 0.1, all('vehicle', GRN_D)); // trailer bed
+    lbox(f, -0.12, 0.45, -L - 1.0, 0.12, 0.6, -L - 0.1, all('vehicle', GRN_D)); // tow bar
+    for (const z of [-L + 0.6, L - 0.9]) for (const s2 of [-1, 1]) C.wheel(f, s2 * 0.78, 0.38, z, 0.38, 0.22, Q ? 10 : 8);
+    for (const z of [-L + 1.7, L - 1.4]) lbox(f, -0.45, 0.7, z - 0.15, 0.45, cy - R0 + 0.08, z + 0.15, all('metal', CAP)); // cradles
+    hcyl(f, cy, -L + 0.3, L - 1.1, R0, R0, seg, 'vehicle', [1.2, 1.18, 1.12]); // white body
+    hcyl(f, cy, -L + 0.6, -L + 0.95, R0 + 0.012, R0 + 0.012, seg, 'vehicle', [1.2, 0.92, 0.3]); // yellow band
+    hcyl(f, cy, L - 1.1, L, R0, 0.0, seg, 'vehicle', [1.15, 0.3, 0.22]); // red nose cone
+    hcyl(f, cy, -L + 0.05, -L + 0.3, R0 * 0.7, R0, seg, 'metal', BK); // nozzle
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, d0 = R0 - 0.02, d1 = R0 + 0.3, P = (d: number, z: number): V3 => f(Math.cos(a) * d, cy + Math.sin(a) * d, z);
+      const fc: RGB = [1.15, 0.3, 0.22]; quad('vehicle', P(d0, -L + 0.3), P(d1, -L + 0.3), P(d1, -L + 0.75), P(d0, -L + 1.25), fc); quad('vehicle', P(d0, -L + 1.25), P(d1, -L + 0.75), P(d1, -L + 0.3), P(d0, -L + 0.3), fc); }
   }
 
   // ------------------------------------------------------------------ roof antenna mast (+ red light) and a satellite dish

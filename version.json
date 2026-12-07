@@ -1,6 +1,18 @@
 {
-  "current": "1.119.0",
+  "current": "1.120.0",
   "releases": [
+    {
+      "v": "1.120.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Army base: inside the buildings",
+      "new": [
+        "Computers on the desks, a big radar screen and posters in the army buildings",
+        "A rocket on a trailer by the north fence",
+        "Cartoon crates inside the two-storey building too"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.119.0",
       "game": "extraction-raid",

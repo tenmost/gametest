@@ -15,6 +15,8 @@ export const LBL = {
   // military outpost
   milSign: R(0, 1024, 512, 320), command: R(512, 1024, 512, 128), a3: R(512, 1152, 256, 128), star: R(768, 1152, 128, 128), banner: R(896, 1152, 128, 256),
   map: R(512, 1280, 384, 256), screens: R(0, 1344, 384, 128),
+  // military interiors (v1.120.0): weapons poster, rocket poster, big tactical screen, computer monitor
+  gearPoster: R(0, 1536, 256, 384), rocketPoster: R(256, 1536, 256, 384), tactical: R(512, 1536, 512, 256), monitor: R(0, 1920, 128, 96),
 };
 export type LabelKey = keyof typeof LBL;
 
@@ -168,6 +170,64 @@ function paintMilitary(g: CanvasRenderingContext2D) {
       for (let i = 0; i < 4; i++) { g.fillStyle = ['#d9a52c', '#8fbf62', '#c94a3a', '#d8d8d0'][i]; g.beginPath(); g.arc(sx + 16 + i * 24, y + 104, 6, 0, Math.PI * 2); g.fill(); } } }
 }
 
+/** Military interior pictures: cartoon weapons poster, rocket poster, tactical radar screen, computer monitor. */
+function paintMilitaryInside(g: CanvasRenderingContext2D) {
+  const txt = (t: string, x: number, y: number, size: number, col: string) => { g.fillStyle = col; g.font = `900 ${size}px Impact, Arial Black, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); g.textAlign = 'left'; };
+  const ink = '#24301c';
+  // KNOW YOUR GEAR poster: cream paper, green header, axe / arrow thrower / stone shooter
+  { const x = 0, y = 1536, w = 256, h = 384;
+    g.fillStyle = '#f3ead2'; g.fillRect(x, y, w, h); g.fillStyle = '#4f9a3a'; g.fillRect(x, y, w, 70);
+    txt('KNOW YOUR', x + w / 2, y + 24, 30, '#fffbe8'); txt('GEAR!', x + w / 2, y + 52, 30, '#ffd23f');
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    // axe
+    g.strokeStyle = ink; g.lineWidth = 14; g.beginPath(); g.moveTo(x + 60, y + 170); g.lineTo(x + 150, y + 100); g.stroke();
+    g.strokeStyle = '#c98a4b'; g.lineWidth = 8; g.stroke();
+    g.fillStyle = '#b9c2c8'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 138, y + 92); g.quadraticCurveTo(x + 190, y + 84, x + 196, y + 128); g.lineTo(x + 160, y + 124); g.closePath(); g.fill(); g.stroke();
+    // arrow thrower (crossbow-ish): stock, bow arc, string, drum
+    const cy = y + 232;
+    g.fillStyle = '#c98a4b'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.roundRect(x + 40, cy - 9, 170, 18, 6); g.fill(); g.stroke();
+    g.strokeStyle = ink; g.lineWidth = 9; g.beginPath(); g.arc(x + 170, cy, 52, -1.25, 1.25); g.stroke(); g.strokeStyle = '#6d8a3b'; g.lineWidth = 5; g.stroke();
+    g.strokeStyle = '#e8e2cc'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 186, cy - 49); g.lineTo(x + 120, cy); g.lineTo(x + 186, cy + 49); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x + 110, cy, 15, 0, Math.PI * 2); g.fill(); g.strokeStyle = ink; g.lineWidth = 4; g.stroke();
+    // stone shooter: Y frame, band, stone
+    const sy = y + 320;
+    g.strokeStyle = ink; g.lineWidth = 16; g.beginPath(); g.moveTo(x + 128, sy + 40); g.lineTo(x + 128, sy); g.lineTo(x + 100, sy - 34); g.moveTo(x + 128, sy); g.lineTo(x + 156, sy - 34); g.stroke();
+    g.strokeStyle = '#c98a4b'; g.lineWidth = 9; g.stroke();
+    g.strokeStyle = '#d64b3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 100, sy - 34); g.quadraticCurveTo(x + 128, sy - 4, x + 156, sy - 34); g.stroke();
+    g.fillStyle = '#9aa0a4'; g.beginPath(); g.arc(x + 128, sy - 14, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = ink; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = '#4f9a3a'; g.lineWidth = 8; g.strokeRect(x + 4, y + 4, w - 8, h - 8); }
+  // ROCKET poster: dark blue, rocket with fins + flame, DANGER stripe
+  { const x = 256, y = 1536, w = 256, h = 384;
+    g.fillStyle = '#20345a'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 30; k++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x + ((k * 97) % 240) + 8, y + ((k * 53) % 260) + 20, 3, 3); }
+    const cx = x + w / 2;
+    g.fillStyle = '#ff8a2b'; g.beginPath(); g.moveTo(cx - 22, y + 268); g.quadraticCurveTo(cx, y + 340, cx + 22, y + 268); g.fill();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(cx - 12, y + 268); g.quadraticCurveTo(cx, y + 316, cx + 12, y + 268); g.fill();
+    g.fillStyle = '#d64b3a'; g.strokeStyle = ink; g.lineWidth = 5;
+    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(cx + sgn * 26, y + 200); g.lineTo(cx + sgn * 62, y + 262); g.lineTo(cx + sgn * 26, y + 256); g.closePath(); g.fill(); g.stroke(); }
+    g.fillStyle = '#eef1f2'; g.beginPath(); g.moveTo(cx, y + 60); g.quadraticCurveTo(cx + 40, y + 110, cx + 30, y + 262); g.lineTo(cx - 30, y + 262); g.quadraticCurveTo(cx - 40, y + 110, cx, y + 60); g.fill(); g.stroke();
+    g.fillStyle = '#d64b3a'; g.beginPath(); g.moveTo(cx, y + 60); g.quadraticCurveTo(cx + 22, y + 82, cx + 30, y + 108); g.lineTo(cx - 30, y + 108); g.quadraticCurveTo(cx - 22, y + 82, cx, y + 60); g.fill(); g.stroke();
+    g.fillStyle = '#5fb7e8'; g.beginPath(); g.arc(cx, y + 150, 13, 0, Math.PI * 2); g.fill(); g.stroke();
+    for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#1b1b1b' : '#ffd23f'; g.beginPath(); g.moveTo(x + k * 32, y + h - 46); g.lineTo(x + k * 32 + 32, y + h - 46); g.lineTo(x + k * 32 + 16, y + h - 14); g.lineTo(x + k * 32 - 16, y + h - 14); g.fill(); }
+    txt('DANGER', cx, y + 32, 34, '#ffd23f'); }
+  // TACTICAL screen: dark green radar, grid, sweep, blips
+  { const x = 512, y = 1536, w = 512, h = 256;
+    g.fillStyle = '#0e2418'; g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(95,230,130,.25)'; g.lineWidth = 2; for (let k = 1; k < 8; k++) { g.beginPath(); g.moveTo(x + k * 64, y); g.lineTo(x + k * 64, y + h); g.stroke(); } for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x, y + k * 64); g.lineTo(x + w, y + k * 64); g.stroke(); }
+    const rx = x + 150, ry = y + 128; g.strokeStyle = '#5fe682'; g.lineWidth = 3; for (const r of [40, 80, 110]) { g.beginPath(); g.arc(rx, ry, r, 0, Math.PI * 2); g.stroke(); }
+    const gr = g.createRadialGradient(rx, ry, 0, rx, ry, 110); gr.addColorStop(0, 'rgba(95,230,130,.55)'); gr.addColorStop(1, 'rgba(95,230,130,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(rx, ry); g.arc(rx, ry, 110, -0.9, -0.2); g.fill();
+    for (const [a, b, c] of [[40, -30, '#ff5a4a'], [-60, 50, '#ffd23f'], [70, 60, '#5fe682']] as [number, number, string][]) { g.fillStyle = c; g.beginPath(); g.arc(rx + a, ry + b, 7, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#5fe682'; g.font = '900 26px Impact, sans-serif'; g.textBaseline = 'middle';
+    ['SECTOR 7', 'STATUS: OK', 'CONTACTS 3'].forEach((t, i) => g.fillText(t, x + 300, y + 60 + i * 50));
+    g.strokeStyle = '#3d4a3a'; g.lineWidth = 10; g.strokeRect(x + 5, y + 5, w - 10, h - 10); }
+  // computer monitor: blue desktop with windows + a bar chart
+  { const x = 0, y = 1920, w = 128, h = 96;
+    g.fillStyle = '#2f7fd0'; g.fillRect(x, y, w, h); g.fillStyle = '#e9f1f8'; g.fillRect(x + 10, y + 10, 70, 46); g.fillStyle = '#2b3a4a'; g.fillRect(x + 10, y + 10, 70, 8);
+    for (let k = 0; k < 4; k++) { g.fillStyle = ['#4f9a3a', '#ffd23f', '#d64b3a', '#2f7fd0'][k]; g.fillRect(x + 18 + k * 14, y + 50 - (10 + k * 7), 10, 10 + k * 7); }
+    g.fillStyle = '#ffd23f'; g.fillRect(x + 88, y + 14, 30, 22); g.fillStyle = '#1d4f86'; g.fillRect(x, y + h - 14, w, 14); }
+}
+
 let chainCanvas: HTMLCanvasElement | null = null;
 /** Chain-link fence (alpha): 128 px = 0.5 m, diamond mesh of galvanised wire with a little rust. */
 function paintChain(): HTMLCanvasElement {
@@ -218,7 +278,7 @@ function paintAtlas(): HTMLCanvasElement {
     g.fillStyle = '#9ff0ff'; for (let k = 0; k < 6; k++) g.fillRect(x + 130, y + 18 + k * 17, 40 + Math.random() * 70, 7);
     g.fillStyle = '#c86bff'; g.fillRect(x + 64, y + 44, 10, 10); }
   paintGarage(g);
-  paintMilitary(g);
+  paintMilitary(g); paintMilitaryInside(g);
   return c;
 }
 
