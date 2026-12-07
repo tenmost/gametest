@@ -5,6 +5,7 @@
 import type { SfxName, SfxOpts, SoundAt, SoundSink } from './AudioDirector';
 import { SFX_MANIFEST } from './sfxManifest';
 
+const GRASS_GAIN = 0.5; // v1.145.7 (Dainis): grass steps about half as loud as before
 const SFX_V = 8; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 /** v1.138.0: the one-step test got its own short clip for grass, wood floors and steel (containers); every other ground keeps the concrete one. */
@@ -212,7 +213,8 @@ export class Sound implements SoundSink {
       this.ownT = t;
     }
     const s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
-    s.connect(d); s.start(t);
+    if (surface === 'grass') { const h = c.createGain(); h.gain.value = GRASS_GAIN; s.connect(h); h.connect(d); } else s.connect(d); // v1.145.7: grass half as loud
+    s.start(t);
     if (own) { this.ownSrc = s; s.onended = () => { if (this.ownSrc === s) this.ownSrc = null; }; }
   }
   private ownSrc: AudioBufferSourceNode | null = null;

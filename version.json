@@ -1,6 +1,17 @@
 {
-  "current": "1.145.6",
+  "current": "1.145.7",
   "releases": [
+    {
+      "v": "1.145.7",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Rocket fix + softer grass",
+      "new": [],
+      "fixed": [
+        "The rocket at the military outpost no longer looks hollow from behind.",
+        "Footsteps on grass are about half as loud."
+      ]
+    },
     {
       "v": "1.145.6",
       "game": "extraction-raid",

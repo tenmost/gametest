@@ -38,10 +38,18 @@ export function militaryGeo(m: Military, C: GeoCtx) {
   };
 
   /** Horizontal cylinder / cone along local z in frame f (both open ends; r1 = 0 makes a cone). */
-  const hcyl = (f: (x: number, y: number, z: number) => V3, cy: number, z0: number, z1: number, r0: number, r1: number, seg: number, mat: DMat, col: RGB) => {
+  const hcyl = (f: (x: number, y: number, z: number) => V3, cy: number, z0: number, z1: number, r0: number, r1: number, seg: number, mat: DMat, col: RGB, inner?: RGB) => {
     for (let k = 0; k < seg; k++) { const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2;
       const P = (r: number, a: number, z: number) => f(Math.cos(a) * r, cy + Math.sin(a) * r, z);
-      quad(mat, P(r0, a0, z0), P(r0, a1, z0), P(r1, a1, z1), P(r1, a0, z1), col); }
+      quad(mat, P(r0, a0, z0), P(r0, a1, z0), P(r1, a1, z1), P(r1, a0, z1), col);
+      if (inner) quad(mat, P(r1, a0, z1), P(r1, a1, z1), P(r0, a1, z0), P(r0, a0, z0), inner); }
+  };
+  /** Flat ring/disc across a horizontal tube at local z (dir -1 faces back, +1 faces front; ri 0 = full disc). */
+  const disc = (f: (x: number, y: number, z: number) => V3, cy: number, z: number, ro: number, ri: number, dir: 1 | -1, seg: number, mat: DMat, col: RGB) => {
+    for (let k = 0; k < seg; k++) { const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2;
+      const P = (r: number, a: number): V3 => f(Math.cos(a) * r, cy + Math.sin(a) * r, z);
+      if (ri <= 0) { if (dir < 0) tri(mat, f(0, cy, z), P(ro, a1), P(ro, a0), col); else tri(mat, f(0, cy, z), P(ro, a0), P(ro, a1), col); }
+      else if (dir < 0) quad(mat, P(ri, a0), P(ri, a1), P(ro, a1), P(ro, a0), col); else quad(mat, P(ro, a0), P(ro, a1), P(ri, a1), P(ri, a0), col); }
   };
   /** Desk computer: monitor on a stand (screen faces -z or +x etc. via frame), keyboard in front. */
   const computer = (x: number, z: number, y: number, yaw: number) => {
@@ -299,7 +307,10 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     hcyl(f, cy, -L + 0.3, L - 1.1, R0, R0, seg, 'vehicle', [1.2, 1.18, 1.12]); // white body
     hcyl(f, cy, -L + 0.6, -L + 0.95, R0 + 0.012, R0 + 0.012, seg, 'vehicle', [1.2, 0.92, 0.3]); // yellow band
     hcyl(f, cy, L - 1.1, L, R0, 0.0, seg, 'vehicle', [1.15, 0.3, 0.22]); // red nose cone
-    hcyl(f, cy, -L + 0.05, -L + 0.3, R0 * 0.7, R0, seg, 'metal', BK); // nozzle
+    hcyl(f, cy, -L + 0.05, -L + 0.3, R0 * 0.7, R0, seg, 'metal', BK, [0.16, 0.16, 0.17]); // nozzle (inside drawn too)
+    disc(f, cy, -L + 0.3, R0, 0, -1, seg, 'metal', [0.22, 0.2, 0.2]); // closed back of the body, seen through the nozzle
+    disc(f, cy, -L + 0.05, R0 * 0.7, R0 * 0.62, -1, seg, 'metal', BK); // nozzle lip
+    for (const [z, d] of [[-L + 0.6, -1], [-L + 0.95, 1]] as const) disc(f, cy, z, R0 + 0.012, R0 - 0.002, d, seg, 'vehicle', [1.1, 0.84, 0.28]); // yellow band edges
     for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2, d0 = R0 - 0.02, d1 = R0 + 0.3, P = (d: number, z: number): V3 => f(Math.cos(a) * d, cy + Math.sin(a) * d, z);
       const fc: RGB = [1.15, 0.3, 0.22]; quad('vehicle', P(d0, -L + 0.3), P(d1, -L + 0.3), P(d1, -L + 0.75), P(d0, -L + 1.25), fc); quad('vehicle', P(d0, -L + 1.25), P(d1, -L + 0.75), P(d1, -L + 0.3), P(d0, -L + 0.3), fc); }
   }
