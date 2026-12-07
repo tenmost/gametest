@@ -1,6 +1,22 @@
 {
-  "current": "1.122.0",
+  "current": "1.123.0",
   "releases": [
+    {
+      "v": "1.123.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Construction site + roads everywhere",
+      "new": [
+        "A big construction site in the south-west corner, next to Warehouse 1: an unfinished building, a crane that fell over and two sand lorries — one tipped on its side",
+        "Climb the huge sand pile to look over the fence, then walk down into the site",
+        "Take the stairs, or walk up the fallen crane's arm, to the first floor of the unfinished building — a red crate waits there",
+        "Roads now lead to every place: the garage, Warehouse 1 and 2, the military base, the crash site and the construction site",
+        "The exits are open areas now — the plain block walls and red blocks around them are gone"
+      ],
+      "fixed": [
+        "Exit C is gone (the construction site stands there): both exits, B and D, need a bunker key — there are more keys in crates now"
+      ]
+    },
     {
       "v": "1.122.0",
       "game": "extraction-raid",

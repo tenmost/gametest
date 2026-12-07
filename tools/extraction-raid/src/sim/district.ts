@@ -13,7 +13,7 @@ export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumps
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
 export interface DLamp { x: number; z: number; yaw: number; lean?: number }
 export interface District {
-  road: { rects: R2[]; centre: [number, number][]; width: number; entries: R2[]; crossing: R2 };
+  road: { rects: R2[]; centre: [number, number][]; width: number; entries: R2[]; crossing: R2; branches: [number, number][][] };
   lot: R2;
   /** Raised pavements (top at WALK_H) with kerbs. */
   walks: R2[];
@@ -37,6 +37,17 @@ export const VEH = {
   pickup: { hw: 0.95, hl: 2.6, h: 1.8 },
 } as const;
 const PROP = { trolley: [0.29, 0.48, 1.0], bin: [0.3, 0.37, 1.1], dumpster: [0.95, 0.55, 1.35], jersey: [1.0, 0.3, 0.85], trolleyDown: [0.5, 0.48, 0.6] } as const;
+
+/** a minus b: up to four rectangles. */
+export function subR2(a: R2, b: R2): R2[] {
+  if (b[0] >= a[2] || b[2] <= a[0] || b[1] >= a[3] || b[3] <= a[1]) return [a];
+  const out: R2[] = [], z0 = Math.max(a[1], b[1]), z1 = Math.min(a[3], b[3]);
+  if (b[1] > a[1]) out.push([a[0], a[1], a[2], b[1]]);
+  if (b[3] < a[3]) out.push([a[0], b[3], a[2], a[3]]);
+  if (b[0] > a[0]) out.push([a[0], z0, b[0], z1]);
+  if (b[2] < a[2]) out.push([b[2], z0, a[2], z1]);
+  return out;
+}
 
 /** Local (lx, lz) → world, yaw around y; local +z = nose / long axis. */
 export const toWorld = (x: number, z: number, yaw: number, lx: number, lz: number): [number, number] =>
@@ -84,6 +95,7 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
   const RW = 9, RZ = 2.3; // road width; the tunnel (west) and the city street (east) both meet the line at z = RZ
   const LX = 40; // x of the road legs going round the warehouse
   const SZ = -51.8; // z of the road along the front
+  const NZ = 48, D2X = -7.4; // north branch: z of its east-west part, x where it meets Warehouse 2's gate
   const h = RW / 2, E = hw + 2; // roads run 2 m past the line to meet the outside roads
   const road: R2[] = [
     [-E, RZ - h, -LX + h, RZ + h], // west leg (from the tunnel)
@@ -91,12 +103,23 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     [-LX + h, SZ - h, LX - h, SZ + h], // along the front
     [LX - h, SZ - h, LX + h, RZ - h], // round the east side
     [LX - h, RZ - h, E, RZ + h], // east leg (to the city street)
+    // north branch (v1.123.0, Dainis: a road to every area): up the east side past the crash site, then west to
+    // Warehouse 2's gate (east fence at x = D2X)
+    [LX - h, RZ + h, LX + h, NZ - h], [D2X, NZ - h, LX + h, NZ + h],
   ];
+  const branches: [number, number][][] = [[[LX, RZ + h], [LX, NZ], [D2X, NZ]]];
   const centre: [number, number][] = [[-E, RZ], [-LX, RZ], [-LX, SZ], [LX, SZ], [LX, RZ], [E, RZ]];
   const IN = LX - h - 2; // inner pavement edge (x) = 33.5
   const fz = wh[1], lotN = fz - 2.3, lotS = SZ + h + 2; // car park between the front walk and the inner pavement
   const lot: R2 = [-IN, lotS, IN, lotN];
-  const entries: R2[] = [[-22, SZ + h, -16, lotS], [16, SZ + h, 22, lotS]];
+  const entries: R2[] = [[-22, SZ + h, -16, lotS], [16, SZ + h, 22, lotS],
+    // driveways from the road into every area (asphalt over the pavement + grass between)
+    [50.5, -6, 55.5, RZ - h], [64, -6, 69, RZ - h], [LX + h, -30, 48, -25], // garage: north drive, bay gate, west gate
+    [-49, -33.2, -LX - h, -26.8], // Warehouse 1 gate
+    [-62, RZ + h, -56, 14], // military main gate
+    [LX + h, 23.1, 46, 28.9], [59.5, RZ + h, 65.5, 11], // crash site: west + south gaps in the cordon
+    [-47.5, -57, -LX - h, -50], // construction site gate
+  ];
   const walks: R2[] = [
     [-IN, lotN, IN, fz], // walkway along the shop front
     [-LX + h, lotS, -IN, RZ + h + 2], [IN, lotS, LX - h, RZ + h + 2], // inner pavements of the side legs
@@ -106,7 +129,13 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     [-LX - h - 2, SZ - h - 2, -LX - h, RZ - h - 2], [LX + h, SZ - h - 2, LX + h + 2, RZ - h - 2], // outer side of the corners
     [-LX - h, SZ - h - 2, LX + h, SZ - h], // south side of the front road
     [-IN, -15.6, wh[0], -12.4], [wh[2], -15.6, IN, -12.4], // paths from the side doors to the road
+    [IN, RZ + h + 2, LX - h, NZ - h], [D2X, NZ - h - 2, IN, NZ - h], [D2X, NZ + h, LX + h + 2, NZ + h + 2], // north branch
   ];
+  // pavements stop where a road or a driveway crosses them
+  const cutters = [...road, ...entries];
+  let cut = walks;
+  for (const c of cutters) cut = cut.flatMap((w) => subR2(w, c));
+  walks.length = 0; walks.push(...cut.filter((w) => w[2] - w[0] > 0.3 && w[3] - w[1] > 0.3));
   // Stalls: north row nose-in to the shop (gap in front of the door), aisle, south row facing it.
   const S = 2.6, sl = 5, stalls: R2[] = [];
   const doorGap: R2 = [doorX - 3.6, lotN - sl, doorX + 3.6, lotN];
@@ -155,7 +184,9 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
   for (const x of [-52, -68]) lamps.push({ x, z: RZ + h + 1, yaw: Math.PI });
   for (const x of [52, 68]) lamps.push({ x, z: RZ + h + 1, yaw: Math.PI });
   for (const x of [-22, 22]) lamps.push({ x, z: SZ - h - 1, yaw: 0 });
+  for (const z of [20, 34]) lamps.push({ x: IN + 1, z, yaw: Math.PI / 2 }); // north branch
+  for (const x of [22, 4]) lamps.push({ x, z: NZ - h - 1, yaw: 0 });
 
   const boxes: Box[] = [...vehicles.flatMap(vehicleBoxes), ...props.flatMap(propBoxes), ...lamps.map(lampBox)];
-  return { road: { rects: road, centre, width: RW, entries, crossing }, lot, walks, stalls, doorGap, vehicles, props, lamps, boxes };
+  return { road: { rects: road, centre, width: RW, entries, crossing, branches }, lot, walks, stalls, doorGap, vehicles, props, lamps, boxes };
 }

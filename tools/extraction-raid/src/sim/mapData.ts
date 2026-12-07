@@ -3,6 +3,7 @@
 import { V3, v3 } from './math';
 import { isFree } from './physics';
 import { buildCrashSite, type CrashSite } from './crashSite';
+import { buildConstruction, type Construction } from './construction';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
@@ -70,6 +71,8 @@ export interface MapData {
   whProps: WhProps;
   /** Abandoned military base in the north-west corner (extraction A on its helipad; render/military). */
   military: Military;
+  /** Construction site in the south-west corner (where extraction C was; render/construction). */
+  construction: Construction;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
@@ -372,6 +375,12 @@ export function buildRaidMap(): MapData {
     for (const [x, z] of pick(yard, 1, taken)) loot.push({ pos: v3(x, 0, z), tier: 'low' });
   }
 
+  // ---- Construction site (v1.123.0): south-west corner where extraction C was (render/construction)
+  const construction = buildConstruction();
+  boxes.push(...construction.boxes);
+  for (const [x, z, y, tier, kind] of construction.cases) addContainer(x, z, tier, y, kind);
+  for (const p of construction.loot) loot.push({ pos: p, tier: 'low' });
+
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
   const sp: [string, Side, number, number][] = [['N1', 'north', 35, 32], ['N2', 'north', 180, 32], ['N3', 'north', 325, 32],
@@ -387,33 +396,14 @@ export function buildRaidMap(): MapData {
     boxes.push(sbox(u - 1, 400, u + 1, 438, 4, 'berm')); // south spawn dividers
   }
 
-  // ---- Extractions (walls with diagonally offset entrances, as sketched) --------------------
+  // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
+  // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
+  // B and D are gone. A was deleted in v1.100.0 (military HQ). Both remaining exits are bunker-key exits.
   const extracts: ExtractPoint[] = [];
-  const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['A', 'standard', 'north', 56, 49], ['B', 'bunker', 'north', 248, 49],
-    ['C', 'standard', 'south', 56, 359], ['D', 'bunker', 'south', 248, 359]];
-  for (const [id, type, side, u, v] of EXT) {
-    if (id === 'A') continue; // Dec 2026 (Dainis): extraction A is deleted — the military outpost's concrete building stands there
-    const H = type === 'bunker' ? 3.4 : 3.2, k: BoxKind = 'extractWall';
-    boxes.push(sbox(u, v - 1, u + 56, v + 1, H, k)); // north wall
-    boxes.push(sbox(u, v + 41, u + 56, v + 43, H, k)); // south wall
-    boxes.push(sbox(u - 1, v, u + 1, v + 13, H, k)); // west stub (entrance below it)
-    boxes.push(sbox(u + 55, v + 29, u + 57, v + 42, H, k)); // east stub (entrance above it)
-    // Cover blocks outside each entrance break long sightlines into the zone.
-    boxes.push(sbox(u - 14, v + 10, u - 9, v + 44, 2.6, 'shipping'));
-    boxes.push(sbox(u + 65, v + 3, u + 70, v + 31, 2.6, 'shipping'));
-    // Inner baffles behind each entrance: you walk around either end, nobody sees straight in.
-    boxes.push(sbox(u + 6, v + 17, u + 8, v + 38, 2.8, k));
-    boxes.push(sbox(u + 48, v + 4, u + 50, v + 25, 2.8, k));
-    if (type === 'bunker') {
-      boxes.push(sbox(u - 1, v - 1, u + 57, v + 43, 0.4, 'bunker', H)); // concrete roof
-      boxes.push(sbox(u + 24, v + 16, u + 32, v + 26, H, 'bunker')); // central pillar (cover inside)
-    } else {
-      boxes.push(sbox(u + 25, v + 17, u + 31, v + 25, 2.6, 'shipping')); // cover block inside the zone
-    }
-    extracts.push({ id, type, side, min: v3(X(u + 9), 0, Z(v + 34)), max: v3(X(u + 47), 3, Z(v + 8)) });
-  }
+  const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['B', 'bunker', 'north', 248, 49], ['D', 'bunker', 'south', 248, 359]];
+  for (const [id, type, side, u, v] of EXT) extracts.push({ id, type, side, min: v3(X(u + 9), 0, Z(v + 34)), max: v3(X(u + 47), 3, Z(v + 8)) });
 
-  const roads: Road[] = [{ pts: district.road.centre, width: district.road.width }];
+  const roads: Road[] = [district.road.centre, ...district.road.branches].map((pts) => ({ pts, width: district.road.width }));
 
   // Keep only loot points that are not inside geometry.
   const lootPoints = loot.filter((l) => isFree(v3(l.pos.x, l.pos.y + 0.02, l.pos.z), 0.12, 0.25, boxes));
@@ -436,6 +426,7 @@ export function buildRaidMap(): MapData {
     { kind: 'miniboss' as const, pos: garage.boss, area: 'garage' },
     ...military.guards.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'military' })), // military outpost: ground guards
     ...military.sentries.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'tower' })), // ... and a sentry on each tower
+    ...construction.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'construction' })), // construction site
   ];
   const ch = zones.chamber;
   const territories: Record<string, Territory> = {
@@ -450,10 +441,11 @@ export function buildRaidMap(): MapData {
       rect: { min: v3(garage.area.min.x - 1, 0, garage.area.min.z - 1), max: v3(garage.area.max.x, 0, garage.area.max.z + 1) } },
     military: { center: v3((military.area.min.x + military.area.max.x) / 2, 0, (military.area.min.z + military.area.max.z) / 2), radius: 34,
       rect: { min: v3(military.area.min.x, 0, military.area.min.z), max: v3(military.area.max.x, 0, military.area.max.z) } },
+    construction: { center: v3(-60, 0, -63), radius: 26, rect: construction.area, exclude: [construction.areaCut] },
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, depot, depot2, whProps,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

@@ -7,6 +7,7 @@ import { buildRaidMap } from '../src/sim/mapData';
 import { buildDepotGeo, militaryCrates } from '../src/render/toon/DepotView';
 import { makeKit } from '../src/render/toon/kit';
 import { breakableGeo } from '../src/render/toon/BreakableView';
+import { buildConstructionGeo } from '../src/render/construction/ConstructionView';
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 type V = [number, number, number];
 const map = buildRaidMap();
@@ -15,7 +16,7 @@ const whGeo = () => { // main warehouse racks + crates (same kit, plain light)
   return { bufs: k.bufs, faces: k.faces };
 };
 const SRC: [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>][] = [
-  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
+  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
   ...(['crate', 'barrel'] as const).map((kind) => [`breakable ${kind}`, (q: 0 | 1 | 2) => { const k = breakableGeo({ kind, tone: 'red' }, q); return { bufs: k.bufs, faces: k.faces }; }] as [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>])];
 for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   console.log(`-- ${name}`);

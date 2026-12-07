@@ -84,7 +84,7 @@ export const LOOT_TABLES: Record<'low' | 'mid' | 'high', [string, number, number
 /** Share of loot spots filled per raid, by tier. */
 export const LOOT_DENSITY = { low: 0.45, mid: 0.5, high: 0.7 };
 /** Bunker keys only come from containers; at least this many are guaranteed per raid. */
-export const GUARANTEED_KEYS = 2;
+export const GUARANTEED_KEYS = 6; // v1.123.0: every exit (B, D) needs a key now
 export const AIM = { speedMul: 0.6, bowFov: 0.72, meleeFov: 1.05, hipFov: 1.15 };
 
 /** Out-of-raid economy. All values configurable for balancing. */

@@ -130,6 +130,7 @@ export const ENEMY_SPAWN = {
   garageBoss: true, // The Mechanic (a Brute) in the garage hall (always on)
   militaryGuards: 3, // armed guards patrolling the military outpost (always on)
   militarySentries: 2, // one armed sentry on each guard tower (always on)
+  constructionScavengers: 3, // construction site in the south-west corner (always on)
   storageBandits: 2, // extra bandits inside the warehouse's restricted storage (behind the one-way drop)
   elites: 4,
   // The current spec has four categories; the mini-boss is kept in code but switched off (set > 0 to enable).

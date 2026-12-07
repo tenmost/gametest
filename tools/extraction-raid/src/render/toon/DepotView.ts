@@ -340,6 +340,7 @@ export function toonMeshes(scene: any, bufs: Map<Mat, Buf>, q: Quality, sign?: (
     if (m === 'sign') { if (sign) mt.diffuseTexture = sign(); }
     else if (m !== 'flat') mt.diffuseTexture = toonTexture(scene, m, q);
     if (m === 'ground') mt.zOffset = -2;
+    if (m === 'sand') mt.zOffset = -1;
     if (m === 'brick') mt.zOffset = -3; // patches sit a few cm off the wall
     mt.freeze();
     mesh.material = mt; mesh.isPickable = false; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;

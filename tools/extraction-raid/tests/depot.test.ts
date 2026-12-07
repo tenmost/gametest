@@ -15,7 +15,7 @@ ok(hit(-60, D.yard[3], 1.8) && hit(D.yard[0], -20, 1.8) && hit(D.yard[2], -40, 1
 ok(!hit(D.yard[2], -30, 1) && !hit(-65, D.yard[1], 1), 'gate (east) and side gap (south) are open');
 const nav = new World(map, 5).ai.nav;
 ok(nav.walkableAt(-64, -30) && nav.connected(v3(-45, 0, -30), v3(-64, 0, -30)), 'AI nav: inside walkable + reachable from the road');
-ok(nav.connected(v3(-65, 0, -50), v3(-64, 0, -30)), 'AI nav: reachable through the south gap too');
+ok(nav.connected(v3(-65, 0, -46.3), v3(-64, 0, -30)), 'AI nav: reachable through the south gap too (corridor along the construction site)');
 // ---- Warehouse 2: same checks, moved by its offset (local coordinates + off)
 {
   const D2 = map.depot2, [ox, oz] = D2.off, own2 = new Set(D2.boxes), X = (x: number) => x + ox, Z = (z: number) => z + oz;

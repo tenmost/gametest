@@ -14,6 +14,7 @@ import type { MapData, BoxKind } from '../sim/mapData';
 import { WarehouseView } from './warehouse/WarehouseView';
 import { DistrictView } from './district/DistrictView';
 import { DepotView } from './toon/DepotView';
+import { ConstructionView } from './construction/ConstructionView';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import type { Cell } from './warehouse/cells';
@@ -116,6 +117,7 @@ export class Renderer {
   district!: DistrictView;
   crash!: CrashView;
   depot!: DepotView;
+  site!: ConstructionView;
   /** Crates / barrels you smash open for weapons + armour (v1.122.0). */
   breaks!: BreakableView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
@@ -181,6 +183,7 @@ export class Renderer {
     this.district = new DistrictView(this.scene, map, this.quality);
     this.crash = new CrashView(this.scene, map, this.quality);
     this.depot = new DepotView(this.scene, map, this.quality); // cartoon-style depot (new look test)
+    this.site = new ConstructionView(this.scene, map, this.quality); // construction site (south-west corner)
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);

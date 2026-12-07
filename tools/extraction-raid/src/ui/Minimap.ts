@@ -48,7 +48,7 @@ export class Minimap {
     for (const r of D.walks) rect(r, 'rgba(150,148,138,0.9)');
     for (const r of [...D.road.rects, ...D.road.entries, D.lot]) rect(r, 'rgba(92,94,96,0.95)');
     g.strokeStyle = 'rgba(210,190,110,0.55)'; g.lineWidth = Math.max(1, 0.2 * f.s); g.setLineDash([3 * f.dpr, 3 * f.dpr]); g.beginPath();
-    D.road.centre.forEach(([x, z], i) => (i ? g.lineTo(f.toX(x), f.toY(z)) : g.moveTo(f.toX(x), f.toY(z)))); g.stroke(); g.setLineDash([]);
+    for (const C of [D.road.centre, ...(D.road.branches ?? [])]) C.forEach(([x, z], i) => (i ? g.lineTo(f.toX(x), f.toY(z)) : g.moveTo(f.toX(x), f.toY(z)))); g.stroke(); g.setLineDash([]);
     // UFO crash site: forecourt, petrol station, saucer, cordon tape
     const C = m.crash;
     rect(C.pad, 'rgba(120,118,112,0.95)');
@@ -82,6 +82,17 @@ export class Minimap {
       for (const t of MM.towers) rect([t.x - t.half, t.z - t.half, t.x + t.half, t.z + t.half], 'rgba(120,100,80,0.95)');
       g.strokeStyle = 'rgba(110,122,86,0.95)'; g.lineWidth = Math.max(1.5, 0.5 * f.s);
       for (const [x0, z0, x1, z1] of MM.fence) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
+    }
+    // construction site (south-west): dirt yard, the concrete frame, sand mound + piles, lorries, the fallen crane, hoarding
+    const KS = m.construction;
+    if (KS) {
+      for (const r of KS.yard) rect(r, 'rgba(170,140,104,0.95)');
+      rect([KS.building.x0, KS.building.z0, KS.building.x1, KS.building.z1], 'rgba(196,192,184,0.95)');
+      for (const s of KS.sand) rect([s.x0, s.z0, s.x1, s.z1], 'rgba(232,196,120,0.95)');
+      rect([KS.crane.mast.x0, KS.crane.mast.z - 0.9, KS.crane.mast.x1, KS.crane.mast.z + 0.9], 'rgba(240,190,40,0.95)');
+      for (const t of KS.trucks) rect([t.x - (t.side || Math.abs(Math.sin(t.yaw)) > 0.5 ? 4.3 : 1.25), t.z - (Math.abs(Math.sin(t.yaw)) > 0.5 ? 1.6 : 4.3), t.x + (t.side || Math.abs(Math.sin(t.yaw)) > 0.5 ? 4.3 : 1.25), t.z + (Math.abs(Math.sin(t.yaw)) > 0.5 ? 1.6 : 4.3)], 'rgba(205,120,80,0.95)');
+      g.strokeStyle = 'rgba(90,160,110,0.95)'; g.lineWidth = Math.max(1.5, 0.45 * f.s);
+      for (const b of KS.boxes) if (b.max.y >= 2.39 && b.max.y <= 2.41 && b.min.y === 0) g.strokeRect(f.toX(b.min.x), f.toY(b.max.z), Math.max(1, (b.max.x - b.min.x) * f.s), Math.max(1, (b.max.z - b.min.z) * f.s));
     }
     for (const v of [...D.vehicles, ...C.vehicles, ...(GG?.vehicles ?? [])]) {
       const { hw, hl } = VEH[v.kind];

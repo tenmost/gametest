@@ -91,7 +91,7 @@ export class EnemySystem {
       }
     };
     const out = ENEMY_SPAWN.outdoors;
-    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash' && a.area !== 'garage' && a.area !== 'military')) : [];
+    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash' && a.area !== 'garage' && a.area !== 'military' && a.area !== 'construction')) : [];
     fill(scav, ENEMY_SPAWN.scavengers, 7, (a, p) => {
       const others = r.shuffle(scav.filter((b) => b !== a && d2(b.pos, a.pos) < 70).slice()).slice(0, 2).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 6)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
@@ -151,6 +151,12 @@ export class EnemySystem {
       e.post = true; e.name = 'Tower sentry';
       if (!this.isRanged(e)) { const w = rollItem(r.next() < 0.5 ? 'bow' : 'stone_shooter', rollRarity(LOOT_SOURCES.bandit.rarity, r), r); w.dur = Math.round(w.stats!.durability * 0.8); this.equipWeapon(e, w); }
     }
+    // Construction site (v1.123.0): scavengers picking through the yard and the unfinished building (spawned last).
+    const kt = m.territories.construction, con = of('scavenger').filter((a) => a.area === 'construction');
+    if (kt) fill(con, ENEMY_SPAWN.constructionScavengers, 2, (a, p) => {
+      const others = con.filter((b) => b !== a).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 4)).filter(Boolean) as V3[];
+      this.add(newId(), 'scavenger', p, 'construction', [p, ...r.shuffle(others).slice(0, 2)], kt);
+    });
   }
 
   private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']): Enemy {

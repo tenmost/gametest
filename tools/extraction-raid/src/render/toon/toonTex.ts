@@ -5,7 +5,7 @@ import type { Quality } from '../gfx/envTextures';
 
 declare const BABYLON: any;
 
-export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick';
+export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick' | 'sand' | 'concrete' | 'hoard';
 const cache = new Map<string, HTMLCanvasElement>();
 
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -108,11 +108,73 @@ function brick(N: number) {
   return c;
 }
 
+/** Golden sand: soft wind ripples, light grains, a few pebbles. One tile = 6 m. */
+function sand(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(57);
+  g.fillStyle = hex(238, 200, 128); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 16; i++) blot(g, N, r() * N, r() * N, N * (0.1 + r() * 0.18), r() < 0.5 ? 'rgba(252,222,160,0.6)' : 'rgba(214,170,100,0.4)');
+  // ripples: wavy light/dark strokes (wrap vertically)
+  for (let k = 0; k < 14; k++) {
+    const y0 = (k / 14) * N + r() * N * 0.03, ph = r() * 6;
+    for (const [dy, col] of [[0, 'rgba(196,150,86,0.45)'], [-Math.max(2, N / 200), 'rgba(255,238,196,0.55)']] as [number, string][]) {
+      g.strokeStyle = col; g.lineWidth = Math.max(1.5, N / 300); g.beginPath();
+      for (let x = 0; x <= N; x += N / 32) { const y = y0 + dy + Math.sin((x / N) * Math.PI * 4 + ph) * N * 0.012; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.stroke();
+    }
+  }
+  for (let i = 0; i < 90; i++) {
+    const x = r() * N, y = r() * N, s = N * (0.003 + r() * 0.005);
+    g.fillStyle = 'rgba(150,112,70,0.6)'; g.beginPath(); g.ellipse(x, y + s * 0.4, s, s * 0.7, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,236,200,0.9)'; g.beginPath(); g.ellipse(x, y, s * 0.75, s * 0.5, 0, 0, Math.PI * 2); g.fill();
+  }
+  return c;
+}
+
+/** Fresh cast concrete: light warm grey, faint formwork board lines along u, tie holes, soft blotches. One tile = 4 m. */
+function concrete(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(73);
+  g.fillStyle = hex(206, 204, 196); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 14; i++) blot(g, N, r() * N, r() * N, N * (0.1 + r() * 0.2), r() < 0.5 ? 'rgba(232,230,222,0.55)' : 'rgba(178,176,168,0.35)');
+  const rows = 6, bh = N / rows;
+  for (let j = 0; j < rows; j++) {
+    g.fillStyle = 'rgba(150,146,138,0.55)'; g.fillRect(0, j * bh, N, Math.max(2, N / 220));
+    g.fillStyle = 'rgba(240,238,232,0.5)'; g.fillRect(0, j * bh + Math.max(2, N / 220), N, Math.max(1, N / 400));
+  }
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+    const x = (i + 0.5) * N / 3, y = (j + 0.5) * N / 3, s = Math.max(2, N / 110);
+    g.fillStyle = 'rgba(120,116,110,0.8)'; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(245,244,238,0.7)'; g.beginPath(); g.arc(x - s * 0.3, y - s * 0.3, s * 0.4, 0, Math.PI * 2); g.fill();
+  }
+  return c;
+}
+
+/** Site hoarding: painted green plywood panels (two per tile, seams + screws) with a yellow/black band at the bottom
+ *  and a white band at the top. One tile = 2.4 m (v = 0 at the ground). */
+function hoard(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(91);
+  g.fillStyle = hex(70, 150, 96); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 10; i++) blot(g, N, r() * N, r() * N, N * (0.12 + r() * 0.15), r() < 0.5 ? 'rgba(110,190,130,0.35)' : 'rgba(40,110,70,0.25)');
+  // panel seams (u) — two panels per tile
+  for (const x of [0, N / 2]) { g.fillStyle = 'rgba(20,60,36,0.8)'; g.fillRect(x, 0, Math.max(2, N / 160), N); g.fillStyle = 'rgba(170,230,180,0.5)'; g.fillRect(x + Math.max(2, N / 160), 0, Math.max(1, N / 400), N); }
+  // top white band (canvas y = 0 is the top of the panel: v runs up, the texture is flipped by the uploader)
+  const top = N * 0.1, bot = N * 0.14;
+  g.fillStyle = hex(244, 244, 236); g.fillRect(0, 0, N, top);
+  g.fillStyle = 'rgba(30,70,40,0.5)'; g.fillRect(0, top, N, Math.max(2, N / 220));
+  // bottom hazard stripes
+  g.save(); g.beginPath(); g.rect(0, N - bot, N, bot); g.clip();
+  g.fillStyle = hex(250, 206, 40); g.fillRect(0, N - bot, N, bot);
+  g.fillStyle = hex(40, 36, 34); const w = N / 12; for (let x = -N; x < N * 2; x += w * 2) { g.beginPath(); g.moveTo(x, N); g.lineTo(x + w, N); g.lineTo(x + w + bot, N - bot); g.lineTo(x + bot, N - bot); g.closePath(); g.fill(); }
+  g.restore();
+  // screws
+  for (const x of [N * 0.04, N * 0.46, N * 0.54, N * 0.96]) for (const y of [N * 0.2, N * 0.5, N * 0.8]) { g.fillStyle = 'rgba(30,50,40,0.8)'; g.beginPath(); g.arc(x, y, Math.max(1.5, N / 260), 0, Math.PI * 2); g.fill(); }
+  return c;
+}
+
 export function toonCanvas(name: ToonTex, q: Quality): HTMLCanvasElement {
   const N = q === 0 ? 256 : q === 1 ? 512 : 1024, key = name + N;
   let c = cache.get(key);
   if (!c) {
-    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : ground(N);
+    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : name === 'sand' ? sand(N) : name === 'concrete' ? concrete(N) : name === 'hoard' ? hoard(N) : ground(N);
     cache.set(key, c);
   }
   return c;

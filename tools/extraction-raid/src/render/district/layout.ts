@@ -204,8 +204,8 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     }
   }
   // road: faded yellow centre dashes, white edge lines, zebra crossing in front of the shop
-  const C = d.road.centre, RWd = d.road.width;
-  for (let k = 0; k < C.length - 1; k++) {
+  const RWd = d.road.width;
+  for (const C of [d.road.centre, ...(d.road.branches ?? [])]) for (let k = 0; k < C.length - 1; k++) {
     const [ax, az] = C[k], [bx, bz] = C[k + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
     for (let t = k === 0 ? 1 : RWd / 2 + 1; t < L - (k === C.length - 2 ? 1 : RWd / 2 + 1) - 3; t += 6.5) {
       const px = ax + ux * t, pz = az + uz * t, qx = px + ux * 3, qz = pz + uz * 3;

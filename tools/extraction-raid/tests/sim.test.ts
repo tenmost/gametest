@@ -15,7 +15,8 @@ const map = buildRaidMap();
 
 // ---------- Map structure ----------
 ok(map.spawns.length === 6 && map.spawns.filter((s) => s.side === 'north').length === 3, '6 spawns: 3 north, 3 south');
-ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Bnb,Css,Dsb', 'B north, C/D south; C standard; B,D bunker (A was deleted for the military outpost)');
+ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Bnb,Dsb', 'B north, D south, both bunker exits (A deleted for the military outpost, C for the construction site)');
+ok(!map.boxes.some((b) => b.kind === 'extractWall' || b.kind === 'bunker' || b.kind === 'shipping' && Math.abs(b.min.z) > 55), 'no block walls, roofs or red cover blocks round the exits (v1.123.0, Dainis)');
 ok(map.spawns.every((s) => isFree(s.pos, 0.3, 1.8, map.boxes)), 'spawns not inside geometry');
 // No direct line of sight between any two spawns (eye height, solid boxes only).
 let visible = 0, minDist = 1e9;
@@ -26,20 +27,8 @@ for (const a of map.spawns) for (const b of map.spawns) if (a.slot < b.slot) {
 }
 ok(visible === 0, 'no spawn can see another spawn');
 ok(minDist > 40, `spawns at least 40 m apart (min ${minDist.toFixed(0)} m)`);
-// Long sightlines into extraction zones: from 30 m and 40 m away, 72 directions, to 5 points inside each zone.
-for (const e of map.extracts) {
-  const cx = (e.min.x + e.max.x) / 2, cz = (e.min.z + e.max.z) / 2, hx = (e.max.x - e.min.x) * 0.35, hz = (e.max.z - e.min.z) * 0.35;
-  const targets = [[0, 0], [-hx, -hz], [-hx, hz], [hx, -hz], [hx, hz]].map(([dx, dz]) => ({ x: cx + dx, y: 1.5, z: cz + dz }));
-  let open = 0;
-  for (const c of targets) for (let i = 0; i < 72; i++) for (const R of [30, 40]) {
-    const a = (i / 72) * Math.PI * 2, p = { x: c.x + Math.sin(a) * R, y: 1.6, z: c.z + Math.cos(a) * R };
-    if (Math.abs(p.x) > map.size.w / 2 - 0.5 || Math.abs(p.z) > map.size.d / 2 - 0.5) continue;
-    const d = { x: c.x - p.x, y: 0, z: c.z - p.z };
-    if (!map.boxes.some((bx) => bx.kind !== 'floor' && segBox(p, d, bx.min, bx.max) >= 0)) open++;
-  }
-  ok(open === 0, `extract ${e.id}: no open 30–40 m sightline into the zone (${open} open of 720)`);
-  ok(isFree({ x: e.min.x + 2, y: 0, z: e.min.z + 2 }, 0.3, 1.8, map.boxes), `extract ${e.id} zone is walkable`);
-}
+// v1.123.0 (Dainis): the exits are open zones now (no walls) — the old 30–40 m sightline rule is dropped.
+for (const e of map.extracts) ok(isFree({ x: e.min.x + 2, y: 0, z: e.min.z + 2 }, 0.3, 1.8, map.boxes), `extract ${e.id} zone is walkable`);
 // v1.122.0: weapons + armour only inside breakable crates/barrels; red (high areas) beat yellow ones.
 {
   let red = 0, yel = 0, nr = 0, ny = 0, keys = 0, looseGear = 0, looseAxe = 0;
@@ -68,17 +57,19 @@ for (const e of map.extracts) {
   for (const p of w.players.values()) {
     const ids = w.allowedExtracts(p).map((e) => e.id).join('');
     const side = w.spawnOf(p).side;
-    ok(side === 'north' ? ids === 'CD' : ids === 'B', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
+    ok(side === 'north' ? ids === 'D' : ids === 'B', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
   }
 }
 
 // ---------- Extraction rules ----------
+// No standard exit is left on the map (v1.123.0): the rules are tested on a test-only standard exit T (south side).
+const mapT = { ...map, extracts: [...map.extracts, { id: 'T', type: 'standard' as const, side: 'south' as const, min: { x: 4, y: 0, z: -70 }, max: { x: 14, y: 3, z: -62 } }] };
 const mk = (slot: number) => {
-  const w = new World(map, 11);
+  const w = new World(mapT, 11);
   const p = w.addPlayer(1, slot);
   const step = (n: number, c: Partial<InputCmd> = {}) => { for (let i = 0; i < n; i++) w.step(SIM_DT, new Map([[1, { seq: ++seq, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: p.active, ...c }]])); };
   const put = (id: string, inside = true) => {
-    const e = map.extracts.find((x) => x.id === id)!;
+    const e = mapT.extracts.find((x) => x.id === id)!;
     p.pos = inside ? { x: e.min.x + 2, y: 0, z: e.min.z + 2 } : { x: e.min.x - 6, y: 0, z: e.min.z - 6 };
     p.prevPos = { ...p.pos }; p.vel = { x: 0, y: 0, z: 0 };
   };
@@ -86,21 +77,21 @@ const mk = (slot: number) => {
 };
 const ST = EXTRACT_TYPES.standard, BU = EXTRACT_TYPES.bunker;
 {
-  const { w, p, step, put, ev } = mk(0); // N1 → may use C (standard) and D (bunker)
+  const { w, p, step, put, ev } = mk(0); // N1 → may use T (test standard exit) and D (bunker)
   put('B'); step(5); ok(!p.extracting, 'own-side exit B does nothing for a north spawn');
-  put('C'); step(5);
-  ok(w.extractInfo(p, map.extracts.find((x) => x.id === 'C')!).status === 'locked' && !p.extracting, 'standard C locked at raid start');
+  put('T'); step(5);
+  ok(w.extractInfo(p, mapT.extracts.find((x) => x.id === 'T')!).status === 'locked' && !p.extracting, 'standard T locked at raid start');
   ok(ev().some((e) => e.type === 'extractBlocked'), 'entering a locked zone tells the player why');
   w.raidTimeLeft = w.duration - ST.opensAt; // jump to 5:00 elapsed
   step(2);
-  ok(!!p.extracting && p.extracting.id === 'C', 'C opens after 5 minutes and countdown starts');
+  ok(!!p.extracting && p.extracting.id === 'T', 'T opens after 5 minutes and countdown starts');
   step(Math.round(8 / SIM_DT));
-  put('C', false); step(2);
+  put('T', false); step(2);
   ok(!p.extracting && ev().some((e) => e.type === 'extractCancelled'), 'leaving the zone cancels the countdown');
-  put('C'); step(Math.round((ST.countdown - 1) / SIM_DT));
+  put('T'); step(Math.round((ST.countdown - 1) / SIM_DT));
   ok(p.status === 'alive', 'countdown restarted from zero (not done after 14 s)');
   step(Math.round(1.2 / SIM_DT));
-  ok(p.status === 'extracted' && p.extractedAt === 'C', `extracted at C after ${ST.countdown} s`);
+  ok(p.status === 'extracted' && p.extractedAt === 'T', `extracted at T after ${ST.countdown} s`);
 }
 {
   const { w, p, step, put } = mk(3); // S1 → A (standard), B (bunker)
