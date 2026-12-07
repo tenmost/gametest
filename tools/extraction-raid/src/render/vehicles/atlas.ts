@@ -195,6 +195,64 @@ function truckDoor(g: G, R: Rect, col: [number, number, number], r: () => number
   moss(g, r, x + w * (0.2 + r() * 0.6), y + h - 6, 9);
 }
 
+/** v1.148.0: tank + helicopter parts (one painter, fixed colours). */
+function military(g: G) {
+  const r = rng(4242);
+  { // cartoon army camo: bright green base, dark-green + sand blobs with a soft darker rim, chips + scuffs
+    const [x, y, w, h] = PX.camo; g.fillStyle = '#7fb447'; g.fillRect(x, y, w, h);
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    for (let i = 0; i < 16; i++) { const bx = x + r() * w, by = y + r() * h, s = 18 + r() * 22, dark = i % 3 !== 2;
+      blob(g, r, bx, by, s * 1.6 + 3, s + 3, dark ? '#3f6a26' : '#a99360'); blob(g, r, bx, by, s * 1.6, s, dark ? '#4f7f30' : '#d2bd83'); }
+    const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(255,255,230,0.18)'); gr.addColorStop(1, 'rgba(40,40,20,0.12)'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+    chips(g, r, x, y, w, h, 18, 2.2); g.restore();
+  }
+  { const [x, y, w, h] = PX.olive; g.fillStyle = '#6e9a3e'; g.fillRect(x, y, w, h); chips(g, r, x + 8, y + 8, w - 16, h - 16, 4, 2); }
+  { // track links: u along the track (8 links), v across
+    const [x, y, w, h] = PX.links; g.fillStyle = '#2c2b2a'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 8; k++) { const X = x + k * (w / 8); rrPath(g, X + 3, y + 6, w / 8 - 6, h - 12, 5); g.fillStyle = '#5b5853'; g.fill();
+      g.fillStyle = '#7a766f'; g.fillRect(X + 5, y + 8, w / 8 - 10, 6); g.fillStyle = '#3a3836'; g.fillRect(X + w / 16 - 2, y + 18, 4, h - 36); }
+  }
+  { // white star in a ring (painted, slightly chipped)
+    const [x, y, w] = PX.star, cx = x + w / 2, cy = y + w / 2; g.fillStyle = '#7fb447'; g.fillRect(x, y, w, w);
+    g.strokeStyle = '#f3efe2'; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, w * 0.42, 0, 7); g.stroke();
+    g.fillStyle = '#f3efe2'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? w * 0.15 : w * 0.36; k ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill();
+    chips(g, r, x + 20, y + 20, w - 40, w - 40, 5, 2);
+  }
+  { // helicopter skin: light grey with panel seams, rivet rows, a few soft stains
+    const [x, y, w, h] = PX.heli; const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#e3e6e6'); gr.addColorStop(1, '#c4cacb');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    for (let i = 0; i < 7; i++) blob(g, r, x + r() * w, y + r() * h, 30, 14, 'rgba(255,255,255,0.35)');
+    g.fillStyle = 'rgba(90,100,105,0.55)'; for (let k = 1; k < 8; k++) g.fillRect(x + k * (w / 8), y, 2, h); g.fillRect(x, y + h * 0.5, w, 2);
+    g.fillStyle = 'rgba(80,90,95,0.6)'; for (let k = 0; k < 8; k++) for (let j = 0; j < 12; j++) { g.beginPath(); g.arc(x + k * (w / 8) + 8, y + 6 + j * 10, 1.4, 0, 7); g.fill(); }
+    for (let i = 0; i < 3; i++) blob(g, r, x + r() * w, y + h * (0.6 + r() * 0.35), 26, 9, 'rgba(110,95,80,0.25)');
+    chips(g, r, x, y, w, h, 10, 2);
+  }
+  { // rotor blade: dark grey, white root band, yellow tip at u = 1
+    const [x, y, w, h] = PX.blade; g.fillStyle = '#5c6266'; g.fillRect(x, y, w, h);
+    g.fillStyle = '#737a7e'; g.fillRect(x, y, w, h * 0.35); g.fillStyle = '#4a4f52'; g.fillRect(x, y + h * 0.82, w, h * 0.18);
+    g.fillStyle = '#f0c63a'; g.fillRect(x + w * 0.86, y, w * 0.14, h); g.fillStyle = '#f3efe2'; g.fillRect(x + w * 0.05, y, w * 0.05, h);
+    chips(g, r, x, y, w, h, 8, 2);
+  }
+  { // coral rescue band with white edges
+    const [x, y, w, h] = PX.band; g.fillStyle = '#f3efe2'; g.fillRect(x, y, w, h); g.fillStyle = '#ee7a4e'; g.fillRect(x, y + h * 0.16, w, h * 0.68);
+    for (let i = 0; i < 6; i++) blob(g, r, x + r() * w, y + h * (0.3 + r() * 0.4), 10, 6, 'rgba(255,180,140,0.5)'); chips(g, r, x, y, w, h, 8, 2);
+  }
+  { // black/yellow hazard stripes
+    const [x, y, w, h] = PX.hazard; g.fillStyle = '#f0c63a'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#2b2a28';
+    for (let k = -2; k < 12; k++) { const X = x + k * 32; g.beginPath(); g.moveTo(X, y + h); g.lineTo(X + 16, y + h); g.lineTo(X + 16 + h * 0.6, y); g.lineTo(X + h * 0.6, y); g.closePath(); g.fill(); }
+    chips(g, r, x, y, w, h, 6, 2); g.restore();
+  }
+  { // torn open inside: dark grey with frame ribs + loose cables
+    const [x, y, w, h] = PX.inside; g.fillStyle = '#3c3f42'; g.fillRect(x, y, w, h); g.fillStyle = '#55595c'; for (let k = 0; k < 6; k++) g.fillRect(x + k * (w / 6) + 6, y, 8, h);
+    g.strokeStyle = '#d8a43a'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x + r() * w, y); g.quadraticCurveTo(x + r() * w, y + h, x + r() * w, y + h * 0.7); g.stroke(); }
+  }
+  { // cockpit glass: teal panes, dark frames, reflections
+    const [x, y, w, h] = PX.heliWin; g.fillStyle = '#34383c'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 3; k++) { const px = x + 8 + k * (w - 16) / 3, pw = (w - 16) / 3 - 8; const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#bfe9ef'); gr.addColorStop(0.5, '#6cb9c6'); gr.addColorStop(1, '#3d7a8c');
+      rrPath(g, px, y + 10, pw, h - 20, 12); g.fillStyle = gr; g.fill(); g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.moveTo(px + pw * 0.2, y + h - 12); g.lineTo(px + pw * 0.35, y + h - 12); g.lineTo(px + pw * 0.75, y + 12); g.lineTo(px + pw * 0.6, y + 12); g.closePath(); g.fill(); }
+  }
+}
+
 let cached: HTMLCanvasElement | null = null;
 export function paintVehicleAtlas(): HTMLCanvasElement {
   if (cached) return cached;
@@ -213,6 +271,7 @@ export function paintVehicleAtlas(): HTMLCanvasElement {
   glass(g, PX.windshield, r, 'front', false); glass(g, PX.windshieldX, r, 'front', true);
   glass(g, PX.rear, r, 'rear', false); glass(g, PX.side, r, 'side', false); glass(g, PX.sideX, r, 'side', true);
   parts(g);
+  military(g);
   void ROW;
   return (cached = c);
 }

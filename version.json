@@ -1,6 +1,19 @@
 {
-  "current": "1.147.0",
+  "current": "1.148.0",
   "releases": [
+    {
+      "v": "1.148.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Crashed helicopter, tanks, exit D at the tunnel",
+      "new": [
+        "A crashed army helicopter lies in the south field: broken in two, rotor blades in the grass, fires, and spilled cargo crates — smash the red and yellow ones for armour and helmets.",
+        "The grey jeep in the car park and the two black jeeps at the UFO site are now army tanks, and the tank at the military base got a new, more detailed look."
+      ],
+      "fixed": [
+        "Exit D is no longer a square in the field: it is now in front of the tunnel (same place as exit B), with no posts — walk there and wait. It still needs a bunker key."
+      ]
+    },
     {
       "v": "1.147.0",
       "game": "extraction-raid",

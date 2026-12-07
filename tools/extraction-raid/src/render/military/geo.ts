@@ -9,7 +9,7 @@
 import type { GeoCtx } from '../garage/geo';
 import type { DMat } from '../district/layout';
 import { LBL, type LabelKey } from '../crash/atlas';
-import { TRUCK, TANK, type Military, type MLook } from '../../sim/military';
+import { TRUCK, type Military, type MLook } from '../../sim/military';
 
 type RGB = [number, number, number];
 type V3 = [number, number, number];
@@ -192,36 +192,8 @@ export function militaryGeo(m: Military, C: GeoCtx) {
       for (let k = 0; k < 10; k++) { const ctr = f(X, cy, cz), a = f(...P(k)), b = f(...P(k + 1)); tri('glow', ctr, a, b, [0.92, 0.92, 0.86]); tri('glow', ctr, b, a, [0.92, 0.92, 0.86]); }
     }
   }
-  // ------------------------------------------------------------------ the tank (look only; hull + turret are solid)
-  { const t = m.tank, f = frame(t.x, 0, t.z, t.yaw), T = TANK, hw = T.hw, hl = T.hl, TR: RGB = [0.3, 0.32, 0.3];
-    for (const s2 of [-1, 1]) { // tracks: dark belt, road wheels, sprocket, green skirt on top
-      const x0 = s2 > 0 ? hw - 0.75 : -hw, x1 = s2 > 0 ? hw : -hw + 0.75;
-      lprism(f, 0.08, [x0, x1, -hl + 0.35, hl - 0.35], 0.95, [x0, x1, -hl, hl], all('metal', TR));
-      for (let k = 0; k < 6; k++) C.wheel(f, s2 * (hw + 0.005), 0.42, -hl + 0.75 + k * ((2 * hl - 1.5) / 5), 0.34, 0.1, Q ? 10 : 8);
-      lbox(f, x0 - (s2 < 0 ? 0.04 : 0), 0.95, -hl + 0.05, x1 + (s2 > 0 ? 0.04 : 0), 1.12, hl - 0.05, all('vehicle', GRN_D));
-    }
-    lprism(f, 0.95, [-hw + 0.7, hw - 0.7, -hl + 0.2, hl - 0.2], 1.12, [-hw + 0.7, hw - 0.7, -hl + 0.2, hl - 0.2], all('vehicle', GRN_D, 'b')); // belly between the tracks
-    lprism(f, 1.12, [-hw, hw, -hl + 0.05, hl - 0.05], T.hull, [-hw + 0.25, hw - 0.25, -hl + 0.45, hl - 0.9], all('vehicle', GRN, 'b')); // upper hull (sloped front)
-    // turret: octagonal, chunky, turned toward the gate; gun with a muzzle; hatch + periscope; star on each side
-    const tz = T.turret.z, R0 = T.turret.r, y0 = T.turret.y0, y1 = T.turret.y1, gy = (y0 + y1) / 2 + 0.05, ga = t.gun;
-    const [tx, tzw] = [0, tz], seg = 8;
-    const P = (r: number, k: number, y: number): [number, number, number] => { const a = (k / seg) * Math.PI * 2 + Math.PI / 8 + ga; return f(tx + Math.sin(a) * r, y, tzw + Math.cos(a) * r); };
-    for (let k = 0; k < seg; k++) {
-      quad('vehicle', P(R0, k, y0), P(R0, k + 1, y0), P(R0 * 0.86, k + 1, y1), P(R0 * 0.86, k, y1), GRN);
-      tri('vehicle', f(tx, y1, tzw), P(R0 * 0.86, k + 1, y1), P(R0 * 0.86, k, y1), GRN);
-    }
-    const g = frame(...(() => { const p = f(tx, gy, tzw); return [p[0], 0, p[2]] as [number, number, number]; })(), t.yaw + ga);
-    lbox(g, -0.16, gy - 0.16, R0 * 0.7, 0.16, gy + 0.16, R0 + 0.3, all('vehicle', GRN_D)); // mantlet
-    lbox(g, -0.09, gy - 0.09, R0 + 0.3, 0.09, gy + 0.09, R0 + T.gunLen, all('metal', POST)); // barrel
-    lbox(g, -0.14, gy - 0.14, R0 + T.gunLen - 0.45, 0.14, gy + 0.14, R0 + T.gunLen, all('metal', [0.3, 0.42, 0.26])); // muzzle
-    lbox(g, -0.45, y1, -0.6, 0.05, y1 + 0.12, -0.1, all('vehicle', GRN_D)); // hatch
-    lbox(g, 0.25, y1, -0.2, 0.45, y1 + 0.3, 0.05, all('metal', BK)); // periscope
-    for (const s2 of [-1, 1]) { const X = s2 * (R0 * 0.93 + 0.02), cy = (y0 + y1) / 2, cz = -0.1;
-      const S = (k: number): V3 => { const r = k % 2 ? 0.1 : 0.24, a = -Math.PI / 2 + (k * Math.PI) / 5; return g(X, cy - Math.sin(a) * r, cz + Math.cos(a) * r * s2); };
-      for (let k = 0; k < 10; k++) { const ctr = g(X, cy, cz); tri('glow', ctr, S(k), S(k + 1), [1.15, 1.1, 0.95]); tri('glow', ctr, S(k + 1), S(k), [1.15, 1.1, 0.95]); } }
-    lbox(f, -0.55, T.hull, hl - 1.4, -0.15, T.hull + 0.18, hl - 1.0, all('metal', BK)); // exhaust? no: driver hatch at the front
-    for (const s2 of [-1, 1]) lbox(f, s2 * 0.9 - 0.12, 0.7, hl - 0.02, s2 * 0.9 + 0.12, 0.95, hl + 0.1, all('glow', [1.3, 1.2, 0.8])); // headlights
-  }
+  // the tank (v1.148.0): the shared cartoon tank model (render/vehicles/tank.ts); hull + turret are solid (sim)
+  C.vehicleGeo({ kind: 'tank', x: m.tank.x, z: m.tank.z, yaw: m.tank.yaw, gun: m.tank.gun, color: [0.5, 0.7, 0.3], rust: 0 });
   // barrels: round, painted (green, a few blue / grey — red + yellow mean 'breakable'), dark hoops + lid
   { let bi = 0; for (const { b, look } of m.vis) if (look === 'barrel') {
     const x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, r = (b.max.x - b.min.x) / 2, h = b.max.y, seg = Q ? 12 : 8;

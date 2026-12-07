@@ -23,7 +23,7 @@ export function outN(P: V3[], ref: V3): V3 {
 
 /** Rounded rectangle in 2D (a across, b up): corners with radius rt on top, rb at the bottom; n segments per arc.
  *  Points go counter-clockwise from the right-bottom. tag = which corner (0 br, 1 tr, 2 tl, 3 bl). */
-function rrect(ha: number, b0: number, b1: number, rt: number, rb: number, n: number): { p: [number, number]; tag: number }[] {
+export function rrect(ha: number, b0: number, b1: number, rt: number, rb: number, n: number): { p: [number, number]; tag: number }[] {
   const out: { p: [number, number]; tag: number }[] = [];
   const C: [number, number, number, number, number][] = [ // cx, cy, r, a0, tag
     [ha - rb, b0 + rb, rb, -Math.PI / 2, 0], [ha - rt, b1 - rt, rt, 0, 1], [-ha + rt, b1 - rt, rt, Math.PI / 2, 2], [-ha + rb, b0 + rb, rb, Math.PI, 3]];
@@ -171,10 +171,10 @@ export function wheel(E: VEmit, sx: number, xc: number, r: number, z: number, w:
 }
 
 // ======================================================================================= v1.147.0 cargo truck
-type Sec = { z: number; w: number; yb: number; yt: number; rt: number; rb?: number };
+export type Sec = { z: number; w: number; yb: number; yt: number; rt: number; rb?: number };
 /** Loft rounded-rect sections along z. uv(P, n, seg, bottom, t) gets the face's points, its outward unit normal,
  *  and per point the round-the-section parameter t (0 = right bottom … 1 = left bottom). Flat end caps optional. */
-function loftZ(E: VEmit, S: Sec[], n: number, uv: (P: V3[], nrm: V3, bottom: boolean, t: number[]) => UV[], caps?: { back?: (p: V3) => UV; front?: (p: V3) => UV }) {
+export function loftZ(E: VEmit, S: Sec[], n: number, uv: (P: V3[], nrm: V3, bottom: boolean, t: number[]) => UV[], caps?: { back?: (p: V3) => UV; front?: (p: V3) => UV }) {
   const ring = (s: Sec) => {
     const R = rrect(s.w, s.yb, s.yt, s.rt, s.rb ?? 0.05, n), t = [0];
     for (let k = 1; k < R.length; k++) t.push(t[k - 1] + Math.hypot(R[k].p[0] - R[k - 1].p[0], R[k].p[1] - R[k - 1].p[1]));

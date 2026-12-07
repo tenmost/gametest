@@ -364,7 +364,7 @@ export class DepotView {
       cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
     }
     // military supply crates (v1.119.0): the same kit crates, painted army greens + plain wood, in the outdoor sun
-    const cr = map.military?.crates;
+    const cr = [...(map.military?.crates ?? []), ...(map.heli?.crates ?? [])]; // + the helicopter's spilled cargo (v1.148.0)
     if (cr?.length) {
       const k = militaryCrates(cr);
       for (const [m, b] of k.bufs) {

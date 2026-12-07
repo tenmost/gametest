@@ -11,6 +11,9 @@ import type { Garage } from '../../sim/garage';
 import { garageGeo } from '../garage/geo';
 import type { Military } from '../../sim/military';
 import { militaryGeo } from '../military/geo';
+import { tankGeo } from '../vehicles/tank';
+import { heliFrontGeo, heliRearGeo, bladeGeo, hubGeo, panelGeo } from '../vehicles/heli';
+import type { HeliCrash } from '../../sim/heliCrash';
 import { type Mound, moundY } from '../../sim/vegetation';
 import { type VEmit, outN, carGeo, truckGeo } from '../vehicles/geo';
 import { PAL } from '../vehicles/regions';
@@ -46,7 +49,7 @@ function rng(seed: number) {
 export interface DistrictGeo { bufs: Map<DMat, Buf>; stats: { triangles: number; vertices: number } }
 
 /** @param hole  rectangle [x0, z0, x1, z1] the ground leaves out (the main warehouse has its own floor) */
-export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null, military: Military | null = null, mounds: Mound[] = []): DistrictGeo {
+export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null, military: Military | null = null, mounds: Mound[] = [], heli: HeliCrash | null = null): DistrictGeo {
   const bufs = new Map<DMat, Buf>(DMATS.map((m) => [m, new Buf()]));
   const R = rng(61206);
 
@@ -316,6 +319,23 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   };
   for (const v of d.vehicles) vehicleGeo(v);
   if (crash) for (const v of crash.vehicles) { const s2 = VEH[v.kind]; flatR('paint', v.x, v.z, s2.hw + 0.2, s2.hl + 0.15, v.yaw, PAD_H + 0.008, [0.3, 0.3, 0.31]); vehicleGeo(v); }
+  if (heli) { // v1.148.0: the crashed helicopter (shared vehicle atlas) + scorched ground and the trench it dug
+    const g = (ly: number) => 0.9 + 0.12 * Math.min(1, Math.max(0, ly / 3));
+    heliFrontGeo(vemit(frame(heli.front.x, heli.front.y, heli.front.z, heli.front.yaw, heli.front.roll, heli.front.pitch), g), { q: quality, seed: 1 });
+    heliRearGeo(vemit(frame(heli.rear.x, heli.rear.y, heli.rear.z, heli.rear.yaw, heli.rear.roll, heli.rear.pitch), g), { q: quality, seed: 2 });
+    for (const b of heli.blades) bladeGeo(vemit(frame(b.x, b.y, b.z, b.yaw, b.tilt), () => 0.95), b);
+    for (const h of heli.hubs) hubGeo(vemit(frame(h.x, 0.05, h.z, h.yaw, h.tilt), () => 0.95), h, quality);
+    for (const [x, z, w, l, yaw, tilt] of heli.panels) panelGeo(vemit(frame(x, 0, z, yaw, tilt), () => 1), w, l);
+    // soft irregular patches (fans, clockwise like flatR so they face up): torn-up earth outside, a sooty middle
+    const blot = (x: number, z: number, rx: number, rz: number, yaw: number, y: number, c: RGB, seed: number) => {
+      const n = 14, P = (k: number): V3 => { const a = -(k / n) * Math.PI * 2, w = 0.78 + 0.32 * Math.abs(Math.sin(k * 2.3 + seed * 1.7)); const [wx, wz] = toWorld(x, z, yaw, Math.cos(a) * rx * w, Math.sin(a) * rz * w); return [wx, y, wz]; };
+      for (let k = 0; k < n; k++) tri('paint', [x, y, z], P(k), P(k + 1), c);
+    };
+    heli.scorch.forEach(([x, z, rx, rz, yaw], i) => {
+      blot(x, z, rx, rz, yaw, 0.014 + i * 0.002, [0.78, 0.62, 0.42], i);
+      blot(x, z, rx * 0.62, rz * 0.62, yaw + 0.3, 0.015 + i * 0.002, i === 3 ? [0.66, 0.5, 0.34] : [0.48, 0.42, 0.37], i + 5);
+    });
+  }
   function vehicleGeo(v: DVehicle) {
     const s = VEH[v.kind], roll = v.flat ?? 0, lift = Math.abs(Math.sin(roll)) * s.hw;
     const xf = frame(v.x, (v.y ?? 0) + lift, v.z, v.yaw, roll);
@@ -323,6 +343,10 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       const h = Math.abs(Math.floor(v.x * 3.7 + v.z * 5.3));
       const g = (ly: number) => (v.wreck ? 0.86 : 0.94) + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.6));
       carGeo(vemit(xf, g), { pal: palFor(v), stripe: h % 3 === 0, smashed: !!v.smashed, flat: v.wreck || v.flat ? h % 4 : -1, q: quality });
+      return;
+    }
+    if (v.kind === 'tank') { // v1.148.0: cartoon tank (also the military outpost's)
+      tankGeo(vemit(xf, (ly) => 0.92 + 0.1 * Math.min(1, Math.max(0, ly / 1.6))), { gun: v.gun ?? 0, q: quality });
       return;
     }
     if (v.kind === 'van') { // v1.147.0: the vans are now small cargo trucks (same size + collision)

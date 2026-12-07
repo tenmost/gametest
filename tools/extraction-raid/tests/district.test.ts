@@ -20,7 +20,8 @@ const MI = map.military, inMil = (p: { x: number; z: number }) => p.x > MI.area.
 // Warehouse 1 + 2 (cartoon depots): breakable crates/barrels + ammo inside their fences (v1.122.0).
 const inDep = (p: { x: number; z: number }) => [map.depot, map.depot2].some((d) => p.x > d.yard[0] && p.x < d.yard[2] && p.z > d.yard[1] && p.z < d.yard[3]);
 const KS = map.construction, inCon = (p: { x: number; z: number }) => p.x > KS.area.min.x - 1 && p.x < KS.area.max.x + 8 && p.z > KS.area.min.z - 1 && p.z < KS.area.max.z + 1;
-const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p) || inDep(p) || inCon(p);
+const HE = map.heli!, inHeli = (p: { x: number; z: number }) => p.x > HE.area.min.x - 1 && p.x < HE.area.max.x + 1 && p.z > HE.area.min.z - 1 && p.z < HE.area.max.z + 1; // crashed helicopter (v1.148.0)
+const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p) || inDep(p) || inCon(p) || inHeli(p);
 
 // ---- only the warehouse + the edge of the map
 ok(map.areas.length === 1 && map.areas[0].name === 'Main market', 'only one building on the map (the main warehouse)');
@@ -48,7 +49,7 @@ for (const seed of [1, 2, 3]) {
 }
 
 // ---- collision: every vehicle / prop / post is solid, nothing cuts into walls or each other
-const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes, ...KS.boxes, ...map.depot.boxes, ...map.depot2.boxes, ...map.whProps.boxes, ...map.vegetation.boxes, ...map.park.boxes, ...map.rec.boxes, ...map.clutter.boxes]);
+const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes, ...KS.boxes, ...map.depot.boxes, ...map.depot2.boxes, ...map.whProps.boxes, ...map.vegetation.boxes, ...map.park.boxes, ...map.rec.boxes, ...map.clutter.boxes, ...HE.boxes]);
 const props = map.boxes.filter((b) => b.kind === 'prop' && !crashSet.has(b));
 ok(props.length === D.boxes.length && props.length > 30, `${props.length} collision boxes for vehicles, trolleys, bins, barriers, posts`);
 const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25) && !crashSet.has(b));

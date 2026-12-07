@@ -60,8 +60,9 @@ export function buildCrashSite(hw: number): CrashSite {
   const pumps = [{ x: 61.5, z: 22.9 }, { x: 61.5, z: 24.6 }, { x: 64.6, z: 17.9, broken: true }];
   const ufo = { x: 71.6, y: 3.0, z: 24.6, r: 6.6, roll: 0.38, pitch: -0.18 }; // south-west rim dug into the forecourt, north-east up
   const vehicles: DVehicle[] = [
-    { kind: 'suv', y: PAD_H, x: 50.6, z: 19.6, yaw: 0.55, color: [0.08, 0.085, 0.09], rust: 0.1 },
-    { kind: 'suv', y: PAD_H, x: 54.4, z: 14.2, yaw: -0.3, color: [0.08, 0.085, 0.09], rust: 0.15 },
+    // v1.148.0 (Dainis): the two FBI SUVs are army tanks now (the military sealed the site off)
+    { kind: 'tank', y: PAD_H, x: 49.6, z: 19.6, yaw: 0.5, gun: 0.95, color: [0.5, 0.7, 0.3], rust: 0 },
+    { kind: 'tank', y: PAD_H, x: 54.2, z: 13.8, yaw: -1.35, gun: -0.7, color: [0.5, 0.7, 0.3], rust: 0 },
     { kind: 'car', y: PAD_H, x: 72.2, z: 14.6, yaw: -1.25, color: [0.07, 0.075, 0.08], rust: 0.1, smashed: true },
     { kind: 'tanker', y: PAD_H, x: 71.6, z: 36.4, yaw: Math.PI / 2 + 0.05, color: [0.86, 0.85, 0.8], cab: [0.62, 0.15, 0.12], rust: 0.55 },
   ];

@@ -4,6 +4,7 @@ import { V3, v3 } from './math';
 import { isFree } from './physics';
 import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildConstruction, type Construction } from './construction';
+import { buildHeliCrash, type HeliCrash } from './heliCrash';
 import { buildPark } from './park';
 import { buildRecreation } from './recreation';
 import { buildVegetation, type Vegetation, PATHS } from './vegetation';
@@ -32,6 +33,8 @@ export interface ExtractPoint {
   type: 'standard' | 'bunker'; // looked up in EXTRACT_TYPES (config) for timing + requirements
   side: Side;
   min: V3; max: V3; // rectangular zone (y range = standing room)
+  /** not drawn in the world (no floor, no posts); still on the minimap */
+  hidden?: boolean;
 }
 export interface Area { name: string; min: V3; max: V3; tier: LootTier }
 export interface Road { pts: [number, number][]; width: number }
@@ -52,7 +55,7 @@ export interface MapData {
   roads: Road[]; // visual only
   /** Breakable crates / barrels (v1.122.0): the only place weapons + armour are found. pos = top centre (prompt),
    *  box = collision (removed when it breaks). Tier 'high' = red (3 hits), else yellow (2 hits). */
-  containers: { pos: V3; box: Box; tier: LootTier; kind: 'crate' | 'barrel' }[];
+  containers: { pos: V3; box: Box; tier: LootTier; kind: 'crate' | 'barrel'; /** loot source if not the tier's (v1.148.0: 'cargo' = armour) */ source?: string }[];
   lootPoints: { pos: V3; tier: LootTier }[];
   targetSpawn: { pos: V3; yaw: number };
   /** Where enemies may spawn (from the enemy layout sketch). Positions are randomised around these. */
@@ -83,6 +86,7 @@ export interface MapData {
   military: Military;
   /** Construction site in the south-west corner (where extraction C was; render/construction). */
   construction: Construction;
+  heli?: HeliCrash;
   /** Trees (v1.125.0; render/vegetation). Trunk boxes are in `boxes`. */
   vegetation: Vegetation;
   /** Abandoned-city dressing (v1.139.0): cover groups (solid), litter, overgrowth on the buildings (render/clutter). */
@@ -178,12 +182,12 @@ export function buildRaidMap(): MapData {
     const step = spec.lootGrid ?? 4.5;
     for (let x = x0 + 1.5; x < x1 - 1.2; x += step) for (let z = z0 + 1.5; z < z1 - 1.2; z += step) loot.push({ pos: v3(x, 0, z), tier: spec.tier });
   };
-  const addContainer = (x: number, z: number, tier: LootTier, y = 0, kind?: 'crate' | 'barrel') => {
+  const addContainer = (x: number, z: number, tier: LootTier, y = 0, kind?: 'crate' | 'barrel', source?: string) => {
     // breakable crate (0.9 m cube) or barrel (0.72 × 1.05 m); which one is fixed by the spot
     const k = kind ?? ((Math.round(x * 7) + Math.round(z * 13)) & 1 ? 'barrel' : 'crate');
     const b = k === 'barrel' ? box(x - 0.36, y, z - 0.36, x + 0.36, y + 1.05, z + 0.36, 'container') : box(x - 0.45, y, z - 0.45, x + 0.45, y + 0.9, z + 0.45, 'container');
     boxes.push(b);
-    containers.push({ pos: v3(x, b.max.y, z), box: b, tier, kind: k });
+    containers.push({ pos: v3(x, b.max.y, z), box: b, tier, kind: k, ...(source ? { source } : {}) });
   };
 
 
@@ -420,9 +424,10 @@ export function buildRaidMap(): MapData {
   const extracts: ExtractPoint[] = [];
   // v1.141.0 (Dainis): B moved out of the north forest (the spot is forest now) to the end of the WEST road in front of
   // the blocked tunnel; still a bunker-key exit for the south spawns, shown on the minimap.
-  const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['D', 'bunker', 'south', 248, 359]];
   extracts.push({ id: 'B', type: 'bunker', side: 'north', min: v3(-W / 2 + 0.6, 0, -2.6), max: v3(-W / 2 + 11, 3, 7.2) });
-  for (const [id, type, side, u, v] of EXT) extracts.push({ id, type, side, min: v3(X(u + 9), 0, Z(v + 34)), max: v3(X(u + 47), 3, Z(v + 8)) });
+  // v1.148.0 (Dainis): D is no longer in the south field (the crashed helicopter lies there) — it is the SAME spot in
+  // front of the tunnel, for the north spawns, still a bunker-key exit, and not drawn (walk to the tunnel and wait).
+  extracts.push({ id: 'D', type: 'bunker', side: 'south', min: v3(-W / 2 + 0.6, 0, -2.6), max: v3(-W / 2 + 11, 3, 7.2), hidden: true });
 
   const roads: Road[] = [district.road.centre, ...district.road.branches].map((pts) => ({ pts, width: district.road.width }));
 
@@ -432,6 +437,11 @@ export function buildRaidMap(): MapData {
   // ---- Southern recreation area (v1.130.0): basketball court, playground, picnic shelter + tables
   const rec = buildRecreation();
   boxes.push(...rec.boxes);
+  // ---- Crashed army helicopter (v1.148.0) in the south field where exit D was: two halves, rotors, fires, cargo
+  const heli = buildHeliCrash();
+  boxes.push(...heli.boxes);
+  for (const [x, z, tier, kind] of heli.cases) addContainer(x, z, tier, 0, kind, 'cargo');
+  for (const p of heli.loot) loot.push({ pos: p, tier: 'mid' });
 
   // Keep only loot points that are not inside geometry.
   const lootPoints = loot.filter((l) => isFree(v3(l.pos.x, l.pos.y + 0.02, l.pos.z), 0.12, 0.25, boxes));
@@ -476,7 +486,7 @@ export function buildRaidMap(): MapData {
   const ar = (a: { min: { x: number; z: number }; max: { x: number; z: number } }): [number, number, number, number] => [a.min.x, a.min.z, a.max.x, a.max.z];
   const vegetation = buildVegetation({
     boxes, park, rec, spawnWalls,
-    clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area),
+    clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area), ar(heli.area),
       depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e): [number, number, number, number] => [e.min.x - 6, e.min.z - 6, e.max.x + 6, e.max.z + 6]), ar(zones.exitDrop)],
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 6] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number])],
@@ -487,7 +497,7 @@ export function buildRaidMap(): MapData {
   const hq = military.hq as { x0: number; z0: number; x1: number; z1: number }, gh = garage.hall, go = garage.office, cs = crash.shop;
   const clutter = buildClutter({
     boxes, walks: district.walks, roads: district.road.rects, entries: district.road.entries, lot: district.lot,
-    noCover: [...district.road.rects, ...district.road.entries, district.road.crossing, district.doorGap, [district.doorGap[0] - 0.5, district.road.crossing[1] - 1, district.doorGap[2] + 0.5, zones.warehouse.min.z], ar(crash.area), ar(garage.area), ar(military.area),
+    noCover: [...district.road.rects, ...district.road.entries, district.road.crossing, district.doorGap, [district.doorGap[0] - 0.5, district.road.crossing[1] - 1, district.doorGap[2] + 0.5, zones.warehouse.min.z], ar(crash.area), ar(garage.area), ar(military.area), ar(heli.area),
       depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop), ar(zones.warehouse)],
     noLitter: [...extracts.map((e) => ar(e))],
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 8] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
@@ -509,7 +519,7 @@ export function buildRaidMap(): MapData {
   vegetation.tufts.push(...clutter.tufts);
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, vegetation, clutter, park, rec, depot, depot2, whProps,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

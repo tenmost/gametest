@@ -209,8 +209,10 @@ export class Renderer {
 
     // Extraction zones: green for the player's own (allowed) exits, dim red for the other side's.
     const allowed = new Set(me ? this.world.allowedExtracts(me).map((e) => e.id) : []);
+    const same = (a: typeof map.extracts[0], b: typeof map.extracts[0]) => a.min.x === b.min.x && a.min.z === b.min.z && a.max.x === b.max.x && a.max.z === b.max.z;
     for (const e of map.extracts) {
-      const mine = allowed.has(e.id);
+      if (e.hidden) continue; // v1.148.0: D shares B's spot in front of the tunnel and is not drawn
+      const mine = allowed.has(e.id) || map.extracts.some((o) => o.hidden && allowed.has(o.id) && same(o, e));
       const zw = e.max.x - e.min.x, zd = e.max.z - e.min.z, cx = (e.min.x + e.max.x) / 2, cz = (e.min.z + e.max.z) / 2;
       const fill = BB.MeshBuilder.CreateGround(`ex${e.id}`, { width: zw, height: zd }, this.scene);
       fill.position.set(cx, 0.03, cz);

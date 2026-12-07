@@ -20,6 +20,10 @@ export const PX = {
   head: [0, 1728, 128, 128] as const, tail: [128, 1728, 128, 64] as const, plate: [128, 1792, 128, 64] as const,
   grille: [256, 1728, 256, 128] as const, bumper: [512, 1728, 256, 128] as const, tread: [768, 1728, 256, 64] as const,
   dark: [768, 1792, 64, 64] as const, amber: [832, 1792, 64, 64] as const, bed: [896, 1792, 128, 64] as const, rim: [1024, 1728, 192, 192] as const, rimFlat: [1216, 1728, 192, 192] as const,
+  // v1.148.0: tanks + the crashed helicopter
+  star: [1408, 1728, 128, 128] as const, heliWin: [1536, 1728, 256, 192] as const, hazard: [1792, 1728, 256, 96] as const, inside: [1792, 1824, 256, 96] as const,
+  camo: [0, 1920, 512, 128] as const, links: [512, 1920, 256, 128] as const, heli: [768, 1920, 512, 128] as const, blade: [1280, 1920, 384, 128] as const,
+  band: [1664, 1920, 256, 128] as const, olive: [1920, 1920, 128, 128] as const,
 };
 type PR = readonly [number, number, number, number];
 const U = (r: PR, pad?: number) => R(r[0], r[1], r[2], r[3], pad);
@@ -29,6 +33,8 @@ export const VR = {
   head: U(PX.head), tail: U(PX.tail), plate: U(PX.plate), grille: U(PX.grille), bumper: U(PX.bumper, 6), tread: U(PX.tread, 4),
   dark: U(PX.dark, 8), rim: U(PX.rim, 2), amber: U(PX.amber, 8), bed: U(PX.bed, 4),
   tarp: (p: number) => U(PX.tarp(p), 3), truckDoor: (p: number) => U(PX.truckDoor(p), 3),
+  star: U(PX.star, 3), heliWin: U(PX.heliWin, 3), hazard: U(PX.hazard, 4), inside: U(PX.inside, 4), camo: U(PX.camo, 4), links: U(PX.links, 3),
+  heli: U(PX.heli, 4), blade: U(PX.blade, 4), band: U(PX.band, 4), olive: U(PX.olive, 8),
 };
 /** Point (u, v) ∈ [0,1]² inside a region. */
 export const at = (r: UVR, u: number, v: number): [number, number] => [r[0] + (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v];

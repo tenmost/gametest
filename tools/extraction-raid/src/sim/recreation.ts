@@ -1,6 +1,6 @@
 // Southern recreation area (v1.130.0, Dainis's plan area C, between the front road and the south spawns): a
 // basketball court with markings + two hoops, a fenced playground (swings, slide, climbing frame) on sand, a covered
-// picnic shelter east of exit D, open picnic tables and low stone walls. Paths, trees, benches and plants are in
+// picnic shelter east of the helicopter wreck, open picnic tables and low stone walls. Paths, trees, benches and plants are in
 // sim/vegetation (REC_* lists). Pure: shapes for the renderer + collision boxes. Not crowded on purpose: open lanes
 // between the pieces, the posts / fences / walls give cover.
 import type { Box } from './mapData';

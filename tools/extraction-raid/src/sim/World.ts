@@ -111,7 +111,7 @@ export class World {
     for (const c of this.map.containers) {
       const tone = c.tier === 'high' ? 'red' : 'yellow';
       const items: ItemStack[] = [];
-      for (let i = 0, n = this.rng.int(1, 2) + (tone === 'red' && this.rng.next() < 0.35 ? 1 : 0); i < n; i++) items.push(rollFromSource(c.tier, this.rng));
+      for (let i = 0, n = this.rng.int(1, 2) + (tone === 'red' && this.rng.next() < 0.35 ? 1 : 0); i < n; i++) items.push(rollFromSource(c.source ?? c.tier, this.rng));
       if (this.rng.next() < 0.5) items.push(ammo());
       const b = c.box;
       this.breakables.push({ id: this.nextId++, kind: c.kind ?? 'crate', tone, pos: v3((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2), box: b,
@@ -490,7 +490,7 @@ export class World {
 
   /** Fires at the UFO crash site: standing in one hurts every FIRE.tick seconds (legs, armour doesn't help). */
   private fireT = new Map<number, number>();
-  inFire(pos: V3) { return (this.map.crash?.fires ?? []).some((f) => Math.hypot(pos.x - f.x, pos.z - f.z) < f.r && pos.y < 1.2); }
+  inFire(pos: V3) { return [...(this.map.crash?.fires ?? []), ...(this.map.heli?.fires.filter((f) => !f.noBurn) ?? [])].some((f) => Math.hypot(pos.x - f.x, pos.z - f.z) < f.r && pos.y < 1.2); }
   private burn(p: PlayerState, dt: number) {
     if (p.status !== 'alive' || !this.inFire(p.pos)) { this.fireT.set(p.id, FIRE.tick * 0.6); return; } // first touch burns quickly
     const t = (this.fireT.get(p.id) ?? 0) + dt;

@@ -7,8 +7,8 @@ import type { Box } from './mapData';
 
 /** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
 export type R2 = [number, number, number, number];
-export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker' | 'pickup';
-export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number; /** suv without the FBI letters + light bar */ civil?: boolean; /** abandoned wreck: dirty, a flat tyre, a door left open (render only) */ wreck?: boolean; /** fixed body colour (index into the vehicle palette) */ pal?: number }
+export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker' | 'pickup' | 'tank';
+export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number; /** suv without the FBI letters + light bar */ civil?: boolean; /** abandoned wreck: dirty, a flat tyre, a door left open (render only) */ wreck?: boolean; /** fixed body colour (index into the vehicle palette) */ pal?: number; /** tank: turret turned by this much (rad) */ gun?: number }
 export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
 export interface DLamp { x: number; z: number; yaw: number; lean?: number }
@@ -35,6 +35,7 @@ export const VEH = {
   suv: { hw: 0.98, hl: 2.4, h: 1.85 },
   tanker: { hw: 1.25, hl: 4.7, h: 3.2 },
   pickup: { hw: 0.95, hl: 2.6, h: 1.8 },
+  tank: { hw: 1.65, hl: 3.4, h: 1.55 }, // = sim/military TANK (hull; the turret box is added in vehicleBoxes)
 } as const;
 const PROP = { trolley: [0.29, 0.48, 1.0], bin: [0.3, 0.37, 1.1], dumpster: [0.95, 0.55, 1.35], jersey: [1.0, 0.3, 0.85], trolleyDown: [0.5, 0.48, 0.6] } as const;
 
@@ -80,6 +81,7 @@ export function vehicleBoxes(v: DVehicle): Box[] {
     const [cx, cz] = toWorld(v.x, v.z, v.yaw, 0, mid);
     out.push(obb(cx, cz, d.hw, (b - a) / 2, v.yaw, 0, h));
   }
+  if (v.kind === 'tank') { const [tx, tz] = toWorld(v.x, v.z, v.yaw, 0, -0.3), r = 1.15; out.push({ min: v3(tx - r, 1.55, tz - r), max: v3(tx + r, 2.35, tz + r), kind: 'prop' }); }
   return out;
 }
 
@@ -165,7 +167,7 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     // v1.139.0 (Dainis: "more abandoned cars, different ones, a barricade made of cars"): more cars left in the car
     // park and on the roads, and two road blocks (cars + barriers) that still leave a way through
     { kind: 'car', x: -24.6, z: lotN - 2.6, yaw: 0.12, color: [0.36, 0.52, 0.72], rust: 0.6, wreck: true },
-    { kind: 'suv', x: 24.6, z: lotN - 7.4, yaw: 1.95, color: [0.78, 0.76, 0.7], rust: 0.5, civil: true, wreck: true, smashed: true },
+    { kind: 'tank', x: 24.6, z: lotN - 7.4, yaw: 1.95, gun: 0.45, color: [0.5, 0.7, 0.3], rust: 0 }, // v1.148.0: was a grey SUV
     { kind: 'pickup', x: LX + 1.6, z: -19.5, yaw: 0.12, color: [0.42, 0.56, 0.36], rust: 0.8, wreck: true, flat: 0.05 },
     { kind: 'car', x: -63.5, z: RZ + 2.2, yaw: 1.72, color: [0.86, 0.84, 0.78], rust: 0.7, wreck: true, smashed: true },
     { kind: 'van', x: 16, z: NZ + 1.4, yaw: 1.66, color: [0.38, 0.5, 0.62], rust: 0.6, wreck: true, smashed: true, flat: Math.PI / 2 }, // tipped over on its side
@@ -180,7 +182,7 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     { kind: 'trolleyRow', x: doorX + 4.9, z: lotN - 1.2, yaw: Math.PI, n: 4 },
     { kind: 'trolley', x: doorX + 6.6, z: lotN - 7.2, yaw: 0.8 },
     { kind: 'trolleyDown', x: doorX - 6.2, z: lotS + 1.9, yaw: 2.0 },
-    { kind: 'trolley', x: 27, z: lotN - 6.8, yaw: -0.5 },
+    { kind: 'trolley', x: 29.8, z: lotN - 4.4, yaw: -0.5 },
     { kind: 'trolley', x: -14.8, z: SZ + 3.1, yaw: 1.2 },
     { kind: 'bin', x: doorX - 8.4, z: fz - 1.0, yaw: 0.05, color: [0.25, 0.4, 0.3] },
     { kind: 'bin', x: doorX - 9.3, z: fz - 1.05, yaw: -0.1, color: [0.28, 0.3, 0.33] },

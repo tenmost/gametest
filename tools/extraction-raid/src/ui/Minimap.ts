@@ -58,6 +58,11 @@ export class Minimap {
     g.strokeStyle = 'rgba(240,200,40,0.95)'; g.lineWidth = Math.max(1, 0.35 * f.s);
     for (const [x0, z0, x1, z1] of C.tape) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
     for (const fi of C.fires) { g.fillStyle = 'rgba(255,120,30,0.95)'; g.beginPath(); g.arc(f.toX(fi.x), f.toY(fi.z), Math.max(1.5, fi.r * f.s), 0, Math.PI * 2); g.fill(); }
+    // crashed helicopter (v1.148.0): the two halves + fires
+    if (m.heli) {
+      for (const b of m.heli.boxes.slice(0, m.heli.boxes.length - m.heli.hubs.length - m.heli.crates.length)) rect([b.min.x, b.min.z, b.max.x, b.max.z], 'rgba(200,204,204,0.95)');
+      for (const fi of m.heli.fires) { g.fillStyle = 'rgba(255,120,30,0.95)'; g.beginPath(); g.arc(f.toX(fi.x), f.toY(fi.z), Math.max(1.5, fi.r * f.s), 0, Math.PI * 2); g.fill(); }
+    }
     // repair garage (area 4): yard, hall, office, container, fence
     const GG = m.garage;
     if (GG) {

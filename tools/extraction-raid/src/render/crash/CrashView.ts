@@ -33,7 +33,7 @@ export class CrashView {
   private pools: { inst: any; red: boolean; ph: number }[] = [];
   private smoke: { inst: any; x: number; y: number; z: number; t: number; life: number; size: number; rise: number; drift: number; col: RGBA }[] = [];
   private t = 0;
-  private centre: { x: number; z: number };
+  private centres: { x: number; z: number }[] = [];
 
   constructor(scene: any, map: MapData, q: 0 | 1 | 2) {
     const BB = BABYLON, c = map.crash;
@@ -69,19 +69,22 @@ export class CrashView {
       return i;
     };
     const Y0 = PAD_H;
-    this.centre = { x: (c.pad[0] + c.pad[2]) / 2, z: (c.pad[1] + c.pad[3]) / 2 };
-    // fires
+    this.centres.push({ x: (c.pad[0] + c.pad[2]) / 2, z: (c.pad[1] + c.pad[3]) / 2 });
+    if (map.heli) this.centres.push({ x: (map.heli.area.min.x + map.heli.area.max.x) / 2, z: (map.heli.area.min.z + map.heli.area.max.z) / 2 });
+    // fires (crash site on the forecourt + v1.148.0 the crashed helicopter: on the grass, one up on its engine)
     const nf = q === 0 ? 2 : 4;
-    for (const f of c.fires) {
+    const allFires = [...c.fires.map((f) => ({ ...f, y: Y0, pool: true })), ...(map.heli?.fires ?? []).map((f) => ({ ...f, y: f.y ?? 0, pool: !f.y }))];
+    for (const f of allFires) {
+      const fy = f.y;
       for (let k = 0; k < nf; k++) {
         const a = (k / nf) * Math.PI * 2, d = f.r * (k ? 0.45 : 0.1), w = f.r * (k ? 1.0 : 1.4), h = f.h * (k ? 0.8 : 1.15);
         const x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
-        this.flames.push({ inst: add(flameP, x, Y0 + h / 2, z, w, h, [1, 1, 1, 1]), x, y: Y0, z, w, h, ph: Math.random() * 10 });
+        this.flames.push({ inst: add(flameP, x, fy + h / 2, z, w, h, [1, 1, 1, 1]), x, y: fy, z, w, h, ph: Math.random() * 10 });
       }
-      this.glows.push({ inst: add(glowP, f.x, Y0 + f.h * 0.5, f.z, f.r * 4, f.r * 4, [1, 0.45, 0.12, 1]), base: [1, 0.45, 0.12, 1], size: f.r * 4, kind: 'fire', ph: Math.random() * 10 });
-      add(poolP, f.x, Y0 + 0.03, f.z, f.r * 6, f.r * 6, [0.7, 0.3, 0.08, 1]);
+      this.glows.push({ inst: add(glowP, f.x, fy + f.h * 0.5, f.z, f.r * 4, f.r * 4, [1, 0.45, 0.12, 1]), base: [1, 0.45, 0.12, 1], size: f.r * 4, kind: 'fire', ph: Math.random() * 10 });
+      if (f.pool) add(poolP, f.x, fy + 0.03, f.z, f.r * 6, f.r * 6, [0.7, 0.3, 0.08, 1]);
       const ns = q === 0 ? 3 : 6;
-      for (let k = 0; k < ns; k++) this.smoke.push({ inst: add(smokeP, f.x, Y0, f.z, 1, 1, [0.1, 0.09, 0.09, 0.8]), x: f.x, y: Y0 + f.h, z: f.z, t: k / ns, life: 5, size: f.r * 2.2, rise: 1.6, drift: 0.5, col: [0.12, 0.11, 0.11, 0.75] });
+      for (let k = 0; k < ns; k++) this.smoke.push({ inst: add(smokeP, f.x, fy, f.z, 1, 1, [0.1, 0.09, 0.09, 0.8]), x: f.x, y: fy + f.h, z: f.z, t: k / ns, life: 5, size: f.r * 2.2, rise: 1.6, drift: 0.5, col: [0.12, 0.11, 0.11, 0.75] });
     }
     // the saucer: purple rim lights (tilted disc), core glow, purple smoke
     { const u = c.ufo, n = q === 0 ? 10 : 16;
@@ -99,7 +102,7 @@ export class CrashView {
     }
     // FBI light bars (SUVs on the roof, the sedan on the dashboard) + red/blue light on the ground
     for (const v of c.vehicles) {
-      if (v.kind === 'tanker') continue;
+      if (v.kind === 'tanker' || v.kind === 'tank') continue;
       const y = (v.y ?? 0) + (v.kind === 'suv' ? 1.93 : 1.0), lz = v.kind === 'suv' ? -0.03 : 0.75;
       for (const lx of [-0.38, 0.38]) {
         const [x, z] = toWorld(v.x, v.z, v.yaw, lx, lz), red = lx < 0;
@@ -118,7 +121,7 @@ export class CrashView {
   }
 
   update(dt: number, cam: { x: number; z: number }) {
-    if (Math.hypot(cam.x - this.centre.x, cam.z - this.centre.z) > 160) return;
+    if (this.centres.every((c) => Math.hypot(cam.x - c.x, cam.z - c.z) > 160)) return;
     this.t += dt;
     const t = this.t, C = BABYLON.Color4;
     for (const f of this.flames) {

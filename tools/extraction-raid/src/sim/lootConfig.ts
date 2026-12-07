@@ -60,6 +60,8 @@ export const LOOT_SOURCES: Record<string, LootSource> = {
   low: { types: ALL_GEAR, rarity: { common: 62, uncommon: 28, rare: 9, epic: 1, legendary: 0 } },
   mid: { types: ALL_GEAR, rarity: BASE_RARITY_WEIGHTS },
   high: { types: ALL_GEAR, rarity: { common: 30, uncommon: 34, rare: 25, epic: 9.5, legendary: 1.5 } },
+  // v1.148.0: the crashed helicopter's cargo crates — armour + helmets only.
+  cargo: { types: [['wood_armor', 3], ['leather_armor', 4], ['steel_armor', 3], ['wood_helmet', 3], ['leather_helmet', 4], ['steel_helmet', 3]], rarity: { common: 34, uncommon: 34, rare: 22, epic: 8.5, legendary: 1.5 } },
   // Enemies.
   scavenger: { types: [['axe', 4], ['wood_armor', 2], ['wood_helmet', 2], ['stone_shooter', 1]], rarity: { common: 85, uncommon: 15, rare: 0, epic: 0, legendary: 0 } },
   bandit: { types: [['bow', 3], ['stone_shooter', 3], ['axe', 2], ['leather_armor', 2], ['leather_helmet', 2], ['wood_armor', 1]], rarity: { common: 55, uncommon: 33, rare: 12, epic: 0, legendary: 0 } },
