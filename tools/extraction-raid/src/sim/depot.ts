@@ -24,6 +24,10 @@ export interface Depot {
   side: [number, number];
   /** Step 3: wooden crates, one style in three sizes; y = what it stands on (stacks). */
   crates: { x: number; z: number; s: number; y: number }[];
+  /** Storage racks [x0, z0, x1, z1, height], pallets {x, z, n stacked}, barrels {x, z}. */
+  shelves: [number, number, number, number, number][];
+  pallets: { x: number; z: number; n: number }[];
+  barrels: { x: number; z: number }[];
   boxes: Box[];
 }
 
@@ -82,5 +86,12 @@ export function buildDepot(): Depot {
   put(-51.0, -16.0, M); put(-52.5, -16.0, S); put(-51.0, -16.0, S, M);
   put(-76.6, -42.6, L); put(-76.6, -40.9, M); put(-76.6, -42.6, S, L); put(-76.8, -15.8, M);
   for (const c of crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
-  return { yard, hall, walls, door, back, fence, fenceH, gate, side, crates, boxes };
+  // ---- racks against the walls, pallets, a few barrels (all solid)
+  const shelves: Depot['shelves'] = [[-67.8, -37.6, -64.2, -36.75, 2.5], [-71.6, -33.9, -70.75, -29.3, 2.3], [-62.4, -23.25, -60.3, -22.4, 2.5]];
+  const pallets: Depot['pallets'] = [{ x: -57.7, z: -36.6, n: 1 }, { x: -55.0, z: -42.6, n: 3 }, { x: -73.2, z: -19.2, n: 2 }, { x: -72.0, z: -40.8, n: 1 }];
+  const barrels: Depot['barrels'] = [{ x: -54.8, z: -35.3 }, { x: -54.75, z: -34.4 }, { x: -53.95, z: -34.85 }, { x: -71.0, z: -27.7 }, { x: -70.95, z: -26.85 }, { x: -50.6, z: -43.6 }];
+  for (const [a, b, c, e, h] of shelves) boxes.push(B(a, 0, b, c, h, e));
+  for (const p of pallets) boxes.push(B(p.x - 0.6, 0, p.z - 0.5, p.x + 0.6, 0.15 * p.n, p.z + 0.5));
+  for (const b of barrels) boxes.push(B(b.x - 0.36, 0, b.z - 0.36, b.x + 0.36, 1.05, b.z + 0.36));
+  return { yard, hall, walls, door, back, fence, fenceH, gate, side, crates, shelves, pallets, barrels, boxes };
 }

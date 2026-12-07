@@ -5,7 +5,7 @@ import type { Quality } from '../gfx/envTextures';
 
 declare const BABYLON: any;
 
-export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks';
+export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick';
 const cache = new Map<string, HTMLCanvasElement>();
 
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -20,26 +20,11 @@ function blot(g: CanvasRenderingContext2D, N: number, x: number, y: number, r: n
   }
 }
 
-/** Cream plaster with a few chipped patches showing cartoon bricks. One tile = 4 m. */
+/** Clean cream plaster (brick damage is separate geometry: render/toon/DepotView `brickDamage`). One tile = 7 m. */
 function plaster(N: number) {
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(11);
   g.fillStyle = hex(240, 222, 192); g.fillRect(0, 0, N, N);
   for (let i = 0; i < 14; i++) blot(g, N, r() * N, r() * N, N * (0.12 + r() * 0.2), r() < 0.5 ? 'rgba(255,248,232,0.55)' : 'rgba(222,200,168,0.35)');
-  // chipped patches with bricks
-  for (let k = 0; k < 2; k++) {
-    const cx = (0.15 + r() * 0.7) * N, cy = (0.15 + r() * 0.7) * N, w = N * (0.11 + r() * 0.07), h = N * (0.06 + r() * 0.04);
-    g.save(); g.beginPath();
-    for (let a = 0; a < 10; a++) { const t = (a / 10) * Math.PI * 2, f = 0.8 + r() * 0.3; g.lineTo(cx + Math.cos(t) * w * f, cy + Math.sin(t) * h * f); }
-    g.closePath(); g.fillStyle = hex(150, 98, 72); g.fill(); g.clip();
-    const bw = N * 0.055, bh = N * 0.026;
-    for (let y = cy - h * 1.3, row = 0; y < cy + h * 1.3; y += bh, row++) for (let x = cx - w * 1.3 - (row % 2) * bw / 2; x < cx + w * 1.3; x += bw) {
-      const t = 0.85 + r() * 0.3; g.fillStyle = hex(205 * t, 112 * t, 78 * t); g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
-      g.fillStyle = 'rgba(255,200,160,0.55)'; g.fillRect(x + 2, y + 2, bw - 4, Math.max(2, bh * 0.18));
-    }
-    g.restore();
-    g.lineWidth = Math.max(2, N / 200); g.strokeStyle = 'rgba(150,118,90,0.85)'; g.stroke();
-    g.strokeStyle = 'rgba(255,250,236,0.9)'; g.lineWidth = Math.max(1, N / 400); g.save(); g.translate(-1, -1); g.stroke(); g.restore();
-  }
   // a couple of hairline cracks
   g.strokeStyle = 'rgba(170,140,110,0.55)'; g.lineWidth = Math.max(1, N / 340);
   for (let k = 0; k < 3; k++) { let x = r() * N, y = r() * N; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 4; s++) { x += (r() - 0.5) * N * 0.08; y += N * 0.03 + r() * N * 0.03; g.lineTo(x, y); } g.stroke(); }
@@ -50,8 +35,14 @@ function plaster(N: number) {
 function planks(N: number, n: number, seed: number, base: [number, number, number]) {
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(seed), ph = N / n;
   for (let i = 0; i < n; i++) {
-    const y = i * ph, t = 0.88 + r() * 0.2;
-    g.fillStyle = hex(base[0] * t, base[1] * t, base[2] * t); g.fillRect(0, y, N, ph);
+    const y = i * ph;
+    // 2-3 boards per row, each its own tone + slight hue (honey / reddish / pale), seeded
+    const cuts = [0, ...Array.from({ length: 1 + Math.floor(r() * 2) }, () => r() * N).sort((p, q) => p - q), N];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const t = 0.86 + r() * 0.22, hr = 1 + (r() - 0.5) * 0.1, hb = 1 + (r() - 0.5) * 0.16;
+      g.fillStyle = hex(base[0] * t * hr, base[1] * t, base[2] * t * hb); g.fillRect(cuts[k], y, cuts[k + 1] - cuts[k], ph);
+      if (k > 0) { g.fillStyle = hex(base[0] * 0.4, base[1] * 0.3, base[2] * 0.25); g.fillRect(cuts[k], y, Math.max(2, N / 220), ph); }
+    }
     const lg = g.createLinearGradient(0, y, 0, y + ph); lg.addColorStop(0, 'rgba(255,225,180,0.32)'); lg.addColorStop(0.25, 'rgba(255,225,180,0)'); lg.addColorStop(0.8, 'rgba(60,30,10,0)'); lg.addColorStop(1, 'rgba(60,30,10,0.3)');
     g.fillStyle = lg; g.fillRect(0, y, N, ph);
     g.strokeStyle = hex(base[0] * 0.62, base[1] * 0.55, base[2] * 0.5, 0.7); g.lineWidth = Math.max(1.5, N / 260);
@@ -102,11 +93,26 @@ function ground(N: number) {
   return c;
 }
 
+/** Cartoon bricks with mortar, each brick its own seeded tone, light top edge. One tile = 1.2 m (6 courses). */
+function brick(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(41);
+  g.fillStyle = hex(150, 104, 80); g.fillRect(0, 0, N, N);
+  const rows = 12, bh = N / rows, bw = N / 4, m = Math.max(2, N / 128);
+  for (let j = 0; j < rows; j++) for (let i = -1; i < 5; i++) {
+    const x = i * bw + (j % 2) * bw / 2, y = j * bh, t = 0.82 + r() * 0.3, hue = r();
+    const col: [number, number, number] = hue < 0.15 ? [176, 96, 70] : hue < 0.3 ? [214, 132, 88] : [204, 112, 78];
+    g.fillStyle = hex(col[0] * t, col[1] * t, col[2] * t); g.fillRect(x + m / 2, y + m / 2, bw - m, bh - m);
+    g.fillStyle = 'rgba(255,214,176,0.45)'; g.fillRect(x + m / 2, y + m / 2, bw - m, Math.max(2, bh * 0.16));
+    g.fillStyle = 'rgba(70,30,15,0.25)'; g.fillRect(x + m / 2, y + bh - m / 2 - Math.max(2, bh * 0.14), bw - m, Math.max(2, bh * 0.14));
+  }
+  return c;
+}
+
 export function toonCanvas(name: ToonTex, q: Quality): HTMLCanvasElement {
   const N = q === 0 ? 256 : q === 1 ? 512 : 1024, key = name + N;
   let c = cache.get(key);
   if (!c) {
-    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : ground(N);
+    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : ground(N);
     cache.set(key, c);
   }
   return c;

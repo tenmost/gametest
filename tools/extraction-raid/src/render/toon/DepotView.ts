@@ -13,7 +13,7 @@ interface Buf { p: number[]; n: number[]; uv: number[]; c: number[]; i: number[]
 
 /** Warm afternoon sun from the south-east, high. */
 const SUN: V = (() => { const v: V = [0.45, 0.82, -0.36]; const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; })();
-const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1 };
+const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1, brick: 1.2 };
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -82,11 +82,77 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     }
   }
 
+  let seed = 1234567; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  /** Star-shaped flat patch fanned from its centre (normal n, axes U/Y in the plane). */
+  function fan(m: Mat, ctr: V, ring: V[], n: V, col: V, U: V, Y: V) {
+    const b = buf(m), base = b.p.length / 3, L = light(n, [ctr[0] + n[0] * 0.12, ctr[1], ctr[2] + n[2] * 0.12]), s2 = SCALE[m];
+    const pts = [ctr, ...ring];
+    for (const p of pts) { b.p.push(...p); b.n.push(...n); b.uv.push(dot(p, U) / s2, p[1] / s2); b.c.push(col[0] * L, col[1] * L, col[2] * L, 1); }
+    const flipW = dot(cross(U, Y), n) < 0;
+    for (let k = 0; k < ring.length; k++) { const a = base + 1 + k, c = base + 1 + ((k + 1) % ring.length); if (flipW) b.i.push(base, c, a); else b.i.push(base, a, c); }
+  }
+  /** Oriented beam between two points (in a vertical plane), width w across, height h. */
+  function beam(m: Mat, A: V, Bp: V, w: number, h: number, col: V, side: V) {
+    const d = norm(sub(Bp, A)), up = norm(cross(side, d)), C: V = [(A[0] + Bp[0]) / 2, (A[1] + Bp[1]) / 2, (A[2] + Bp[2]) / 2];
+    const corner = (P: V, sw: number, sh: number): V => [P[0] + side[0] * sw * w / 2 + up[0] * sh * h / 2, P[1] + side[1] * sw * w / 2 + up[1] * sh * h / 2, P[2] + side[2] * sw * w / 2 + up[2] * sh * h / 2];
+    const q = (s1: number, s2: number) => [corner(A, s1, s2), corner(Bp, s1, s2)];
+    const [a00, b00] = q(-1, -1), [a10, b10] = q(1, -1), [a11, b11] = q(1, 1), [a01, b01] = q(-1, 1);
+    poly(m, [a00, b00, b10, a10], col, C); poly(m, [a01, a11, b11, b01], col, C); poly(m, [a00, a01, b01, b00], col, C); poly(m, [a10, b10, b11, a11], col, C);
+    poly(m, [a00, a10, a11, a01], col, C); poly(m, [b00, b01, b11, b10], col, C);
+  }
+  /** Lathe ring band from radius r0 at y0 to r1 at y1 around (cx, cz); outward unless `inner`. */
+  function band(m: Mat, cx: number, cz: number, y0: number, r0: number, y1: number, r1: number, seg: number, col: V, inner = false) {
+    for (let k = 0; k < seg; k++) {
+      const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2, am = (a + b) / 2;
+      const P = (r: number, y: number, t: number): V => [cx + Math.cos(t) * r, y, cz + Math.sin(t) * r];
+      const out: V = [Math.cos(am) * (inner ? -1 : 1), 0, Math.sin(am) * (inner ? -1 : 1)];
+      poly(m, [P(r0, y0, a), P(r0, y0, b), P(r1, y1, b), P(r1, y1, a)], col, null, out, true);
+    }
+  }
+
   const WHITE: V = [1, 1, 1], WOOD: V = [1, 1, 1], DARKW: V = [0.72, 0.62, 0.56], RED: V = [1.08, 0.5, 0.42];
   const { x0, z0, x1, z1, eave, ridge, t } = H, zm = (z0 + z1) / 2;
 
   // ---- walls (plaster, bevelled), interior faces lit softly by `light`
   for (const w of d.walls) for (const bx of depotWallBoxes(w)) bbox('plaster', bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z, WHITE, 0.05);
+  // ---- brick damage: irregular seeded patches (plaster lip + bricks), near corners, windows and the wall bottoms
+  {
+    const decal = (O: V, U: V, n: V, w: number, h: number) => {
+      const k = 10 + Math.floor(rnd() * 5), rad: number[] = [];
+      for (let i = 0; i < k; i++) rad.push(0.62 + rnd() * 0.5);
+      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < k; i++) rad[i] = (rad[i] * 2 + rad[(i + 1) % k] + rad[(i + k - 1) % k]) / 4; // smooth a little
+      if (rnd() < 0.6) { const j = Math.floor(rnd() * k); rad[j] *= 0.55; } // one bite out of the edge
+      const tilt = (rnd() - 0.5) * 0.6, ring = (grow: number, off: number) => rad.map((r, i) => {
+        const t = (i / k) * Math.PI * 2 + tilt, a = Math.cos(t) * r * w / 2 * grow, b = Math.sin(t) * r * h / 2 * grow;
+        return [O[0] + U[0] * a + n[0] * off, O[1] + b, O[2] + U[2] * a + n[2] * off] as V;
+      });
+      const c0: V = [O[0] + n[0] * 0.025, O[1], O[2] + n[2] * 0.025], c1: V = [O[0] + n[0] * 0.035, O[1], O[2] + n[2] * 0.035];
+      fan('plaster', c0, ring(1.16, 0.025), n, [0.8, 0.7, 0.6], U, [0, 1, 0]); // broken plaster lip
+      fan('brick', c1, ring(1, 0.035), n, WHITE, U, [0, 1, 0]);
+    };
+    for (const [wi, w] of d.walls.entries()) for (const o of [-1, 1]) {
+      const face = w.at + o * (t / 2), U: V = w.axis === 'z' ? [1, 0, 0] : [0, 0, 1], n: V = w.axis === 'z' ? [0, 0, o] : [o, 0, 0];
+      const probe: V = w.axis === 'z' ? [(w.a + w.b) / 2, 1, face + o * 0.3] : [face + o * 0.3, 1, (w.a + w.b) / 2], isIn = inside(probe);
+      const want = isIn ? 2 : 4 + (wi % 2), placed: number[][] = [];
+      const ok = (c: number, y: number, ww: number, hh: number) =>
+        c - ww / 2 > w.a + 0.55 && c + ww / 2 < w.b - 0.55 && y - hh / 2 > 0.12 && y + hh / 2 < w.h - 0.45 &&
+        w.gaps.every(([g0, g1, gy0, gy1]) => c + ww / 2 < g0 - 0.25 || c - ww / 2 > g1 + 0.25 || y + hh / 2 < gy0 - 0.2 || y - hh / 2 > gy1 + 0.2) &&
+        (w.axis !== 'z' || [-66.6, -61.4].every((mx) => Math.abs(c - mx) > ww / 2 + 0.35)) && // timber mid posts
+        placed.every(([pc, py, pw, ph]) => Math.abs(pc - c) > (pw + ww) / 2 + 0.3 || Math.abs(py - y) > (ph + hh) / 2 + 0.3);
+      for (let tries = 0; tries < 40 && placed.length < want; tries++) {
+        const kind = rnd(), ww = 0.7 + rnd() * 1.0, hh = 0.45 + rnd() * 0.55;
+        let c: number, y: number;
+        if (kind < 0.3) { c = rnd() < 0.5 ? w.a + 0.6 + ww / 2 + rnd() * 0.5 : w.b - 0.6 - ww / 2 - rnd() * 0.5; y = 0.6 + rnd() * 3.6; } // corners
+        else if (kind < 0.55 && w.gaps.length) { const g = w.gaps[Math.floor(rnd() * w.gaps.length)]; c = rnd() < 0.5 ? g[0] - 0.35 - ww / 2 : g[1] + 0.35 + ww / 2; y = g[2] > 0.1 ? (rnd() < 0.5 ? g[2] - 0.3 - hh / 2 : g[3] + 0.3 + hh / 2) : 0.5 + rnd() * 2; } // windows / doors
+        else if (kind < 0.72) { c = w.a + rnd() * (w.b - w.a); y = 0.16 + hh / 2 + rnd() * 0.25; } // bottom
+        else { c = w.a + rnd() * (w.b - w.a); y = 1 + rnd() * 3; }
+        if (!ok(c, y, ww, hh)) continue;
+        placed.push([c, y, ww, hh]);
+        const O: V = w.axis === 'z' ? [c, y, face] : [face, y, c];
+        decal(O, U, n, ww, hh);
+      }
+    }
+  }
   // gable ends (plaster triangles, both sides) above the eave
   for (const [x, o] of [[x0, -1], [x1, 1]] as [number, number][]) for (const xi of [x, x - o * t]) {
     poly('plaster', [[xi, eave, z0], [xi, eave, z1], [xi, ridge - 0.05, zm]], WHITE, null, [xi === x ? o : -o, 0, 0]);
@@ -135,12 +201,28 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     R(a - 0.14, y0, a + 0.02, y1, -0.05, 0.12, 'wood', WOOD); R(b - 0.02, y0, b + 0.14, y1, -0.05, 0.12, 'wood', WOOD);
     R(a, y0, b, y1, -t, -t + 0.05, 'flat', [0.28, 0.42, 0.56], 0.01); // glass (set back)
     R(a + 0.1, (y0 + y1) / 2 + 0.05, a + 0.35, y1 - 0.1, -t + 0.06, -t + 0.07, 'flat', [0.9, 1.0, 1.1], 0); // glint
+    R((a + b) / 2 - 0.04, y0, (a + b) / 2 + 0.04, y1, -t + 0.05, -t + 0.12, 'wood', WOOD, 0.015); // mullion cross
+    R(a, (y0 + y1) / 2 - 0.04, b, (y0 + y1) / 2 + 0.04, -t + 0.05, -t + 0.12, 'wood', WOOD, 0.015);
+    R(a - 0.12, y0 - 0.1, b + 0.12, y0 + 0.02, -t - 0.16, -t + 0.02, 'wood', WOOD); R(a - 0.12, y1 - 0.02, b + 0.12, y1 + 0.1, -t - 0.1, -t + 0.02, 'wood', WOOD); // inner frame
+    R(a - 0.12, y0, a + 0.02, y1, -t - 0.1, -t + 0.02, 'wood', WOOD); R(b - 0.02, y0, b + 0.12, y1, -t - 0.1, -t + 0.02, 'wood', WOOD);
     R(a - 0.75, y0 - 0.02, a - 0.16, y1 + 0.02, 0.02, 0.09, 'planks', [0.7, 0.9, 1.15], 0.03); // shutters (soft blue)
     R(b + 0.16, y0 - 0.02, b + 0.75, y1 + 0.02, 0.02, 0.09, 'planks', [0.7, 0.9, 1.15], 0.03);
   }
 
-  // ---- floor inside: warm planks
-  poly('planks', [[IN[0], 0.02, IN[1]], [IN[2], 0.02, IN[1]], [IN[2], 0.02, IN[3]], [IN[0], 0.02, IN[3]]], [1, 0.96, 0.9], null, [0, 1, 0]);
+  // ---- floor inside: warm planks on a grid so the lamps' warm pools can be baked in
+  const LAMPS: [number, number][] = [[-67.75, (z0 + z1) / 2 - 3.6], [-67.75, (z0 + z1) / 2 + 3.6], [-60.75, (z0 + z1) / 2 - 3.6], [-60.75, (z0 + z1) / 2 + 3.6]];
+  {
+    const fb = buf('planks'), st = q === 0 ? 1.5 : 0.75, nx2 = Math.ceil((IN[2] - IN[0]) / st), nz2 = Math.ceil((IN[3] - IN[1]) / st), fb0 = fb.p.length / 3;
+    for (let j = 0; j <= nz2; j++) for (let i = 0; i <= nx2; i++) {
+      const x = Math.min(IN[0] + i * st, IN[2]), z = Math.min(IN[1] + j * st, IN[3]);
+      let pool = 0; for (const [lx, lz] of LAMPS) pool += Math.exp(-((x - lx) ** 2 + (z - lz) ** 2) / 7);
+      const edge = Math.min(x - IN[0], IN[2] - x, z - IN[1], IN[3] - z), ao = edge < 0.6 ? 0.85 + 0.25 * edge : 1;
+      const L = 0.94 * 1.22 * ao;
+      fb.p.push(x, 0.02, z); fb.n.push(0, 1, 0); fb.uv.push(x / SCALE.planks, z / SCALE.planks);
+      fb.c.push(L * (1 + 0.32 * pool), L * (0.96 + 0.26 * pool), L * (0.9 + 0.12 * pool), 1);
+    }
+    for (let j = 0; j < nz2; j++) for (let i = 0; i < nx2; i++) { const a = fb0 + j * (nx2 + 1) + i, b = a + 1, c = a + nx2 + 1, e = c + 1; fb.i.push(a, c, b, b, c, e); }
+  }
 
   // ---- gable roof (ridge along x): thick slabs, overhang, wooden fascia + ridge cap, soft interior underside
   const ov = 0.75, rx0 = x0 - ov, rx1 = x1 + ov, slope = (ridge - eave) / (zm - z0), th = 0.24;
@@ -210,10 +292,76 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     bbox('planks', gx + 0.2, 2.25, -31.4, gx + 0.32, 2.75, -28.6, [1.15, 0.55, 0.45], 0.04); // red sign board
   }
 
+  // ---- roof support: trusses (tie beam, king post, rafters, struts), purlins along the hall, ridge beam
+  {
+    const under = (z: number) => eave - 0.14 + slope * Math.min(z - z0, z1 - z) - 0.16; // just under the roof boards
+    const TW: V = [0.9, 0.82, 0.76];
+    for (const x of [-69.5, -66, -62.5, -59]) {
+      bbox('wood', x - 0.14, eave - 0.42, z0 + t, x + 0.14, eave - 0.12, z1 - t, TW, 0.04); // tie beam
+      bbox('wood', x - 0.12, eave - 0.12, zm - 0.12, x + 0.12, ridge - 0.3, zm + 0.12, TW, 0.035, false, undefined, true); // king post
+      for (const s2 of [-1, 1]) {
+        const ze = s2 < 0 ? z0 + t : z1 - t;
+        beam('wood', [x, under(ze), ze], [x, under(zm) , zm], 0.22, 0.26, TW, [1, 0, 0]); // rafter
+        const zh = zm + s2 * (zm - z0) * 0.5; beam('wood', [x, eave - 0.12, zm + s2 * 0.12], [x, under(zh), zh], 0.18, 0.18, TW, [1, 0, 0]); // strut
+      }
+    }
+    for (const zz of [z0 + 3.2, z1 - 3.2]) bbox('wood', x0 + t, under(zz) - 0.1, zz - 0.12, x1 - t, under(zz) + 0.12, zz + 0.12, TW, 0.035); // purlins
+    bbox('wood', x0 + t, ridge - 0.5, zm - 0.13, x1 - t, ridge - 0.24, zm + 0.13, TW, 0.035);
+    // ---- industrial lamps hanging from the purlins: rod, teal enamel shade (bright inside), glowing bulb
+    for (const [lx, lz] of LAMPS) {
+      const top = under(lz) - 0.1, sy = 3.55;
+      bbox('flat', lx - 0.025, sy + 0.32, lz - 0.025, lx + 0.025, top, lz + 0.025, [0.25, 0.25, 0.28], 0);
+      band('flat', lx, lz, sy + 0.32, 0.1, sy + 0.22, 0.14, 8, [0.32, 0.78, 0.82]);
+      band('flat', lx, lz, sy + 0.22, 0.14, sy, 0.46, 10, [0.32, 0.78, 0.82]);
+      band('flat', lx, lz, sy + 0.22, 0.13, sy, 0.44, 10, [1.6, 1.5, 1.2], true);
+      bbox('flat', lx - 0.1, sy - 0.04, lz - 0.1, lx + 0.1, sy + 0.16, lz + 0.1, [2.4, 2.2, 1.5], 0.04);
+    }
+  }
+  // ---- storage racks: blue uprights, orange beams, plank shelves with a bit of stock
+  for (const [ri, [a, b, c, e, h]] of d.shelves.entries()) {
+    const UP: V = [0.4, 0.62, 1.05], BEAM: V = [1.25, 0.6, 0.25];
+    for (const x of [a, c - 0.1]) for (const z of [b, e - 0.1]) bbox('flat', x, 0, z, x + 0.1, h, z + 0.1, UP, 0.02);
+    const levels = [0.12, h * 0.4, h * 0.75, h - 0.06];
+    for (const y of levels) {
+      bbox('flat', a, y, b, c, y + 0.08, b + 0.08, BEAM, 0.015); bbox('flat', a, y, e - 0.08, c, y + 0.08, e, BEAM, 0.015);
+      bbox('planks', a + 0.05, y + 0.08, b + 0.05, c - 0.05, y + 0.12, e - 0.05, [1, 0.95, 0.9], 0.01, false);
+    }
+    // stock: small boxes and paint tins on the lower three shelves (seeded)
+    const alongX = c - a > e - b;
+    for (const y of levels.slice(0, 3)) {
+      let u = (alongX ? a : b) + 0.15; const end = (alongX ? c : e) - 0.15;
+      while (u < end - 0.3) {
+        const sz = 0.3 + rnd() * 0.25, kind = rnd();
+        if (u + sz > end) break;
+        const cx2 = alongX ? u + sz / 2 : (a + c) / 2, cz2 = alongX ? (b + e) / 2 : u + sz / 2, y0 = y + 0.12;
+        if (kind < 0.55) { const tn = 0.85 + rnd() * 0.3; bbox('planks', cx2 - sz / 2, y0, cz2 - sz * 0.45, cx2 + sz / 2, y0 + sz * 0.8, cz2 + sz * 0.45, [tn * 1.05, tn * 0.92, tn * 0.8], 0.02, false); }
+        else if (kind < 0.85) { const pc: V = ([[1.2, 0.45, 0.35], [0.4, 0.75, 1.1], [1.15, 0.95, 0.35]] as V[])[Math.floor(rnd() * 3)]; band('flat', cx2, cz2, y0, 0.11, y0 + 0.26, 0.11, 8, pc); bbox('flat', cx2 - 0.1, y0 + 0.26, cz2 - 0.1, cx2 + 0.1, y0 + 0.29, cz2 + 0.1, [0.85, 0.85, 0.88], 0.01, false); }
+        u += sz + 0.08 + rnd() * 0.15;
+      }
+    }
+  }
+  // ---- pallets: three runners + five slats (stacked n high)
+  for (const p of d.pallets) for (let k = 0; k < p.n; k++) {
+    const y = k * 0.15, tn = 0.9 + rnd() * 0.15, PC: V = [tn, tn * 0.93, tn * 0.85];
+    for (const dz of [-0.42, 0, 0.42]) bbox('wood', p.x - 0.6, y, p.z + dz - 0.06, p.x + 0.6, y + 0.1, p.z + dz + 0.06, PC, 0.015);
+    for (let i = 0; i < 5; i++) { const x = p.x - 0.6 + 0.04 + i * 0.27; bbox('planks', x, y + 0.1, p.z - 0.5, x + 0.2, y + 0.15, p.z + 0.5, PC, 0.012, false, undefined, true); }
+  }
+  // ---- wooden barrels: bulging staves, dark iron hoops, plank lid
+  for (const [bi, br] of d.barrels.entries()) {
+    const H2 = 1.05, R0 = 0.34, seg = q === 0 ? 8 : 12, rings = 4, tn = 0.9 + ((bi * 53) % 7) / 30, BC: V = bi % 3 === 2 ? [1.2, 0.55, 0.45] : [tn, tn * 0.92, tn * 0.84];
+    const rAt = (f: number) => R0 * (0.84 + 0.16 * Math.sin(Math.PI * f));
+    for (let k = 0; k < rings; k++) band('planks', br.x, br.z, (k / rings) * H2, rAt(k / rings), ((k + 1) / rings) * H2, rAt((k + 1) / rings), seg, BC);
+    for (const f of [0.14, 0.5, 0.86]) band('flat', br.x, br.z, f * H2 - 0.04, rAt(f) + 0.018, f * H2 + 0.04, rAt(f) + 0.018, seg, [0.42, 0.4, 0.44]);
+    const lid: V[] = []; for (let k = 0; k < seg; k++) { const a2 = (k / seg) * Math.PI * 2; lid.push([br.x + Math.cos(a2) * rAt(1), H2, br.z + Math.sin(a2) * rAt(1)]); }
+    poly('planks', lid, [BC[0] * 0.95, BC[1] * 0.95, BC[2] * 0.95], null, [0, 1, 0]);
+  }
+
   // ---- crates: plank panels inside a chunky bevelled edge frame + one diagonal brace per side (one style, 3 sizes)
   for (const [ci, c] of d.crates.entries()) {
     const h = c.s / 2, e = Math.max(0.07, c.s * 0.085), x0c = c.x - h, x1c = c.x + h, z0c = c.z - h, z1c = c.z + h, y0c = c.y, y1c = c.y + c.s;
-    const tone = 0.92 + ((ci * 37) % 10) / 60, P: V = [tone * 1.02, tone * 0.95, tone * 0.88], F: V = [tone * 0.8, tone * 0.72, tone * 0.66];
+    const pal: V[] = [[1.04, 0.95, 0.86], [1.06, 0.86, 0.74], [1.1, 1.02, 0.9], [0.94, 0.9, 0.86], [1.02, 0.9, 0.7]];
+    const pv = pal[(ci * 7 + 3) % pal.length], tone = 0.92 + ((ci * 37) % 10) / 60;
+    const P: V = [tone * pv[0], tone * pv[1], tone * pv[2]], F: V = [tone * pv[0] * 0.78, tone * pv[1] * 0.74, tone * pv[2] * 0.72];
     bbox('planks', x0c + 0.03, y0c + 0.03, z0c + 0.03, x1c - 0.03, y1c - 0.03, z1c - 0.03, P, 0.02, c.y < 0.02);
     // 12 frame beams
     for (const y of [y0c, y1c - e]) {
@@ -282,6 +430,7 @@ export class DepotView {
             mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
       if (m !== 'flat') mt.diffuseTexture = toonTexture(scene, m, q);
       if (m === 'ground') mt.zOffset = -2;
+      if (m === 'brick') mt.zOffset = -3; // patches sit a few cm off the wall
       mt.freeze();
       mesh.material = mt; mesh.isPickable = false; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;
       this.meshes.push(mesh); this.stats.triangles += b.i.length / 3;

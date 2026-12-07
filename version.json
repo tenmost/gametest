@@ -1,6 +1,19 @@
 {
-  "current": "1.106.0",
+  "current": "1.107.0",
   "releases": [
+    {
+      "v": "1.107.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Cartoon depot gets furnished",
+      "new": [
+        "The depot walls now have broken-plaster brick patches of all different shapes and sizes, near corners, windows and the bottom of the walls",
+        "Wooden roof trusses and hanging lamps that light up the floor",
+        "Blue and orange storage racks with boxes and paint tins, wooden pallets and barrels",
+        "Window frames inside and out, and wooden crates and floorboards in different warm wood colours"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.106.0",
       "game": "extraction-raid",
