@@ -93,7 +93,8 @@ ok(big.every((r) => rockRadii(r)[1] * 0.92 >= PLAYER.crouchHeight * 0.95), `ever
   if (nav?.connected) {
     const bad = [...V.benches.map((b) => ['bench', b.x, b.z]), ...big.map((r) => ['rock', r.x, r.z]), ...V.trees.map((t) => ['tree', t.x, t.z])].filter(([, x, z]) => {
       // reachable = some walkable spot 2–3 m around it is connected to the car park
-      return ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => [2.2, 3].some((d) => {
+      const t0 = V.trees.find((t) => t.x === x && t.z === z && t.kind === 'ancient'), r0 = t0 ? 1.6 * t0.s * 1.62 : 0; // ancient giants: round their wide base
+      return ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => [2.2 + r0, 3 + r0, 4.5 + r0].some((d) => {
         const q = v3((x as number) + Math.sin(k * Math.PI / 4) * d, 0, (z as number) + Math.cos(k * Math.PI / 4) * d);
         return isFree(v3(q.x, 0.05, q.z), 0.35, 1.8, map.boxes) && nav.connected(ref, q);
       }));

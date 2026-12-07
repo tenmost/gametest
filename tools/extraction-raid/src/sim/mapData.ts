@@ -18,6 +18,8 @@ import { buildDistrict, type District } from './district';
 export type BoxKind =
   | 'floor' | 'wall' | 'building' | 'house' | 'roof' | 'shelf' | 'crate' | 'counter' | 'pallet' | 'freezer'
   | 'container' | 'shipping' | 'barrier' | 'berm' | 'car' | 'bed' | 'rack' | 'extractWall' | 'bunker'
+  /** dense foliage (a big bush): blocks sight (AI), not movement or shots */
+  | 'foliage'
   | 'stairs' | 'platform' | 'scaffold' | 'hidden' // hidden = collision only (inside the exit ramp), never drawn
   | 'prop'; // outdoor district props (vehicles, lamp posts, bins, trolleys, barriers): collision only, drawn by render/district
 export type LootTier = 'low' | 'mid' | 'high';
@@ -361,7 +363,7 @@ export function buildRaidMap(): MapData {
     const [ox, oz] = d.off;
     const blocked = (x: number, z: number) => // local coords: big door → gate lane, back door lane, south side gap
       (x > -61 && Math.abs(z + 30) < 3.6) || (x > -68.2 && x < -62.6 && z > -25.5) || (x > -68.4 && x < -61.6 && z < -40.5);
-    const free = (x: number, z: number, r: number) => !boxes.some((q) => q.kind !== 'floor' && q.max.y > 0.05 && q.min.y < 2.2
+    const free = (x: number, z: number, r: number) => !boxes.some((q) => q.kind !== 'floor' && q.kind !== 'foliage' && q.max.y > 0.05 && q.min.y < 2.2
       && x + r > q.min.x && x - r < q.max.x && z + r > q.min.z && z - r < q.max.z);
     const cand = (x0: number, z0: number, x1: number, z1: number) => {
       const out: [number, number][] = [];
@@ -394,16 +396,20 @@ export function buildRaidMap(): MapData {
   const spawns: SpawnPoint[] = [];
   const sp: [string, Side, number, number][] = [['N1', 'north', 35, 32], ['N2', 'north', 180, 32], ['N3', 'north', 325, 32],
     ['S1', 'south', 35, 418], ['S2', 'south', 180, 418], ['S3', 'south', 325, 418]];
+  const spawnWalls: Box[] = [];
   sp.forEach(([name, side, u, v], slot) => {
     const pos = v3(X(u), 0, Z(v));
     spawns.push({ slot, name, side, pos, yaw: side === 'north' ? Math.PI : 0 });
     const dz = side === 'north' ? -7 : 7; // shield wall in front of each spawn
-    boxes.push(box(pos.x - 4, 0, pos.z + dz - 0.5, pos.x + 4, 2.8, pos.z + dz + 0.5, 'berm'));
+    spawnWalls.push(box(pos.x - 4, 0, pos.z + dz - 0.5, pos.x + 4, 2.8, pos.z + dz + 0.5, 'hidden'));
   });
+  // v1.131.0 (Dainis): the grey concrete spawn walls are gone from view — the same collision stays (kind 'hidden') and
+  // sim/vegetation dresses it: each shield becomes a wall of giant boulders, each divider a giant fallen trunk
   for (const u of [120, 240]) {
-    boxes.push(sbox(u - 1, 12, u + 1, 50, 4, 'berm')); // north spawn dividers
-    boxes.push(sbox(u - 1, 400, u + 1, 438, 4, 'berm')); // south spawn dividers
+    spawnWalls.push(sbox(u - 1, 12, u + 1, 50, 3.3, 'hidden')); // north spawn dividers
+    spawnWalls.push(sbox(u - 1, 400, u + 1, 438, 3.3, 'hidden')); // south spawn dividers
   }
+  boxes.push(...spawnWalls);
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
@@ -463,7 +469,7 @@ export function buildRaidMap(): MapData {
   // ---- City vegetation (v1.125.0): trees in natural groups on the grass; trunks are solid (render/vegetation)
   const ar = (a: { min: { x: number; z: number }; max: { x: number; z: number } }): [number, number, number, number] => [a.min.x, a.min.z, a.max.x, a.max.z];
   const vegetation = buildVegetation({
-    boxes, park, rec,
+    boxes, park, rec, spawnWalls,
     clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area),
       depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop)],
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 6] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),

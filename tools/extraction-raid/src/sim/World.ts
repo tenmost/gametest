@@ -722,6 +722,7 @@ export class World {
       }
       let worldT = 2, worldBox: Box | null = null;
       for (const b of this.grid.near(a.pos.x, a.pos.z, a.pos.x + d.x, a.pos.z + d.z)) {
+        if (b.kind === 'foliage') continue; // shots go through bushes
         const tt = segBox(a.pos, d, b.min, b.max);
         if (tt >= 0 && tt < worldT) { worldT = tt; worldBox = b; }
       }
@@ -777,7 +778,7 @@ export class World {
     let brk: BreakableState | null = null, brkT = 2;
     for (const b of this.breakables) if (!b.broken) { const tt = segBox(e, d, b.box.min, b.box.max); if (tt >= 0 && tt < brkT) { brkT = tt; brk = b; } }
     let wallT = 2;
-    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) if (b.kind !== 'container') { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < wallT) wallT = tt; }
+    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) if (b.kind !== 'container' && b.kind !== 'foliage') { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < wallT) wallT = tt; }
     if (brk && brkT < bestT && brkT < wallT) {
       this.hitBreakable(brk, p.id);
       if (w && !fist) this.wearWeapon(p);

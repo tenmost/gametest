@@ -65,9 +65,13 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
       // rotate N into the plane ⟂ Ti
       N = nrm(sub(N, mul(Ti, dot(N, Ti) as number))); T = Ti;
       const B = crs(T, N), ring: P3[] = [];
-      const tw = (i % 2 ? 0.09 : -0.09); // a small alternating twist: neighbouring facets never lie in one plane
-      for (let k = 0; k < sd; k++) { const a = (k / sd) * Math.PI * 2 + tw; ring.push(add(tb.pts[i], add(mul(N, Math.cos(a) * tb.r[i]), mul(B, Math.sin(a) * tb.r[i])))); }
       if (i > 0) len += Math.hypot(...sub(tb.pts[i], tb.pts[i - 1]));
+      const tw = (i % 2 ? 0.09 : -0.09) + (tb.twist ?? 0) * len; // alternating twist (no shared facet planes) + the bark's spiral
+      const lob = tb.lobes ?? 0, ph = (tb.pts[0][0] * 3.1 + tb.pts[0][2] * 1.7) % 6.28;
+      for (let k = 0; k < sd; k++) {
+        const a = (k / sd) * Math.PI * 2 + tw, rr = tb.r[i] * (1 + lob * Math.cos(a * 5 + ph - (tb.twist ?? 0) * len) + lob * 0.4 * Math.cos(a * 3 - ph));
+        ring.push(add(tb.pts[i], add(mul(N, Math.cos(a) * rr), mul(B, Math.sin(a) * rr))));
+      }
       rings.push(ring); vs.push(len / 1.6);
     }
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < sd; k++) {
@@ -115,8 +119,8 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
 
   for (const t of trees) {
     const sh = treeShape(t);
-    for (const tb of sh.tubes) tube(tb, sh.bark, tb.solid ? sides : Math.max(5, sides - 1), true);
-    for (const rt of sh.roots) tube(rt, mul(sh.bark, 0.94), 5, false);
+    for (const tb of sh.tubes) tube(tb, sh.bark, tb.r[0] > 1 ? (q === 0 ? 9 : 14) : tb.solid ? sides : Math.max(5, sides - 1), true);
+    for (const rt of sh.roots) tube(rt, mul(sh.bark, 0.94), rt.r[0] > 0.5 ? (q === 0 ? 6 : 8) : 5, false);
     let cx = 0, cy = 0, cz = 0;
     for (const L of sh.lumps) { cx += L.c[0]; cy += L.c[1]; cz += L.c[2]; }
     const C: P3 = [cx / sh.lumps.length, cy / sh.lumps.length, cz / sh.lumps.length];
@@ -156,6 +160,19 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
         bead(top, 0.055 * t.s, (R() < 0.75 ? fc : FLOWER[(R() * FLOWER.length) | 0]) as V); bead(add(top, [0, 0.015, 0]), 0.022 * t.s, [1.5, 1.2, 0.3]);
       }
     }
+    if (t.kind === 'mushroom') { // red cap with white spots on a pale stem (2–3 together)
+      const m = 2 + ((R() * 2) | 0);
+      for (let i = 0; i < m; i++) {
+        const a = R() * Math.PI * 2, o = i ? 0.12 + R() * 0.12 : 0, h = (i ? 0.1 + i * 0.015 : 0.17) * t.s, cr = (i ? 0.07 : 0.11) * t.s, cx2 = t.x + Math.cos(a) * o, cz2 = t.z + Math.sin(a) * o;
+        bbox('flat', cx2 - cr * 0.3, -0.01, cz2 - cr * 0.3, cx2 + cr * 0.3, h, cz2 + cr * 0.3, [1.6, 1.55, 1.4], 0.01);
+        const capC: P3 = [cx2, h, cz2], n = 8, ring: P3[] = [];
+        for (let k = 0; k < n; k++) { const q2 = (k / n) * Math.PI * 2 + i; ring.push([cx2 + Math.cos(q2) * cr, h + 0.005, cz2 + Math.sin(q2) * cr]); }
+        for (let k = 0; k < n; k++) poly('flat', [ring[k], ring[(k + 1) % n], add(capC, [0, cr * 0.75, 0])], [1.55, 0.32, 0.24], [cx2, h - 1, cz2]);
+        poly('flat', ring.slice().reverse(), [1.3, 1.2, 1.05], null, [0, -1, 0]);
+        for (let k = 0; k < 3; k++) { const q2 = k * 2.1 + i; bead([cx2 + Math.cos(q2) * cr * 0.5, h + cr * 0.42, cz2 + Math.sin(q2) * cr * 0.5], cr * 0.16, [1.9, 1.9, 1.85]); }
+      }
+      return;
+    }
     if (t.kind === 'weeds') for (let i = 0; i < 2; i++) {
       const a = R() * Math.PI * 2, root: P3 = [t.x + Math.cos(a) * 0.08, -0.02, t.z + Math.sin(a) * 0.08], top: P3 = [root[0] + Math.cos(a) * 0.12, (0.75 + R() * 0.25) * t.s, root[2] + Math.sin(a) * 0.12];
       blade(root, top, 0.018, [0.55, 0.7, 0.3]); blade(add(top, [0, -0.16, 0]), add(top, [0, 0.04, 0]), 0.035, [1.25, 0.62, 0.22], Math.PI / 3 + i * 0.7); // turned: never in a plane with the stalk or the other head
@@ -168,6 +185,11 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     if (b.kind === 'low') { for (let i = 0; i < 4; i++) { const a = i * 1.7 + R(); lumpAt(Math.cos(a) * 0.35 * s, 0.18 * s, Math.sin(a) * 0.35 * s, (0.42 + R() * 0.12) * s, 0.62, 0.5); } }
     else if (b.kind === 'full') { lumpAt(0, 0.55 * s, 0, 0.58 * s, 0.9, 0.8); for (let i = 0; i < 4; i++) { const a = i * 1.6 + R(); lumpAt(Math.cos(a) * 0.38 * s, 0.32 * s, Math.sin(a) * 0.38 * s, (0.38 + R() * 0.1) * s, 0.85, 0.4); } }
     else if (b.kind === 'spread') { for (let i = 0; i < 5; i++) { const a = i * 1.3 + R(); lumpAt(Math.cos(a) * 0.55 * s, 0.22 * s, Math.sin(a) * 0.5 * s, (0.4 + R() * 0.12) * s, 0.7, 0.5); } lumpAt(0, 0.38 * s, 0, 0.45 * s, 0.8, 0.8); }
+    else if (b.kind === 'huge') { // big enough to hide inside: a ring of big lumps round a tall middle one
+      const R1 = 1.25 * s;
+      for (let i = 0; i < 7; i++) { const a = i * 0.9 + R(); lumpAt(Math.cos(a) * R1 * 0.62, (0.55 + R() * 0.25) * s, Math.sin(a) * R1 * 0.62, (0.62 + R() * 0.16) * s, 0.92, 0.5); }
+      lumpAt(0, 1.15 * s, 0, 0.8 * s, 0.85, 0.9);
+    }
     else lumpAt(0, 0.12 * s, 0, 0.3 * s, 0.6, 0.3);
     for (const l of L) lump(l, leaf, C, 0);
     if (b.kind === 'tall') for (let i = 0; i < 13; i++) {

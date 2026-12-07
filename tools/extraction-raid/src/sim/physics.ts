@@ -4,7 +4,7 @@ import type { V3 } from './math';
 const EPS = 1e-4;
 
 function overlaps(p: V3, r: number, h: number, b: Box) {
-  return p.x + r > b.min.x && p.x - r < b.max.x &&
+  return b.kind !== 'foliage' && p.x + r > b.min.x && p.x - r < b.max.x &&
     p.y + h > b.min.y && p.y < b.max.y &&
     p.z + r > b.min.z && p.z - r < b.max.z;
 }

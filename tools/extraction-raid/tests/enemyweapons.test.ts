@@ -49,6 +49,8 @@ function openSpot(w: World, e: Enemy, dist: number) {
     if (!nav.walkableAt(q.x, q.z) || !nav.lineWalkable(e.pos, q)) continue;
     if (e.territory && d2(q, e.territory.center) > e.territory.radius - 2) continue;
     if (!w.ai.los({ x: e.pos.x, y: 1.6, z: e.pos.z }, { x: q.x, y: 1.1, z: q.z })) continue;
+    // a clear lane: not right next to a big bush (bushes hide you from enemy eyes)
+    if (w.map.boxes.some((b) => b.kind === 'foliage' && q.x > b.min.x - 2.5 && q.x < b.max.x + 2.5 && q.z > b.min.z - 2.5 && q.z < b.max.z + 2.5)) continue;
     return q;
   }
   return null;

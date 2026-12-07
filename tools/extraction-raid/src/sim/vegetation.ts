@@ -13,10 +13,16 @@ import type { Rec } from './recreation';
 import type { Box } from './mapData';
 import type { R2 } from './district';
 
-export type TreeKind = 'street' | 'curved' | 'split' | 'giant' | 'wide' | 'tall' | 'broken' | 'fallen' | 'stump';
+export type TreeKind = 'street' | 'curved' | 'split' | 'giant' | 'wide' | 'tall' | 'broken' | 'fallen' | 'stump' | 'ancient';
 export type P3 = [number, number, number];
 /** nat = part of the natural outskirts (not a roadside group). */
-export interface Tree { kind: TreeKind; x: number; z: number; seed: number; s: number; yaw: number; nat?: boolean }
+export interface Tree {
+  kind: TreeKind; x: number; z: number; seed: number; s: number; yaw: number; nat?: boolean;
+  /** ancient trees: how many of the roots are arches; roots left out (they would cross a path / a road / a building) */
+  arch?: number; skip?: number[];
+  /** fallen trunks: explicit length and end-radius factor (the spawn dividers) */
+  len?: number; endK?: number;
+}
 /** A tapered tube along a path (radius per point). `solid` tubes give collision below SOLID_H. */
 export interface Tube {
   pts: P3[]; r: number[]; solid?: boolean;
@@ -24,6 +30,10 @@ export interface Tube {
   lying?: boolean;
   /** end cap: 'wood' = pale cut/broken wood, 'jag' = splintered spikes (snapped trunk), none = bark */
   cap?: 'wood' | 'jag';
+  /** drawing: twist of the bark facets (rad per m) and fluting of the cross-section (0…0.2) — ancient trunks */
+  twist?: number; lobes?: number;
+  /** a root arch: only the parts low enough to bump into are solid (you walk under the middle) */
+  arch?: boolean;
 }
 /** Foliage lump = jittered low-poly ellipsoid (radii r), `k` = 0 (dark, low) … 1 (bright, top). */
 export interface Lump { c: P3; r: P3; k: number; seed: number }
@@ -211,14 +221,14 @@ export function treeShape(t: Tree): TreeShape {
     rootRing(5, 0.55 * s, 1.2 * s, 0.4 * s);
   } else if (t.kind === 'fallen') {
     // a whole trunk lying on the ground, the root plate torn out of the earth at one end, broken-off top at the other
-    const d = dirOf(t.yaw, 0), sideV: P3 = [d[2], 0, -d[0]], L = (6.2 + R() * 1.8) * s, r0 = 0.46 * s;
+    const d = dirOf(t.yaw, 0), sideV: P3 = [d[2], 0, -d[0]], L0 = (6.2 + R() * 1.8) * Math.min(s, 2.2), L = t.len ?? L0, r0 = 0.46 * s, eK = t.endK ?? (s > 1.5 ? 0.8 : 0.65);
     const pts: P3[] = [];
     for (let i = 0; i <= 6; i++) {
       const u = i / 6, wob = Math.sin(u * Math.PI) * 0.25 * s * (R() < 0.5 ? 1 : -1) * 0.5;
-      const r = r0 * (1 - u * 0.35);
+      const r = r0 * (1 - u * (1 - eK));
       pts.push(P(add(mul(d, u * L), add(mul(sideV, wob), [0, r * 0.92, 0]))));
     }
-    tubes.push({ pts, r: taper(7, r0, r0 * 0.65), solid: true, lying: true, cap: R() < 0.5 ? 'jag' : 'wood' });
+    tubes.push({ pts, r: taper(7, r0, r0 * eK), solid: true, lying: true, cap: R() < 0.5 ? 'jag' : 'wood', twist: s > 1.5 ? 0.06 : 0, lobes: s > 1.5 ? 0.06 : 0 });
     // root plate: roots fan out round the base, up into the air and down into the ground
     const base = P([0, r0, 0]);
     for (let i = 0; i < 9; i++) {
@@ -234,6 +244,46 @@ export function treeShape(t: Tree): TreeShape {
       tubes.push({ pts: sp, r: taper(3, 0.13 * s, 0.06 * s), cap: 'wood' });
       if (i === 1) cluster(R, add(sp[2], [0, 0.25 * s, 0]), 0.55 * s, 2, lumps, 0.7, 0.4);
     }
+  } else if (t.kind === 'ancient') {
+    // ANCIENT FOREST GIANT (v1.131.0, Dainis's forest picture): a 3–6 m thick, twisted, fluted trunk with a wide
+    // flared base, huge limbs (two long low ones that reach out over the paths), a crown that closes over the sky,
+    // big snaking surface roots and root ARCHES you can walk under.
+    const s = t.s, R0 = 1.6 * s, H = (6.6 + R() * 1.6) * s * 0.92, side = dirOf(t.yaw, 0), A = (0.45 + R() * 0.4) * s;
+    const trunk: P3[] = [];
+    for (let i = 0; i <= 6; i++) {
+      const u = i / 6, off = A * Math.sin(u * Math.PI * 1.1) * (u < 0.15 ? u / 0.15 : 1);
+      trunk.push(P([side[0] * off, -0.3 + u * (H + 0.3), side[2] * off]));
+    }
+    tubes.push({ pts: trunk, r: [R0 * 1.62, R0 * 1.24, R0 * 1.02, R0 * 0.94, R0 * 0.86, R0 * 0.78, R0 * 0.7], solid: true, twist: 0.28 + R() * 0.15, lobes: 0.13 + R() * 0.05, cap: 'wood' });
+    const nL = 6 + ((R() * 2) | 0), lowA = R() * Math.PI * 2;
+    for (let i = 0; i < nL; i++) {
+      const low = i < 3, yaw = low ? lowA + i * (2.0 + R() * 0.5) : t.yaw + (i / nL) * Math.PI * 2 + (R() - 0.5) * 0.7;
+      const el = low ? 0.12 + R() * 0.12 : 0.38 + R() * 0.3, d = dirOf(yaw, el), L = (low ? 10 + R() * 2.5 : 6.5 + R() * 2.5) * s * 0.85;
+      const at = trunk[low ? 4 : 5 + ((R() * 2) | 0)];
+      const pts = bend(add(at, mul(d, R0 * 0.4)), nrm(add(d, [0, 0.55, 0])), nrm(add(d, [0, low ? 0.05 : 0.25, 0])), L, 5);
+      tubes.push({ pts, r: taper(6, (low ? 0.62 : 0.55) * s, 0.2 * s), twist: 0.15 });
+      cluster(R, add(pts[5], [0, (low ? 0.6 : 1.1) * s, 0]), (3.4 + R() * 0.9) * s, 4, lumps, 0.6, 0.6);
+      cluster(R, add(pts[3], [0, 1.6 * s, 0]), (2.6 + R() * 0.6) * s, 1, lumps, 0.62, 0.7);
+      const sd = dirOf(yaw + (R() < 0.5 ? 1 : -1) * (0.7 + R() * 0.4), el + 0.25), sp = bend(pts[2], nrm(add(sd, [0, 0.3, 0])), sd, (3.6 + R()) * s * 0.85, 3);
+      tubes.push({ pts: sp, r: taper(4, 0.26 * s, 0.09 * s) });
+      cluster(R, add(sp[3], [0, 0.9 * s, 0]), (2.2 + R() * 0.5) * s, 1, lumps, 0.65, 0.5);
+    }
+    cluster(R, add(trunk[6], [0, 3.4 * s, 0]), 4.8 * s, 4, lumps, 0.58, 0.95);
+    // roots: snaking surface roots + `arch` root arches
+    const nR = 7 + ((R() * 3) | 0), arches = t.arch ?? 1, a0 = t.yaw + 0.4;
+    for (let i = 0; i < nR; i++) {
+      const a = a0 + (i / nR) * Math.PI * 2 + (R() - 0.5) * 0.35, d: P3 = [Math.sin(a), 0, Math.cos(a)], sd: P3 = [d[2], 0, -d[0]];
+      const at = (dist: number, y: number, wig: number): P3 => P(add(mul(d, dist), add(mul(sd, wig), [0, y, 0])));
+      if (i < arches) {
+        const reach = (8.6 + R() * 1.4) * s * 0.92;
+        if (!t.skip?.includes(i)) roots.push({ pts: [at(R0 * 0.55, Math.min(2.1 * s, 2.5), 0), at(R0 * 1.15, Math.min(2.9 * s, 3.4), 0.2 * s), at(Math.max(reach * 0.5, R0 * 1.9), 4.1, 0.5 * s), at(reach * 0.72, 3.5, 0.3 * s), at(reach * 0.88, 1.6, -0.2 * s), at(reach, -0.25, -0.4 * s)],
+          r: [0.95 * s, 0.78 * s, 0.6 * s, 0.56 * s, 0.55 * s, 0.6 * s], solid: true, arch: true, twist: 0.2 });
+      } else {
+        const reach = (6.5 + R() * 3) * s * 0.9, w = (R() - 0.5) * 1.6 * s;
+        if (!t.skip?.includes(i)) roots.push({ pts: [at(R0 * 0.55, 1.5 * s, 0), at(R0 * 1.25, 0.85 * s, w * 0.2), at(R0 * 1.9, 0.42, w * 0.6), at(reach * 0.72, 0.16, -w * 0.4), at(reach, -0.06, w * 0.3)],
+          r: [0.9 * s, 0.62 * s, 0.4, 0.27, 0.12], solid: true, twist: 0.2 });
+      }
+    }
   } else {
     // stump: cut (pale top with rings) or snapped
     const h = (0.45 + R() * 0.35) * s;
@@ -248,30 +298,48 @@ export function treeShape(t: Tree): TreeShape {
  *  inside the drawn bark, so you never bump into air). */
 export function treeBoxes(t: Tree, sh = treeShape(t)): Box[] {
   const out: Box[] = [];
-  for (const tb of sh.tubes) {
-    if (!tb.solid) continue;
-    for (let i = 0; i < tb.pts.length - 1; i++) {
-      const a = tb.pts[i], b = tb.pts[i + 1];
-      if (Math.min(a[1], b[1]) >= SOLID_H) break;
-      const r = Math.min(tb.r[i], tb.r[i + 1]) * 0.82;
-      const y0 = tb.lying ? 0 : Math.max(0, Math.min(a[1], b[1])), y1 = Math.min(SOLID_H, Math.max(a[1], b[1]) + (tb.lying ? r : 0));
+  for (const tb of sh.tubes) out.push(...tubeBoxes(tb, false));
+  for (const tb of sh.roots) out.push(...tubeBoxes(tb, true));
+  return out;
+}
+/** Collision boxes of one solid tube (roots: the box wraps the whole round root). */
+export function tubeBoxes(tb: Tube, root: boolean): Box[] {
+  const out: Box[] = [];
+  if (!tb.solid) return out;
+  for (let i = 0; i < tb.pts.length - 1; i++) {
+    const a = tb.pts[i], b = tb.pts[i + 1];
+    if (Math.min(a[1], b[1]) >= SOLID_H) { if (tb.arch) continue; break; }
+    // root arches: the high middle is open (head room under it)
+    if (tb.arch && Math.min(a[1] - tb.r[i], b[1] - tb.r[i + 1]) > 2.0) continue;
+    // a thick upright trunk: two crossed boxes follow the round bark better than one square box
+    const rr = Math.min(tb.r[i], tb.r[i + 1]);
+    if (!tb.lying && !tb.arch && rr > 0.7 && Math.abs(b[1] - a[1]) > Math.hypot(b[0] - a[0], b[2] - a[2])) {
+      const y0 = Math.max(0, Math.min(a[1], b[1])), y1 = Math.min(SOLID_H, Math.max(a[1], b[1])), cx = (a[0] + b[0]) / 2, cz = (a[2] + b[2]) / 2;
+      const dx = Math.abs(b[0] - a[0]) / 2, dz = Math.abs(b[2] - a[2]) / 2, L = rr * 0.9, S2 = rr * 0.48;
       if (y1 - y0 < 0.05) continue;
-      // clip the segment to y ≤ SOLID_H so a leaning limb's box doesn't reach out sideways above the cut
-      const f = b[1] > SOLID_H ? (SOLID_H - a[1]) / (b[1] - a[1]) : 1, bx = a[0] + (b[0] - a[0]) * f, bz = a[2] + (b[2] - a[2]) * f;
-      out.push({ min: v3(Math.min(a[0], bx) - r, y0, Math.min(a[2], bz) - r), max: v3(Math.max(a[0], bx) + r, y1, Math.max(a[2], bz) + r), kind: 'prop' });
+      out.push({ min: v3(cx - dx - L, y0, cz - dz - S2), max: v3(cx + dx + L, y1, cz + dz + S2), kind: 'prop' });
+      out.push({ min: v3(cx - dx - S2, y0, cz - dz - L), max: v3(cx + dx + S2, y1, cz + dz + L), kind: 'prop' });
+      continue;
     }
+    const r = Math.min(tb.r[i], tb.r[i + 1]) * 0.82;
+    const y0 = tb.lying ? 0 : root ? Math.max(0, Math.min(a[1], b[1]) - r) : Math.max(0, Math.min(a[1], b[1])), y1 = Math.min(SOLID_H, Math.max(a[1], b[1]) + (tb.lying || root ? r : 0));
+    if (y1 - y0 < 0.05) continue;
+    // clip the segment to y ≤ SOLID_H so a leaning limb's box doesn't reach out sideways above the cut
+    const f = b[1] > SOLID_H ? (SOLID_H - a[1]) / (b[1] - a[1]) : 1, bx = a[0] + (b[0] - a[0]) * f, bz = a[2] + (b[2] - a[2]) * f;
+    out.push({ min: v3(Math.min(a[0], bx) - r, y0, Math.min(a[2], bz) - r), max: v3(Math.max(a[0], bx) + r, y1, Math.max(a[2], bz) + r), kind: 'prop' });
   }
   return out;
 }
 
 /** Street furniture + small plants (v1.125.0). `dir` = the way a bench / bin faces (0 +z, 1 +x, 2 −z, 3 −x). */
 export type Dir = 0 | 1 | 2 | 3;
-export type BushKind = 'low' | 'full' | 'tall' | 'spread';
+export type BushKind = 'low' | 'full' | 'tall' | 'spread' | 'huge';
 export type RockSize = 'small' | 'med' | 'big' | 'huge';
-export type TuftKind = 'grass' | 'flowers' | 'weeds';
+export type TuftKind = 'grass' | 'flowers' | 'weeds' | 'mushroom';
 export interface Bench { x: number; z: number; dir: Dir; nat?: boolean }
 export interface Bin { x: number; z: number; dir: Dir; nat?: boolean }
-export interface Rock { x: number; z: number; size: RockSize; seed: number; yaw: number; nat?: boolean }
+/** r = explicit radii (x, height, z) for one-off boulders (the spawn rock walls) */
+export interface Rock { x: number; z: number; size: RockSize; seed: number; yaw: number; nat?: boolean; r?: [number, number, number] }
 export interface Bush { x: number; z: number; kind: BushKind; seed: number; s: number; nat?: boolean }
 export interface Tuft { x: number; z: number; kind: TuftKind; seed: number; s: number; nat?: boolean }
 
@@ -280,6 +348,7 @@ export const BIN = { w: 0.6, h: 0.98 };
 /** Rock radii (x, height, z) before the seeded squash. A big rock hides a crouching player (crouch height 1.15). */
 export const ROCK: Record<RockSize, [number, number, number]> = { small: [0.32, 0.24, 0.28], med: [0.62, 0.55, 0.52], big: [1.25, 1.4, 0.95], huge: [2.1, 2.35, 1.65] };
 export function rockRadii(r: Rock): [number, number, number] {
+  if (r.r) return r.r;
   const R = rng(r.seed * 31 + 5), b = ROCK[r.size], k = 0.9 + R() * 0.25;
   return [b[0] * k * (0.9 + R() * 0.2), b[1] * (0.95 + R() * 0.1), b[2] * k * (0.9 + R() * 0.2)];
 }
@@ -295,6 +364,13 @@ export function benchBoxes(b: Bench): Box[] {
     return { min: v3(Math.min(p[0], q[0]), 0, Math.min(p[1], q[1])), max: v3(Math.max(p[0], q[0]), y1, Math.max(p[1], q[1])), kind: 'prop' };
   };
   return [rect(-L, -D, L, D * 0.6, BENCH.seat), rect(-L, -D, L, -D + 0.16, BENCH.back)];
+}
+/** A huge bush (radius ≈ 1.25·s): soft, but its 'foliage' box hides a player inside from enemy eyes. */
+export const HUGE_BUSH = { r: 1.25, h: 1.85 };
+export function bushBox(b: Bush): Box | null {
+  if (b.kind !== 'huge') return null;
+  const r = HUGE_BUSH.r * b.s * 0.8;
+  return { min: v3(b.x - r, 0, b.z - r), max: v3(b.x + r, HUGE_BUSH.h * Math.min(1.1, b.s), b.z + r), kind: 'foliage' };
 }
 export const binBox = (b: Bin): Box => ({ min: v3(b.x - BIN.w / 2, 0, b.z - BIN.w / 2), max: v3(b.x + BIN.w / 2, BIN.h, b.z + BIN.w / 2), kind: 'prop' });
 export function rockBox(r: Rock): Box | null {
@@ -339,6 +415,8 @@ export interface VegCtx {
   park?: Park;
   /** the southern recreation area's built parts */
   rec?: Rec;
+  /** the spawn shields + dividers (collision only): dressed as boulder walls / giant fallen trunks */
+  spawnWalls?: Box[];
   /** Ground that must stay clear (roads, driveways, pavements, the car park, compounds, exits). */
   clear: R2[];
   /** Points that need open space around them: [x, z, radius] (spawns, enemy anchors, loot). */
@@ -368,17 +446,18 @@ export function moundBoxes(m: Mound): Box[] {
 /** Northern natural outskirts (Dainis's plan, area A): winding dirt paths from the north spawns to the pavement, the
  *  gap between the military base and Warehouse 2, and round exit B. */
 export const PATHS: Path[] = [
-  // N1 → round the military fence → north side of Warehouse 2 → pavement of the branch road
-  { w: 1.8, pts: [[-58, 82.5], [-53, 77.5], [-44, 74.8], [-31, 72.2], [-19, 69.6], [-9, 67.6], [-5.2, 66.6], [-4.4, 62.5], [-5, 54]] },
-  // N2 → south
-  { w: 1.8, pts: [[4.8, 82.5], [6.6, 75.5], [9.4, 68.2], [11.2, 61.5], [12.2, 54]] },
-  // N3 → past exit B → the end of the pavement
-  { w: 1.8, pts: [[60.5, 82.5], [57.6, 76], [55.6, 68.5], [53.4, 61.5], [49.2, 57], [46, 54]] },
+  // ANCIENT FOREST (v1.131.0): narrow trails winding between the giants — N1 → round the military fence → north of
+  // Warehouse 2 → the branch-road pavement; N2 → south; N3 → past exit B; links between them; loops behind the spawns
+  { w: 1.3, pts: [[-59.5, 83], [-57.5, 78.5], [-51, 76.2], [-44, 74.8]] },
+  { w: 1.4, pts: [[-44, 74.8], [-35, 73.2], [-26.5, 72.6], [-18, 70.5], [-9, 68.6], [-5.2, 66.6], [-4.4, 62.5], [-5, 54]] },
+  { w: 1.3, pts: [[5.8, 83], [6.6, 77.5], [3.6, 72.4], [5.8, 66], [9.5, 60], [12.2, 54]] },
+  { w: 1.3, pts: [[59.4, 83], [58, 77], [55.6, 70], [53.4, 62], [49.2, 57], [46, 54]] },
   // the gap between the military fence and Warehouse 2 down to the west road
   { w: 1.3, pts: [[-44, 74.8], [-40.6, 73.6], [-40.1, 70.5], [-40.1, 63], [-41.15, 56], [-39.9, 48], [-41.15, 40], [-40, 31], [-39.8, 20], [-40.2, 8.3]] },
-  // cross links: N1 path ↔ N2 path ↔ round the north of exit B ↔ N3 path
-  { w: 1.5, pts: [[-9, 67.6], [-1, 69.6], [9.4, 68.2]] },
-  { w: 1.5, pts: [[9.4, 68.2], [19, 70.8], [27.5, 75.2], [36, 78.8], [46, 79.3], [56.6, 74.2]] },
+  { w: 1.2, pts: [[-9, 68.6], [-2, 70.6], [3.6, 72.4]] },
+  { w: 1.3, pts: [[6.6, 77.5], [15, 73], [26, 73.4], [31, 75.4], [36, 79.4], [46, 80], [56.5, 74.5]] },
+  { w: 1.2, pts: [[-60, 90.5], [-55, 96.5], [-44, 99], [-33, 99.5], [-27, 99.7], [-21, 99.3], [-10, 96], [-4.5, 91.5]] },
+  { w: 1.2, pts: [[4.5, 91.5], [10, 97], [21, 99.3], [27, 99.7], [33, 99.5], [45, 97.6], [56, 94], [60.5, 90.5]] },
   // central park (v1.129.0, area B): from the branch-road pavement to the east pavement, a north spur, the gazebo
   // spur, and west past the bench south of Warehouse 2 to the gap path
   { w: 1.8, pts: [[1.5, 41.8], [2.5, 37], [6, 33.5], [12, 31.6], [19, 30.8], [25, 27.5], [29, 24], [33.8, 23.2]] },
@@ -388,48 +467,44 @@ export const PATHS: Path[] = [
   // southern recreation area (v1.130.0, area C): S2 → pavement, pavement → playground / court, playground ↔ S2 path ↔
   // court, court → round the north of exit D → picnic shelter → S3 and back to the end of the pavement, S1 → the
   // construction site's broken panel and on to the playground's west gate
-  { w: 1.8, pts: [[-5.5, -82.5], [-4.2, -76], [-3.4, -70], [-1.9, -63], [-0.8, -57.6]] },
+  { w: 1.8, pts: [[-7, -83], [-6.6, -78.5], [-3.4, -70], [-1.9, -63], [-0.8, -57.6]] },
   { w: 1.6, pts: [[-14.2, -57.6], [-14.2, -63.9]] },
   { w: 1.6, pts: [[14.5, -57.6], [14.5, -64.2]] },
   { w: 1.4, pts: [[-8.3, -70], [-3.4, -70]] },
   { w: 1.4, pts: [[-3.4, -70], [4.8, -68.4]] },
   { w: 1.5, pts: [[25.4, -68.4], [29.5, -63.6], [36, -61.4], [48, -61.2], [55.5, -63.2], [58.6, -64.6]] },
-  { w: 1.6, pts: [[60.5, -82.5], [59, -76], [59.4, -69.4]] },
+  { w: 1.6, pts: [[59.2, -83], [57.8, -76], [59.4, -69.4]] },
   { w: 1.6, pts: [[55.5, -63.2], [50, -60.2], [44.2, -57.6]] },
-  { w: 1.6, pts: [[-59.5, -83], [-60.5, -78.2], [-63.8, -77], [-64.2, -74]] },
-  { w: 1.4, pts: [[-60.5, -78.2], [-45, -78.6], [-30, -78], [-23, -76.5], [-21.3, -73]] },
+  { w: 1.6, pts: [[-58, -83], [-58.6, -77.6], [-63.8, -76.6], [-64.2, -74]] },
+  { w: 1.4, pts: [[-58.6, -77.6], [-45, -78.6], [-30.6, -76.3], [-27, -75.8], [-23, -75.7], [-21.3, -73]] },
 ];
 export const PATCHES: [number, number, number][] = [
-  [-44, 74.8, 2.6], [-9, 67.6, 2.1], [9.4, 68.2, 2.3], [56.6, 74.2, 2.0], [-60, 91.5, 2.6], [24, 88, 3.0], [49, 96, 2.4], [-33, 95.5, 2.2],
-  [71, 93, 2.0], [-20, 76.5, 1.8], [33, 69, 1.6], [-73, 80, 1.7], [75, 69, 1.8],
+  [-44, 74.8, 2.3], [-9, 68.6, 1.9], [3.6, 72.4, 1.9], [6.6, 77.5, 1.8], [56.5, 74.5, 1.8], [-60, 90.5, 1.8], [60.5, 90.5, 1.8], [33, 99.4, 1.4], [-33, 99.4, 1.4],
 ];
-export const MOUNDS: Mound[] = [
-  { x: -14.5, z: 82.5, rx: 4.6, rz: 3.2, h: 0.62 }, { x: 8, z: 93, rx: 4.2, rz: 2.9, h: 0.5 }, { x: 45, z: 88, rx: 5.2, rz: 3.5, h: 0.7 },
-  { x: -48, z: 89.5, rx: 4.0, rz: 2.8, h: 0.5 },
-];
+/** Low grassy mounds (none in the ancient forest: the roots make the floor uneven). */
+export const MOUNDS: Mound[] = [];
 /** Natural clusters: [kind, x, z, size, yaw] — trees (any TreeKind) and rocks ('rock:<size>'). Bushes, grass and
  *  flowers are scattered round each one by its seed. Big trees, fallen trunks and big rocks are cover. */
-type NatItem = [string, number, number, number, number];
+type NatItem = [string, number, number, number, number, number?];
 const NATURE: NatItem[] = [
-  // west: behind N1 and along the north fence of the military base
-  ['giant', -75.5, 95, 1, 0.4], ['rock:huge', -55.5, 96.5, 1, 0.3], ['rock:big', -52.6, 94.6, 1, 1.2], ['rock:med', -58.6, 94.4, 1, 2.2],
-  ['wide', -44.5, 95.5, 1, 1.1], ['fallen', -78.2, 83.5, 1, 0.08], ['tall', -78.5, 75.2, 1, 0], ['tall', -51, 81.2, 1, 0], ['tall', -48.2, 83.8, 0.95, 0],
-  ['stump', -62, 94.6, 1, 0], ['broken', -37.5, 88, 1, 1.4], ['rock:big', -35.5, 79, 1, 0.6], ['rock:med', -32.8, 80.6, 1, 1.9], ['curved', -71, 75.2, 0.95, 2.4],
-  ['rock:med', -72.5, 92, 1, 0.9], ['stump', -41, 79.5, 0.9, 0],
-  // middle west (between the west divider and N2)
-  ['giant', -15, 94, 1, 2.1], ['rock:huge', -23, 86.5, 1, 1.0], ['rock:big', -20.4, 88.4, 1, 2.5], ['fallen', -9.2, 75.6, 1, 1.95],
-  ['broken', -24.5, 74.6, 1, 0.3], ['tall', -6.5, 98.5, 1, 0], ['wide', -22.5, 97.5, 0.95, 2.6], ['curved', -3.5, 93.5, 0.9, 4.0], ['stump', -12.5, 89.2, 0.9, 0],
-  ['rock:med', -16.5, 75.8, 1, 0.4],
-  // middle east (between N2 and the east divider)
-  ['wide', 15.5, 92.5, 1, 0.7], ['rock:huge', 20.5, 82, 1, 2.8], ['rock:big', 17.6, 80.2, 1, 0.5], ['rock:med', 23.2, 83.8, 1, 1.4], ['giant', 13.5, 77.2, 0.95, 1.2],
-  ['stump', 22.5, 96, 1, 0], ['fallen', 4.5, 97.8, 0.95, 1.55], ['tall', 24.6, 76.5, 1, 0], ['broken', 2, 74.2, 0.9, 2.2],
-  // east: round N3 and north of exit B
-  ['giant', 39, 94, 1, 0.9], ['rock:huge', 33.5, 85.5, 1, 0.6], ['rock:big', 36, 83.6, 1, 2.0], ['rock:med', 31.2, 87.6, 1, 0.2],
-  ['wide', 53, 95.5, 1, 1.9], ['tall', 76.5, 96.5, 1, 0], ['tall', 78, 79, 1, 0], ['fallen', 70.5, 75.5, 1, 0.35], ['broken', 57.2, 85.5, 0.95, 4.1],
-  ['curved', 74.5, 88, 0.95, 3.6], ['stump', 51, 83.2, 0.9, 0], ['rock:big', 67.5, 73.5, 1, 1.0], ['rock:med', 71.8, 94.6, 1, 2.5],
-  // between Warehouse 2, exit B and the crash site
-  ['split', 21, 63.5, 0.95, 0.5], ['rock:big', 27.5, 66, 1, 0.8], ['rock:med', 29.6, 63.8, 1, 2.1], ['curved', 1.5, 63.5, 0.9, 5.1], ['stump', 30.5, 58, 0.9, 0],
-  ['tall', 72.5, 66.5, 1, 0], ['rock:big', 75.6, 61.5, 1, 1.7], ['wide', 60, 64, 0.95, 0.2], ['fallen', 64.5, 58.5, 0.9, 1.4], ['stump', 77, 57, 0.9, 0],
+  // ANCIENT FOREST (v1.131.0, Dainis's forest picture): giants with 3–6 m trunks ('ancient', size 1–1.6, last = how
+  // many root arches), giant fallen trunks ('fallen' size ≈ 2), huge bushes to hide in ('bush:huge'), boulders
+  ['fallen', 25.5, 59, 2.3, 1.52, 7], ['fallen', -43, 80.5, 2.4, 1.9],
+  ['ancient', -74, 95, 1.4, 0.3, 1], ['ancient', -48, 91.5, 1.25, 2.0, 1], ['ancient', -74, 75.8, 1.05, 1.0, 1], ['ancient', -36, 84, 1.15, 4.0, 1],
+  ['ancient', -16, 90, 1.6, 1.2, 2], ['ancient', -15, 77, 1.2, 0.6, 1], ['ancient', 15, 90, 1.45, 2.5, 2], ['ancient', 14, 80.5, 1.15, 3.6, 1],
+  ['ancient', 1, 64, 1.0, 5.0, 1], ['ancient', 21, 63, 1.25, 1.7, 1], ['ancient', 38, 91, 1.4, 0.9, 1], 
+  ['ancient', 75, 95, 1.35, 4.4, 1], ['ancient', 74, 77.5, 1.1, 0.2, 1], ['ancient', 64, 63.5, 1.15, 2.2, 1], ['ancient', 49, 86.5, 1.0, 5.5, 1],
+  ['ancient', -1, 75.2, 1.1, 3.4, 1], ['ancient', -63, 75.5, 0.95, 0.5, 1], ['ancient', 65, 73.5, 1.1, 4.9, 1], ['ancient', -10, 83.5, 0.95, 3.0, 1], ['ancient', -55, 86.5, 1.0, 2.4, 1], ['ancient', -77, 87, 1.0, 1.1, 1], ['ancient', -11, 79.5, 1.0, 4.4, 1],
+  ['ancient', 56, 90.5, 1.0, 5.2, 1], ['ancient', 74.5, 85, 0.95, 2.9, 1], 
+  ['bush:huge', -71.5, 80.8, 1.35, 0], ['bush:huge', -59, 80.8, 1.35, 0], ['bush:huge', -6.8, 81.2, 1.3, 0], ['bush:huge', 6.8, 81.2, 1.3, 0],
+  ['bush:huge', 59, 80.8, 1.35, 0], ['bush:huge', 71.5, 80.8, 1.35, 0], ['bush:huge', -22, 75.8, 1.3, 0], ['bush:huge', 22, 77, 1.3, 0],
+  ['bush:huge', -48, 79, 1.3, 0], ['bush:huge', 48, 76, 1.2, 0], ['bush:huge', 30, 64, 1.3, 0], ['bush:huge', -2, 66.5, 1.2, 0], ['bush:huge', 66, 70, 1.3, 0],
+  ['bush:huge', -56, 84.5, 1.3, 0], ['bush:huge', -73, 84, 1.4, 0], ['bush:huge', -52, 80.5, 1.2, 0], ['bush:huge', -64, 75.5, 1.3, 0],
+  ['bush:huge', -6.5, 78, 1.3, 0], ['bush:huge', 7.5, 82, 1.2, 0], ['bush:huge', 10.5, 74, 1.3, 0], ['bush:huge', -3, 74.5, 1.2, 0], ['bush:huge', -10, 72, 1.2, 0],
+  ['bush:huge', 56, 83.5, 1.3, 0], ['bush:huge', 69, 74.5, 1.3, 0], ['bush:huge', 61, 76.5, 1.2, 0], ['bush:huge', -44, 85, 1.4, 0], ['bush:huge', -30, 78, 1.3, 0],
+  ['bush:huge', 31, 86, 1.3, 0], ['bush:huge', 44, 90, 1.3, 0], ['bush:huge', -24, 84, 1.4, 0], ['bush:huge', 20, 84, 1.3, 0], ['bush:huge', -40, 92, 1.2, 0],
+  ['bush:huge', 72.5, 90, 1.3, 0], ['bush:huge', -72, 91.5, 1.3, 0], ['bush:huge', 18, 68, 1.3, 0], ['bush:huge', 0, 58.5, 1.2, 0], ['bush:huge', 60, 58, 1.3, 0],
+  ['rock:huge', -30, 90, 1, 0.7], ['rock:big', -27.8, 88.6, 1, 2.1], ['rock:huge', 43, 85.5, 1, 1.9], ['rock:huge', 69, 66, 1, 2.6], ['rock:big', 8, 70, 1, 0.4],
   // central park (between the main shop and the branch road)
   ['giant', 18, 24.2, 0.95, 0.9], ['wide', -22, 31, 0.95, 1.7], ['tall', -21.5, 21.8, 0.95, 0], ['tall', -2.8, 21.6, 0.9, 0], ['tall', 13, 21.6, 0.95, 0],
   ['tall', 24, 22, 0.9, 0], ['curved', 4.5, 39, 0.9, 2.2], ['rock:big', 5.5, 28.5, 1, 0.4], ['rock:med', 4, 29.6, 1, 1.9],
@@ -499,6 +574,25 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     if (why) V.dropped.push({ what, x, z, why });
     return !why;
   };
+  // ------------------------------------------------------------------ spawn walls → boulders + fallen giants (v1.131.0)
+  (ctx.spawnWalls ?? []).forEach((w, wi) => {
+    const cx = (w.min.x + w.max.x) / 2, cz = (w.min.z + w.max.z) / 2, lx = w.max.x - w.min.x, lz = w.max.z - w.min.z;
+    if (lz > lx * 4) {
+      // divider: a giant fallen trunk along it, the torn-up root plate at the end that faces the spawns' open side
+      // root plate at the map-edge end, the thinner broken end towards the middle of the map (paths pass there)
+      const north = cz > 0, z0 = north ? w.max.z : w.min.z;
+      const t: Tree = { kind: 'fallen', x: cx, z: z0, s: 4.35, seed: 777 + wi * 13, yaw: north ? Math.PI : 0, nat: true, len: lz, endK: 0.88 };
+      const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
+    } else {
+      // shield: three huge boulders shoulder to shoulder (taller than the old wall) + a few smaller stones
+      const R = rng(wi * 4243 + 11);
+      for (const [dx, rx, ry, rz] of [[-2.9, 2.1, 4.4, 1.5], [0, 2.3, 4.6, 1.6], [2.9, 2.1, 4.3, 1.5]]) {
+        const rk: Rock = { x: cx + dx + (R() - 0.5) * 0.3, z: cz + (R() - 0.5) * 0.2, size: 'huge', seed: wi * 97 + ((dx * 10) | 0) + 500, yaw: (R() - 0.5) * 0.2, nat: true, r: [rx, ry, rz] };
+        V.rocks.push(rk); const b = rockBox(rk); if (b) { V.boxes.push(b); mine.push(b); }
+      }
+      for (const [dx, dz] of [[-5.2, 0.9], [4.9, -1.1], [-1.5, 1.9]]) V.rocks.push({ x: cx + dx, z: cz + dz * (cz > 0 ? 1 : -1), size: 'small', seed: wi * 31 + ((dx * 7) | 0), yaw: R() * 3, nat: true });
+    }
+  });
   GROUPS.forEach(([g, gx, gz, dir], gi) => {
     const R = rng(gi * 104729 + 977), { f, u } = DIRV[dir], m = R() < 0.5 ? -1 : 1;
     const P = (a: number, b: number): [number, number] => [gx + u[0] * a * m - f[0] * b, gz + u[1] * a * m - f[1] * b];
@@ -569,8 +663,55 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
   const FOOT: Partial<Record<TreeKind, [number, number]>> = {
     giant: [1.25, 5.2], wide: [0.55, 4.6], tall: [0.38, 1.6], broken: [0.6, 1.4], stump: [0.65, 0], street: [0.4, 2.3], curved: [0.75, 3.2], split: [1.5, 4.6],
   };
-  NATURE.forEach(([kind, x, z, size, yaw], i) => {
+  // path samples (for keeping roots off the trails)
+  const psamp: [number, number, number][] = [];
+  for (const p of PATHS) for (let i = 0; i < p.pts.length - 1; i++) {
+    const [ax, az] = p.pts[i], [bx, bz] = p.pts[i + 1], L = Math.hypot(bx - ax, bz - az);
+    for (let d = 0; d <= L; d += 0.4) psamp.push([ax + ((bx - ax) * d) / L, az + ((bz - az) * d) / L, p.w / 2]);
+  }
+  const boxHits = (b: Box, own: Box[]) => psamp.some(([x, z, hw]) => x > b.min.x - hw - 0.25 && x < b.max.x + hw + 0.25 && z > b.min.z - hw - 0.25 && z < b.max.z + hw + 0.25)
+    || ctx.clear.some((q) => b.max.x > q[0] && b.min.x < q[2] && b.max.z > q[1] && b.min.z < q[3])
+    || ctx.keep.some(([px, pz, pr]) => Math.hypot(Math.max(b.min.x - px, 0, px - b.max.x), Math.max(b.min.z - pz, 0, pz - b.max.z)) < pr)
+    || [...solid, ...mine].some((o) => !own.includes(o) && o.kind !== 'foliage' && b.max.x > o.min.x && b.min.x < o.max.x && b.max.z > o.min.z && b.min.z < o.max.z && b.max.y > o.min.y && b.min.y < o.max.y);
+  // pass 1: the giants' trunks (their roots come last, trimmed round everything else)
+  const giants: { t: Tree; trunk: Box[]; i: number }[] = [];
+  NATURE.forEach(([kind, x, z, size, yaw, arch], i) => {
+    if (kind !== 'ancient') return;
+    const t: Tree = { kind: 'ancient', x, z, s: size, seed: i * 53 + 9001, yaw, nat: true, arch: Math.max(arch ?? 1, size >= 1.1 ? 2 : 1) }, foot = 1.6 * size * 1.45;
+    if (!fits('ancient', x, z, foot, foot, 1.0, 0, foot + 0.5)) return;
+    const trunk = treeShape(t).tubes.flatMap((tb) => tubeBoxes(tb, false));
+    giants.push({ t, trunk, i }); V.trees.push(t); V.boxes.push(...trunk); mine.push(...trunk);
+  });
+  const rootPass = () => {
+    const rootBoxes: Box[] = [];
+    for (const g of giants) {
+      const sh = treeShape(g.t);
+      // leave out every root that would lie across a trail, a road, a yard, a spawn or other solid things (other
+      // giants' roots may cross it)
+      g.t.skip = [];
+      sh.roots.forEach((rt, ri) => { if (tubeBoxes(rt, true).some((b) => boxHits(b, [...g.trunk, ...rootBoxes]))) g.t.skip!.push(ri); });
+      const rb = treeShape(g.t).roots.flatMap((rt) => tubeBoxes(rt, true));
+      rootBoxes.push(...rb); V.boxes.push(...rb);
+    }
+    for (const b of rootBoxes) mine.push(b);
+  };
+  NATURE.forEach(([kind, x, z, size, yaw, arch], i) => {
     const R = rng(i * 7717 + 4001);
+    if (kind === 'ancient') {
+      const g = giants.find((q) => q.i === i); if (!g) return;
+      const foot = 1.6 * size * 1.45; void yaw; void arch;
+      // mushrooms + grass round the foot
+      for (let k = 0; k < 5; k++) { const a = R() * Math.PI * 2, d = foot + 0.4 + R() * 3, mx = x + Math.cos(a) * d, mz = z + Math.sin(a) * d;
+        if (fits('tuft', mx, mz, 0.15, 0.3, 0)) V.tufts.push({ x: mx, z: mz, kind: k < 2 ? 'mushroom' : 'grass', seed: (R() * 1e6) | 0, s: 1 + R() * 0.5, nat: true }); }
+      scatter(R, x, z, foot + 1.5, 2, 5);
+      return;
+    }
+    if (kind.startsWith('bush:')) {
+      const b: Bush = { x, z, kind: kind.slice(5) as BushKind, seed: i * 71 + 3, s: size, nat: true }, r = HUGE_BUSH.r * size;
+      if (pathD(x, z) < r * 0.95 || !fits('bush', x, z, r * 0.6, r * 0.6, 0, 0, r * 0.6, -r)) return; // may grow over roots
+      V.bushes.push(b); const fb = bushBox(b); if (fb) V.boxes.push(fb);
+      return;
+    }
     if (kind.startsWith('rock:')) {
       const rk: Rock = { x, z, size: kind.slice(5) as RockSize, seed: i * 131 + 17, yaw, nat: true };
       const [rx, , rz] = rockRadii(rk), r = Math.max(rx, rz);
@@ -581,10 +722,10 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
         if (fits('rock', sx, sz, 0.3, 0.2, 0)) V.rocks.push({ x: sx, z: sz, size: 'small', seed: i * 131 + 18, yaw: R() * 3, nat: true }); }
       return;
     }
-    const t: Tree = { kind: kind as TreeKind, x, z, s: size, seed: i * 53 + 9001, yaw, nat: true }, k = size * TREE_K;
+    const t: Tree = { kind: kind as TreeKind, x, z, s: size, seed: i * 53 + 9001, yaw, nat: true, ...(kind === 'fallen' && arch ? { len: arch } : {}) }, k = size * TREE_K;
     if (t.kind === 'fallen') {
       const sh = treeShape(t), log = sh.tubes[0];
-      if (!log.pts.every((p) => fits('fallen', p[0], p[2], 0.6, 0.6, 0.7, 0, 0.9))) return;
+      if (!log.pts.every((p) => fits('fallen', p[0], p[2], 0.6, 0.6, 0.7, 0, 0.9, size > 1.5 ? -0.5 : 0.45))) return;
       const bx = treeBoxes(t, sh); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
       scatter(R, x + (log.pts[3][0] - x), z + (log.pts[3][2] - z), 1.2, 2, 5);
       return;
@@ -594,6 +735,7 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
     scatter(R, x, z, foot, t.kind === 'stump' ? 1 : 2 + ((R() * 2) | 0), t.kind === 'giant' || t.kind === 'wide' ? 7 : 4);
   });
+  rootPass();
   // park benches + bins, and the flower beds (dense flowers + low bushes inside the stone walls)
   for (const [x, z, dir] of PARK_BENCH) { const bn: Bench = { x, z, dir, nat: true }; if (fits('bench', x, z, 0.95, 0.35, 0.5)) { const bx = benchBoxes(bn); V.benches.push(bn); V.boxes.push(...bx); mine.push(...bx); } }
   for (const [x, z, dir] of PARK_BIN) { const bn: Bin = { x, z, dir, nat: true }; if (fits('bin', x, z, 0.35, 0.3, 0.4)) { const bx = binBox(bn); V.bins.push(bn); V.boxes.push(bx); mine.push(bx); } }

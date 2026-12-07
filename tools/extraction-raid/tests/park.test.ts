@@ -26,7 +26,7 @@ const parkPaths = PATHS.filter((p) => p.pts.some(([x, z]) => inPark(x, z)) && p.
 const onWalk = (x: number, z: number) => D.walks.some((r) => x > r[0] - 0.3 && x < r[2] + 0.3 && z > r[1] - 0.3 && z < r[3] + 0.3);
 const ends = parkPaths.flatMap((p) => [p.pts[0], p.pts[p.pts.length - 1]]);
 ok(ends.filter(([x, z]) => onWalk(x, z)).length >= 3, `park paths reach the pavements (${ends.filter(([x, z]) => onWalk(x, z)).map((e) => e.join(',')).join(' · ')})`);
-const gapPath = PATHS.find((p) => p.pts[0][0] === -44)!;
+const gapPath = PATHS.find((p) => p.pts[p.pts.length - 1][1] === 8.3)!;
 const segD = (x: number, z: number, pts: [number, number][]) => Math.min(...pts.slice(1).map((b, i) => { const a = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));
 ok(ends.some(([x, z]) => segD(x, z, gapPath.pts) < 0.5), 'the west park path joins the gap path by the military base');
 const walk = (x0: number, z0: number, yaw: number, secs: number, buttons = 0) => {
