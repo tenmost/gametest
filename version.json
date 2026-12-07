@@ -1,6 +1,20 @@
 {
-  "current": "1.98.0",
+  "current": "1.99.0",
   "releases": [
+    {
+      "v": "1.99.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: military outpost (first version)",
+      "new": [
+        "A fortified military outpost in the north-west corner: tall solid fence, one guarded main gate and a narrow back gap",
+        "Extraction A is now a helicopter pad inside the outpost",
+        "Two guard towers with stairs you can climb, a platform with railings and a roof — with an armed sentry on top of each",
+        "Armed guards patrol the yard; a concrete command building holds the best loot",
+        "A military truck, a camouflage-net canopy over supply crates, sandbag positions and concrete barriers for cover"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.98.0",
       "game": "extraction-raid",

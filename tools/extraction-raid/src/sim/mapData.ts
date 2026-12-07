@@ -4,6 +4,7 @@ import { V3, v3 } from './math';
 import { isFree } from './physics';
 import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildGarage, type Garage } from './garage';
+import { buildMilitary, type Military } from './military';
 import { buildDistrict, type District } from './district';
 
 export type BoxKind =
@@ -55,6 +56,8 @@ export interface MapData {
   crash: CrashSite;
   /** Abandoned repair garage across the road from the crash site (area 4; render/garage). */
   garage: Garage;
+  /** Abandoned military base in the north-west corner (extraction A on its helipad; render/military). */
+  military: Military;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
@@ -293,6 +296,11 @@ export function buildRaidMap(): MapData {
   boxes.push(...garage.boxes);
   for (const p of garage.loot) loot.push({ pos: p, tier: 'mid' });
   for (const [x, z] of garage.cases) addContainer(x, z, 'mid');
+  // ---- Abandoned military base (north-west corner, where extraction A's walls used to be)
+  const military = buildMilitary(W / 2);
+  boxes.push(...military.boxes);
+  for (const l of military.loot) loot.push(l);
+  for (const c of military.cases) addContainer(c.x, c.z, c.tier);
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
@@ -314,6 +322,10 @@ export function buildRaidMap(): MapData {
   const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['A', 'standard', 'north', 56, 49], ['B', 'bunker', 'north', 248, 49],
     ['C', 'standard', 'south', 56, 359], ['D', 'bunker', 'south', 248, 359]];
   for (const [id, type, side, u, v] of EXT) {
+    if (id === 'A') { // Dec 2026 (Dainis): A's walled yard is gone — A is the helipad inside the military base
+      extracts.push({ id, type, side, min: military.extract.min, max: military.extract.max });
+      continue;
+    }
     const H = type === 'bunker' ? 3.4 : 3.2, k: BoxKind = 'extractWall';
     boxes.push(sbox(u, v - 1, u + 56, v + 1, H, k)); // north wall
     boxes.push(sbox(u, v + 41, u + 56, v + 43, H, k)); // south wall
@@ -355,6 +367,8 @@ export function buildRaidMap(): MapData {
     ...garage.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'garage' })), // repair garage
     ...garage.guards.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'garage' })),
     { kind: 'miniboss' as const, pos: garage.boss, area: 'garage' },
+    ...military.guards.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'military' })), // military outpost: ground guards
+    ...military.sentries.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'tower' })), // ... and a sentry on each tower
   ];
   const ch = zones.chamber;
   const territories: Record<string, Territory> = {
@@ -367,10 +381,12 @@ export function buildRaidMap(): MapData {
       rect: { min: v3(crash.area.min.x - 1.5, 0, crash.area.min.z - 1.5), max: v3(crash.area.max.x, 0, crash.area.max.z + 1) } },
     garage: { center: v3((garage.area.min.x + garage.area.max.x) / 2, 0, (garage.area.min.z + garage.area.max.z) / 2), radius: 24,
       rect: { min: v3(garage.area.min.x - 1, 0, garage.area.min.z - 1), max: v3(garage.area.max.x, 0, garage.area.max.z + 1) } },
+    military: { center: v3((military.area.min.x + military.area.max.x) / 2, 0, (military.area.min.z + military.area.max.z) / 2), radius: 34,
+      rect: { min: v3(military.area.min.x, 0, military.area.min.z), max: v3(military.area.max.x, 0, military.area.max.z) } },
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

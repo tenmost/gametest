@@ -68,6 +68,16 @@ export class Minimap {
       g.strokeStyle = 'rgba(200,200,190,0.8)'; g.lineWidth = Math.max(1, 0.25 * f.s);
       for (const [x0, z0, x1, z1] of GG.fence) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
     }
+    // military outpost (north-west): yard, command building, helipad, towers, solid fence
+    const MM = m.military;
+    if (MM) {
+      rect(MM.yard, 'rgba(104,108,96,0.95)');
+      rect(MM.pad, 'rgba(140,140,132,0.95)');
+      rect([MM.post.x0, MM.post.z0, MM.post.x1, MM.post.z1], 'rgba(150,150,140,0.95)');
+      for (const t of MM.towers) rect([t.x - t.half, t.z - t.half, t.x + t.half, t.z + t.half], 'rgba(120,100,80,0.95)');
+      g.strokeStyle = 'rgba(110,122,86,0.95)'; g.lineWidth = Math.max(1.5, 0.5 * f.s);
+      for (const [x0, z0, x1, z1] of MM.fence) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
+    }
     for (const v of [...D.vehicles, ...C.vehicles, ...(GG?.vehicles ?? [])]) {
       const { hw, hl } = VEH[v.kind];
       g.save(); g.translate(f.toX(v.x), f.toY(v.z)); g.rotate(v.yaw); // yaw turns +z (up on the map) towards +x (right)

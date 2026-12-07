@@ -20,7 +20,7 @@ export class DistrictView {
   constructor(scene: any, map: MapData, q: Quality) {
     const BB = BABYLON, w = map.zones.warehouse;
     // ground hole = the warehouse's outer walls (its own floor covers the inside)
-    const geo = buildDistrictGeo(map.district, map.size, [w.min.x - 0.2, w.min.z - 0.2, w.max.x + 0.2, w.max.z + 0.2], q, map.crash, map.garage);
+    const geo = buildDistrictGeo(map.district, map.size, [w.min.x - 0.2, w.min.z - 0.2, w.max.x + 0.2, w.max.z + 0.2], q, map.crash, map.garage, map.military);
     for (const [m, b] of geo.bufs) {
       if (!b.i.length) continue;
       const mesh = new BB.Mesh('dst_' + m, scene), vd = new BB.VertexData();

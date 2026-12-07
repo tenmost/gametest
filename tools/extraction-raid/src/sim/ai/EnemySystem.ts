@@ -34,6 +34,8 @@ export interface Enemy {
   reactUntil: number; // no attacks before this time (reaction after spotting)
   noFireUntil: number; // line of fire was blocked: reposition until this time
   firingSpot: V3 | null; strafeDir: number; strafeT: number;
+  /** Sentry on a raised post (guard tower): never moves, only turns and shoots. */
+  post?: boolean;
 }
 
 const ZONE_MUL: Record<HitZone, number> = { head: 2.2, body: 1, legs: 0.65 };
@@ -89,7 +91,7 @@ export class EnemySystem {
       }
     };
     const out = ENEMY_SPAWN.outdoors;
-    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash' && a.area !== 'garage')) : [];
+    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash' && a.area !== 'garage' && a.area !== 'military')) : [];
     fill(scav, ENEMY_SPAWN.scavengers, 7, (a, p) => {
       const others = r.shuffle(scav.filter((b) => b !== a && d2(b.pos, a.pos) < 70).slice()).slice(0, 2).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 6)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
@@ -99,7 +101,7 @@ export class EnemySystem {
       const loop = [0, 1, 2].map(() => place(a.pos, 9, (q) => !inChamber(q))).filter(Boolean) as V3[];
       this.add(newId(), 'bandit', p, a.area, [p, ...loop], null);
     };
-    if (out) fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage' && a.area !== 'garage')), ENEMY_SPAWN.bandits, 5, bandit);
+    if (out) fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage' && a.area !== 'garage' && a.area !== 'military' && a.area !== 'tower')), ENEMY_SPAWN.bandits, 5, bandit);
     // Elite guards: inside the sealed boss chamber, bound to it.
     r.shuffle(of('elite').slice()).slice(0, ENEMY_SPAWN.elites).forEach((a) => {
       const p = place(a.pos, 2.5, inChamber); if (!p) return;
@@ -137,6 +139,18 @@ export class EnemySystem {
       const e = this.add(newId(), 'miniboss', p, 'garage', [], gt); e.name = 'The Mechanic';
     }
     if (gt) fill(of('bandit').filter((a) => a.area === 'garage'), ENEMY_SPAWN.garageGuards, 1.5, (a, p) => { this.add(newId(), 'bandit', p, 'garage', [], gt); });
+    // Military outpost (north-west corner): armed guards patrolling the yard + a sentry on each tower platform who
+    // holds his spot and shoots (always a ranged weapon). Spawned last so the rest of the raid's layout is unchanged.
+    const mt = m.territories.military;
+    if (mt) fill(of('bandit').filter((a) => a.area === 'military'), ENEMY_SPAWN.militaryGuards, 2, (a, p) => {
+      const loop = [0, 1].map(() => place(a.pos, 8, (q) => inTerritory(mt, q))).filter(Boolean) as V3[];
+      this.add(newId(), 'bandit', p, 'military', [p, ...loop], mt);
+    });
+    if (mt) for (const a of of('bandit').filter((x) => x.area === 'tower').slice(0, ENEMY_SPAWN.militarySentries)) {
+      const e = this.add(newId(), 'bandit', copy(a.pos), 'military', [], null);
+      e.post = true; e.name = 'Tower sentry';
+      if (!this.isRanged(e)) { const w = rollItem(r.next() < 0.5 ? 'bow' : 'stone_shooter', rollRarity(LOOT_SOURCES.bandit.rarity, r), r); w.dur = Math.round(w.stats!.durability * 0.8); this.equipWeapon(e, w); }
+    }
   }
 
   private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']): Enemy {
@@ -348,7 +362,7 @@ export class EnemySystem {
         break;
       case 'guard':
         e.lookT += dt;
-        e.yaw = e.homeYaw + Math.sin(e.lookT * 0.5) * 0.9; // look around
+        e.yaw = e.post ? e.homeYaw + e.lookT * 0.45 : e.homeYaw + Math.sin(e.lookT * 0.5) * 0.9; // look around (tower sentries sweep all round)
         break;
       case 'patrol':
         break;
@@ -382,6 +396,11 @@ export class EnemySystem {
     if (e.stunT > 0) { e.stunT -= dt; return; }
     const target = e.target !== null ? this.w.players.get(e.target) : undefined;
     if (e.attack) { this.updateAttack(e, dt, target); return; }
+    if (e.post) { // sentry: hold the spot, face the target
+      e.vel = v3();
+      if (e.state === 'chase' && target) e.yaw = this.turn(e.yaw, angleTo(e.pos, target.pos), dt * 6);
+      return;
+    }
 
     let goal: V3 | null = null, run = false, face: V3 | null = null;
     switch (e.state) {
@@ -537,6 +556,7 @@ export class EnemySystem {
 
   /** Physical move with wall collision; returns true if blocked. */
   private step(e: Enemy, dx: number, dz: number): boolean {
+    if (e.post) return false;
     const r = 0.38 * e.type.scale, h = this.height(e);
     const near = this.w.grid.near(e.pos.x - 2, e.pos.z - 2, e.pos.x + 2, e.pos.z + 2);
     const res = moveBody(e.pos, r, h, v3(dx, -0.05, dz), near);

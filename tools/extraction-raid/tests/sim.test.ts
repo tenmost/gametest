@@ -34,6 +34,9 @@ for (const e of map.extracts) {
   for (const c of targets) for (let i = 0; i < 72; i++) for (const R of [30, 40]) {
     const a = (i / 72) * Math.PI * 2, p = { x: c.x + Math.sin(a) * R, y: 1.6, z: c.z + Math.cos(a) * R };
     if (Math.abs(p.x) > map.size.w / 2 - 0.5 || Math.abs(p.z) > map.size.d / 2 - 0.5) continue;
+    // A sits on the helipad inside the fenced military outpost: only lines from OUTSIDE its fence count
+    const Y = map.military.yard;
+    if (e.id === 'A' && p.x > Y[0] && p.x < Y[2] && p.z > Y[1] && p.z < Y[3]) continue;
     const d = { x: c.x - p.x, y: 0, z: c.z - p.z };
     if (!map.boxes.some((bx) => bx.kind !== 'floor' && segBox(p, d, bx.min, bx.max) >= 0)) open++;
   }

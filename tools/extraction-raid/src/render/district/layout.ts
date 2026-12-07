@@ -9,6 +9,8 @@ import { type CrashSite, PAD_H } from '../../sim/crashSite';
 import { LBL, type LabelKey } from '../crash/atlas';
 import type { Garage } from '../../sim/garage';
 import { garageGeo } from '../garage/geo';
+import type { Military } from '../../sim/military';
+import { militaryGeo } from '../military/geo';
 
 export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
   | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence';
@@ -33,7 +35,7 @@ function rng(seed: number) {
 export interface DistrictGeo { bufs: Map<DMat, Buf>; stats: { triangles: number; vertices: number } }
 
 /** @param hole  rectangle [x0, z0, x1, z1] the ground leaves out (the main warehouse has its own floor) */
-export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null): DistrictGeo {
+export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null, military: Military | null = null): DistrictGeo {
   const bufs = new Map<DMat, Buf>(DMATS.map((m) => [m, new Buf()]));
   const R = rng(61206);
 
@@ -591,6 +593,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
 
   if (crash) crashGeo(crash);
   if (garage) garageGeo(garage, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
+  if (military) militaryGeo(military, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
 
   let tris = 0, verts = 0;
   for (const b of bufs.values()) { tris += b.i.length / 3; verts += b.verts; }

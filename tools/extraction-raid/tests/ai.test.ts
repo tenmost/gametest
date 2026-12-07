@@ -55,7 +55,7 @@ for (const seed of [1, 2, 3]) {
   const c = (k: string) => w.ai.enemies.filter((e) => e.kind === k).length;
   const spawnOk = w.ai.enemies.every((e) => map.spawns.every((s) => d2(s.pos, e.pos) >= ENEMY_SPAWN.minDistFromPlayerSpawn));
   const extractOk = w.ai.enemies.every((e) => map.extracts.every((x) => !(e.pos.x > x.min.x - 6 && e.pos.x < x.max.x + 6 && e.pos.z > x.min.z - 6 && e.pos.z < x.max.z + 6)));
-  ok(c('scavenger') === 10 + ENEMY_SPAWN.crashScavengers + ENEMY_SPAWN.garageScavengers && c('bandit') === ENEMY_SPAWN.bandits + ENEMY_SPAWN.storageBandits + ENEMY_SPAWN.garageGuards && c('elite') === 4 && c('boss') === 1 && c('miniboss') <= 3, `seed ${seed}: 10 scav + ${ENEMY_SPAWN.crashScavengers} at the crash site, ${ENEMY_SPAWN.bandits}+${ENEMY_SPAWN.storageBandits} bandits, 4 elites, boss, ${c('miniboss')} mini-boss(es)`);
+  ok(c('scavenger') === 10 + ENEMY_SPAWN.crashScavengers + ENEMY_SPAWN.garageScavengers && c('bandit') === ENEMY_SPAWN.bandits + ENEMY_SPAWN.storageBandits + ENEMY_SPAWN.garageGuards + ENEMY_SPAWN.militaryGuards + ENEMY_SPAWN.militarySentries && c('elite') === 4 && c('boss') === 1 && c('miniboss') <= 3, `seed ${seed}: 10 scav + ${ENEMY_SPAWN.crashScavengers} at the crash site, ${ENEMY_SPAWN.bandits}+${ENEMY_SPAWN.storageBandits} bandits, 4 elites, boss, ${c('miniboss')} mini-boss(es)`);
   ok(spawnOk && extractOk, `seed ${seed}: no enemy within 35 m of a player spawn or in an extraction zone`);
 }
 {

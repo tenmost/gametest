@@ -15,7 +15,9 @@ const doorX = (Z.doorS.min.x + Z.doorS.max.x) / 2;
 const C = map.crash, inCrash0 = (p: { x: number; z: number }) => p.x > C.area.min.x - 2 && p.x < C.area.max.x + 2 && p.z > C.area.min.z - 2 && p.z < C.area.max.z + 2;
 // Repair garage (area 4, across the road): its own yard, loot, tool chests and scavengers too.
 const G = map.garage, inGar = (p: { x: number; z: number }) => p.x > G.area.min.x - 1 && p.x < G.area.max.x + 1 && p.z > G.area.min.z - 1 && p.z < G.area.max.z + 1;
-const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p);
+// Military outpost (north-west corner): its own loot, boxes, guards and sentries.
+const MI = map.military, inMil = (p: { x: number; z: number }) => p.x > MI.area.min.x - 3 && p.x < MI.area.max.x + 3 && p.z > MI.area.min.z - 6 && p.z < MI.area.max.z + 4;
+const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p);
 
 // ---- only the warehouse + the edge of the map
 ok(map.areas.length === 1 && map.areas[0].name === 'Main market', 'only one building on the map (the main warehouse)');
@@ -36,12 +38,12 @@ for (const seed of [1, 2, 3]) {
   const gk = (k: string) => gar.filter((e) => e.kind === k).length;
   ok(gar.length === 5 && gk('scavenger') === 2 && gk('bandit') === 2 && gk('miniboss') === 1 && gar.every((e) => inGar(e.pos)) && gar.find((e) => e.kind === 'miniboss')!.name === 'The Mechanic',
     `seed ${seed}: repair garage = The Mechanic (mini-boss) + 2 guards + 2 scavengers (${gar.map((e) => e.kind).join(', ')})`);
-  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 1 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage' || e.area === 'garage'),
+  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage' && e.area !== 'military').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 1 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage' || e.area === 'garage' || (e.area === 'military' && inMil(e.pos))),
     `seed ${seed}: ${es.length} enemies, inside the warehouse + 5 scavengers at the crash site (${c('bandit')} storage bandits, ${c('elite')} elites, ${c('boss')} boss)`);
 }
 
 // ---- collision: every vehicle / prop / post is solid, nothing cuts into walls or each other
-const crashSet = new Set([...C.boxes, ...G.boxes]);
+const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes]);
 const props = map.boxes.filter((b) => b.kind === 'prop' && !crashSet.has(b));
 ok(props.length === D.boxes.length && props.length > 30, `${props.length} collision boxes for vehicles, trolleys, bins, barriers, posts`);
 const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25) && !crashSet.has(b));
