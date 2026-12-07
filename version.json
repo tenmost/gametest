@@ -1,6 +1,19 @@
 {
-  "current": "1.124.0",
+  "current": "1.125.0",
   "releases": [
+    {
+      "v": "1.125.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Trees, benches and rocks",
+      "new": [
+        "Trees now line the roads and stand around the main warehouse and Warehouse 1 and 2 — straight street trees, curvy trees and big split trees with roots",
+        "Little green corners with park benches, bins, bushes, flowers and grass",
+        "Big rocks you can crouch behind to hide, plus smaller stones here and there",
+        "Tree trunks, benches, bins and rocks are solid — they stop you and arrows, so use them as cover"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.124.0",
       "game": "extraction-raid",

@@ -4,6 +4,7 @@ import { V3, v3 } from './math';
 import { isFree } from './physics';
 import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildConstruction, type Construction } from './construction';
+import { buildVegetation, type Vegetation } from './vegetation';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
@@ -73,6 +74,8 @@ export interface MapData {
   military: Military;
   /** Construction site in the south-west corner (where extraction C was; render/construction). */
   construction: Construction;
+  /** Trees (v1.125.0; render/vegetation). Trunk boxes are in `boxes`. */
+  vegetation: Vegetation;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
@@ -444,8 +447,19 @@ export function buildRaidMap(): MapData {
     construction: { center: v3(-60, 0, -63), radius: 26, rect: construction.area, exclude: [construction.areaCut] },
   };
 
+  // ---- City vegetation (v1.125.0): trees in natural groups on the grass; trunks are solid (render/vegetation)
+  const ar = (a: { min: { x: number; z: number }; max: { x: number; z: number } }): [number, number, number, number] => [a.min.x, a.min.z, a.max.x, a.max.z];
+  const vegetation = buildVegetation({
+    boxes,
+    clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area),
+      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop)],
+    keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 6] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
+      ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number])],
+  });
+  boxes.push(...vegetation.boxes);
+
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, depot, depot2, whProps,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, vegetation, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

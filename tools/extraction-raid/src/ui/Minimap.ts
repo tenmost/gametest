@@ -99,6 +99,16 @@ export class Minimap {
       g.save(); g.translate(f.toX(v.x), f.toY(v.z)); g.rotate(v.yaw); // yaw turns +z (up on the map) towards +x (right)
       g.fillStyle = C.vehicles.includes(v) && v.kind !== 'tanker' ? 'rgba(40,44,52,0.98)' : 'rgba(205,120,80,0.95)'; g.fillRect(-hw * f.s, -hl * f.s, hw * 2 * f.s, hl * 2 * f.s); g.restore();
     }
+    // trees (v1.125.0): soft green crowns with a dark trunk dot; big rocks grey
+    if (m.vegetation) {
+      for (const t of m.vegetation.trees) {
+        const r = (t.kind === 'split' ? 3.6 : t.kind === 'curved' ? 2.6 : 1.9) * t.s * f.s;
+        g.fillStyle = 'rgba(70,150,70,0.75)'; g.beginPath(); g.arc(f.toX(t.x), f.toY(t.z), Math.max(1.5, r), 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(90,60,40,0.95)'; g.beginPath(); g.arc(f.toX(t.x), f.toY(t.z), Math.max(0.8, 0.4 * f.s), 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = 'rgba(150,146,156,0.95)';
+      for (const rk of m.vegetation.rocks) if (rk.size !== 'small') { g.beginPath(); g.arc(f.toX(rk.x), f.toY(rk.z), Math.max(1, (rk.size === 'big' ? 1.0 : 0.5) * f.s), 0, Math.PI * 2); g.fill(); }
+    }
     for (const a of m.areas) {
       g.fillStyle = a.tier === 'high' ? 'rgba(189,142,71,0.55)' : 'rgba(85,94,97,0.9)';
       g.fillRect(f.toX(a.min.x), f.toY(a.max.z), (a.max.x - a.min.x) * f.s, (a.max.z - a.min.z) * f.s);

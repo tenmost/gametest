@@ -12,7 +12,7 @@ export interface Face { m: Mat; n: V; pts: V[]; i0: number }
 export const SUN: V = (() => { const v: V = [0.45, 0.82, -0.36]; const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; })();
 /** Materials with a direction (grain / corrugation) — their UVs follow each piece's length (bbox, beam). */
 export const GRAIN = new Set<string>(['wood', 'planks']);
-export const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1, brick: 1.2, sign: 1, sand: 6, concrete: 4, hoard: 2.4 };
+export const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1, brick: 1.2, sign: 1, sand: 6, concrete: 4, hoard: 2.4, bark: 1.6, leaf: 1.6 };
 export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

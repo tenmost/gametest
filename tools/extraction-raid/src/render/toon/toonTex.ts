@@ -5,7 +5,7 @@ import type { Quality } from '../gfx/envTextures';
 
 declare const BABYLON: any;
 
-export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick' | 'sand' | 'concrete' | 'hoard';
+export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick' | 'sand' | 'concrete' | 'hoard' | 'bark' | 'leaf';
 const cache = new Map<string, HTMLCanvasElement>();
 
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -170,11 +170,53 @@ function hoard(N: number) {
   return c;
 }
 
+/** Tree bark (v1.125.0): warm brown with long wavy grooves running along v (= up the trunk / along a limb), light
+ *  ridges and a few knots. One tile = 1.6 m along, the whole way round a trunk across. */
+function bark(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(117);
+  g.fillStyle = hex(150, 98, 60); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 10; i++) blot(g, N, r() * N, r() * N, N * (0.12 + r() * 0.18), r() < 0.5 ? 'rgba(176,118,74,0.45)' : 'rgba(118,74,44,0.35)');
+  const lines = 9;
+  for (let k = 0; k < lines; k++) {
+    const x0 = (k + r() * 0.4) * N / lines, ph = r() * 6, amp = N * (0.01 + r() * 0.012);
+    for (const [dx, col, w] of [[0, 'rgba(72,40,22,0.75)', N / 70], [N / 60, 'rgba(214,160,108,0.55)', N / 160]] as [number, string, number][]) {
+      for (const wrap of [-N, 0, N]) {
+        g.strokeStyle = col; g.lineWidth = Math.max(1.5, w); g.lineCap = 'round'; g.beginPath();
+        for (let y = 0; y <= N; y += N / 24) { const x = x0 + dx + wrap + Math.sin((y / N) * Math.PI * 2 * 2 + ph) * amp; if (y === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+        g.stroke();
+      }
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = r() * N, y = r() * N, s = N * (0.025 + r() * 0.02);
+    g.fillStyle = 'rgba(80,46,26,0.85)'; g.beginPath(); g.ellipse(x, y, s * 0.7, s, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(206,150,96,0.7)'; g.lineWidth = Math.max(1.5, N / 200); g.beginPath(); g.ellipse(x - s * 0.15, y - s * 0.1, s * 0.45, s * 0.7, 0, 0, Math.PI * 2); g.stroke();
+  }
+  return c;
+}
+
+/** Foliage (v1.125.0): near-white painted leaf clumps — scalloped shadows under bright rims — so the vertex colour
+ *  decides the green (or autumn orange) of each tree. One tile = 1.6 m. */
+function leaf(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(131);
+  g.fillStyle = hex(226, 230, 214); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 70; i++) {
+    const x = r() * N, y = r() * N, s = N * (0.045 + r() * 0.05);
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      const X = x + ox, Y = y + oy; if (X < -s * 2 || X > N + s * 2 || Y < -s * 2 || Y > N + s * 2) continue;
+      g.fillStyle = 'rgba(120,132,104,0.32)'; g.beginPath(); g.ellipse(X, Y + s * 0.35, s, s * 0.7, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(250,252,240,0.55)'; g.beginPath(); g.ellipse(X - s * 0.1, Y - s * 0.12, s * 0.8, s * 0.5, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(150,160,130,0.35)'; g.lineWidth = Math.max(1, N / 300); g.beginPath(); g.moveTo(X - s * 0.5, Y); g.quadraticCurveTo(X, Y - s * 0.3, X + s * 0.5, Y); g.stroke();
+    }
+  }
+  return c;
+}
+
 export function toonCanvas(name: ToonTex, q: Quality): HTMLCanvasElement {
   const N = q === 0 ? 256 : q === 1 ? 512 : 1024, key = name + N;
   let c = cache.get(key);
   if (!c) {
-    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : name === 'sand' ? sand(N) : name === 'concrete' ? concrete(N) : name === 'hoard' ? hoard(N) : ground(N);
+    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : name === 'sand' ? sand(N) : name === 'concrete' ? concrete(N) : name === 'hoard' ? hoard(N) : name === 'bark' ? bark(N) : name === 'leaf' ? leaf(N) : ground(N);
     cache.set(key, c);
   }
   return c;

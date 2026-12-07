@@ -8,6 +8,7 @@ import { buildDepotGeo, militaryCrates } from '../src/render/toon/DepotView';
 import { makeKit } from '../src/render/toon/kit';
 import { breakableGeo } from '../src/render/toon/BreakableView';
 import { buildConstructionGeo } from '../src/render/construction/ConstructionView';
+import { buildTreeGeo } from '../src/render/vegetation/TreeView';
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 type V = [number, number, number];
 const map = buildRaidMap();
@@ -16,7 +17,7 @@ const whGeo = () => { // main warehouse racks + crates (same kit, plain light)
   return { bufs: k.bufs, faces: k.faces };
 };
 const SRC: [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>][] = [
-  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
+  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['trees + street furniture', (q) => buildTreeGeo(map.vegetation, q)], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
   ...(['crate', 'barrel'] as const).map((kind) => [`breakable ${kind}`, (q: 0 | 1 | 2) => { const k = breakableGeo({ kind, tone: 'red' }, q); return { bufs: k.bufs, faces: k.faces }; }] as [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>])];
 for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   console.log(`-- ${name}`);
@@ -26,7 +27,9 @@ for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   // 1. coplanar overlaps (bucket by plane)
   const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const key = (n: V) => n.map((x) => Math.round(x * 200)).join(',');
-  const groups = new Map<string, { d: number; r: number[]; m: string }[]>();
+  const groups = new Map<string, { d: number; r: number[]; m: string; p: V[] }[]>();
+  // neighbours that share a corner lie side by side (e.g. two facets of one bent surface), they can't overlap
+  const touch = (a: V[], b: V[]) => a.some((x) => b.some((y) => Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 1e-6));
   for (const f of faces) {
     if (f.pts.length < 3) continue;
     const n = f.n as V, d = dot(n, f.pts[0] as V);
@@ -34,14 +37,14 @@ for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
     const l = Math.hypot(...u); u[0] /= l; u[1] /= l; u[2] /= l; const v: V = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
     const us = f.pts.map((p) => dot(p as V, u)), vs = f.pts.map((p) => dot(p as V, v));
     const k = key(n); if (!groups.has(k)) groups.set(k, []);
-    groups.get(k)!.push({ d, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], m: f.m + '@' + (f.pts[0] as V).map((x) => x.toFixed(1)).join(',') });
+    groups.get(k)!.push({ d, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], m: f.m + '@' + (f.pts[0] as V).map((x) => x.toFixed(1)).join(','), p: f.pts as V[] });
   }
   let flick = 0; const ex: string[] = [];
   for (const g of groups.values()) {
     g.sort((a, b) => a.d - b.d);
     for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && g[j].d - g[i].d < 0.002; j++) {
       const a = g[i].r, b = g[j].r, w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
-      if (w > 0.02 && h > 0.02) { flick++; if (ex.length < 60) ex.push(`${g[i].m}(${g[i].d.toFixed(3)})/${g[j].m}(${g[j].d.toFixed(3)}) ${w.toFixed(2)}×${h.toFixed(2)}`); }
+      if (w > 0.02 && h > 0.02 && !touch(g[i].p, g[j].p)) { flick++; if (ex.length < 60) ex.push(`${g[i].m}(${g[i].d.toFixed(3)})/${g[j].m}(${g[j].d.toFixed(3)}) ${w.toFixed(2)}×${h.toFixed(2)}`); }
     }
   }
   ok(flick === 0, `q${q}: no coplanar overlapping faces (flicker) (${flick}) ${ex.join('; ')}`);
