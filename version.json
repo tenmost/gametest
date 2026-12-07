@@ -1,6 +1,21 @@
 {
-  "current": "1.140.1",
+  "current": "1.141.0",
   "releases": [
+    {
+      "v": "1.141.0",
+      "game": "needle-drop",
+      "date": "2026-12-07",
+      "title": "Needle Drop: 100 levels",
+      "new": [
+        "Needle Drop now has a level map with 100 levels — beat the points goal, win up to 3 stars and unlock the next level",
+        "Every 10th level is a boss level",
+        "The game gets harder much more slowly, step by step",
+        "The old 3 lives game is now called Endless"
+      ],
+      "fixed": [
+        "Every hole, also the 100 hole, can now really be reached on every level"
+      ]
+    },
     {
       "v": "1.140.1",
       "game": "needle-drop",

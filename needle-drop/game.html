@@ -70,6 +70,47 @@
   #tap{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:800 14px/1 Inter,sans-serif;color:#fff;background:rgba(0,0,0,.4);
     padding:9px 16px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
   #tap.on{opacity:1}
+  /* LEVEL MAP (v1.141.0, Dainis: "like Candy Crush — lots of levels, go far, collect stars") */
+  #map{position:absolute;inset:0;display:none;flex-direction:column;background:linear-gradient(180deg,#24124f,#4a1f73 55%,#7a2d6e)}
+  #map.on{display:flex}
+  .mHdr{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(10,6,24,.55);z-index:2}
+  .mHdr .mt{font:400 clamp(22px,3.6vw,30px)/1 "Lilita One",sans-serif;color:#fff;flex:1}
+  .mHdr .ms{font:400 22px/1 "Lilita One",sans-serif;color:#ffc93c;white-space:nowrap}
+  #mScroll{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:thin}
+  #mPath{position:relative;margin:0 auto;max-width:560px}
+  #mPath svg{position:absolute;left:0;top:0;pointer-events:none}
+  .node{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;font:400 24px/58px "Lilita One",sans-serif;color:#2a1606;
+    background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc93c 55%,#e08a12);border:3px solid #fff;box-shadow:0 5px 0 #8a4a0c,0 8px 16px rgba(0,0,0,.45);text-align:center}
+  .node.done{background:radial-gradient(circle at 35% 30%,#d6fff4,#3ee6c5 55%,#13917a);box-shadow:0 5px 0 #0c5b4c,0 8px 16px rgba(0,0,0,.45)}
+  .node.lock{background:radial-gradient(circle at 35% 30%,#8c86a6,#5c5578);color:#cfc9e6;border-color:#a39dbd;box-shadow:0 5px 0 #2f2a44}
+  .node.cur{animation:nPulse 1s ease-in-out infinite alternate}
+  .node.boss{width:76px;height:76px;margin:-38px 0 0 -38px;line-height:72px;font-size:28px;background:radial-gradient(circle at 35% 30%,#ffd0d0,#ff5a5a 55%,#a8231b);color:#fff;box-shadow:0 5px 0 #6a1410,0 8px 16px rgba(0,0,0,.45)}
+  .node.boss.lock{background:radial-gradient(circle at 35% 30%,#9a8696,#6b5566);color:#e9d6e4}
+  @keyframes nPulse{to{transform:scale(1.13);box-shadow:0 5px 0 #8a4a0c,0 0 0 9px rgba(255,201,60,.35),0 8px 16px rgba(0,0,0,.45)}}
+  .nst{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);font-size:14px;line-height:1;white-space:nowrap;letter-spacing:-1px}
+  .world{position:absolute;left:0;right:0;text-align:center;font:400 18px/1 "Lilita One",sans-serif;color:rgba(255,255,255,.55);letter-spacing:.08em}
+  #lvCard,#endCard{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.7);z-index:5;padding:14px}
+  #lvCard.on,#endCard.on{display:flex}
+  .card{background:linear-gradient(180deg,#3a2470,#24124f);border:3px solid #ffc93c;border-radius:22px;padding:20px 22px 22px;text-align:center;max-width:380px;width:100%;
+    box-shadow:0 14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:12px;align-items:center}
+  .card h2{font:400 clamp(30px,6vw,42px)/1 "Lilita One",sans-serif;color:#fff;text-shadow:0 3px 0 #b8392c}
+  .card .goal{font:800 16px/1.4 Inter,sans-serif;color:#e6def7}
+  .card .goal b{color:#ffc93c;font:400 24px/1 "Lilita One",sans-serif}
+  .stars3{display:flex;gap:10px;justify-content:center;font:800 13px/1.2 Inter,sans-serif;color:#d8cff0}
+  .stars3 div{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .stars3 i{font-style:normal;font-size:20px}
+  .bigStars{display:flex;gap:6px;font-size:52px;line-height:1}
+  .bigStars span{filter:grayscale(1) brightness(.5);transform:scale(.4);transition:transform .35s cubic-bezier(.3,1.8,.5,1),filter .2s}
+  .bigStars span.on{filter:none;transform:scale(1)}
+  .bigStars span:nth-child(2){transform-origin:50% 80%;margin-top:-14px}
+  .card .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .card .big{min-width:140px;font-size:22px;padding:13px 16px 11px}
+  .xbtn{position:absolute;margin:-12px 0 0;align-self:flex-end;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.15);font-size:18px}
+  #gbar{display:none;position:relative;width:min(240px,42vw);height:12px;border-radius:7px;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.35);margin-top:7px;overflow:visible}
+  #gbar.on{display:block}
+  #gbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#3ee6c5,#ffc93c);width:0;transition:width .3s}
+  #gbar b{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:15px;line-height:1;filter:grayscale(1) brightness(.7)}
+  #gbar b.on{filter:none}
 </style>
 </head>
 <body>
@@ -81,7 +122,7 @@
 <div id="app">
   <canvas id="cv"></canvas>
   <div id="hud">
-    <div class="score"><span id="sc">0</span><small id="lvl">LEVEL 1</small></div>
+    <div class="score"><span id="sc">0</span><small id="lvl">LEVEL 1</small><div id="gbar"><i></i><b>⭐</b><b>⭐</b><b>⭐</b></div></div>
     <div class="hr"><div class="left" id="left"></div><div class="icons"><button class="ib" id="bSnd" aria-label="Sound">🔊</button><button class="ib" id="bHome" aria-label="Menu">⌂</button></div></div>
   </div>
   <div id="combo"></div>
@@ -91,10 +132,10 @@
     <div><span class="tpill">TEST VERSION</span></div>
     <div class="sub">The needle swings. Tap at the right moment to drop it into a hole. The <b>smaller</b> the hole, the <b>more points</b>. Hit the middle for <b>PERFECT ×2</b>!</div>
     <div class="btns">
-      <button class="big" id="b10">🪡 10 NEEDLES<small id="best10">BEST 0</small></button>
-      <button class="big b2" id="bL">❤️ 3 LIVES<small id="bestL">BEST 0</small></button>
+      <button class="big" id="b10">▶ PLAY<small id="best10">LEVEL 1</small></button>
+      <button class="big b2" id="bL">❤️ ENDLESS<small id="bestL">BEST 0</small></button>
     </div>
-    <div class="note">Tap anywhere, or press Space. It gets faster and wilder as you go. This is a test version — things will change.</div>
+    <div class="note">PLAY = 100 levels on a map — beat the goal, collect up to 3 stars per level. ENDLESS = 3 lives, as far as you can. Tap anywhere or press Space. Test version.</div>
   </div>
   <div class="ov" id="over">
     <div class="logo" style="font-size:clamp(34px,6vw,58px)" id="ovT">GAME OVER</div>
@@ -103,6 +144,17 @@
     <div class="stats" id="ovStats"></div>
     <div class="btns"><button class="big" id="bAgain">▶ PLAY AGAIN</button><button class="big b2" id="bMenu">⌂ MENU</button></div>
   </div>
+  <div id="map">
+    <div class="mHdr"><button class="ib" id="mBack" aria-label="Menu">⌂</button><div class="mt">LEVELS</div><div class="ms" id="mStars">⭐ 0</div></div>
+    <div id="mScroll"><div id="mPath"></div></div>
+  </div>
+  <div id="lvCard"><div class="card"><button class="xbtn" id="lcX" aria-label="Close">✕</button><h2 id="lcT">LEVEL 1</h2>
+    <div class="goal" id="lcG"></div><div class="stars3" id="lcS"></div><div class="goal" id="lcB"></div>
+    <div class="row"><button class="big" id="lcPlay">▶ PLAY</button></div></div></div>
+  <div id="endCard"><div class="card"><h2 id="ecT">LEVEL COMPLETE!</h2><div class="bigStars" id="ecStars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div class="res" id="ecS">0</div><div class="goal" id="ecG"></div>
+    <div class="row"><button class="big" id="ecNext">NEXT ▶</button><button class="big b2" id="ecRetry">↻ RETRY</button></div>
+    <div class="row"><button class="big b2" id="ecMap" style="min-width:120px;font-size:18px">🗺 MAP</button></div></div></div>
 </div>
 <script>
 /* ================= NEEDLE DROP (test, v1.140.0) =================
@@ -116,7 +168,7 @@ const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), app = $("app");
 const HOLE = {10:{w:104,c:"#3ee6c5"}, 25:{w:70,c:"#4aa3ff"}, 50:{w:44,c:"#c27bff"}, 100:{w:26,c:"#ffc93c"}};
 const G_ACC = 1500, NL = 76;                       // gravity px/s², needle length
-let save = {b10:0, bL:0, snd:1};
+let save = {b10:0, bL:0, snd:1, lvU:1, lvS:{}, lvB:{}};
 try{ Object.assign(save, JSON.parse(localStorage.getItem("needle_save")||"{}")); }catch(e){}
 const store = () => { try{ localStorage.setItem("needle_save", JSON.stringify(save)); }catch(e){} };
 
@@ -144,28 +196,39 @@ function holeSet(){
   for(let i=base.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [base[i],base[j]]=[base[j],base[i]]; }
   return base;
 }
+/* how far from the middle the needle can land with this swing (no rail, no wind) — the holes are kept inside it,
+   so every hole can really be hit (v1.140.2, Dainis: "on level 1 I can't get it into the 100") */
+function reach(amp, T){
+  const r = L + NL, w = 2*Math.PI/T; let m = 0;
+  for(let i=0;i<240;i++){ const ph = i/240*2*Math.PI, th = amp*Math.sin(ph), thd = amp*Math.cos(ph)*w;
+    const x = r*Math.sin(th), y = PY + r*Math.cos(th), vx = r*Math.cos(th)*thd, vy = -r*Math.sin(th)*thd;
+    const t = (-vy + Math.sqrt(Math.max(0, vy*vy + 2*G_ACC*(GY-y))))/G_ACC; m = Math.max(m, Math.abs(x + vx*t)); }
+  return m;
+}
 function layoutHoles(fresh){
-  const pts = fresh || !G.holes.length ? holeSet() : G.holes.map(h=>h.p), n = pts.length, slot = PW/n;
+  const pts = fresh || !G.holes.length ? holeSet() : G.holes.map(h=>h.p), n = pts.length;
+  const T = targets(), bw = Math.min(PW, 2*Math.max(120, reach(T.amp, T.swingT)*.86) + 70), bx0 = (W-bw)/2, slot = bw/n;
   G.slot = slot;
-  G.holes = pts.map((p,i)=>({p, w:HOLE[p].w, c:HOLE[p].c, bx: X0 + slot*(i+.5) + (fresh ? (Math.random()-.5)*slot*.25 : 0), x:0, ph:Math.random()*6, glow:0}));
-  if(!fresh) G.holes.forEach((h,i)=>{ h.bx = X0 + slot*(i+.5); });
+  G.holes = pts.map((p,i)=>({p, w:HOLE[p].w, c:HOLE[p].c, bx: bx0 + slot*(i+.5) + (fresh ? (Math.random()-.5)*slot*.2 : 0), x:0, ph:Math.random()*6, glow:0}));
+  if(!fresh) G.holes.forEach((h,i)=>{ h.bx = bx0 + slot*(i+.5); });
 }
 
 /* ---------- difficulty (lv grows with the needle number / hits) ---------- */
 function targets(){
   const lv = G.lv;
-  return { swingT: Math.max(1.0, 2.25 - lv*.17), amp: Math.min(.92, .52 + lv*.055),
-    railA: lv < 1.3 ? 0 : Math.min(PW*.3, (lv-1.3)*PW*.07), railT: Math.max(2.1, 5 - lv*.33),
-    holeA: lv < 3 ? 0 : Math.min(G.slot*.42, (lv-3)*G.slot*.13), holeT: Math.max(1.7, 4.6 - lv*.3) };
+  const slot = G.slot || PW/5;
+  return { swingT: Math.max(1.15, 2.3 - lv*.11), amp: Math.min(.88, .55 + lv*.04),
+    railA: lv < 2 ? 0 : Math.min(PW*.22, (lv-2)*PW*.04), railT: Math.max(2.6, 5.5 - lv*.3),
+    holeA: lv < 3 ? 0 : Math.min(slot*.38, (lv-3)*slot*.09), holeT: Math.max(2.2, 5 - lv*.25) };
 }
 function newNeedle(){
   G.state = "lower"; G.stT = 0; G.needle = null;
-  G.lv = G.mode==="ten" ? G.thrown*.78 : G.mode==="lives" ? G.hits*.38 : 1.2;
+  G.lv = G.mode==="level" ? G.def.lv + G.thrown*.03 : G.mode==="ten" ? G.thrown*.42 : G.mode==="lives" ? G.hits*.17 : 1.2;
   // wind (v1.140.1, Dainis: "too strong later, does it ever calm down?"): about 1 needle in 3 is calm,
   // the rest blow softly to medium (max ~260, was 520 and every needle)
   G.wind = 0;
-  if(G.lv >= 5.5 && Math.random() > .35){
-    const max = 90 + Math.min(1, (G.lv-5.5)/6)*170;
+  if(G.lv >= 5 && Math.random() > .35){
+    const max = 90 + Math.min(1, (G.lv-5)/6)*170;
     G.wind = (Math.random()<.5?-1:1) * max * (.55 + .45*Math.random());
   }
   layoutHoles(true);
@@ -178,8 +241,8 @@ function pivotVX(){ return G.railA*Math.cos(G.rph)*2*Math.PI/G.railT; }
 function rigLen(){ return G.state==="lower" ? L*Math.min(1, G.stT/.38) : L; }
 function holeX(h,i){
   const dir = i%2 ? -1 : 1;
-  const solo = h.p===100 && G.lv >= 4.2 ? Math.sin(G.t*2.6 + h.ph)*G.slot*.22 : 0;
-  return h.bx + G.holeA*Math.sin(G.hph)*(G.lv>=7 ? dir : 1) + solo;
+  const solo = h.p===100 && G.lv >= 4.5 ? Math.sin(G.t*2.2 + h.ph)*G.slot*.22 : 0;
+  return h.bx + G.holeA*Math.sin(G.hph)*(G.lv>=6.5 ? dir : 1) + solo;
 }
 
 /* ---------- input ---------- */
@@ -191,13 +254,13 @@ function drop(){
   G.needle = {x:tip.x, y:tip.y, vx: pvx + r*Math.cos(th)*thd, vy: -r*Math.sin(th)*thd, a: Math.PI/2 - th, av: -thd, bounces:0, done:false, into:null, stuck:0, trail:[]};
   G.thread = {x: px + L*Math.sin(th), y: PY + L*Math.cos(th), t:0};
   G.state = "fall"; G.stT = 0; G.thrown++;
-  if(G.mode==="ten") G.left--;
+  if(G.mode==="ten" || G.mode==="level") G.left--;
   snd("snap"); updHud(); $("tap").classList.remove("on");
 }
 app.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; drop(); });
 addEventListener("keydown", e => {
   if(e.code==="Space" || e.code==="Enter" || e.code==="ArrowDown"){ if(G.play){ e.preventDefault(); drop(); } }
-  if(e.code==="Escape" && G.play) toMenu();
+  if(e.code==="Escape" && G.play){ if(G.mode==="level"){ G.play=false; G.state="idle"; openMap(); } else toMenu(); }
 });
 
 /* ---------- resolve a throw ---------- */
@@ -226,6 +289,7 @@ function finishThrow(){
   G.state = "wait"; G.stT = 0;
 }
 function afterWait(){
+  if(G.mode==="level" && G.left<=0) return levelEnd();
   if(G.mode==="ten" && G.left<=0) return gameOver();
   if(G.mode==="lives" && G.lives<=0) return gameOver();
   newNeedle();
@@ -449,16 +513,21 @@ function drawNeedleAll(){
 /* ---------- screens + HUD ---------- */
 function updHud(){
   $("sc").textContent = G.score.toLocaleString("en");
-  $("lvl").textContent = G.mode ? "LEVEL " + (1 + Math.floor(G.lv)) : "";
-  $("left").textContent = G.mode==="ten" ? "🪡 × " + G.left : G.mode==="lives" ? "❤️".repeat(Math.max(0,G.lives)) + "🖤".repeat(Math.max(0,3-G.lives)) : "";
+  $("lvl").textContent = G.mode==="level" ? (G.def.boss ? "⚔️ BOSS · LEVEL " : "LEVEL ") + G.level : G.mode ? "LEVEL " + (1 + Math.floor(G.lv)) : "";
+  const gb = $("gbar"); gb.classList.toggle("on", G.mode==="level");
+  if(G.mode==="level"){ const t = G.def.t, top = t[2];
+    gb.querySelector("i").style.width = Math.min(100, G.score/top*100) + "%";
+    gb.querySelectorAll("b").forEach((b,i)=>{ b.style.left = (t[i]/top*100) + "%"; b.classList.toggle("on", G.score >= t[i]); }); }
+  $("left").textContent = G.mode==="ten" || G.mode==="level" ? "🪡 × " + G.left : G.mode==="lives" ? "❤️".repeat(Math.max(0,G.lives)) + "🖤".repeat(Math.max(0,3-G.lives)) : "";
   const mult = Math.min(5, 1 + Math.floor(G.streak/2));
   const c = $("combo"); c.textContent = G.streak >= 2 ? `🔥 ${G.streak} IN A ROW · ×${mult}` : ""; c.classList.toggle("on", G.streak >= 2);
   $("bSnd").textContent = save.snd ? "🔊" : "🔇";
 }
-function start(mode){
+function start(mode, n){
   ac();
-  Object.assign(G, {mode, play:true, score:0, lives:3, left:10, thrown:0, hits:0, streak:0, bestStreak:0, perfects:0, needle:null, thread:null, parts:[], pops:[]});
-  $("menu").classList.remove("on"); $("over").classList.remove("on"); $("hud").classList.add("on");
+  const def = mode==="level" ? levelDef(n) : null;
+  Object.assign(G, {mode, level:n||0, def, play:true, score:0, lives:3, left: def ? def.needles : 10, thrown:0, hits:0, streak:0, bestStreak:0, perfects:0, needle:null, thread:null, parts:[], pops:[]});
+  ["menu","over","map","lvCard","endCard"].forEach(id=>$(id).classList.remove("on")); $("hud").classList.add("on");
   newNeedle();
 }
 function gameOver(){
@@ -474,15 +543,82 @@ function gameOver(){
 }
 function toMenu(){
   G.play = false; G.mode = null; G.streak = 0; G.wind = 0;
-  $("over").classList.remove("on"); $("hud").classList.remove("on"); $("menu").classList.add("on"); $("tap").classList.remove("on"); $("combo").classList.remove("on");
-  $("best10").textContent = "BEST " + (save.b10||0).toLocaleString("en"); $("bestL").textContent = "BEST " + (save.bL||0).toLocaleString("en");
+  ["over","map","lvCard","endCard","hud"].forEach(id=>$(id).classList.remove("on")); $("menu").classList.add("on"); $("tap").classList.remove("on"); $("combo").classList.remove("on");
+  $("best10").textContent = "LEVEL " + Math.min(LEVELS, save.lvU) + " · ⭐ " + totalStars(); $("bestL").textContent = "BEST " + (save.bL||0).toLocaleString("en");
   newNeedle();
 }
-$("b10").onclick = () => start("ten");
+$("b10").onclick = () => openMap();
 $("bL").onclick = () => start("lives");
 $("bAgain").onclick = () => start(G.mode || "ten");
-$("bMenu").onclick = toMenu; $("bHome").onclick = toMenu;
+$("bMenu").onclick = toMenu; $("bHome").onclick = () => G.mode==="level" ? (G.play=false, G.state="idle", openMap()) : toMenu();
 $("bSnd").onclick = () => { save.snd = save.snd ? 0 : 1; store(); updHud(); };
+
+/* ---------- LEVELS (v1.141.0, Dainis: "like Candy Crush — lots of levels, go far, collect points") ----------
+   100 levels on a map. Each level = a number of needles and a points goal; 1 / 2 / 3 stars at t[0] / t[1] / t[2].
+   Difficulty (G.lv) grows slowly with the level: the wheel starts to slide around level 19, holes move from ~28,
+   wind from ~46. Every 10th level is a BOSS level (fewer needles, higher goal). Saves: save.lvU (unlocked),
+   save.lvS {level: stars}, save.lvB {level: best score}. */
+const LEVELS = 100;
+function levelDef(n){
+  const boss = n%10===0, lv = Math.min(8.5, (n-1)*.11), needles = boss ? 6 : n <= 3 ? 6 : 7;
+  const avg = 18 + n*.9, m = boss ? 1.25 : 1, r5 = x => Math.max(10, Math.round(x/5)*5);
+  return {n, boss, lv, needles, t:[r5(needles*avg*.45*m), r5(needles*avg*.85*m), r5(needles*avg*1.3*m)]};
+}
+function newThing(n){
+  const a = levelDef(Math.max(1,n-1)).lv, b = levelDef(n).lv;
+  if(n===1) return "Tip: let go a little BEFORE the needle is above the hole.";
+  if(a < 2 && b >= 2) return "🆕 NEW: the wheel slides along a rail!";
+  if(a < 3 && b >= 3) return "🆕 NEW: the holes start to move!";
+  if(a < 4.5 && b >= 4.5) return "🆕 NEW: the 100 hole runs on its own!";
+  if(a < 5 && b >= 5) return "🆕 NEW: wind! Watch the flag.";
+  if(a < 6.5 && b >= 6.5) return "🆕 NEW: holes move in both directions!";
+  return "";
+}
+const totalStars = () => Object.values(save.lvS||{}).reduce((a,b)=>a+b,0);
+const starStr = k => "⭐".repeat(k) + "☆".repeat(3-k);
+function openMap(){
+  ["menu","over","lvCard","endCard","hud"].forEach(id=>$(id).classList.remove("on")); $("map").classList.add("on");
+  $("mStars").textContent = "⭐ " + totalStars() + " / " + LEVELS*3;
+  const box = $("mPath"), sc = $("mScroll"), wd = Math.min(560, sc.clientWidth), STEP = 96, TOP = 90, h = TOP + LEVELS*STEP + 60;
+  box.style.height = h + "px"; box.style.width = wd + "px";
+  const pos = n => [wd/2 + Math.sin(n*.75)*wd*.3, h - 60 - (n-1)*STEP];
+  let html = `<svg width="${wd}" height="${h}"><polyline fill="none" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round" points="${
+    Array.from({length:LEVELS},(_,i)=>pos(i+1).join(",")).join(" ")}"/></svg>`;
+  for(let w=0; w<LEVELS/10; w++){ const y = pos(w*10+1)[1] + 52; html += `<div class="world" style="top:${y}px">WORLD ${w+1}</div>`; }
+  for(let n=1;n<=LEVELS;n++){ const [x,y] = pos(n), st = save.lvS[n]||0, lock = n > save.lvU, cls = ["node", levelDef(n).boss?"boss":"", lock?"lock":st?"done":"", n===save.lvU?"cur":""].join(" ");
+    html += `<button class="${cls}" style="left:${x}px;top:${y}px" data-n="${n}">${lock?"🔒":n}${st?`<span class="nst">${starStr(st)}</span>`:""}</button>`; }
+  box.innerHTML = html;
+  box.querySelectorAll(".node").forEach(b => b.onclick = () => { const n = +b.dataset.n; if(n <= save.lvU) openCard(n); else snd("miss"); });
+  requestAnimationFrame(()=>{ sc.scrollTop = pos(Math.min(LEVELS, save.lvU))[1] - sc.clientHeight*.6; });
+}
+function openCard(n){
+  const d = levelDef(n), best = save.lvB[n]||0;
+  $("lcT").textContent = (d.boss ? "⚔️ BOSS " : "") + "LEVEL " + n;
+  $("lcG").innerHTML = `Score <b>${d.t[0]}</b> points with <b>${d.needles}</b> needles` + (newThing(n) ? `<br><span style="color:#3ee6c5">${newThing(n)}</span>` : "");
+  $("lcS").innerHTML = d.t.map((t,i)=>`<div><i>${"⭐".repeat(i+1)}</i>${t}</div>`).join("");
+  $("lcB").textContent = best ? `Your best: ${best} · ${starStr(save.lvS[n]||0)}` : "";
+  $("lcPlay").onclick = () => start("level", n);
+  $("lvCard").classList.add("on");
+}
+function levelEnd(){
+  G.play = false; G.state = "idle";
+  const d = G.def, n = G.level, k = d.t.filter(t => G.score >= t).length, pass = k > 0;
+  if(G.score > (save.lvB[n]||0)) save.lvB[n] = G.score;
+  if(k > (save.lvS[n]||0)) save.lvS[n] = k;
+  if(pass) save.lvU = Math.max(save.lvU, Math.min(LEVELS, n+1));
+  store();
+  $("ecT").textContent = pass ? (k===3 ? "PERFECT LEVEL!" : "LEVEL " + n + " COMPLETE!") : (G.score >= d.t[0]*.75 ? "SO CLOSE!" : "TRY AGAIN!");
+  $("ecS").textContent = G.score.toLocaleString("en");
+  $("ecG").innerHTML = pass ? `${G.hits}/${G.thrown} hits · ${G.perfects} perfect · best combo ${G.bestStreak}` : `You needed <b>${d.t[0]}</b> points`;
+  const sp = $("ecStars").children; [...sp].forEach(x=>x.classList.remove("on"));
+  for(let i=0;i<k;i++) setTimeout(()=>{ sp[i].classList.add("on"); tone(620*Math.pow(1.26,i),.25,"triangle",.2); }, 450 + i*380);
+  $("ecNext").style.display = pass && n < LEVELS ? "" : "none";
+  $("ecNext").onclick = () => start("level", n+1);
+  $("ecRetry").onclick = () => start("level", n);
+  $("endCard").classList.add("on"); $("combo").classList.remove("on"); $("hud").classList.remove("on");
+  snd(pass ? "perfect" : "over");
+}
+$("mBack").onclick = toMenu; $("lcX").onclick = () => $("lvCard").classList.remove("on"); $("ecMap").onclick = openMap;
 
 /* ---------- loop ---------- */
 let last = performance.now();
@@ -494,7 +630,7 @@ function frame(now){
 new ResizeObserver(resize).observe(app); resize();
 toMenu();
 requestAnimationFrame(frame);
-window.__needle = { G, start, drop, drawNeedle, update, draw, get S(){return S}, get GY(){return GY} };
+window.__needle = { G, start, levelDef, openMap, levelEnd, save, drop, drawNeedle, update, draw, get S(){return S}, get GY(){return GY} };
 })();
 </script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
