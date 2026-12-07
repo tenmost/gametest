@@ -69,14 +69,14 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     quad(m, P(-hw, hl), P(hw, hl), P(hw, -hl), P(-hw, -hl), col);
   };
   /** Box from 8 corners C(ix, iy, iz); per-face colours/materials; skip = faces to leave out (s n w e t b). */
-  type Face = { m: DMat; c: RGB } | null;
+  type Face = { m: DMat; c: RGB; u?: boolean } | null; // u = unlit (indoor faces keep their own colour)
   const hexa = (C: (ix: number, iy: number, iz: number) => V3, f: { s?: Face; n?: Face; w?: Face; e?: Face; t?: Face; b?: Face }) => {
-    if (f.s) quad(f.s.m, C(1, 0, 0), C(0, 0, 0), C(0, 1, 0), C(1, 1, 0), f.s.c);
-    if (f.n) quad(f.n.m, C(0, 0, 1), C(1, 0, 1), C(1, 1, 1), C(0, 1, 1), f.n.c);
-    if (f.w) quad(f.w.m, C(0, 0, 0), C(0, 0, 1), C(0, 1, 1), C(0, 1, 0), f.w.c);
-    if (f.e) quad(f.e.m, C(1, 0, 1), C(1, 0, 0), C(1, 1, 0), C(1, 1, 1), f.e.c);
-    if (f.t) quad(f.t.m, C(0, 1, 1), C(1, 1, 1), C(1, 1, 0), C(0, 1, 0), f.t.c);
-    if (f.b) quad(f.b.m, C(0, 0, 0), C(1, 0, 0), C(1, 0, 1), C(0, 0, 1), f.b.c);
+    if (f.s) quad(f.s.m, C(1, 0, 0), C(0, 0, 0), C(0, 1, 0), C(1, 1, 0), f.s.c, !f.s.u);
+    if (f.n) quad(f.n.m, C(0, 0, 1), C(1, 0, 1), C(1, 1, 1), C(0, 1, 1), f.n.c, !f.n.u);
+    if (f.w) quad(f.w.m, C(0, 0, 0), C(0, 0, 1), C(0, 1, 1), C(0, 1, 0), f.w.c, !f.w.u);
+    if (f.e) quad(f.e.m, C(1, 0, 1), C(1, 0, 0), C(1, 1, 0), C(1, 1, 1), f.e.c, !f.e.u);
+    if (f.t) quad(f.t.m, C(0, 1, 1), C(1, 1, 1), C(1, 1, 0), C(0, 1, 0), f.t.c, !f.t.u);
+    if (f.b) quad(f.b.m, C(0, 0, 0), C(1, 0, 0), C(1, 0, 1), C(0, 0, 1), f.b.c, !f.b.u);
   };
   const all = (m: DMat, c: RGB, skip = 'b') => {
     const F = { m, c }, o: Record<string, Face> = {};
@@ -269,9 +269,9 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       const P = (a: number, z: number, r = R0): V3 => xf(Math.cos(a) * r, cy + Math.sin(a) * r, z);
       for (let k = 0; k < seg; k++) {
         const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2, rust = (Math.sin(a * 3 + 1) > 0.7 ? 0.82 : 1);
-        quad('vehicle', P(b, z0), P(a, z0), P(a, z1), P(b, z1), tint(TC, rust));
-        tri('vehicle', xf(0, cy, z0 - 0.25), P(a, z0), P(b, z0), tint(TC, 0.9));
-        tri('vehicle', xf(0, cy, z1 + 0.18), P(b, z1), P(a, z1), tint(TC, 0.9));
+        quad('vehicle', P(a, z0), P(b, z0), P(b, z1), P(a, z1), tint(TC, rust)); // outward (was inside-out → invisible)
+        tri('vehicle', xf(0, cy, z0 - 0.25), P(b, z0), P(a, z0), tint(TC, 0.9));
+        tri('vehicle', xf(0, cy, z1 + 0.18), P(a, z1), P(b, z1), tint(TC, 0.9));
       }
       for (const z of [-3.2, -1.1, 1.0]) lbox(xf, -0.22, cy + R0 - 0.05, z - 0.3, 0.22, cy + R0 + 0.12, z + 0.3, all('metal', [0.5, 0.5, 0.5])); // hatches
       for (const sd of [-1, 1] as (1 | -1)[]) {
@@ -392,14 +392,43 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       flat('concrete', x0, z0, x1, z1, Y0, CON);
       lbox(I, x0, 0, z0, x1, Y0, z1, { s: { m: 'concrete', c: KERB }, n: { m: 'concrete', c: KERB }, w: { m: 'concrete', c: KERB }, e: { m: 'concrete', c: KERB }, t: null, b: null });
       for (let k = 0; k < 14; k++) { const x = x0 + 2 + R() * (x1 - x0 - 4), z = z0 + 2 + R() * (z1 - z0 - 4); flatR('paint', x, z, 0.8 + R() * 1.6, 0.6 + R() * 1.2, R() * 3, Y0 + 0.006, [0.34, 0.35, 0.38]); }
-      for (const f of c.fires) for (let j = 0; j < 3; j++) flatR('paint', f.x + (R() - 0.5) * f.r, f.z + (R() - 0.5) * f.r, f.r * (0.7 + R() * 0.5), f.r * (0.6 + R() * 0.4), R() * 3, Y0 + 0.009 + j * 0.001, [0.26, 0.24, 0.22]);
+      for (const f of c.fires) for (let j = 0; j < 6; j++) flatR('paint', f.x + (R() - 0.5) * f.r * 1.4, f.z + (R() - 0.5) * f.r * 1.4, f.r * (0.3 + R() * 0.4), f.r * (0.25 + R() * 0.35), R() * 3, Y0 + 0.009 + j * 0.0008, [0.36, 0.33, 0.3]);
       // lane lines on the forecourt
       for (const [ix0, iz0, ix1, iz1] of c.islands) { flat('paint', ix0 - 1.2, iz0 - 1.4, ix1 + 1.2, iz0 - 1.3, Y0 + 0.007, [1.9, 1.9, 1.8]); flat('paint', ix0 - 1.2, iz1 + 1.3, ix1 + 1.2, iz1 + 1.4, Y0 + 0.007, [1.9, 1.9, 1.8]); }
     }
     // ---- shop building: dirty white walls, red band with FUEL, lit windows, door, roof clutter
     { const s = c.shop, H = s.h;
-      lbox(I, s.x0, Y0, s.z0, s.x1, H, s.z1, all('concrete', WALL, 'b'));
-      flat('concrete', s.x0, s.z0, s.x1, s.z1, H + 0.005, [0.3, 0.3, 0.31]);
+      // walls: weathered outside (sun-lit), dim inside (unlit) — door gap in the south wall
+      const T = s.t, [d0, d1] = s.door, IN: RGB = [0.5, 0.47, 0.42], out = (c2: RGB): Face => ({ m: 'concrete', c: c2 }), ins: Face = { m: 'concrete', c: IN, u: true };
+      lbox(I, s.x0, Y0, s.z0, d0, H, s.z0 + T, { s: out(WALL), n: ins, w: out(WALL), e: ins, t: null, b: null });
+      lbox(I, d1, Y0, s.z0, s.x1, H, s.z0 + T, { s: out(WALL), n: ins, w: ins, e: out(WALL), t: null, b: null });
+      lbox(I, d0, 2.4, s.z0, d1, H, s.z0 + T, { s: out(WALL), n: ins, w: null, e: null, t: null, b: { m: 'concrete', c: IN, u: true } });
+      lbox(I, s.x0, Y0, s.z1 - T, s.x1, H, s.z1, { s: ins, n: out(WALL), w: out(WALL), e: out(WALL), t: null, b: null });
+      lbox(I, s.x0, Y0, s.z0 + T, s.x0 + T, H, s.z1 - T, { s: null, n: null, w: out(WALL), e: ins, t: null, b: null });
+      lbox(I, s.x1 - T, Y0, s.z0 + T, s.x1, H, s.z1 - T, { s: null, n: null, w: ins, e: out(WALL), t: null, b: null });
+      flat('concrete', s.x0, s.z0, s.x1, s.z1, H + 0.005, [0.3, 0.3, 0.31]); // roof
+      quad('concrete', [s.x0 + T, H - 0.3, s.z0 + T], [s.x1 - T, H - 0.3, s.z0 + T], [s.x1 - T, H - 0.3, s.z1 - T], [s.x0 + T, H - 0.3, s.z1 - T], [0.36, 0.35, 0.33], false); // ceiling
+      // inside: tiled floor, counter + till, two shelf racks with goods, fridges, a small table and boxes
+      { const fl: RGB = [0.62, 0.6, 0.56]; flat('paving', s.x0 + T, s.z0 + T, s.x1 - T, s.z1 - T, Y0 + 0.006, fl);
+        const In = c.shopIn, uf = (cc: RGB, skip = 'b') => { const o = all('vehicle', cc, skip); for (const k in o) if (o[k]) o[k] = { ...o[k]!, u: true }; return o; };
+        const [cx0, cz0, cx1, cz1] = In.counter;
+        lbox(I, cx0, Y0, cz0, cx1, 1.0, cz1, uf([0.45, 0.3, 0.2])); lbox(I, cx0 - 0.03, 0.98, cz0 - 0.03, cx1 + 0.03, 1.03, cz1 + 0.03, uf([0.6, 0.58, 0.55]));
+        lbox(I, cx0 + 0.4, 1.03, cz0 + 0.15, cx0 + 0.85, 1.3, cz0 + 0.5, uf([0.18, 0.18, 0.2])); // till
+        const goods = (x0: number, x1: number, z0: number, z1: number, y: number) => { for (let x = x0 + 0.05; x < x1 - 0.2; x += 0.22 + R() * 0.12) { if (R() < 0.25) continue; const h = 0.15 + R() * 0.22, cc: RGB = [0.35 + R() * 0.6, 0.3 + R() * 0.5, 0.2 + R() * 0.5]; lbox(I, x, y, z0 + 0.05, x + 0.16, y + h, z1 - 0.05, uf(cc)); } };
+        for (const [x0, z0, x1, z1] of In.shelves) {
+          lbox(I, x0, Y0, z0, x1, 0.12, z1, uf([0.22, 0.23, 0.25]));
+          for (const y of [0.12, 0.62, 1.12, 1.62]) lbox(I, x0, y, z0, x1, y + 0.04, z1, uf([0.42, 0.44, 0.47]));
+          for (const x of [x0, x1 - 0.05]) lbox(I, x, Y0, z0, x + 0.05, 1.75, z1, uf([0.3, 0.31, 0.33]));
+          for (const y of [0.16, 0.66, 1.16]) goods(x0, x1, z0, z1, y);
+        }
+        { const [fx0, fz0, fx1, fz1] = In.fridges; lbox(I, fx0, Y0, fz0, fx1, 2.0, fz1, uf([0.75, 0.76, 0.78]));
+          for (let x = fx0 + 0.1; x < fx1 - 0.6; x += 1.12) quad('glow', [x + 1.0, 0.3, fz0 - 0.012], [x, 0.3, fz0 - 0.012], [x, 1.85, fz0 - 0.012], [x + 1.0, 1.85, fz0 - 0.012], [0.32, 0.42, 0.5], false); }
+        { const t = In.table; lbox(I, t.x - t.w / 2, 0.72, t.z - t.l / 2, t.x + t.w / 2, 0.76, t.z + t.l / 2, uf([0.5, 0.36, 0.22]));
+          for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) lbox(I, t.x + a * (t.w / 2 - 0.06) - 0.03, Y0, t.z + b * (t.l / 2 - 0.06) - 0.03, t.x + a * (t.w / 2 - 0.06) + 0.03, 0.72, t.z + b * (t.l / 2 - 0.06) + 0.03, uf([0.3, 0.22, 0.15])); }
+        for (const b of In.boxes) { const o = all('wood', [0.6, 0.53, 0.42]); for (const k in o) if (o[k]) o[k] = { ...o[k]!, u: true }; lbox(I, b.x - b.s / 2, Y0, b.z - b.s / 2, b.x + b.s / 2, b.s, b.z + b.s / 2, o); }
+        // dark glass on the inside of the shop windows
+        for (const [a, b] of [[s.x0 + 1.4, s.x0 + 4.8], [s.x0 + 9.0, s.x0 + 12.4], [s.x0 + 12.9, s.x1 - 0.6]]) quad('glow', [a, Y0 + 0.5, s.z0 + T + 0.01], [b, Y0 + 0.5, s.z0 + T + 0.01], [b, 2.65, s.z0 + T + 0.01], [a, 2.65, s.z0 + T + 0.01], [0.35, 0.33, 0.3], false);
+      }
       lbox(I, s.x0 - 0.05, H, s.z0 - 0.05, s.x1 + 0.05, H + 0.35, s.z0 + 0.25, all('concrete', WALL)); // parapet front
       for (const [a, b] of [[s.x0 - 0.05, s.x0 + 0.25], [s.x1 - 0.25, s.x1 + 0.05]]) lbox(I, a, H, s.z0, b, H + 0.35, s.z1, all('concrete', WALL));
       lbox(I, s.x0, H, s.z1 - 0.25, s.x1, H + 0.35, s.z1 + 0.05, all('concrete', WALL));
@@ -409,12 +438,13 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       quadUV('label', [s.x0 + 2.6, 3.1, s.z0 - 0.03], [s.x0 + 0.6, 3.1, s.z0 - 0.03], [s.x0 + 0.6, 4.0, s.z0 - 0.03], [s.x0 + 2.6, 4.0, s.z0 - 0.03], LBL.fuel);
       quadUV('label', [s.x0 - 0.03, 3.1, s.z0 + 1.0], [s.x0 - 0.03, 3.1, s.z0 + 3.4], [s.x0 - 0.03, 4.0, s.z0 + 3.4], [s.x0 - 0.03, 4.0, s.z0 + 1.0], LBL.fuel);
       // shop windows (warm light inside) + door
-      for (const [a, b] of [[s.x0 + 1.4, s.x0 + 4.8], [s.x0 + 6.4, s.x0 + 10.4], [s.x0 + 11.2, s.x1 - 0.8]]) {
+      for (const [a, b] of [[s.x0 + 1.4, s.x0 + 4.8], [s.x0 + 9.0, s.x0 + 12.4], [s.x0 + 12.9, s.x1 - 0.6]]) {
         quadUV('label', [b, Y0 + 0.5, s.z0 - 0.02], [a, Y0 + 0.5, s.z0 - 0.02], [a, 2.65, s.z0 - 0.02], [b, 2.65, s.z0 - 0.02], LBL.shop);
         lbox(I, a - 0.08, Y0, s.z0 - 0.1, a + 0.04, 2.75, s.z0, all('metal', DK)); lbox(I, b - 0.04, Y0, s.z0 - 0.1, b + 0.08, 2.75, s.z0, all('metal', DK));
         lbox(I, a, 2.65, s.z0 - 0.1, b, 2.75, s.z0, all('metal', DK));
       }
-      panel(I, 'z', s.z0, -1, s.x0 + 4.95, s.x0 + 6.25, Y0, 2.4, 'metal', [0.12, 0.1, 0.08]); // door (dark gap)
+      for (const x of [d0 - 0.1, d1]) lbox(I, x, Y0, s.z0 - 0.08, x + 0.1, 2.5, s.z0 + T + 0.04, all('metal', DK)); // door frame (the door itself is open)
+      lbox(I, d0 - 0.1, 2.4, s.z0 - 0.08, d1 + 0.1, 2.5, s.z0 + T + 0.04, all('metal', DK));
       // grime streaks + a vine on the west corner
       for (let k = 0; k < 9; k++) { const x = s.x0 + 0.5 + R() * (s.x1 - s.x0 - 1); panel(I, 'z', s.z0, -1, x, x + 0.15 + R() * 0.3, 2.7, 3.1, 'concrete', [0.55, 0.52, 0.46]); }
       for (let k = 0; k < 18; k++) { const y = 0.6 + R() * 3.2, z = s.z0 + R() * 2.2; panel(I, 'x', s.x0, -1, z, z + 0.25 + R() * 0.4, y, y + 0.2 + R() * 0.3, 'ground', [0.42, 0.7, 0.3]); }
@@ -433,7 +463,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       // light panels underneath (dead, but pale)
       for (let x = k.x0 + 1.5; x < k.breakX - 1; x += 3) for (const z of [k.z0 + 2.4, k.z1 - 2.4]) quad('glow', [x, y - 0.01, z - 0.4], [x + 1.4, y - 0.01, z - 0.4], [x + 1.4, y - 0.01, z + 0.4], [x, y - 0.01, z + 0.4], [0.5, 0.5, 0.48], false);
       // broken part: hinged at breakX, its east end lies on the saucer (roll down to the east)
-      const L = k.x1 - k.breakX - 1.0, drop = 2.7, ang = Math.atan2(drop, L);
+      const L = 3.2, drop = 1.9, ang = Math.atan2(drop, L); // a torn piece hanging down into the saucer
       const bxf = (lx: number, ly: number, lz: number): V3 => [k.breakX + 0.15 + lx * Math.cos(ang) + ly * Math.sin(ang), y + 0.2 - lx * Math.sin(ang) + ly * Math.cos(ang), lz];
       lbox(bxf, 0, 0, k.z0 + 0.6, L, th, k.z1 - 0.2, { s: { m: 'concrete', c: RED2 }, n: { m: 'concrete', c: RED2 }, w: { m: 'concrete', c: [0.35, 0.33, 0.32] }, e: { m: 'concrete', c: [0.3, 0.3, 0.3] }, t: { m: 'concrete', c: [0.38, 0.38, 0.38] }, b: { m: 'concrete', c: [0.6, 0.58, 0.55] } });
       quadUV('label', bxf(4.4, 0.05, k.z0 + 0.57), bxf(0.6, 0.05, k.z0 + 0.57), bxf(0.6, 0.68, k.z0 + 0.57), bxf(4.4, 0.68, k.z0 + 0.57), LBL.fuelBurnt);

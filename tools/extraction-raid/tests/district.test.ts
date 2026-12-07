@@ -106,6 +106,14 @@ void VEH;
   const f = C.fires[0]; p.pos = { x: f.x, y: 0.12, z: f.z }; const hp0 = p.hp;
   for (let i = 0; i < 120; i++) W2.step(1 / 60, new Map());
   ok(p.hp < hp0 && p.hp >= hp0 - 40, `crash site: standing in a fire hurts (${hp0} → ${p.hp} HP in 2 s)`);
+  // the petrol station shop: walk in through its door, loot inside
+  p.pos = { x: 55, y: 0.12, z: 27 }; p.hp = 100;
+  for (let i = 0; i < 400; i++) W2.step(1 / 60, new Map([[1, { seq: 800 + i, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]]));
+  const sh = C.shop, inShop = (q: { x: number; z: number }) => q.x > sh.x0 && q.x < sh.x1 && q.z > sh.z0 && q.z < sh.z1;
+  ok(inShop(p.pos), `crash site: you can walk into the petrol station through its door (${p.pos.x.toFixed(1)}, ${p.pos.z.toFixed(1)})`);
+  const a = nav.nearestWalkable(56.5, 36.3, 1.5), dd = nav.nearestWalkable(55, 29, 2);
+  ok(!!a && !!dd && nav.connected(dd, a), 'crash site: enemies can walk in and out of the shop too');
+  ok(map.lootPoints.filter((l) => inShop(l.pos)).length >= 4 && map.containers.some((c) => inShop(c.pos)), 'crash site: loot + a storage box inside the shop');
   const inC = map.lootPoints.filter((l) => inCrash(l.pos)).length + map.containers.filter((c) => inCrash(c.pos)).length;
   ok(inC >= 5, `crash site: loot spots + evidence cases (${inC})`);
 }

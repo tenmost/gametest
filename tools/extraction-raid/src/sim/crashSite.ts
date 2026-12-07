@@ -11,7 +11,9 @@ export interface Fire { x: number; z: number; r: number; h: number }
 export interface CrashSite {
   /** Raised concrete forecourt (top at PAD_H) with a kerb. */
   pad: R2;
-  shop: { x0: number; z0: number; x1: number; z1: number; h: number };
+  /** The petrol station shop: walls with a door in the south wall, a room you can walk into. */
+  shop: { x0: number; z0: number; x1: number; z1: number; h: number; t: number; door: [number, number] };
+  shopIn: { counter: R2; shelves: R2[]; fridges: R2; table: { x: number; z: number; w: number; l: number }; boxes: { x: number; z: number; s: number }[] };
   canopy: { x0: number; z0: number; x1: number; z1: number; y: number; breakX: number; pillars: [number, number][] };
   islands: R2[];
   pumps: { x: number; z: number; broken?: boolean }[];
@@ -46,24 +48,29 @@ const B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: numbe
 export function buildCrashSite(hw: number): CrashSite {
   const E = hw - 1.4; // east limit (the map's hidden wall is at hw)
   const pad: R2 = [46, 11, E, 42];
-  const shop = { x0: 48, z0: 31, x1: 63, z1: 40.5, h: 4.4 };
-  const canopy = { x0: 56, z0: 19, x1: 75, z1: 28.5, y: 5.0, breakX: 67, pillars: [[58.5, 21], [58.5, 26.5], [64.5, 21], [64.5, 26.5]] as [number, number][] };
-  const islands: R2[] = [[60.2, 22.2, 62.8, 25.3], [68.2, 22.2, 70.8, 25.3]];
-  const pumps = [{ x: 61.5, z: 22.9 }, { x: 61.5, z: 24.6 }, { x: 69.5, z: 22.9 }, { x: 69.4, z: 24.7, broken: true }];
-  const ufo = { x: 74.8, y: 3.6, z: 30.8, r: 7.4, roll: 0.5, pitch: -0.3 }; // west rim dug in, east rim up
+  const shop = { x0: 48, z0: 31, x1: 63, z1: 40.5, h: 4.4, t: 0.3, door: [53.9, 56.1] as [number, number] };
+  const shopIn = {
+    counter: [49.2, 32.4, 52.6, 33.1] as R2, shelves: [[55, 34.6, 61, 35.2], [55, 37.4, 61, 38.0]] as R2[], fridges: [49, 39.5, 53.5, 40.2] as R2,
+    table: { x: 50.8, z: 36.6, w: 1.2, l: 0.8 }, boxes: [{ x: 52.4, z: 37.7, s: 0.6 }, { x: 49.3, z: 38.2, s: 0.55 }, { x: 61.9, z: 33.2, s: 0.7 }],
+  };
+  // The canopy's east half is gone: the saucer came down through it (centre x 71.6, its belly on the forecourt).
+  const canopy = { x0: 56, z0: 19, x1: 75, z1: 28.5, y: 5.0, breakX: 65.5, pillars: [[58.5, 21], [58.5, 26.5], [63.5, 21], [63.5, 26.5]] as [number, number][] };
+  const islands: R2[] = [[60.2, 22.2, 62.8, 25.3]];
+  const pumps = [{ x: 61.5, z: 22.9 }, { x: 61.5, z: 24.6 }, { x: 64.6, z: 17.9, broken: true }];
+  const ufo = { x: 71.6, y: 3.0, z: 24.6, r: 6.6, roll: 0.38, pitch: -0.18 }; // south-west rim dug into the forecourt, north-east up
   const vehicles: DVehicle[] = [
     { kind: 'suv', y: PAD_H, x: 50.6, z: 19.6, yaw: 0.55, color: [0.08, 0.085, 0.09], rust: 0.1 },
     { kind: 'suv', y: PAD_H, x: 54.4, z: 14.2, yaw: -0.3, color: [0.08, 0.085, 0.09], rust: 0.15 },
     { kind: 'car', y: PAD_H, x: 72.2, z: 14.6, yaw: -1.25, color: [0.07, 0.075, 0.08], rust: 0.1, smashed: true },
-    { kind: 'tanker', y: PAD_H, x: E - 1.7, z: 16.5, yaw: Math.PI + 0.04, color: [0.86, 0.85, 0.8], cab: [0.62, 0.15, 0.12], rust: 0.55 },
+    { kind: 'tanker', y: PAD_H, x: 71.6, z: 36.4, yaw: Math.PI / 2 + 0.05, color: [0.86, 0.85, 0.8], cab: [0.62, 0.15, 0.12], rust: 0.55 },
   ];
   const tent = { x: 61.6, z: 15.8, w: 4.4, l: 3.6, h: 2.7 };
   const tables = [{ x: 56.4, z: 18.9, yaw: 0.12 }, { x: 66.8, z: 18.6, yaw: -0.4 }];
-  const floods = [{ x: 55.2, z: 22.2, yaw: 0.6 }, { x: 66.2, z: 15.4, yaw: -0.5 }, { x: 72.8, z: 20.4, yaw: 0.9 }, { x: 50.2, z: 27.6, yaw: 2.2 }];
+  const floods = [{ x: 55.2, z: 22.2, yaw: 0.6 }, { x: 66.2, z: 15.4, yaw: -0.5 }, { x: 76.8, z: 15.6, yaw: 0.9 }, { x: 50.2, z: 27.6, yaw: 2.2 }];
   const generators = [{ x: 64.6, z: 13.4, yaw: 0.2 }];
   const crates = [{ x: 47.4, z: 33.2, s: 1.0, yaw: 0.1 }, { x: 47.5, z: 34.4, s: 0.9, yaw: -0.2 }, { x: 47.2, z: 32.3, s: 0.8, yaw: 0.3 }, { x: 58.9, z: 13.1, s: 0.7, yaw: 0.4 }];
-  const cases: [number, number][] = [[59.4, 19.2], [68.6, 16.9]];
-  const props: DProp[] = [{ kind: 'dumpster', x: 52.4, z: 29.6, yaw: 0.05, color: [0.22, 0.34, 0.3] }];
+  const cases: [number, number][] = [[59.4, 19.2], [66.4, 13.1], [61.6, 39.4]]; // last = inside the shop
+  const props: DProp[] = [{ kind: 'dumpster', x: 49.8, z: 29.5, yaw: 0.05, color: [0.22, 0.34, 0.3] }];
 
   // Cordon round the forecourt, open on the west (z 23-29) and south (x 59.5-65.5) sides.
   const S = 10.2, W = 45.3, N = 42.8, gapS: [number, number] = [59.5, 65.5], gapW: [number, number] = [23, 29];
@@ -83,28 +90,36 @@ export function buildCrashSite(hw: number): CrashSite {
   const rubble: CrashSite['rubble'] = [];
   { let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let k = 0; k < 26; k++) { const a = R() * Math.PI * 2, d = 6.2 + R() * 3.2; rubble.push({ x: ufo.x + Math.cos(a) * d * 0.9, z: ufo.z + Math.sin(a) * d * 0.75, s: 0.25 + R() * 0.55, yaw: R() * 6 }); }
-    for (let k = 0; k < 10; k++) rubble.push({ x: 66 + R() * 4, z: 20 + R() * 9, s: 0.2 + R() * 0.45, yaw: R() * 6 }); }
-  const isFree = (x: number, z: number) => !(x > 67.5 && z > 21.5 && z < 36) && !(x > shop.x0 - 0.5 && x < shop.x1 + 0.5 && z > shop.z0 - 0.5);
-  const rub = rubble.filter((r) => r.x < E - 0.5 && r.z > pad[1] + 0.5 && r.z < pad[3] - 0.5 && (r.x > 67 || isFree(r.x, r.z)));
+    for (let k = 0; k < 10; k++) rubble.push({ x: 64 + R() * 3, z: 19.5 + R() * 9, s: 0.2 + R() * 0.45, yaw: R() * 6 }); }
+  // keep rubble on the forecourt, out of the shop, its door path, the tanker and the pump island
+  const blocked = (x: number, z: number) => (x > shop.x0 - 0.6 && x < shop.x1 + 0.6 && z > shop.z0 - 2.2) || (x > 65.8 && x < 77 && z > 33.8) || (x > 59.6 && x < 63.4 && z > 21.6 && z < 25.9);
+  const rub = rubble.filter((r) => r.x < E - 0.5 && r.x > pad[0] + 0.5 && r.z > pad[1] + 0.5 && r.z < pad[3] - 0.5 && !blocked(r.x, r.z));
 
   const fires: Fire[] = [
-    { x: 68.6, z: 26.6, r: 1.25, h: 1.6 }, // canopy wreck
-    { x: 70.4, z: 21.0, r: 1.0, h: 1.2 },
-    { x: 66.6, z: 31.4, r: 1.1, h: 1.4 }, // shop corner, saucer's edge
-    { x: 73.4, z: 21.0, r: 1.0, h: 1.3 },
-    { x: 53.6, z: 30.0, r: 0.6, h: 0.9 }, // burning dumpster
+    { x: 64.7, z: 23.6, r: 1.0, h: 1.5 }, // canopy wreck by the pumps
+    { x: 69.4, z: 17.9, r: 1.0, h: 1.2 }, // in front of the saucer
+    { x: 65.2, z: 29.4, r: 1.0, h: 1.4 }, // between the saucer and the shop
+    { x: 75.6, z: 17.3, r: 0.9, h: 1.2 },
+    { x: 50.1, z: 29.8, r: 0.6, h: 0.9 }, // burning dumpster
   ];
 
   // ---- collision
   const boxes: Box[] = [];
-  boxes.push(B(shop.x0, 0, shop.z0, shop.x1, shop.h, shop.z1, 'prop'));
+  // shop: four walls (door gap in the south wall) + the things inside
+  { const { x0, z0, x1, z1, h, t, door } = shop;
+    boxes.push(B(x0, 0, z0, door[0], h, z0 + t), B(door[1], 0, z0, x1, h, z0 + t), B(door[0], 2.4, z0, door[1], h, z0 + t)); // south + lintel
+    boxes.push(B(x0, 0, z1 - t, x1, h, z1), B(x0, 0, z0, x0 + t, h, z1), B(x1 - t, 0, z0, x1, h, z1));
+    const I = shopIn;
+    boxes.push(B(I.counter[0], 0, I.counter[1], I.counter[2], 1.0, I.counter[3]));
+    for (const sh of I.shelves) boxes.push(B(sh[0], 0, sh[1], sh[2], 1.75, sh[3]));
+    boxes.push(B(I.fridges[0], 0, I.fridges[1], I.fridges[2], 2.0, I.fridges[3]));
+    boxes.push(B(I.table.x - I.table.w / 2, 0, I.table.z - I.table.l / 2, I.table.x + I.table.w / 2, 0.76, I.table.z + I.table.l / 2));
+    for (const b of I.boxes) boxes.push(B(b.x - b.s / 2, 0, b.z - b.s / 2, b.x + b.s / 2, b.s, b.z + b.s / 2)); }
   for (const [x, z] of canopy.pillars) boxes.push(B(x - 0.28, 0, z - 0.28, x + 0.28, canopy.y, z + 0.28));
   for (const p of pumps) boxes.push(B(p.x - 0.42, 0, p.z - 0.26, p.x + 0.42, p.broken ? 1.0 : 1.75, p.z + 0.26));
   // the saucer: stepped boxes under its tilted disc (low on the west where it dug in)
-  for (const [x0, x1, h] of [[68.6, 71, 1.3], [71, 74, 3.0], [74, 77.5, 5.0], [77.5, E + 1.4, 6.5]] as [number, number, number][])
-    boxes.push(B(x0, 0, ufo.z - ufo.r * 0.7, x1, h, ufo.z + ufo.r * 0.75));
-  // collapsed canopy roof leaning onto the saucer: blocks the gap under its low end
-  boxes.push(B(canopy.breakX + 0.8, 0, canopy.z0 + 1.2, 68.6, 1.5, canopy.z1 - 0.3));
+  for (const [x0, x1, h] of [[65.6, 67.8, 1.2], [67.8, 70.5, 2.6], [70.5, 73.5, 4.2], [73.5, 77.8, 5.6]] as [number, number, number][])
+    boxes.push(B(x0, 0, ufo.z - ufo.r * 0.8, x1, h, ufo.z + ufo.r * 0.82));
   boxes.push(B(tent.x - tent.w / 2, 0, tent.z - tent.l / 2, tent.x + tent.w / 2, tent.h, tent.z + tent.l / 2));
   for (const t of tables) boxes.push(B(t.x - 0.95, 0, t.z - 0.45, t.x + 0.95, 0.8, t.z + 0.45));
   for (const g of generators) boxes.push(B(g.x - 0.55, 0, g.z - 0.4, g.x + 0.55, 0.75, g.z + 0.4));
@@ -115,10 +130,11 @@ export function buildCrashSite(hw: number): CrashSite {
   // tape: a see-through but solid line (too high to jump) — players use the openings
   for (const [x0, z0, x1, z1] of tape) boxes.push(B(x0 - 0.08, 0, z0 - 0.08, x1 + 0.08, 2.6, z1 + 0.08, 'hidden'));
 
-  const scav = [v3(52, 0, 24.5), v3(59.5, 0, 29.6), v3(68.6, 0, 17.4), v3(74.6, 0, 18.2), v3(49.2, 0, 13.4)];
-  const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(71, 0, 18.4), v3(55.2, 0, 27.4), v3(65.6, 0, 29.6)];
+  const scav = [v3(52, 0, 24.5), v3(56.5, 0, 36.3), v3(67.2, 0, 16.6), v3(74.6, 0, 33.2), v3(49.2, 0, 13.4)];
+  // loot: around the camp + inside the shop (on the table, the counter, between the shelves)
+  const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(55.2, 0, 27.4), v3(51.0, 0.77, 36.6), v3(50.6, 1.01, 32.75), v3(58, 0, 36.3), v3(59.8, 0, 39.0), v3(50.8, 0, 34.2)];
   return {
-    pad, shop, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, rubble: rub, fires,
+    pad, shop, shopIn, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, rubble: rub, fires,
     area: { min: v3(pad[0], 0, pad[1]), max: v3(pad[2], 0, pad[3]) }, scav, loot, cases, boxes,
   };
 }

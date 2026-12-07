@@ -1,6 +1,19 @@
 {
-  "current": "1.91.0",
+  "current": "1.92.0",
   "releases": [
+    {
+      "v": "1.92.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: walk into the petrol station",
+      "new": [
+        "You can now walk into the petrol station shop: shelves full of goods, a counter with a till, fridges, a small table, boxes — and loot to find inside",
+        "The flying saucer now really crashed through the petrol station's roof and dug into the forecourt"
+      ],
+      "fixed": [
+        "The fuel tanker's tank was invisible from outside — it shows properly now"
+      ]
+    },
     {
       "v": "1.91.0",
       "game": "extraction-raid",
