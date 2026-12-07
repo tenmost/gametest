@@ -744,6 +744,71 @@ const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
   corrugated, roof_corr: roofCorr, garage_floor: garageFloor,
 };
 
+// ---------------------------------------------------------------- HAND-PAINTED LOOK (v1.101.0, Dainis: "Fortnite-like:
+// strong but slightly muted colours, soft painted highlights and shadows, clearly defined edges, simplified dirt, rust and
+// damage, hand-painted surfaces, low-cost"). One filter run ONCE on every painted canvas (no shader, no runtime cost):
+//  1. Kuwahara smoothing (summed-area tables, tile-wrapped): grain and speckle melt into flat painted patches while
+//     edges (seams, planks, ribs, cracks, rust borders) stay sharp.
+//  2. Soft value bands: luminance is pulled toward a few steps → painted light/shadow shapes instead of noise.
+//  3. Colour grade: a little more colour but kept muted, warm painted highlights, cool shadows.
+//  4. Ink edges: strong value changes get a thin darker line → clearly defined edges.
+export const PAINT_STYLE = { radius: 1 / 140, bands: 5, bandMix: 0.6, sat: 1.35, warm: 0.08, cool: 0.08, ink: 0.35, contrast: 1.15 };
+/** Big flat ground surfaces get gentler bands + ink (strong bands turned their dirt into camouflage blotches). */
+const PAINT_SOFT: Partial<Record<EnvTex, Partial<typeof PAINT_STYLE>>> = {
+  asphalt: { bandMix: 0.25, ink: 0.12, contrast: 1.0 }, ground_out: { bandMix: 0.25, ink: 0.12, contrast: 1.0 }, rock: { bandMix: 0.4, ink: 0.2 },
+  garage_floor: { bandMix: 0.3, ink: 0.15 }, warehouse_floor: { bandMix: 0.3, ink: 0.15 }, concrete_wall: { bandMix: 0.4, ink: 0.22 },
+};
+function paintify(src: HTMLCanvasElement, keepAlpha: boolean, name?: EnvTex): HTMLCanvasElement {
+  const N = src.width, S = { ...PAINT_STYLE, ...(name ? PAINT_SOFT[name] : {}) }, ctx = src.getContext('2d')!, img = ctx.getImageData(0, 0, N, N), d = img.data;
+  const R = Math.max(1, Math.round(N * S.radius)), M = N + 2 * R + 1; // padded (wrapped) summed-area tables
+  const sr = new Float64Array(M * M), sg = new Float64Array(M * M), sb = new Float64Array(M * M), sl = new Float64Array(M * M), sl2 = new Float64Array(M * M);
+  for (let y = 1; y < M; y++) {
+    const yy = (((y - 1 - R) % N) + N) % N;
+    let ar = 0, ag = 0, ab = 0, al = 0, al2 = 0;
+    for (let x = 1; x < M; x++) {
+      const xx = (((x - 1 - R) % N) + N) % N, j = (yy * N + xx) * 4, r = d[j], g = d[j + 1], b = d[j + 2], l = 0.3 * r + 0.59 * g + 0.11 * b;
+      ar += r; ag += g; ab += b; al += l; al2 += l * l;
+      const i = y * M + x, u = i - M;
+      sr[i] = sr[u] + ar; sg[i] = sg[u] + ag; sb[i] = sb[u] + ab; sl[i] = sl[u] + al; sl2[i] = sl2[u] + al2;
+    }
+  }
+  const box = (T: Float64Array, x0: number, y0: number, x1: number, y1: number) => T[y1 * M + x1] - T[y0 * M + x1] - T[y1 * M + x0] + T[y0 * M + x0];
+  const n = (R + 1) * (R + 1), out = new Float32Array(N * N * 3), lum = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const cx = x + R, cy = y + R; // padded coordinates of this pixel (SAT index = coord + 1)
+    let best = 1e30, br = 0, bg = 0, bb = 0;
+    for (const [qx, qy] of [[cx - R, cy - R], [cx, cy - R], [cx - R, cy], [cx, cy]]) {
+      const x0 = qx, y0 = qy, x1 = qx + R + 1, y1 = qy + R + 1;
+      const m = box(sl, x0, y0, x1, y1) / n, v = box(sl2, x0, y0, x1, y1) / n - m * m;
+      if (v < best) { best = v; br = box(sr, x0, y0, x1, y1) / n; bg = box(sg, x0, y0, x1, y1) / n; bb = box(sb, x0, y0, x1, y1) / n; }
+    }
+    const i = y * N + x; out[i * 3] = br / 255; out[i * 3 + 1] = bg / 255; out[i * 3 + 2] = bb / 255; lum[i] = (0.3 * br + 0.59 * bg + 0.11 * bb) / 255;
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, j = i * 4;
+    let r = out[i * 3], g = out[i * 3 + 1], b = out[i * 3 + 2];
+    const L = lum[i];
+    // soft value bands
+    const q = Math.round(L * S.bands) / S.bands, Lt = L + (q - L) * S.bandMix, k = L > 0.002 ? Lt / L : 1;
+    r *= k; g *= k; b *= k;
+    // saturation (a little stronger, still muted) + contrast round mid-grey
+    const l2 = 0.3 * r + 0.59 * g + 0.11 * b;
+    r = l2 + (r - l2) * S.sat; g = l2 + (g - l2) * S.sat; b = l2 + (b - l2) * S.sat;
+    r = 0.5 + (r - 0.5) * S.contrast; g = 0.5 + (g - 0.5) * S.contrast; b = 0.5 + (b - 0.5) * S.contrast;
+    // warm painted highlights, cool shadows
+    const hi = Math.max(0, l2 - 0.55) / 0.45, lo = Math.max(0, 0.45 - l2) / 0.45;
+    r += S.warm * hi - S.cool * 0.5 * lo; g += S.warm * 0.6 * hi - S.cool * 0.2 * lo; b += -S.warm * 0.4 * hi + S.cool * lo;
+    // ink: darken where the value changes sharply (tile-wrapped neighbours)
+    const xl = (x - 1 + N) % N, xr = (x + 1) % N, yu = (y - 1 + N) % N, yd = (y + 1) % N;
+    const e = Math.abs(lum[y * N + xl] - lum[y * N + xr]) + Math.abs(lum[yu * N + x] - lum[yd * N + x]);
+    const ink = 1 - S.ink * sstep(0.08, 0.3, e);
+    d[j] = Math.max(0, Math.min(255, r * ink * 255)); d[j + 1] = Math.max(0, Math.min(255, g * ink * 255)); d[j + 2] = Math.max(0, Math.min(255, b * ink * 255));
+    if (!keepAlpha) d[j + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return src;
+}
+
 // ---------------------------------------------------------------- cache + GPU upload
 const canvases = new Map<string, HTMLCanvasElement>();
 export const texStats = { generated: 0, ms: 0 };
@@ -757,6 +822,7 @@ export function envCanvas(name: EnvTex, q: Quality): HTMLCanvasElement {
   if (!c) {
     const t0 = performance.now();
     c = PAINTERS[name](N);
+    if (name !== 'decals') c = paintify(c, false, name); // decals keep their crisp alpha shapes
     texStats.generated++; texStats.ms += performance.now() - t0;
     canvases.set(key, c);
   }
