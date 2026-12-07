@@ -1,6 +1,16 @@
 {
-  "current": "1.145.0",
+  "current": "1.145.1",
   "releases": [
+    {
+      "v": "1.145.1",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Smooth map corners",
+      "new": [],
+      "fixed": [
+        "The grassy banks at the edge of the map now slope down softly at the corners instead of ending in a cut-off wall."
+      ]
+    },
     {
       "v": "1.145.0",
       "game": "extraction-raid",

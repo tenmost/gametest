@@ -408,11 +408,13 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   const bermAt = (side: 'S' | 'E' | 'W', x: number, z: number, gap: (s: number) => number, Hk = 1) => {
     const d = side === 'S' ? -HD - z : side === 'E' ? x - HW : -HW - x, sAlong = side === 'S' ? x : z;
     if (d <= 0.02) return 0;
-    const H = (2.9 + bermN(sAlong / 11 + (side === 'S' ? 0 : side === 'E' ? 50 : 90)) * 2.2 + bermN2(sAlong / 3.3) * 0.5) * gap(sAlong) * Hk;
+    // v1.145.1 corners: each bank runs on past the corner and slopes down to nothing at its ends (no cut-off walls)
+    const [a0, a1] = side === 'S' ? [-HW - 18, HW + 18] : [-HD - 18, HD + 8], ends = sstep(a0, a0 + 6, sAlong) * sstep(a1, a1 - 6, sAlong);
+    const H = (2.9 + bermN(sAlong / 11 + (side === 'S' ? 0 : side === 'E' ? 50 : 90)) * 2.2 + bermN2(sAlong / 3.3) * 0.5) * gap(sAlong) * Hk * ends;
     return H * sstep(0.7, 5.2, d) * (1 - sstep(6.2, 11.5, d)); // gentle grassy front to the district, back slope down behind
   };
   const berm = (side: 'S' | 'E' | 'W', gap: (s: number) => number, Hk = 1) => {
-    const L = side === 'S' ? HW + 16 : HD, along = lin(-L, side === 'S' ? L : HD, Q === 0 ? 60 : 110), deep = [0, 0.7, 1.5, 2.4, 3.4, 4.6, 6, 7.6, 9.4, 11.6];
+    const L = side === 'S' ? HW + 18 : HD + 18, along = lin(-L, side === 'S' ? L : HD + 8, Q === 0 ? 64 : 120), deep = [0, 0.7, 1.5, 2.4, 3.4, 4.6, 6, 7.6, 9.4, 11.6];
     const xs = side === 'S' ? along : side === 'E' ? deep.map((d) => HW + d) : deep.map((d) => -HW - d).reverse();
     const zs = side === 'S' ? deep.map((d) => -HD - d).reverse() : along;
     const hf = (x: number, z: number) => bermAt(side, x, z, gap, Hk);
