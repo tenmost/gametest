@@ -17,6 +17,11 @@ export interface Depot {
   /** Big front door (east wall) and back door (north wall): [a, b, top]. */
   door: [number, number, number];
   back: [number, number, number];
+  /** Wooden plank fence runs [x0, z0, x1, z1] (axis-aligned), height `fenceH`; gaps = the gate (east) + a side gap (south). */
+  fence: R4[];
+  fenceH: number;
+  gate: [number, number];
+  side: [number, number];
   boxes: Box[];
 }
 
@@ -53,5 +58,14 @@ export function buildDepot(): Depot {
   for (const w of walls) boxes.push(...depotWallBoxes(w));
   // roof: a slab over the eaves (the gable above it is only drawn; nothing can reach it)
   boxes.push(B(x0 - 0.5, eave, z0 - 0.5, x1 + 0.5, eave + 0.3, z1 + 0.5));
-  return { yard, hall, walls, door, back, boxes };
+  // ---- step 2: plank fence round the yard; gate on the east (lines up with the big door), small gap south
+  const [fx0, fz0, fx1, fz1] = yard, fenceH = 1.9, gate: [number, number] = [-33.2, -26.8], side: [number, number] = [-66.6, -63.4];
+  const fence: R4[] = [
+    [fx0, fz1, fx1, fz1], // north
+    [fx0, fz0, side[0], fz0], [side[1], fz0, fx1, fz0], // south
+    [fx0, fz0, fx0, fz1], // west
+    [fx1, fz0, fx1, gate[0]], [fx1, gate[1], fx1, fz1], // east
+  ];
+  for (const [a, b, c, e] of fence) boxes.push(B(Math.min(a, c) - 0.12, 0, Math.min(b, e) - 0.12, Math.max(a, c) + 0.12, fenceH, Math.max(b, e) + 0.12));
+  return { yard, hall, walls, door, back, fence, fenceH, gate, side, boxes };
 }

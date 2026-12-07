@@ -56,7 +56,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
   }
 
   /** Bevelled box: 6 inset faces, 12 edge strips, 8 corner triangles — each facet catches its own light. */
-  function bbox(m: Mat, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.06, skipBottom = true, mSide?: Mat) {
+  function bbox(m: Mat, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.06, skipBottom = true, mSide?: Mat, rot = false) {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
     const b = Math.min(bev, hx * 0.45, hy * 0.45, hz * 0.45), C: V = [cx, cy, cz];
     // corner (sx,sy,sz) → its vertex on the face of axis a
@@ -65,20 +65,20 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const S = [-1, 1];
     const side = mSide ?? m;
     for (const s of S) {
-      poly(side, [P(s, -1, -1, 0), P(s, 1, -1, 0), P(s, 1, 1, 0), P(s, -1, 1, 0)], col, C);
-      if (!(skipBottom && s < 0 && y0 < 0.02)) poly(m, [P(-1, s, -1, 1), P(1, s, -1, 1), P(1, s, 1, 1), P(-1, s, 1, 1)], col, C);
-      poly(side, [P(-1, -1, s, 2), P(1, -1, s, 2), P(1, 1, s, 2), P(-1, 1, s, 2)], col, C);
+      poly(side, [P(s, -1, -1, 0), P(s, 1, -1, 0), P(s, 1, 1, 0), P(s, -1, 1, 0)], col, C, undefined, rot);
+      if (!(skipBottom && s < 0 && y0 < 0.02)) poly(m, [P(-1, s, -1, 1), P(1, s, -1, 1), P(1, s, 1, 1), P(-1, s, 1, 1)], col, C, undefined, rot);
+      poly(side, [P(-1, -1, s, 2), P(1, -1, s, 2), P(1, 1, s, 2), P(-1, 1, s, 2)], col, C, undefined, rot);
     }
     if (b < 0.005) return;
     for (const a of S) for (const c of S) {
       // edges along x (y=a, z=c), along y (x=a, z=c), along z (x=a, y=c)
-      if (!(skipBottom && a < 0 && y0 < 0.02)) poly(side, [P(-1, a, c, 1), P(1, a, c, 1), P(1, a, c, 2), P(-1, a, c, 2)], col, C);
-      poly(side, [P(a, -1, c, 0), P(a, 1, c, 0), P(a, 1, c, 2), P(a, -1, c, 2)], col, C);
-      if (!(skipBottom && c < 0 && y0 < 0.02)) poly(side, [P(a, c, -1, 0), P(a, c, 1, 0), P(a, c, 1, 1), P(a, c, -1, 1)], col, C);
+      if (!(skipBottom && a < 0 && y0 < 0.02)) poly(side, [P(-1, a, c, 1), P(1, a, c, 1), P(1, a, c, 2), P(-1, a, c, 2)], col, C, undefined, rot);
+      poly(side, [P(a, -1, c, 0), P(a, 1, c, 0), P(a, 1, c, 2), P(a, -1, c, 2)], col, C, undefined, rot);
+      if (!(skipBottom && c < 0 && y0 < 0.02)) poly(side, [P(a, c, -1, 0), P(a, c, 1, 0), P(a, c, 1, 1), P(a, c, -1, 1)], col, C, undefined, rot);
     }
     for (const sx of S) for (const sy of S) for (const sz of S) {
       if (skipBottom && sy < 0 && y0 < 0.02) continue;
-      poly(side, [P(sx, sy, sz, 0), P(sx, sy, sz, 1), P(sx, sy, sz, 2)], col, C);
+      poly(side, [P(sx, sy, sz, 0), P(sx, sy, sz, 1), P(sx, sy, sz, 2)], col, C, undefined, rot);
     }
   }
 
@@ -162,6 +162,53 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     }
   }
   bbox('wood', rx0 - 0.1, ridge - 0.05, zm - 0.28, rx1 + 0.1, ridge + 0.35, zm + 0.28, WOOD, 0.08);
+
+  // ---- plank fence: chunky posts with rounded caps, two rails, pointed planks of slightly different heights/tones
+  {
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const FH = d.fenceH, pb = q === 0 ? 0 : 0.02;
+    const plankTop = (m: Mat, x0p: number, z0p: number, x1p: number, z1p: number, y: number, tip: number, col: V, alongX: boolean) => {
+      // pointed top: two sloped faces meeting in a ridge across the plank's thickness
+      const mx = (x0p + x1p) / 2, mz = (z0p + z1p) / 2, C2: V = [mx, y, mz];
+      if (alongX) {
+        poly(m, [[x0p, y, z0p], [mx, y + tip, z0p], [mx, y + tip, z1p], [x0p, y, z1p]], col, C2);
+        poly(m, [[x1p, y, z0p], [x1p, y, z1p], [mx, y + tip, z1p], [mx, y + tip, z0p]], col, C2);
+        poly(m, [[x0p, y, z0p], [x1p, y, z0p], [mx, y + tip, z0p]], col, C2); poly(m, [[x0p, y, z1p], [x1p, y, z1p], [mx, y + tip, z1p]], col, C2);
+      } else {
+        poly(m, [[x0p, y, z0p], [x0p, y + tip, mz], [x1p, y + tip, mz], [x1p, y, z0p]], col, C2);
+        poly(m, [[x0p, y, z1p], [x1p, y, z1p], [x1p, y + tip, mz], [x0p, y + tip, mz]], col, C2);
+        poly(m, [[x0p, y, z0p], [x0p, y, z1p], [x0p, y + tip, mz]], col, C2); poly(m, [[x1p, y, z0p], [x1p, y, z1p], [x1p, y + tip, mz]], col, C2);
+      }
+    };
+    const post = (x: number, z: number, h: number, w = 0.2) => {
+      bbox('wood', x - w, 0, z - w, x + w, h, z + w, [0.86, 0.8, 0.76], 0.05, true, undefined, true);
+      bbox('wood', x - w - 0.05, h, z - w - 0.05, x + w + 0.05, h + 0.12, z + w + 0.05, [1.05, 1, 0.95], 0.05); // cap
+    };
+    for (const [ax, az, bx, bz] of d.fence) {
+      const alongX = az === bz, len = alongX ? bx - ax : bz - az, sgn = Math.sign(len), L = Math.abs(len);
+      // rails (on the yard side of the planks)
+      for (const y of [0.45, FH - 0.5]) {
+        if (alongX) { const zz = az + (az > -30 ? -0.12 : 0.12); bbox('wood', Math.min(ax, bx), y, zz - 0.05, Math.max(ax, bx), y + 0.14, zz + 0.05, [0.8, 0.74, 0.7], 0.03); }
+        else { const xx = ax + (ax > -64 ? -0.12 : 0.12); bbox('wood', xx - 0.05, y, Math.min(az, bz), xx + 0.05, y + 0.14, Math.max(az, bz), [0.8, 0.74, 0.7], 0.03); }
+      }
+      // planks
+      const pw = 0.24, gap = 0.05, n = Math.floor(L / (pw + gap));
+      for (let k = 0; k < n; k++) {
+        const a = Math.min(0, len) + k * (pw + gap) + gap / 2 + (L - n * (pw + gap)) / 2 + (sgn < 0 ? 0 : 0), b = a + pw;
+        const h = FH - 0.22 + rnd() * 0.16, t2 = 0.9 + rnd() * 0.18, col: V = [t2, t2 * 0.97, t2 * 0.92];
+        if (alongX) { const x0p = Math.min(ax, bx) + (a - Math.min(0, len)), x1p = x0p + pw; bbox('planks', x0p, 0.02, az - 0.035, x1p, h, az + 0.035, col, pb, true, undefined, true); plankTop('planks', x0p, az - 0.035, x1p, az + 0.035, h, 0.14, col, true); }
+        else { const z0p = Math.min(az, bz) + (a - Math.min(0, len)), z1p = z0p + pw; bbox('planks', ax - 0.035, 0.02, z0p, ax + 0.035, h, z1p, col, pb, true, undefined, true); plankTop('planks', ax - 0.035, z0p, ax + 0.035, z1p, h, 0.14, col, false); }
+      }
+      // posts every ~2.6 m + both ends
+      const np = Math.max(1, Math.round(L / 2.6));
+      for (let k = 0; k <= np; k++) { const f = k / np; post(alongX ? ax + (bx - ax) * f : ax, alongX ? az : az + (bz - az) * f, FH + 0.05); }
+    }
+    // gate: big posts with a crossbar sign board over the opening
+    const gx = d.yard[2];
+    for (const z of d.gate) { bbox('wood', gx - 0.32, 0, z - 0.32, gx + 0.32, 3.4, z + 0.32, [0.95, 0.88, 0.82], 0.08); bbox('roof', gx - 0.4, 3.4, z - 0.4, gx + 0.4, 3.62, z + 0.4, [1, 1, 1], 0.06); }
+    bbox('wood', gx - 0.2, 2.75, d.gate[0], gx + 0.2, 3.1, d.gate[1], [0.95, 0.88, 0.82], 0.06);
+    bbox('planks', gx + 0.2, 2.25, -31.4, gx + 0.32, 2.75, -28.6, [1.15, 0.55, 0.45], 0.04); // red sign board
+  }
 
   // ---- yard ground: sandy grid with a soft baked shadow from the building (sun ray test)
   const [gx0, gz0, gx1, gz1] = d.yard, step = q === 0 ? 1 : 0.5;

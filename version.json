@@ -1,6 +1,17 @@
 {
-  "current": "1.104.0",
+  "current": "1.105.0",
   "releases": [
+    {
+      "v": "1.105.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Wooden fence round the depot",
+      "new": [
+        "The cartoon depot now has a painted wooden fence with pointy planks, chunky posts and a big gate with a red sign",
+        "Come in through the gate by the road or the small gap on the south side"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.104.0",
       "game": "extraction-raid",
