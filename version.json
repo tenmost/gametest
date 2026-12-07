@@ -1,6 +1,16 @@
 {
-  "current": "1.145.1",
+  "current": "1.145.2",
   "releases": [
+    {
+      "v": "1.145.2",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "One footstep sound",
+      "new": [],
+      "fixed": [
+        "Walking and running on concrete, wood and metal now use the same footstep sound — only the pace changes. Grass keeps its own steps."
+      ]
+    },
     {
       "v": "1.145.1",
       "game": "extraction-raid",

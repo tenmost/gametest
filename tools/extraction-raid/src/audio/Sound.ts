@@ -8,10 +8,10 @@ import { SFX_MANIFEST } from './sfxManifest';
 const SFX_V = 5; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 /** v1.138.0: the one-step test got its own short clip for grass, wood floors and steel (containers); every other ground keeps the concrete one. */
-const ONE: Record<string, 'step-grass' | 'step-wood' | 'step-steel'> = { grass: 'step-grass', wood: 'step-wood', steel: 'step-steel' };
+const ONE = { grass: 'step-grass' } as const;
 /** v1.144.0 (Dainis): RUNNING plays the pack's WALK clips (one clean hit, quieter, highs muffled) — never together with the walk step. */
-const RUN: Record<string, 'run-grass' | 'run-wood' | 'run-steel'> = { grass: 'run-grass', wood: 'run-wood', steel: 'run-steel' };
-const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'step-grass', 'step-wood', 'step-steel', 'run-concrete', 'run-grass', 'run-wood', 'run-steel', 'wind'] as const;
+const RUN = { grass: 'run-grass' } as const;
+const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'step-grass', 'run-concrete', 'run-grass', 'wind'] as const;
 const WAV = (k: string) => (k.startsWith('step') && k !== 'steps') || k.startsWith('run-');
 type Sheet = typeof SHEETS[number];
 
@@ -201,8 +201,10 @@ export class Sound implements SoundSink {
 
   /** The one test step (sfx/step.wav, 0.24 s, the hit is right at the start). */
   private one(d: AudioNode, t: number, rate: number, surface: string | undefined, run: boolean, own: boolean) {
-    const buf = run ? this.bufs[(surface && RUN[surface]) || 'run-concrete'] ?? this.bufs['run-concrete'] ?? this.bufs.step
-      : this.bufs[(surface && ONE[surface]) || 'step'] ?? this.bufs.step;
+    // v1.145.2 (Dainis): grass keeps its own walk/run steps; EVERY other surface (concrete, wood, steel…) plays the one
+    // running step (run-concrete) for walking AND running — only the pace changes.
+    const buf = surface === 'grass' ? this.bufs[run ? RUN.grass : ONE.grass] ?? this.bufs['run-concrete'] ?? this.bufs.step
+      : this.bufs['run-concrete'] ?? this.bufs.step;
     if (!buf) return;
     const c = this.ctx!;
     if (own) { // your own feet: one step at a time — a new step cuts the last one, and two within 90 ms are one
