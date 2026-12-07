@@ -418,7 +418,10 @@ export function buildRaidMap(): MapData {
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
   // B and D are gone. A was deleted in v1.100.0 (military HQ). Both remaining exits are bunker-key exits.
   const extracts: ExtractPoint[] = [];
-  const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['B', 'bunker', 'north', 248, 49], ['D', 'bunker', 'south', 248, 359]];
+  // v1.141.0 (Dainis): B moved out of the north forest (the spot is forest now) to the end of the WEST road in front of
+  // the blocked tunnel; still a bunker-key exit for the south spawns, shown on the minimap.
+  const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['D', 'bunker', 'south', 248, 359]];
+  extracts.push({ id: 'B', type: 'bunker', side: 'north', min: v3(-W / 2 + 0.6, 0, -2.6), max: v3(-W / 2 + 11, 3, 7.2) });
   for (const [id, type, side, u, v] of EXT) extracts.push({ id, type, side, min: v3(X(u + 9), 0, Z(v + 34)), max: v3(X(u + 47), 3, Z(v + 8)) });
 
   const roads: Road[] = [district.road.centre, ...district.road.branches].map((pts) => ({ pts, width: district.road.width }));
@@ -474,7 +477,7 @@ export function buildRaidMap(): MapData {
   const vegetation = buildVegetation({
     boxes, park, rec, spawnWalls,
     clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area),
-      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop)],
+      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e): [number, number, number, number] => [e.min.x - 6, e.min.z - 6, e.max.x + 6, e.max.z + 6]), ar(zones.exitDrop)],
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 6] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number])],
   });

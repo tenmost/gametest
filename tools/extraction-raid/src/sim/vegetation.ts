@@ -504,6 +504,9 @@ const NATURE: NatItem[] = [
   ['bush:huge', 56, 83.5, 1.3, 0], ['bush:huge', 69, 74.5, 1.3, 0], ['bush:huge', 61, 76.5, 1.2, 0], ['bush:huge', -44, 85, 1.4, 0], ['bush:huge', -30, 78, 1.3, 0],
   ['bush:huge', 31, 86, 1.3, 0], ['bush:huge', 44, 90, 1.3, 0], ['bush:huge', -24, 84, 1.4, 0], ['bush:huge', 20, 84, 1.3, 0], ['bush:huge', -40, 92, 1.2, 0],
   ['bush:huge', 72.5, 90, 1.3, 0], ['bush:huge', -72, 91.5, 1.3, 0], ['bush:huge', 18, 68, 1.3, 0], ['bush:huge', 0, 58.5, 1.2, 0], ['bush:huge', 60, 58, 1.3, 0],
+  // v1.141.0: the old exit-B spot (x 35–52, z 64–76) is forest now
+  ['ancient', 40.5, 71, 1.15, 2.7, 1], ['ancient', 47.5, 66.5, 0.95, 4.1, 1], ['bush:huge', 36, 66, 1.3, 0], ['bush:huge', 45, 74.5, 1.25, 0],
+  ['bush:huge', 51, 71.5, 1.2, 0], ['rock:huge', 35.5, 74.5, 1, 1.2], ['rock:big', 43.2, 64, 1, 0.3], ['fallen', 50.5, 76.5, 0.9, 0.5],
   ['rock:huge', -30, 90, 1, 0.7], ['rock:big', -27.8, 88.6, 1, 2.1], ['rock:huge', 43, 85.5, 1, 1.9], ['rock:huge', 69, 66, 1, 2.6], ['rock:big', 8, 70, 1, 0.4],
   // central park (between the main shop and the branch road)
   ['giant', 18, 24.2, 0.95, 0.9], ['wide', -22, 31, 0.95, 1.7], ['tall', -21.5, 21.8, 0.95, 0], ['tall', -2.8, 21.6, 0.9, 0], ['tall', 13, 21.6, 0.95, 0],

@@ -81,7 +81,7 @@ const W = new World(map, 5), nav = W.ai.nav;
 const door = { x: doorX, y: 0, z: w.min.z - 3 };
 const spots: [string, { x: number; y: number; z: number }][] = [
   ...map.spawns.map((s) => [s.name, nav.nearestWalkable(s.pos.x, s.pos.z, 6)!] as [string, any]),
-  ['west road', nav.nearestWalkable(-map.size.w / 2 + 4, 2.3, 6)!], ['east road', nav.nearestWalkable(map.size.w / 2 - 4, 2.3, 6)!],
+  ['west road', nav.nearestWalkable(-map.size.w / 2 + 20, 2.3, 6)!] /* the exit B zone + AI margin covers the road end */, ['east road', nav.nearestWalkable(map.size.w / 2 - 4, 2.3, 6)!],
   ['car park', nav.nearestWalkable(doorX - 20, (D.lot[1] + D.lot[3]) / 2, 6)!],
 ];
 const bad = spots.filter(([, p]) => !p || !nav.connected(door, p)).map(([n]) => n);

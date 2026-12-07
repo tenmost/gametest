@@ -297,7 +297,7 @@ export function buildClutter(ctx: ClutterCtx): Clutter {
     const along = w[2] - w[0] > w[3] - w[1], len = along ? w[2] - w[0] : w[3] - w[1];
     for (let t = 0.6 + OR() * 2; t < len - 0.4; t += 2.5 + OR() * 5) {
       const e = OR() < 0.5, x = along ? w[0] + t : (e ? w[2] - 0.12 : w[0] + 0.12), z = along ? (e ? w[3] - 0.12 : w[1] + 0.12) : w[1] + t;
-      if (covered(x, z, 0.12)) continue;
+      if (covered(x, z, 0.12) || ctx.noLitter.some((q) => inR(q, x, z))) continue;
       C.tufts.push({ x, z, kind: OR() < 0.7 ? 'grass' : 'weeds', seed: (OR() * 1e6) | 0, s: 0.55 + OR() * 0.35, nat: true, y: WALK_H });
     }
   }

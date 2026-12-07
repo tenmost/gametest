@@ -102,19 +102,19 @@ for (const seed of [1, 2, 3]) {
 {
   const { w, p, run, put } = setup(3, (e) => e.kind === 'scavenger');
   const e = w.ai.enemies[0];
-  tp(e, 0, 35); e.state = 'guard'; e.yaw = 0; e.homeYaw = 0; // facing north
-  put(0, 25); // 10 m behind it
+  tp(e, 0, 53); e.state = 'guard'; e.yaw = 0; e.homeYaw = 0; // facing north
+  put(0, 43); // 10 m behind it
   run(1.5, { moveZ: 1, moveX: 0.01, buttons: 8, yaw: Math.PI / 2 }); // sprint sideways (east) behind it
   ok((e.state === 'investigate' && !!e.investigate) || e.state === 'chase', `sprinting behind an enemy makes it react — investigate, or chase once it turns and sees you in the open (${e.state})`);
   const { w: w2, p: p2, run: run2, put: put2 } = setup(3, (x) => x.kind === 'scavenger');
   const e2 = w2.ai.enemies[0];
-  tp(e2, 0, 35); e2.state = 'guard'; e2.yaw = 0; e2.homeYaw = 0;
-  put2(0, 25);
+  tp(e2, 0, 53); e2.state = 'guard'; e2.yaw = 0; e2.homeYaw = 0;
+  put2(0, 43);
   run2(1.5, { moveZ: 1, crouch: 1, buttons: 4, yaw: Math.PI / 2 });
   ok(e2.state === 'guard', 'crouch-walking behind it stays silent');
   // Arrow impact distraction: the enemy goes to where the arrow lands, not to the shooter.
-  w2.noise({ x: 6, y: 0, z: 41 }, 11, 1);
-  ok(e2.state === 'investigate' && d2(e2.investigate!, { x: 6, z: 41 }) < 3, 'enemy investigates the sound position (arrow impact), not the player');
+  w2.noise({ x: 6, y: 0, z: 59 }, 11, 1);
+  ok(e2.state === 'investigate' && d2(e2.investigate!, { x: 6, z: 59 }) < 3, 'enemy investigates the sound position (arrow impact), not the player');
 }
 
 // ---------- Chase, attack, armour on the player ----------
@@ -122,16 +122,16 @@ for (const seed of [1, 2, 3]) {
   const { w, p, run, put } = setup(4, (e) => e.kind === 'scavenger');
   const e = w.ai.enemies[0];
   w.ai.equipWeapon(e, rollItem('axe', 'common', makeRng(1)));
-  tp(e, 0, 40); e.state = 'guard'; e.yaw = Math.PI; e.homeYaw = Math.PI;
-  put(0, 32);
+  tp(e, 0, 53); e.state = 'guard'; e.yaw = Math.PI; e.homeYaw = Math.PI;
+  put(0, 45);
   let hits = 0; const hp0 = p.hp;
   run(8, {}, () => { for (const ev of w.events) if (ev.type === 'playerHit') hits++; w.events = w.events.filter((x) => x.type !== 'playerHit'); });
   ok(hits > 0 && p.hp < hp0, `scavenger chases and hits the player (${hits} hits, HP ${p.hp})`);
   // Same with body armour: less damage.
   const a = setup(4, (x) => x.kind === 'scavenger');
   a.p.inv.equip.armor = rollItem('steel_armor', 'rare', makeRng(2));
-  const ea = a.w.ai.enemies[0]; a.w.ai.equipWeapon(ea, rollItem('axe', 'common', makeRng(1))); tp(ea, 0, 40); ea.state = 'guard'; ea.yaw = Math.PI; ea.homeYaw = Math.PI;
-  a.put(0, 32);
+  const ea = a.w.ai.enemies[0]; a.w.ai.equipWeapon(ea, rollItem('axe', 'common', makeRng(1))); tp(ea, 0, 53); ea.state = 'guard'; ea.yaw = Math.PI; ea.homeYaw = Math.PI;
+  a.put(0, 45);
   let absorbed = 0; a.run(8, {}, () => { for (const ev of a.w.events) if (ev.type === 'playerHit') absorbed += ev.absorbed; a.w.events = []; });
   ok(absorbed > 0 && a.p.inv.equip.armor!.dur! < a.p.inv.equip.armor!.stats!.durability, `player armour absorbs enemy hits (${absorbed} absorbed, durability ${a.p.inv.equip.armor!.dur!.toFixed(0)} / ${a.p.inv.equip.armor!.stats!.durability})`);
 }

@@ -1,6 +1,18 @@
 {
-  "current": "1.141.0",
+  "current": "1.142.0",
   "releases": [
+    {
+      "v": "1.142.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: exit B moved to the west tunnel",
+      "new": [
+        "Exit B (bunker key) is now at the end of the west road, in front of the blocked tunnel. It shows on your minimap when it is your exit."
+      ],
+      "fixed": [
+        "The old exit spot in the north forest is now forest: big old trees, bushes, rocks and grass."
+      ]
+    },
     {
       "v": "1.141.0",
       "game": "needle-drop",

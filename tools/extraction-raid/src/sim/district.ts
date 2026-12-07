@@ -164,7 +164,7 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     { kind: 'car', x: -24.6, z: lotN - 2.6, yaw: 0.12, color: [0.36, 0.52, 0.72], rust: 0.6, wreck: true },
     { kind: 'suv', x: 24.6, z: lotN - 7.4, yaw: 1.95, color: [0.78, 0.76, 0.7], rust: 0.5, civil: true, wreck: true, smashed: true },
     { kind: 'pickup', x: LX + 1.6, z: -19.5, yaw: 0.12, color: [0.42, 0.56, 0.36], rust: 0.8, wreck: true, flat: 0.05 },
-    { kind: 'car', x: -71, z: RZ + 2.2, yaw: 1.72, color: [0.86, 0.84, 0.78], rust: 0.7, wreck: true, smashed: true },
+    { kind: 'car', x: -63.5, z: RZ + 2.2, yaw: 1.72, color: [0.86, 0.84, 0.78], rust: 0.7, wreck: true, smashed: true },
     { kind: 'van', x: 16, z: NZ + 1.4, yaw: 1.66, color: [0.38, 0.5, 0.62], rust: 0.6, wreck: true },
     { kind: 'pickup', x: 73.5, z: RZ + 2.0, yaw: -1.85, color: [0.7, 0.42, 0.3], rust: 0.9, wreck: true, flat: -0.05 },
     { kind: 'car', x: LX - 1.0, z: 18, yaw: 0.18, color: [0.55, 0.6, 0.48], rust: 0.8, wreck: true, flat: 0.06 },
