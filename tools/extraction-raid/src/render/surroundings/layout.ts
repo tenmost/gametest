@@ -12,7 +12,8 @@ export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'm
 /** World size (m) of one texture tile per material. */
 export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 12, glow: 1 };
 /** Haze / fog colour: horizon of the sky, fog of near scenery and the colour far scenery fades into. */
-export const HAZE: [number, number, number] = [0.6, 0.62, 0.66];
+// Cartoon look (Dec 2026): light sky blue, a bit over 1 so it stays clear blue under the scene's exposure (0.8)
+export const HAZE: [number, number, number] = [0.86, 0.99, 1.14];
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];

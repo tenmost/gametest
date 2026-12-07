@@ -68,7 +68,7 @@ export class Renderer {
     scene.imageProcessingConfiguration.isEnabled = true; scene.imageProcessingConfiguration.exposure = EXPOSURE;
     scene.clearColor = new BB.Color4(HAZE[0] * EXPOSURE, HAZE[1] * EXPOSURE, HAZE[2] * EXPOSURE, 1);
     // Cheap linear fog: atmosphere + softens the surrounding city; far mountains/skyline have their haze baked in.
-    scene.fogMode = BB.Scene.FOGMODE_LINEAR; scene.fogStart = 80; scene.fogEnd = 340;
+    scene.fogMode = BB.Scene.FOGMODE_LINEAR; scene.fogStart = 110; scene.fogEnd = 420; // cartoon look: lighter, bluer haze further out
     scene.fogColor = new BB.Color3(HAZE[0], HAZE[1], HAZE[2]);
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;

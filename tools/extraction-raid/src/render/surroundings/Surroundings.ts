@@ -66,6 +66,7 @@ export class Surroundings {
     }
     const m = new BB.Mesh('env_sky', scene), vd = new BB.VertexData();
     vd.positions = p; vd.uvs = uv; vd.indices = ind; vd.normals = p.map((v) => -v / R);
+    vd.colors = Array.from({ length: (p.length / 3) * 4 }, (_, i) => (i % 4 === 3 ? 1 : SKY_K)); // undo the /SKY_K in the picture
     vd.applyToMesh(m, false);
     const mt = new BB.StandardMaterial('envm_sky', scene);
     mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
@@ -90,6 +91,8 @@ let skyCache: Map<number, HTMLCanvasElement> | null = null;
 /** Direction of the low sun (west-south-west), as u on the dome (u = angle / 2π, angle from +z towards +x). */
 const SUN_U = (Math.atan2(-0.55, -0.32) / (Math.PI * 2) + 1) % 1;
 
+/** The sky picture holds colours / SKY_K (values over 1 fit in 8 bits); the dome material multiplies them back. */
+export const SKY_K = 1.25;
 export function skyCanvas(N: number): HTMLCanvasElement {
   skyCache ??= new Map();
   const hit = skyCache.get(N);
@@ -109,7 +112,7 @@ export function skyCanvas(N: number): HTMLCanvasElement {
   };
   const oct = [grid(64, 64, 1), grid(64, 64, 2), grid(64, 64, 3), grid(64, 64, 4)];
   const cloud = (x: number, y: number) => { let a = 0, w = 0.5, f = 1 / 64; for (const G of oct) { a += sample(G, x * f, y * f) * w; w *= 0.5; f *= 2.1; } return a / 0.9375; };
-  const ZEN = [0.3, 0.4, 0.56], HZ = HAZE, WARM = [0.98, 0.74, 0.58];
+  const ZEN = [0.34, 0.66, 1.2], HZ = HAZE, WARM = [1.2, 0.98, 0.8]; // vivid cartoon blue, soft peach sun glow
   for (let y = 0; y < H; y++) {
     const v = 1 - y / (H - 1); // canvas top = zenith (v 1)
     const elev = v;
@@ -124,20 +127,34 @@ export function skyCanvas(N: number): HTMLCanvasElement {
       const ang = u * Math.PI * 2, e = elev * Math.PI / 2, ce = Math.cos(e), se = Math.sin(e) + 0.06;
       const px = (Math.sin(ang) * ce) / se, pz = (Math.cos(ang) * ce) / se;
       const n = cloud(px * 0.11 + 7.3, pz * 0.11 + 3.1);
-      const cover = Math.max(0, Math.min(1, (n - 0.47) * 3.2)) * Math.min(1, elev * 7) * 0.92;
+      // cartoon clouds: crisp puffy edges, bright white tops, soft lavender-blue undersides
+      const cover = Math.max(0, Math.min(1, (n - 0.43) * 7)) * Math.min(1, elev * 7) * 0.97;
       if (cover > 0) {
-        const lit = Math.max(0, Math.min(1, 0.55 + (cloud(px * 0.11 + 7.3 - 0.02, pz * 0.11 + 3.1 - 0.02) - n) * 12));
-        const cr = 0.56 + 0.36 * lit + sunW * 0.3, cg = 0.57 + 0.31 * lit + sunW * 0.1, cb = 0.62 + 0.27 * lit;
+        const lit = Math.max(0, Math.min(1, 0.6 + (cloud(px * 0.11 + 7.3 - 0.02, pz * 0.11 + 3.1 - 0.02) - n) * 16));
+        const cr = 0.86 + 0.4 * lit + sunW * 0.2, cg = 0.9 + 0.36 * lit + sunW * 0.08, cb = 1.08 + 0.2 * lit;
         r += (cr - r) * cover; gg += (cg - gg) * cover; b += (cb - b) * cover;
       }
       // horizon band always matches the fog/haze exactly (no seam with the fogged ground)
       const hz = Math.max(0, 1 - elev / 0.045);
       r += (HZ[0] - r) * hz; gg += (HZ[1] - gg) * hz; b += (HZ[2] - b) * hz;
       const i = (y * W + x) * 4;
-      d[i] = Math.min(255, r * 255); d[i + 1] = Math.min(255, gg * 255); d[i + 2] = Math.min(255, b * 255); d[i + 3] = 255;
+      d[i] = Math.min(255, r * 255 / SKY_K); d[i + 1] = Math.min(255, gg * 255 / SKY_K); d[i + 2] = Math.min(255, b * 255 / SKY_K); d[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
+  // cartoon puffy clouds: clusters of round puffs, white tops, lavender-blue bottoms (seeded, wrap around in u)
+  { const r = rnd(77), K = SKY_K;
+    const col = (rr: number, gg2: number, bb: number) => `rgb(${Math.min(255, rr * 255 / K)},${Math.min(255, gg2 * 255 / K)},${Math.min(255, bb * 255 / K)})`;
+    for (let k = 0; k < 16; k++) {
+      const cx = r() * W, elev = 0.07 + r() * 0.38, cy = H * (1 - elev), sc = W / 160 * (0.6 + r() * 0.9) * (1.2 - elev);
+      const puffs = Array.from({ length: 5 + Math.floor(r() * 5) }, () => [(r() - 0.5) * 9 * sc, -r() * 2.6 * sc, (1.4 + r() * 1.8) * sc] as [number, number, number]);
+      for (const dx of [-W, 0, W]) for (const pass of [0, 1, 2]) for (const [px, py, pr] of puffs) {
+        g.fillStyle = pass === 0 ? col(0.8, 0.86, 1.08) : pass === 1 ? col(1.22, 1.22, 1.24) : col(1.3, 1.28, 1.26);
+        const oy = pass === 0 ? pr * 0.35 : pass === 2 ? -pr * 0.25 : 0, rr = pass === 2 ? pr * 0.6 : pr;
+        g.beginPath(); g.ellipse(cx + dx + px, cy + py + oy, rr * 1.25, rr, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
   skyCache.set(N, c);
   return c;
 }
