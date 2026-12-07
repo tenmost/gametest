@@ -21,7 +21,7 @@ export type SfxName =
 export interface SoundAt { x: number; y: number; z: number }
 export interface SfxOpts { at?: SoundAt | null; vol?: number; surface?: Surface; heavy?: number; range?: number; run?: boolean; rate?: number }
 /** Volume per gait (Dainis's spec): walk .35, run .5, scuff .25 — distance fade comes on top for other characters. */
-export const STEP_VOL = { walk: 0.3, run: 0.38, scuff: 0.25, crouch: 0.18 };
+export const STEP_VOL = { walk: 0.14, run: 0.38, scuff: 0.25, crouch: 0.08 }; // v1.145.6 Dainis: walking much quieter than running
 /** Players: a footstep is a RUN step from this speed (walk 4.2 → walk, sprint 6.8 → run). Enemies: faster than their walk. */
 export const RUN_FROM = 5.2;
 export interface SoundSink {
