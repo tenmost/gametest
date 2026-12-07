@@ -5,11 +5,14 @@
 import type { SfxName, SfxOpts, SoundAt, SoundSink } from './AudioDirector';
 import { SFX_MANIFEST } from './sfxManifest';
 
-const SFX_V = 4; // bump when the sprite files change
+const SFX_V = 5; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 /** v1.138.0: the one-step test got its own short clip for grass, wood floors and steel (containers); every other ground keeps the concrete one. */
 const ONE: Record<string, 'step-grass' | 'step-wood' | 'step-steel'> = { grass: 'step-grass', wood: 'step-wood', steel: 'step-steel' };
-const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'step-grass', 'step-wood', 'step-steel', 'wind'] as const;
+/** v1.144.0 (Dainis): RUNNING plays the pack's WALK clips (one clean hit, quieter, highs muffled) — never together with the walk step. */
+const RUN: Record<string, 'run-grass' | 'run-wood' | 'run-steel'> = { grass: 'run-grass', wood: 'run-wood', steel: 'run-steel' };
+const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'step-grass', 'step-wood', 'step-steel', 'run-concrete', 'run-grass', 'run-wood', 'run-steel', 'wind'] as const;
+const WAV = (k: string) => (k.startsWith('step') && k !== 'steps') || k.startsWith('run-');
 type Sheet = typeof SHEETS[number];
 
 type AC = AudioContext;
@@ -34,7 +37,7 @@ export class Sound implements SoundSink {
   constructor(private base = 'sfx/') {
     // download the sprites early (small: ~450 KB); they are decoded once the audio context exists
     if (typeof fetch !== 'undefined') for (const k of SHEETS)
-      this.raw[k] = fetch(`${this.base}${k}.${k.startsWith('step') && k !== 'steps' ? 'wav' : 'mp3'}?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+      this.raw[k] = fetch(`${this.base}${k}.${WAV(k) ? 'wav' : 'mp3'}?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   }
   private decodeAll() {
     const c = this.ctx!;
@@ -167,7 +170,7 @@ export class Sound implements SoundSink {
     switch (name) {
       case 'step': {
         const s = heavy > 0.5 ? 'heavy' : o.surface ?? 'concrete';
-        if (this.oneStep && heavy <= 0.5) return this.one(d, t, (o.run ? 1.02 : 0.97) + (R() - 0.5) * 0.1, o.surface);
+        if (this.oneStep && heavy <= 0.5) return this.one(d, t, (o.run ? 1 : 0.97) + (R() - 0.5) * 0.1, o.surface, !!o.run, !o.at);
         return this.clip(d, t, 'steps', `${s}.${o.run ? 'run' : 'walk'}`, 0.95 + R() * 0.1, 1);
       }
       case 'scuff': if (this.oneStep) return; return this.clip(d, t, 'scuffs', `${o.surface ?? 'concrete'}.scuff`, 0.95 + R() * 0.1, 1);
@@ -197,12 +200,24 @@ export class Sound implements SoundSink {
   }
 
   /** The one test step (sfx/step.wav, 0.24 s, the hit is right at the start). */
-  private one(d: AudioNode, t: number, rate: number, surface?: string) {
-    const buf = this.bufs[(surface && ONE[surface]) || 'step'] ?? this.bufs.step;
+  private one(d: AudioNode, t: number, rate: number, surface: string | undefined, run: boolean, own: boolean) {
+    const buf = run ? this.bufs[(surface && RUN[surface]) || 'run-concrete'] ?? this.bufs['run-concrete'] ?? this.bufs.step
+      : this.bufs[(surface && ONE[surface]) || 'step'] ?? this.bufs.step;
     if (!buf) return;
-    const c = this.ctx!, s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
+    const c = this.ctx!;
+    if (own) { // your own feet: one step at a time — a new step cuts the last one, and two within 90 ms are one
+      if (this.ownCtx !== c) { this.ownCtx = c; this.ownT = -1; this.ownSrc = null; }
+      if (t - this.ownT < 0.09) return;
+      try { this.ownSrc?.stop(t); } catch { /* already ended */ }
+      this.ownT = t;
+    }
+    const s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     s.connect(d); s.start(t);
+    if (own) { this.ownSrc = s; s.onended = () => { if (this.ownSrc === s) this.ownSrc = null; }; }
   }
+  private ownSrc: AudioBufferSourceNode | null = null;
+  private ownT = -1;
+  private ownCtx: BaseAudioContext | null = null;
 
   /** One recorded clip from a sprite: a random variation of list `key` (never the same one twice in a row). */
   private clip(d: AudioNode, t: number, sheet: 'steps' | 'scuffs' | 'monsters', key: string, rate: number, g: number) {
