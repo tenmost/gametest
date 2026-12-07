@@ -23,15 +23,16 @@ type R = [number, number, number, number];
 const dist = (r: R, x: number, z: number) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - z, 0, z - r[3]));
 const near: R[] = [...D.walks, ...D.road.rects, map.depot.yard, map.depot2.yard,
   [map.zones.warehouse.min.x, map.zones.warehouse.min.z, map.zones.warehouse.max.x, map.zones.warehouse.max.z]];
-const all: [string, number, number][] = [...V.trees.map((t) => ['tree', t.x, t.z] as [string, number, number]), ...V.benches.map((b) => ['bench', b.x, b.z] as [string, number, number]),
-  ...V.bins.map((b) => ['bin', b.x, b.z] as [string, number, number]), ...V.rocks.map((b) => ['rock', b.x, b.z] as [string, number, number]),
-  ...V.bushes.map((b) => ['bush', b.x, b.z] as [string, number, number]), ...V.tufts.map((b) => ['plant', b.x, b.z] as [string, number, number])];
+// roadside groups only (the natural outskirts have their own rules: tests/outskirts.test.ts)
+const all: [string, number, number][] = [...V.trees.filter((t) => !t.nat).map((t) => ['tree', t.x, t.z] as [string, number, number]), ...V.benches.map((b) => ['bench', b.x, b.z] as [string, number, number]),
+  ...V.bins.map((b) => ['bin', b.x, b.z] as [string, number, number]), ...V.rocks.filter((b) => !b.nat).map((b) => ['rock', b.x, b.z] as [string, number, number]),
+  ...V.bushes.filter((b) => !b.nat).map((b) => ['bush', b.x, b.z] as [string, number, number]), ...V.tufts.filter((b) => !b.nat).map((b) => ['plant', b.x, b.z] as [string, number, number])];
 const far = all.filter(([, x, z]) => Math.min(...near.map((r) => dist(r, x, z))) > 10);
 ok(far.length === 0, `everything stands within 10 m of a pavement, road or warehouse (${far.length} far) ${far.slice(0, 4).map((f) => f.join(' ')).join('; ')}`);
 const inExit = all.filter(([, x, z]) => map.extracts.some((e) => x > e.min.x - 6 && x < e.max.x + 6 && z > e.min.z - 6 && z < e.max.z + 6));
 ok(inExit.length === 0, `nothing in or next to the exits (${inExit.length}) ${inExit.map((f) => f.join(" ")).join("; ")}`);
 const north = all.filter(([, x, z]) => z > 58), south = all.filter(([, x, z]) => z < -64);
-ok(north.length === 0 && south.length === 0, `the north + south fields stay empty (${north.length} / ${south.length})`);
+ok(north.length === 0 && south.length === 0, `roadside groups stay out of the north + south fields (${north.length} / ${south.length})`);
 
 // ---- nothing on a road, a pavement, a driveway or the car park
 const solidItems: { what: string; b: any }[] = [
@@ -101,4 +102,4 @@ ok(big.every((r) => rockRadii(r)[1] * 0.92 >= PLAYER.crouchHeight * 0.95), `ever
   } else ok(false, 'nav.connected missing');
 }
 // ---- tree shapes are sane
-ok(V.trees.every((t) => { const s = treeShape(t); return s.lumps.every((l) => l.c[1] > 1.5) && s.tubes[0].pts[0][1] < 0; }), 'every canopy sits up in the air and every trunk starts in the ground');
+ok(V.trees.filter((t) => t.kind !== 'fallen').every((t) => { const s = treeShape(t); return s.lumps.every((l) => l.c[1] > 1.5) && s.tubes[0].pts[0][1] < 0; }), 'every canopy sits up in the air and every standing trunk starts in the ground');

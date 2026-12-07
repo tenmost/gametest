@@ -27,7 +27,17 @@ for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   // 1. coplanar overlaps (bucket by plane)
   const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const key = (n: V) => n.map((x) => Math.round(x * 200)).join(',');
-  const groups = new Map<string, { d: number; r: number[]; m: string; p: V[] }[]>();
+  const groups = new Map<string, { d: number; r: number[]; m: string; p: V[]; q: [number, number][] }[]>();
+  /** Real overlap of two convex polygons in their plane (separating axes), deeper than 2 cm — bounding boxes alone
+   *  flag long diagonal strips (a footpath) that only lie side by side. */
+  const sat = (A: [number, number][], B: [number, number][]) => {
+    for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], nx = -(b[1] - a[1]), ny = b[0] - a[0], l = Math.hypot(nx, ny); if (l < 1e-9) continue;
+      const pa = A.map((p) => (p[0] * nx + p[1] * ny) / l), pb = B.map((p) => (p[0] * nx + p[1] * ny) / l);
+      if (Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) < 0.02) return false;
+    }
+    return true;
+  };
   // neighbours that share a corner lie side by side (e.g. two facets of one bent surface), they can't overlap
   const touch = (a: V[], b: V[]) => a.some((x) => b.some((y) => Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 1e-6));
   for (const f of faces) {
@@ -37,14 +47,14 @@ for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
     const l = Math.hypot(...u); u[0] /= l; u[1] /= l; u[2] /= l; const v: V = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
     const us = f.pts.map((p) => dot(p as V, u)), vs = f.pts.map((p) => dot(p as V, v));
     const k = key(n); if (!groups.has(k)) groups.set(k, []);
-    groups.get(k)!.push({ d, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], m: f.m + '@' + (f.pts[0] as V).map((x) => x.toFixed(1)).join(','), p: f.pts as V[] });
+    groups.get(k)!.push({ d, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], m: f.m + '@' + (f.pts[0] as V).map((x) => x.toFixed(1)).join(','), p: f.pts as V[], q: us.map((x, i) => [x, vs[i]] as [number, number]) });
   }
   let flick = 0; const ex: string[] = [];
   for (const g of groups.values()) {
     g.sort((a, b) => a.d - b.d);
     for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && g[j].d - g[i].d < 0.002; j++) {
       const a = g[i].r, b = g[j].r, w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
-      if (w > 0.02 && h > 0.02 && !touch(g[i].p, g[j].p)) { flick++; if (ex.length < 60) ex.push(`${g[i].m}(${g[i].d.toFixed(3)})/${g[j].m}(${g[j].d.toFixed(3)}) ${w.toFixed(2)}×${h.toFixed(2)}`); }
+      if (w > 0.02 && h > 0.02 && !touch(g[i].p, g[j].p) && sat(g[i].q, g[j].q)) { flick++; if (ex.length < 60) ex.push(`${g[i].m}(${g[i].d.toFixed(3)})/${g[j].m}(${g[j].d.toFixed(3)}) ${w.toFixed(2)}×${h.toFixed(2)}`); }
     }
   }
   ok(flick === 0, `q${q}: no coplanar overlapping faces (flicker) (${flick}) ${ex.join('; ')}`);

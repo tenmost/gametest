@@ -3,7 +3,7 @@
 // inner lumps). Two meshes for every tree on the map (bark + leaves). Shapes + collision: sim/vegetation.
 import type { Quality } from '../gfx/envTextures';
 import type { MapData } from '../../sim/mapData';
-import { treeShape, rng, rockRadii, BENCH, BIN, DIRV, type Tree, type Tube, type Lump, type P3, type Vegetation, type Bush, type Tuft, type Rock, type Bench, type Bin } from '../../sim/vegetation';
+import { treeShape, rng, rockRadii, BENCH, BIN, DIRV, type Tree, type Tube, type Lump, type P3, type Vegetation, type Bush, type Tuft, type Rock, type Bench, type Bin, type Path, type Patch } from '../../sim/vegetation';
 import { type V, SUN, dot, makeKit } from '../toon/kit';
 import { toonMeshes } from '../toon/DepotView';
 
@@ -45,10 +45,10 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
 
   /** Quad / triangle with explicit UVs, wound so its normal points away from `ref` (the kit would flip the points but
    *  not their UVs). */
-  function tri(p: P3[], uv: [number, number][], col: V, ref: P3) {
+  function tri(p: P3[], uv: [number, number][], col: V, ref: P3, m: 'bark' | 'ground' = 'bark') {
     const n = crs(sub(p[1], p[0]), sub(p[2], p[0])), c = mul(p.reduce((a, q) => add(a, q), [0, 0, 0] as P3), 1 / p.length);
     if (dot(n as V, sub(c, ref) as V) < 0) { p = p.slice().reverse(); uv = uv.slice().reverse(); }
-    poly('bark', p as V[], col, ref as V, undefined, { uv });
+    poly(m, p as V[], col, ref as V, undefined, { uv });
   }
 
   /** Faceted tube; bark grain (texture v) runs along the path, u goes round. */
@@ -77,7 +77,19 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
       // two triangles (a ring can be slightly non-planar after the bend)
       tri([a, b, c, d], [[u0, vs[i]], [u1, vs[i]], [u1, vs[i + 1]], [u0, vs[i + 1]]], mul(col, foot) as V, mid);
     }
-    if (cap) { const e = rings[n - 1], c = tb.pts[n - 1], T2 = nrm(sub(c, tb.pts[n - 2])); poly('bark', e, mul(col, 0.95) as V, null, T2 as V); }
+    if (cap) {
+      const e = rings[n - 1], c = tb.pts[n - 1], T2 = nrm(sub(c, tb.pts[n - 2])), WOOD: V = [1.5, 1.18, 0.82];
+      if (tb.cap === 'jag') {
+        // splintered end: a ring of spikes of different heights round a sunken pale core
+        const R = rng(Math.round(c[0] * 97 + c[2] * 31 + c[1] * 7)), core = add(c, mul(T2, -0.05 * tb.r[n - 1]));
+        for (let k = 0; k < sd; k++) {
+          const k1 = (k + 1) % sd, mid = mul(add(e[k], e[k1]), 0.5), tip = add(add(mid, mul(sub(c, mid), 0.3 + R() * 0.25)), mul(T2, tb.r[n - 1] * (0.4 + R() * 1.3)));
+          tri([e[k], e[k1], tip], [[k / sd, 0], [(k + 1) / sd, 0], [(k + 0.5) / sd, 0.4]], mul(col, 0.9) as V, c); // bark outside of the spike
+          tri([e[k1], e[k], tip], [[0.8, 0.1], [0.9, 0.1], [0.85, 0.5]], mul(WOOD, 0.8 + R() * 0.2) as V, add(mid, mul(sub(mid, c), 3))); // pale inside
+          tri([e[k], e[k1], core], [[0.8, 0.2], [0.9, 0.2], [0.85, 0.3]], mul(WOOD, 0.75) as V, sub(core, T2));
+        }
+      } else poly('bark', e, (tb.cap === 'wood' ? WOOD : mul(col, 0.95)) as V, null, T2 as V);
+    }
   }
 
   /** One foliage lump: jittered ellipsoid, colour from the tree's leaf tint, darker low / inside the crown. */
@@ -110,9 +122,9 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   }
   // ------------------------------------------------------------------ small plants (flat colours)
   /** Leaf blade = thin 3-sided pyramid from a root to a tip (all faces outward). */
-  function blade(root: P3, tip: P3, w: number, col: V) {
+  function blade(root: P3, tip: P3, w: number, col: V, rot = 0) {
     const d = nrm(sub(tip, root)), s0 = nrm(crs(d, [0, 1, 0.001])), s1 = nrm(crs(d, s0));
-    const b = [0, 1, 2].map((k) => { const a = (k / 3) * Math.PI * 2; return add(root, add(mul(s0, Math.cos(a) * w), mul(s1, Math.sin(a) * w))); });
+    const b = [0, 1, 2].map((k) => { const a = (k / 3) * Math.PI * 2 + rot; return add(root, add(mul(s0, Math.cos(a) * w), mul(s1, Math.sin(a) * w))); });
     const c = mul(add(add(b[0], b[1]), add(b[2], tip)), 0.25);
     for (let k = 0; k < 3; k++) poly('flat', [b[k], b[(k + 1) % 3], tip], mul(col, 0.9 + 0.2 * k / 2) as V, c);
   }
@@ -144,7 +156,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     }
     if (t.kind === 'weeds') for (let i = 0; i < 2; i++) {
       const a = R() * Math.PI * 2, root: P3 = [t.x + Math.cos(a) * 0.08, -0.02, t.z + Math.sin(a) * 0.08], top: P3 = [root[0] + Math.cos(a) * 0.12, (0.75 + R() * 0.25) * t.s, root[2] + Math.sin(a) * 0.12];
-      blade(root, top, 0.018, [0.55, 0.7, 0.3]); blade(add(top, [0, -0.16, 0]), add(top, [0, 0.04, 0]), 0.035, [1.25, 0.62, 0.22]);
+      blade(root, top, 0.018, [0.55, 0.7, 0.3]); blade(add(top, [0, -0.16, 0]), add(top, [0, 0.04, 0]), 0.035, [1.25, 0.62, 0.22], Math.PI / 3 + i * 0.7); // turned: never in a plane with the stalk or the other head
     }
   }
   function bush(b: Bush) {
@@ -159,7 +171,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     if (b.kind === 'tall') for (let i = 0; i < 13; i++) {
       const a = (i / 13) * Math.PI * 2 + R() * 0.4, lean = 0.25 + R() * 0.5, len = (0.8 + R() * 0.5) * s, root: P3 = [b.x + Math.cos(a) * 0.1, 0, b.z + Math.sin(a) * 0.1];
       const mid = add(root, [Math.cos(a) * len * lean * 0.4, len * 0.55, Math.sin(a) * len * lean * 0.4]), tip = add(root, [Math.cos(a) * len * lean, len, Math.sin(a) * len * lean]);
-      const col = mul(leaf, 1.05 + R() * 0.15) as V; blade(root, mid, 0.07 * s, col); blade(mid, tip, 0.06 * s, mul(col, 1.08) as V);
+      const col = mul(leaf, 1.05 + R() * 0.15) as V; blade(root, mid, 0.07 * s, col); blade(mid, tip, 0.06 * s, mul(col, 1.08) as V, Math.PI / 3);
     }
     if (b.kind === 'spread' || (b.kind === 'full' && R() < 0.5)) { // flowers dotted over the top
       const fc = FLOWER[(R() * FLOWER.length) | 0];
@@ -215,6 +227,43 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     const fx = b.x + f[0] * (h + 0.006), fz = b.z + f[1] * (h + 0.006), w = 0.18;
     bbox('flat', fx - (f[0] ? 0.012 : w), BIN.h - 0.11, fz - (f[1] ? 0.012 : w), fx + (f[0] ? 0.012 : w), BIN.h - 0.05, fz + (f[1] ? 0.012 : w), [0.08, 0.1, 0.1], 0.004);
   }
+  // ------------------------------------------------------------------ dirt footpaths + patches (sandy toon 'ground')
+  const DIRT: V = [0.92, 0.82, 0.7], GY = 0.03, UVK = 1 / 6;
+  /** Smooth centre line (Catmull-Rom) sampled every ~0.7 m. */
+  function smooth(pts: [number, number][]): [number, number][] {
+    const out: [number, number][] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.7));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t, f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  function path(p: Path, pi: number) {
+    const c = smooth(p.pts), R = rng(pi * 4111 + 5), L: P3[] = [], Rr: P3[] = [], y = GY + pi * 0.004; // each path its own height: no two lie in one plane at a crossing
+    for (let i = 0; i < c.length; i++) {
+      const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      const nx = -dz / l, nz = dx / l, hw = p.w / 2;
+      L.push([c[i][0] + nx * hw * (0.9 + R() * 0.22), y, c[i][1] + nz * hw * (0.9 + R() * 0.22)]);
+      Rr.push([c[i][0] - nx * hw * (0.9 + R() * 0.22), y, c[i][1] - nz * hw * (0.9 + R() * 0.22)]);
+    }
+    for (let i = 0; i < c.length - 1; i++) {
+      const q = [L[i], L[i + 1], Rr[i + 1], Rr[i]], k = 0.95 + R() * 0.08, col = mul(DIRT, k) as V;
+      for (const t of [[0, 1, 2], [0, 2, 3]]) { const pts = t.map((j) => q[j]); tri(pts, pts.map((v) => [v[0] * UVK, v[2] * UVK] as [number, number]), col, [pts[0][0], -1, pts[0][2]], 'ground'); }
+    }
+  }
+  function patch(pt: Patch) {
+    const R = rng(pt.seed), n = 14, ring: P3[] = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, r = pt.r * (0.7 + R() * 0.4); ring.push([pt.x + Math.cos(a) * r, GY - 0.006, pt.z + Math.sin(a) * r]); }
+    const C: P3 = [pt.x, GY - 0.006, pt.z];
+    for (let i = 0; i < n; i++) { const pts = [C, ring[i], ring[(i + 1) % n]]; tri(pts, pts.map((v) => [v[0] * UVK, v[2] * UVK] as [number, number]), mul(DIRT, 0.93) as V, [pt.x, -1, pt.z], 'ground'); }
+  }
+  (V.paths ?? []).forEach(path);
+  for (const pt of V.patches ?? []) patch(pt);
   for (const r of V.rocks ?? []) rock(r);
   for (const b of V.bushes ?? []) bush(b);
   for (const t of V.tufts ?? []) tuft(t);

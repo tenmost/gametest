@@ -11,6 +11,7 @@ import type { Garage } from '../../sim/garage';
 import { garageGeo } from '../garage/geo';
 import type { Military } from '../../sim/military';
 import { militaryGeo } from '../military/geo';
+import { type Mound, moundY } from '../../sim/vegetation';
 
 export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
   | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence';
@@ -43,7 +44,7 @@ function rng(seed: number) {
 export interface DistrictGeo { bufs: Map<DMat, Buf>; stats: { triangles: number; vertices: number } }
 
 /** @param hole  rectangle [x0, z0, x1, z1] the ground leaves out (the main warehouse has its own floor) */
-export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null, military: Military | null = null): DistrictGeo {
+export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null, garage: Garage | null = null, military: Military | null = null, mounds: Mound[] = []): DistrictGeo {
   const bufs = new Map<DMat, Buf>(DMATS.map((m) => [m, new Buf()]));
   const R = rng(61206);
 
@@ -162,6 +163,18 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   const hw = size.w / 2 + 2, hd = size.d / 2 + 2, [hx0, hz0, hx1, hz1] = hole;
   flat('ground', -hw, -hd, hw, hz0, 0, G); flat('ground', -hw, hz1, hw, hd, 0, G);
   flat('ground', -hw, hz0, hx0, hz1, 0, G); flat('ground', hx1, hz0, hw, hz1, 0, G);
+  // low grassy mounds (natural outskirts): a polar grid whose rim dips just under the flat ground
+  for (const m of mounds) {
+    const NR = quality === 0 ? 5 : 7, NA = quality === 0 ? 18 : 28;
+    const at = (i: number, j: number): V3 => {
+      const s = Math.max(0.03, i / NR), a = (j / NA) * Math.PI * 2, x = m.x + Math.cos(a) * m.rx * s, z = m.z + Math.sin(a) * m.rz * s;
+      return [x, i === NR ? -0.03 : moundY(m, x, z), z];
+    };
+    // radial (i) × round (j) points down, so the quad goes a → (j+1) → (i+1, j+1) → (i+1) to face up
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) quad('ground', at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), G);
+    const C: V3 = [m.x, m.h, m.z];
+    for (let j = 0; j < NA; j++) tri('ground', at(0, j + 1), at(0, j), C, G); // close the top
+  }
 
   // ------------------------------------------------------------------ road + car park asphalt
   const AY = 0.02;
