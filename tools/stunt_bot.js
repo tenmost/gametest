@@ -45,6 +45,6 @@ SB.LEVELS.forEach((L, li) => {
 if (process.argv.includes('--stars')) console.log('suggested STARS =', JSON.stringify(stars));
 // v1.126.0 (Dainis: "too easy — just holding gas finished everything"): a rider who ONLY holds gas must crash on most levels
 const easy = SB.LEVELS.filter((_, li) => { const r = drive(li, 0, true); return r.done && r.crashes === 0; }).length;
-console.log('gas-only rider finishes', easy, 'of', SB.LEVELS.length, 'levels without a crash (must be ≤ 2)'); if (easy > 2) bad++;
+console.log('gas-only rider finishes', easy, 'of', SB.LEVELS.length, 'levels without a crash (must be 0)'); if (easy > 0) bad++;
 console.log(bad ? `✗ ${bad} level(s) not finished by every bike` : '✓ every bike finishes every level');
 process.exit(bad ? 1 : 0);

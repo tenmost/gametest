@@ -148,7 +148,7 @@ const SB = (() => {
   /* Level parts:  ['flat',L]  ['slope',L,dy] (dy<0 = up)  ['hill',L,h]  ['bumps',L,n,h]  ['ramp',L,h] (straight kicker)
      ['gap',L,dy] (hole: fall = crash)  ['drop',L,dy] (steep smooth drop)  ['cp'] checkpoint                     */
   const LEVELS = [
-    { name: 'First Ride', sky: 0, signs: [[180, 'Hold GAS ➜'], [1650, 'Fast on bumps =|little jumps!']], parts: [['flat', 700], ['slope', 500, -60], ['flat', 300], ['bumps', 700, 4, 14], ['slope', 600, 80], ['cp'], ['flat', 300], ['hill', 600, 70], ['flat', 300], ['slope', 500, -90], ['flat', 250], ['slope', 450, 90], ['flat', 300]] },
+    { name: 'First Ride', sky: 0, signs: [[180, 'Hold GAS ➜'], [1650, 'Fast on bumps =|little jumps!'], [2900, 'JUMP! In the air let go|of GAS or you tip over']], parts: [['flat', 700], ['slope', 500, -60], ['flat', 300], ['bumps', 700, 4, 14], ['slope', 600, 80], ['cp'], ['flat', 300], ['ramp', 150, 40], ['gap', 130, 40], ['flat', 350], ['hill', 600, 70], ['flat', 300], ['slope', 500, -90], ['flat', 250], ['slope', 450, 90], ['flat', 300]] },
     { name: 'Little Jumps', sky: 0, signs: [[200, 'Ramps make|you JUMP!'], [880, 'In the air: GAS = nose down|BRAKE = nose up'], [1250, 'Land on BOTH|wheels!']], parts: [['flat', 500], ['ramp', 170, 45], ['gap', 120, 45], ['flat', 450], ['bumps', 600, 4, 16], ['cp'], ['flat', 400], ['ramp', 190, 60], ['gap', 160, 60], ['flat', 350], ['hill', 600, 110], ['flat', 350], ['ramp', 160, 50], ['gap', 140, 50], ['flat', 350]] },
     { name: 'Rolling Hills', sky: 1, parts: [['flat', 400], ['hill', 800, 140], ['hill', 700, 110], ['flat', 200], ['slope', 600, -120], ['cp'], ['flat', 200], ['slope', 600, 180], ['hill', 600, 90], ['flat', 200], ['bumps', 800, 5, 15], ['cp'], ['flat', 200], ['slope', 600, -150], ['flat', 250], ['drop', 500, 150], ['flat', 400]] },
     { name: 'Canyon Hop', sky: 1, parts: [['flat', 500], ['ramp', 200, 60], ['gap', 160, 60], ['flat', 350], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 300], ['cp'], ['flat', 250], ['slope', 500, -100], ['flat', 250], ['ramp', 180, 50], ['gap', 200, 100], ['drop', 400, 50], ['flat', 300], ['cp'], ['flat', 300], ['bumps', 600, 4, 15], ['flat', 250], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 400]] },
@@ -162,7 +162,7 @@ const SB = (() => {
     { name: 'Grand Finale', sky: 3, parts: [['flat', 400], ['slope', 900, 320], ['flat', 120], ['ramp', 200, 80], ['gap', 370, 270], ['drop', 750, 270], ['flat', 350], ['cp'], ['flat', 200], ['bumps', 700, 5, 18], ['flat', 300], ['ramp', 220, 70], ['gap', 200, 70], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 300], ['cp'], ['flat', 200], ['slope', 800, 280], ['flat', 120], ['ramp', 200, 80], ['gap', 350, 250], ['drop', 700, 240], ['flat', 300], ['cp'], ['flat', 250], ['hill', 800, 120], ['flat', 300], ['ramp', 220, 70], ['gap', 210, 70], ['flat', 500]] },
   ];
   // star times (seconds; 3★ ≤ s[0], 2★ ≤ s[1], 1★ = finished) — set from the test bot's times in tools/stunt_bot.js
-  const STARS = [[9.5, 13], [9, 12], [12.5, 17], [11.5, 15.5], [7.5, 10], [13.5, 18], [9, 12], [9, 12], [13.5, 18], [10.5, 14], [13, 17.5], [15, 20.5]];
+  const STARS = [[10.5, 14], [9, 12], [12.5, 17], [11.5, 15.5], [7.5, 10], [13.5, 18], [9, 12], [9, 12], [13.5, 18], [10.5, 14], [13, 17.5], [15, 20.5]];
 
   function build(level) {
     const lines = [], cps = [];
