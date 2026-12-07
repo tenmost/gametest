@@ -78,7 +78,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   ok(/Missing in action/i.test(await pg.textContent('#results h1')), 'timeout: missing in action');
   await tap('.rs-go'); await pg.waitForTimeout(200); await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(300);
   // Bunker exit needs a key.
-  await G(() => { const g = window.__game, e = g.world.allowedExtracts(g.me)[1]; g.me.pos = { x: e.min.x + 2, y: 0, z: e.min.z + 2 }; g.me.prevPos = { ...g.me.pos }; });
+  await G(() => { const g = window.__game, e = g.world.allowedExtracts(g.me).find((x) => x.type === 'bunker'); g.me.pos = { x: e.min.x + 2, y: 0, z: e.min.z + 2 }; g.me.prevPos = { ...g.me.pos }; });
   await pg.waitForTimeout(300);
   ok(!(await pg.isVisible('#exbar.show')) && /needs Bunker key/.test(await pg.textContent('#msg')), `bunker without key: "${await pg.textContent('#msg')}"`);
   await G(() => { const g = window.__game; g.world.addItem(g.me, 'bunker_key', 1); });
