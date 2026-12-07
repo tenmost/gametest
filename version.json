@@ -1,6 +1,19 @@
 {
-  "current": "1.144.0",
+  "current": "1.145.0",
   "releases": [
+    {
+      "v": "1.145.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: a post-apocalypse skyline",
+      "new": [
+        "Warm brick ruins around the map with torn red banners, shop shutters, roof tanks and aerials.",
+        "Water towers, torn billboards, leaning lamp posts and road signs outside the city.",
+        "Red and white road barriers with sandbag piles where the roads leave the map.",
+        "Ivy pouring over the north cliff and wooden watchtowers on top."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.144.0",
       "game": "extraction-raid",

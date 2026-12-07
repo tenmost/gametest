@@ -7,10 +7,10 @@
 // Output = one vertex buffer per material (so the renderer makes one draw call per material). Lighting is baked
 // into vertex colours (unlit materials, like the warehouse); far scenery is pre-mixed with the haze colour.
 
-export type SMat = 'rock' | 'facade' | 'concrete' | 'metal' | 'ground' | 'road' | 'far' | 'farcity' | 'glow' | 'leaf' | 'brick' | 'corr' | 'roofc';
-export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'metal', 'corr', 'roofc', 'brick', 'leaf', 'far', 'farcity', 'glow'];
+export type SMat = 'rock' | 'facade' | 'concrete' | 'metal' | 'ground' | 'road' | 'far' | 'farcity' | 'glow' | 'leaf' | 'brick' | 'corr' | 'roofc' | 'wood';
+export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'metal', 'corr', 'roofc', 'brick', 'leaf', 'wood', 'far', 'farcity', 'glow'];
 /** World size (m) of one texture tile per material. */
-export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 28, glow: 1, leaf: 3.2, brick: 3, corr: 4, roofc: 4 };
+export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 28, glow: 1, leaf: 3.2, brick: 3, corr: 4, roofc: 4, wood: 2 };
 /** Haze / fog colour: horizon of the sky, fog of near scenery and the colour far scenery fades into. */
 // Cartoon look (Dec 2026): light sky blue, a bit over 1 so it stays clear blue under the scene's exposure (0.8)
 import { HAZE, FOG, fogAmount } from '../fog';
@@ -82,7 +82,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     let c: RGB = lit ? [col[0] * shade(n, p[1]), col[1] * shade(n, p[1]), col[2] * shade(n, p[1])] : col;
     if (m === 'far') c = mix(c, HAZE, farHaze(p[0], p[1], p[2]));
     // distant ruins carry the window texture (mean ≈ 0.55): brighten so texture × colour lands on the hazed tone
-    if (m === 'farcity') { const f = Math.min(0.6, farHaze(p[0], p[1], p[2]) + 0.04); c = mix(c, HAZE, f); const k = 1.08 + 0.3 * f; c = [c[0] * k, c[1] * k, c[2] * k]; }
+    if (m === 'farcity') { const f = Math.min(0.5, farHaze(p[0], p[1], p[2]) + 0.02); c = mix(c, HAZE, f); const k = 1.02 + 0.25 * f; c = [c[0] * k, c[1] * k, c[2] * k]; }
     b.p.push(p[0], p[1], p[2]); b.n.push(n[0], n[1], n[2]); b.uv.push(u, v); b.c.push(c[0], c[1], c[2], 1);
   };
   /** Planar UV for a face with normal n: walls use (horizontal, y), floors use (x, z). */
@@ -200,7 +200,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
    *  collapsed in steps with floor slabs sticking out. Facade windows line up across slices. */
   const apartment = (x0: number, x1: number, z0: number, z1: number, H: number, damage: 'none' | 'roof' | 'cornerLo' | 'cornerHi', seed: number, soot = 1) => {
     const r = rng(seed), alongZ = z1 - z0 >= x1 - x0, L = alongZ ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(L / 3)), s = L / n;
-    const PASTEL: RGB[] = [[1.16, 0.96, 0.82], [0.9, 1.04, 1.14], [1.12, 1.06, 0.8], [0.94, 1.1, 0.92], [1.1, 0.92, 0.98], [1.04, 1.0, 0.96]];
+    const PASTEL: RGB[] = [[1.16, 0.8, 0.62], [1.1, 0.88, 0.7], [1.02, 0.96, 0.9], [1.14, 0.72, 0.56], [0.96, 0.92, 0.88], [1.12, 0.94, 0.74]];
     const col = tint(PASTEL[Math.floor(r() * PASTEL.length)], Math.max(0.85, soot) * (0.95 + r() * 0.1)); // cartoon pastel per building
     const hs: number[] = [];
     for (let k = 0; k < n; k++) {
@@ -242,6 +242,55 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
         if (r() < 0.25 && Q > 0) tree(cx, cz, h, 3 + r() * 2.5, r); else bush(cx, cz, h, 0.7 + r() * 0.8, r);
       }
     }
+    // v1.145.0 Fortnite-style chunky details: parapet lip on every slice, a coloured shop band with roller shutters
+    // on the face toward the district, corner pilasters, rooftop water tanks / AC boxes / aerials
+    {
+      const TRIM: RGB = [1.16, 1.12, 1.04], ACC: RGB[] = [[0.42, 0.78, 0.9], [1.12, 0.6, 0.46], [1.1, 0.9, 0.42], [0.62, 0.9, 0.56], [0.86, 0.66, 1.05]];
+      const acc = ACC[Math.floor(r() * ACC.length)];
+      const nx = alongZ ? (x0 > 0 ? -1 : 1) : 0, nz = alongZ ? 0 : (z0 > 0 ? -1 : 1);
+      for (let k = 0; k < n; k++) {
+        const a = (alongZ ? z0 : x0) + k * s, b = a + s, h = hs[k];
+        if (alongZ) box(x0 - 0.25, h, a, x1 + 0.25, h + 0.55, b, 'concrete', TRIM, 'ground', { skip: 'b' + (k ? 's' : '') + (k < n - 1 ? 'n' : ''), topCol: GRASSTOP });
+        else box(a, h, z0 - 0.25, b, h + 0.55, z1 + 0.25, 'concrete', TRIM, 'ground', { skip: 'b' + (k ? 'w' : '') + (k < n - 1 ? 'e' : ''), topCol: GRASSTOP });
+        // shop band: shutter strip (0–3.1 m) + sign band (3.1–3.9 m), 12 cm off the face
+        const o = 0.12, fx = nx < 0 ? x0 - o : nx > 0 ? x1 + o : 0, fz = nz < 0 ? z0 - o : nz > 0 ? z1 + o : 0;
+        const P = (u: number, y: number): V3 => (alongZ ? [fx, y, u] : [u, y, fz]);
+        const strip = (y0: number, y1: number, m: SMat, c: RGB) => (alongZ ? (nx < 0 ? quad(m, P(b, y0), P(a, y0), P(a, y1), P(b, y1), c) : quad(m, P(a, y0), P(b, y0), P(b, y1), P(a, y1), c))
+          : (nz < 0 ? quad(m, P(a, y0), P(b, y0), P(b, y1), P(a, y1), c) : quad(m, P(b, y0), P(a, y0), P(a, y1), P(b, y1), c)));
+        strip(0.05, 3.1, 'corr', k % 3 === 1 && r() < 0.5 ? [0.36, 0.34, 0.36] : tint(acc, 0.9 + r() * 0.1));
+        strip(3.1, 3.9, 'concrete', TRIM);
+        // rooftop clutter on full-height slices
+        if (h === H && r() < 0.22) {
+          const cx = alongZ ? x0 + 2 + r() * (x1 - x0 - 4) : (a + b) / 2, cz = alongZ ? (a + b) / 2 : z0 + 2 + r() * (z1 - z0 - 4), yy = h + 0.55;
+          if (r() < 0.5) { // water tank on legs
+            for (const [lx, lz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(cx + lx * 1.1 - 0.12, yy, cz + lz * 1.1 - 0.12, cx + lx * 1.1 + 0.12, yy + 2, cz + lz * 1.1 + 0.12, 'metal', [0.5, 0.46, 0.44]);
+            cyl(cx, cz, yy + 2, yy + 4.6, 1.5, 1.5, Q === 0 ? 8 : 12, 'corr', tint(acc, 1.05), false);
+            cyl(cx, cz, yy + 4.6, yy + 5.6, 1.6, 0.15, Q === 0 ? 8 : 12, 'roofc', [1.1, 0.5, 0.4]);
+          } else { // AC boxes + an aerial
+            box(cx - 0.8, yy, cz - 0.6, cx + 0.8, yy + 1.1, cz + 0.6, 'metal', [0.9, 0.92, 0.94]);
+            box(cx + 1.4, yy, cz - 0.5, cx + 2.6, yy + 0.9, cz + 0.5, 'metal', [0.86, 0.88, 0.9]);
+            obox([cx - 1.6, yy + 2.5, cz], [0.06, 2.5, 0.06], 0, 0, (r() - 0.5) * 0.4, 'metal', [0.4, 0.4, 0.42]);
+          }
+        }
+      }
+      // a torn red banner or two on the face toward the district
+      for (let bn = 0; bn < (L > 30 ? 2 : 1); bn++) {
+        if (r() > 0.7) continue;
+        const i = Math.floor(r() * n), hh = hs[i];
+        if (hh < 11) continue;
+        const u = (alongZ ? z0 : x0) + (i + 0.5) * s, y1 = Math.min(hh - 1.2, 13);
+        banner(alongZ ? (nx < 0 ? x0 : x1) : u, y1, alongZ ? u : (nz < 0 ? z0 : z1), nx, nz, 2.4, 5, seed * 7 + bn);
+      }
+      // corner pilasters at both ends (all the way up the end slices)
+      for (const [e, k] of [[0, 0], [1, n - 1]] as [number, number][]) {
+        const p = (alongZ ? (e ? z1 : z0) : (e ? x1 : x0)), w = 0.7, hh = hs[k] + 0.55;
+        for (const side of [0, 1]) {
+          const q = alongZ ? (side ? x1 : x0) : (side ? z1 : z0);
+          if (alongZ) box(q - w / 2 - 0.05, 0, p - w / 2 - 0.05, q + w / 2 + 0.05, hh + 0.1, p + w / 2 + 0.05, 'concrete', TRIM);
+          else box(p - w / 2 - 0.05, 0, q - w / 2 - 0.05, p + w / 2 + 0.05, hh + 0.1, q + w / 2 + 0.05, 'concrete', TRIM);
+        }
+      }
+    }
     // ivy climbing the face that looks at the district
     {
       const nx = alongZ ? (x0 > 0 ? -1 : 1) : 0, nz = alongZ ? 0 : (z0 > 0 ? -1 : 1), fx = nx < 0 ? x0 : x1, fz = nz < 0 ? z0 : z1;
@@ -259,7 +308,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   /** Ruined building: shell walls broken into 3 m pieces of random height, leaning slabs, rubble inside. */
   const ruin = (x0: number, x1: number, z0: number, z1: number, Hmax: number, seed: number) => {
     const r = rng(seed), t = 0.45;
-    const RUIN: RGB[] = [[1.16, 0.96, 0.82], [0.9, 1.04, 1.14], [1.12, 1.06, 0.8], [0.94, 1.1, 0.92], [1.1, 0.92, 0.98]], wallCol = RUIN[Math.floor(r() * RUIN.length)];
+    const RUIN: RGB[] = [[1.16, 0.8, 0.62], [1.1, 0.88, 0.7], [1.02, 0.96, 0.9], [1.14, 0.72, 0.56], [0.96, 0.92, 0.88]], wallCol = RUIN[Math.floor(r() * RUIN.length)];
     const wallRun = (ax: number, az: number, bx: number, bz: number) => {
       const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3));
       for (let k = 0; k < n; k++) {
@@ -295,9 +344,10 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   };
   const outside = (x: number, z: number, eps = 0) => Math.abs(x) >= HW - eps || Math.abs(z) >= HD - eps;
   /** Concrete road barrier (jersey block) along x or z. */
+  let jN = 0;
   const jersey = (x: number, z: number, alongX: boolean, len = 3) => {
     const hx = alongX ? len / 2 : 0.35, hz = alongX ? 0.35 : len / 2;
-    box(x - hx, 0, z - hz, x + hx, 0.95, z + hz, 'concrete', [0.9, 0.88, 0.84]);
+    box(x - hx, 0, z - hz, x + hx, 0.95, z + hz, 'concrete', (jN++ % 2) ? [1.14, 0.46, 0.4] : [1.18, 1.14, 1.06]);
   };
   /** Wrecked car / truck (body + cabin), optionally tipped over. */
   const wreck = (x: number, z: number, yaw: number, kind: 'car' | 'truck' | 'bus', tip = 0) => {
@@ -381,6 +431,85 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     }
   };
 
+  // ------------------------------------------------------------------ v1.145.0 (Dainis's reference pictures): torn red banners
+  // with a white gear emblem, sandbag piles, wooden watchtowers
+  /** Banner hanging on a wall: n = outward normal (x or z), top centre at (x, y1, z), tattered bottom, gear emblem. */
+  const banner = (x: number, y1: number, z: number, nx: number, nz: number, w: number, h: number, seed: number) => {
+    const r = rng(seed), U: V3 = [nz, 0, -nx], off = 0.16;
+    const P = (u: number, y: number, o = off): V3 => [x + U[0] * u + nx * o, y, z + U[2] * u + nz * o];
+    const red: RGB = tint([1.1, 0.32, 0.28], 0.92 + r() * 0.1), yb = y1 - h + 0.7;
+    box(Math.min(P(-w / 2 - 0.3, 0, off + 0.05)[0], P(w / 2 + 0.3, 0, off + 0.05)[0]) - (nx ? 0.05 : 0), y1, Math.min(P(-w / 2 - 0.3, 0, off + 0.05)[2], P(w / 2 + 0.3, 0, off + 0.05)[2]) - (nz ? 0.05 : 0),
+      Math.max(P(-w / 2 - 0.3, 0, off + 0.05)[0], P(w / 2 + 0.3, 0, off + 0.05)[0]) + (nx ? 0.05 : 0), y1 + 0.14, Math.max(P(-w / 2 - 0.3, 0, off + 0.05)[2], P(w / 2 + 0.3, 0, off + 0.05)[2]) + (nz ? 0.05 : 0), 'wood', [0.8, 0.56, 0.4]);
+    quad('glow', P(-w / 2, yb), P(w / 2, yb), P(w / 2, y1), P(-w / 2, y1), red);
+    const n = 5, du = w / n;
+    for (let k = 0; k < n; k++) { const u0 = -w / 2 + k * du; tri('glow', P(u0, yb), P(u0 + du * (0.3 + r() * 0.4), yb - 0.4 - r() * 0.5), P(u0 + du, yb), red); }
+    // gear: white disc with 8 teeth and a red hub
+    const cy = y1 - h * 0.42, R0 = w * 0.26, W: RGB = [1.22, 1.18, 1.1], o2 = off + 0.015;
+    for (let k = 0; k < 16; k++) { const a0 = (k / 16) * Math.PI * 2, a1 = ((k + 1) / 16) * Math.PI * 2; tri('glow', P(0, cy, o2), P(Math.cos(a0) * R0, cy + Math.sin(a0) * R0, o2), P(Math.cos(a1) * R0, cy + Math.sin(a1) * R0, o2), W); }
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), t0 = R0 * 0.95, t1 = R0 * 1.32, hw = R0 * 0.2;
+      quad('glow', P(ca * t0 + sa * hw, cy + sa * t0 - ca * hw, o2), P(ca * t1 + sa * hw, cy + sa * t1 - ca * hw, o2), P(ca * t1 - sa * hw, cy + sa * t1 + ca * hw, o2), P(ca * t0 - sa * hw, cy + sa * t0 + ca * hw, o2), W); }
+    for (let k = 0; k < 12; k++) { const a0 = (k / 12) * Math.PI * 2, a1 = ((k + 1) / 12) * Math.PI * 2, rr = R0 * 0.38, o3 = off + 0.03; tri('glow', P(0, cy, o3), P(Math.cos(a0) * rr, cy + Math.sin(a0) * rr, o3), P(Math.cos(a1) * rr, cy + Math.sin(a1) * rr, o3), red); }
+  };
+  const SAND: RGB = [1.15, 0.98, 0.72];
+  /** Pile of sandbags (rows of flattened rounded bags) along yaw. */
+  const sandbags = (x: number, z: number, yaw: number, len: number, rows: number, seed: number) => {
+    const r = rng(seed), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    for (let j = 0; j < rows; j++) for (let u = -len / 2 + 0.4 + (j % 2) * 0.35; u < len / 2 - 0.3; u += 0.72) {
+      const uu = u + (r() - 0.5) * 0.08; blob([x + cy * uu, 0.14 + j * 0.25, z - sy * uu], [0.4, 0.15, 0.27], 'concrete', tint(SAND, 0.92 + r() * 0.12), r);
+    }
+  };
+  /** Wooden watchtower: 4 legs with X braces, a railed platform, a little hut with a pointed roof, a floodlight. */
+  const watchTower = (x: number, z: number, y: number, h: number, yaw: number) => {
+    const W: RGB = [0.86, 0.6, 0.42], Wd: RGB = [0.7, 0.48, 0.34];
+    for (const [lx, lz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) obox([x + lx * 1.9, y + h / 2 - 0.5, z + lz * 1.9], [0.2, h / 2 + 0.5, 0.2], 0, lz * 0.05, -lx * 0.05, 'wood', W);
+    for (const f of [0.3, 0.65]) for (const [a, b] of [[-1, 1], [1, -1]]) { obox([x, y + h * f, z + a * 1.95], [1.9, 0.1, 0.09], 0, 0, b * 0.55, 'wood', Wd); obox([x + a * 1.95, y + h * f, z], [0.09, 0.1, 1.9], 0, b * 0.55, 0, 'wood', Wd); }
+    box(x - 2.6, y + h, z - 2.6, x + 2.6, y + h + 0.3, z + 2.6, 'wood', W);
+    for (const [a, b, c, d] of [[-2.55, -2.55, 2.55, -2.4], [-2.55, 2.4, 2.55, 2.55], [-2.55, -2.4, -2.4, 2.4], [2.4, -2.4, 2.55, 2.4]] as number[][]) box(x + a, y + h + 0.3, z + b, x + c, y + h + 1.3, z + d, 'wood', Wd);
+    box(x - 1.6, y + h + 0.3, z - 1.6, x + 1.6, y + h + 2.8, z + 1.6, 'wood', W, 'wood', { skip: 'b' });
+    cyl(x, z, y + h + 2.8, y + h + 4.6, 3.0, 0.2, 4, 'roofc', [0.86, 0.5, 0.36]);
+    box(x + 1.7, y + h + 2.2, z - 0.3, x + 2.2, y + h + 2.6, z + 0.3, 'glow', [1.3, 1.25, 1.05]); // floodlight
+  };
+
+  // ------------------------------------------------------------------ Fortnite-style landmarks (v1.145.0): water towers,
+  // torn billboards, leaning lamp posts and road signs — chunky, bright, a bit broken, overgrown
+  const waterTower = (x: number, z: number, h: number, col: RGB, seed: number) => {
+    const r = rng(seed), lean = (r() - 0.5) * 0.06;
+    for (const [lx, lz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) obox([x + lx * 2.6, h / 2, z + lz * 2.6], [0.28, h / 2, 0.28], 0, lz * 0.07 + lean, -lx * 0.07, 'metal', [0.55, 0.5, 0.48]);
+    for (const f of [0.35, 0.7]) { const y = h * f, w = 2.6 * (1 - f * 0.08); box(x - w, y, z - w - 0.15, x + w, y + 0.25, z - w + 0.15, 'metal', [0.5, 0.46, 0.44]); box(x - w, y, z + w - 0.15, x + w, y + 0.25, z + w + 0.15, 'metal', [0.5, 0.46, 0.44]); }
+    box(x - 3.6, h - 0.3, z - 3.6, x + 3.6, h, z + 3.6, 'metal', [0.6, 0.56, 0.52]);
+    cyl(x, z, h, h + 6, 3.4, 3.4, Q === 0 ? 10 : 16, 'corr', col, false);
+    for (const y of [h + 1.6, h + 4.2]) cyl(x, z, y, y + 0.35, 3.5, 3.5, Q === 0 ? 10 : 16, 'metal', [0.5, 0.46, 0.44], false);
+    cyl(x, z, h + 6, h + 8.4, 3.7, 0.3, Q === 0 ? 10 : 16, 'roofc', [1.1, 0.48, 0.38]);
+    bush(x + 2.2, z + 1.6, h + 6.8, 1.1, r); // something grows on top
+    for (let k = 0; k < 3; k++) blob([x + (r() - 0.5) * 6, 1.4, z + (r() - 0.5) * 6], [1.3, 1.8, 1.3], 'leaf', leafCol(r), r);
+  };
+  const billboard = (x: number, z: number, yaw: number, seed: number, by = 0) => {
+    const r = rng(seed), W = 12, Hh = 6, y0 = 6 + by, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const W2 = (u: number, y: number, d = 0): V3 => [x + cy * u + sy * d, y, z - sy * u + cy * d]; // d = toward the viewer side (local +z)
+    for (const u of [-3.6, 3.6]) obox([x + cy * u - sy * 0.6, (by - 1 + y0 + 0.5) / 2, z - sy * u - cy * 0.6], [0.3, (y0 + 1.5 - by) / 2, 0.3], yaw, 0, 0, 'metal', [0.5, 0.46, 0.44]);
+    obox([x - sy * 0.55, y0 + Hh / 2, z - cy * 0.55], [W / 2 + 0.35, Hh / 2 + 0.35, 0.25], yaw, 0, 0, 'concrete', [1.12, 1.08, 1.0]); // frame
+    obox([x - sy * 0.6, y0 - 0.2, z - cy * 0.6], [W / 2 + 0.3, 0.12, 0.9], yaw, 0, 0, 'metal', [0.5, 0.46, 0.44]); // catwalk
+    // the poster, in torn panels (some missing → the frame shows through)
+    const BG: RGB[] = [[1.15, 0.74, 0.4], [0.5, 0.82, 1.1], [1.1, 0.56, 0.62], [0.62, 0.95, 0.62]], bg = BG[Math.floor(r() * BG.length)];
+    const pan = (u0: number, u1: number, v0: number, v1: number, c: RGB, d: number) => quad('glow', W2(u0, y0 + v0, d), W2(u1, y0 + v0, d), W2(u1, y0 + v1, d), W2(u0, y0 + v1, d), c);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { if (r() < 0.16) continue; pan(-W / 2 + i * 3, -W / 2 + (i + 1) * 3, j * 3, (j + 1) * 3, tint(bg, 0.96 + r() * 0.08), -0.28); }
+    // a big cartoon sun + a few chunky stripes (no words)
+    const sx = -2.5, syy = y0 + 3.4, R0 = 1.7;
+    for (let k = 0; k < 14; k++) { const a0 = (k / 14) * Math.PI * 2, a1 = ((k + 1) / 14) * Math.PI * 2; tri('glow', [x + cy * sx - sy * -0.25, syy, z - sy * sx - cy * -0.25], [x + cy * (sx + Math.cos(a0) * R0) - sy * -0.25, syy + Math.sin(a0) * R0, z - sy * (sx + Math.cos(a0) * R0) - cy * -0.25], [x + cy * (sx + Math.cos(a1) * R0) - sy * -0.25, syy + Math.sin(a1) * R0, z - sy * (sx + Math.cos(a1) * R0) - cy * -0.25], [1.25, 1.12, 0.5]); }
+    for (let k = 0; k < 3; k++) pan(0.4, 5.2 - k * 0.9, 3.8 - k * 1.1, 4.4 - k * 1.1, k ? [1.2, 1.16, 1.08] : [0.32, 0.3, 0.38], -0.25);
+    for (let k = 0; k < 3; k++) blob([x + cy * (r() - 0.5) * 9 - sy * 0.4, y0 + 0.6, z - sy * (r() - 0.5) * 9 - cy * 0.4], [0.9, 1.2, 0.5], 'leaf', leafCol(r), r); // vines up the frame
+  };
+  const leanLamp = (x: number, z: number, yaw: number, tilt: number) => {
+    obox([x + Math.sin(yaw) * Math.sin(tilt) * 3.5, 3.5 * Math.cos(tilt), z + Math.cos(yaw) * Math.sin(tilt) * 3.5], [0.12, 3.5, 0.12], yaw, tilt, 0, 'metal', [0.3, 0.6, 0.62]);
+    const tx = x + Math.sin(yaw) * Math.sin(tilt) * 7, ty = 7 * Math.cos(tilt), tz = z + Math.cos(yaw) * Math.sin(tilt) * 7;
+    obox([tx, ty, tz], [0.35, 0.22, 0.7], yaw, tilt, 0, 'metal', [0.3, 0.6, 0.62]);
+  };
+  const roadSign = (x: number, z: number, yaw: number, tilt: number, seed: number) => {
+    const r = rng(seed), cols: RGB[] = [[1.15, 0.36, 0.3], [1.2, 0.9, 0.3], [0.36, 0.62, 1.1]];
+    obox([x + Math.sin(yaw) * Math.sin(tilt) * 1.4, 1.4 * Math.cos(tilt), z + Math.cos(yaw) * Math.sin(tilt) * 1.4], [0.06, 1.4, 0.06], yaw, tilt, 0, 'metal', [0.55, 0.56, 0.58]);
+    obox([x + Math.sin(yaw) * Math.sin(tilt) * 2.9, 2.9 * Math.cos(tilt), z + Math.cos(yaw) * Math.sin(tilt) * 2.9], [0.55, 0.55, 0.04], yaw, tilt, Math.PI / 4 * (r() < 0.5 ? 1 : 0), 'glow', cols[Math.floor(r() * cols.length)]);
+  };
+
   // ================================================================== NORTH: cliff
   {
     const hn = noise1(31), hn2 = noise1(32), j2 = noise2(33);
@@ -405,10 +534,16 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     // rock fall where the main road meets the cliff
     for (let k = 0; k < 9; k++) boulder([(R() - 0.5) * 14, 0, HD + 1.6 + R() * 4], 1.2 + R() * 2, 'rock', ROCK, 0.8);
     // pines on top (sparse)
-    if (Q > 0) for (let k = 0; k < 34; k++) {
+    if (Q > 0) for (let k = 0; k < 60; k++) {
       const x = -200 + R() * 400, z = HD + 26 + R() * 150, y = heightAt(x, z);
       pine(x, z, y, 7 + R() * 7);
     }
+    // ivy pouring over the cliff edge, wooden watchtowers on the top
+    { const r = rng(811); for (let k = 0; k < (Q === 0 ? 10 : 22); k++) {
+      const x = -150 + r() * 300, zt = HD + 13 + r() * 4, yt = heightAt(x, zt) - 1, g = leafCol(r, 0.95), len = 8 + r() * 16;
+      for (let y = yt; y > Math.max(2, yt - len); y -= 2) { const zz = HD + 1.2 + (y / yt) * 9 + (r() - 0.5); blob([x + (r() - 0.5) * 1.5, y, zz], [1.6 + r() * 1.4, 1.5, 0.9], 'leaf', tint(g, 0.9 + r() * 0.15), r); }
+    } }
+    for (const [tx, tz, yaw] of [[-34, HD + 30, 0.3], [62, HD + 34, -0.2], [-96, HD + 36, 0.1]] as [number, number, number][]) watchTower(tx, tz, heightAt(tx, tz) - 0.6, 9, yaw);
     // radio mast on the ridge (+ red warning light)
     const mx = 38, mz = HD + 48, my = heightAt(mx, mz) - 1, mh = 34;
     for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -437,10 +572,14 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     // the east road leaves the district between E2 and E3: low barricade of blocks, a bus and rubble
     for (let z = -11; z <= 14; z += 3.2) if (Math.abs(z - 3) > 2.5) jersey(HW + 0.36, z, false, 3);
     wreck(HW + 6, 0.5, Math.PI / 2 + 0.25, 'bus', 1);
+    sandbags(HW + 1.8, -12.6, Math.PI / 2, 3, 3, 804); sandbags(HW + 1.9, 15.4, Math.PI / 2 + 0.2, 2.6, 2, 805);
     mound(HW + 2.5, -8.5, 3.5, 4, 2.2, 114); mound(HW + 2.5, 12.5, 3.5, 3.5, 2.4, 115);
     wreck(HW + 14, -6, 0.5, 'car'); wreck(HW + 22, 9, -0.3, 'car', 1);
     // rubble + wrecks along the foot of the blocks
     berm('E', (zz) => sstep(1, 4.5, Math.max(-12 - zz, zz - 15)), 0.8);
+    waterTower(HW + 24.5, -60, 18, [1.15, 0.9, 0.42], 701);
+    billboard(HW + 14, -HD - 20, -Math.PI / 4, 723);
+    roadSign(HW + 6, 14.6, 1.2, 0.25, 711); leanLamp(HW + 12, 7.6, Math.PI / 2, 0.3);
     container(HW + 12.5, 0, -HD - 13, 0.3); container(HW + 12.9, 0, -HD - 10.2, 0.22); container(HW + 12.6, 2.6, -HD - 11.6, 0.05);
   }
 
@@ -453,7 +592,10 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     ruin(48, 78, z0 - 16, z0, 10, 204);
     // continuous rubble along the line (lower at the road)
     berm('S', (xx) => sstep(7, 11, Math.abs(xx)));
+    waterTower(-92, -HD - 22, 14, [0.46, 0.8, 0.95], 702);
+    roadSign(8, -HD - 6, 0.3, 0.3, 712); leanLamp(5.6, -HD - 16, 0, 0.25); leanLamp(-5.6, -HD - 32, Math.PI, 0.15);
     for (let x = -6; x <= 6; x += 3.2) jersey(x, -HD - 0.36, true, 3);
+    sandbags(-7.4, -HD - 1.6, 0.2, 3.2, 3, 801); sandbags(7.6, -HD - 1.8, -0.15, 2.8, 2, 802); sandbags(2, -HD - 2.2, 0, 2.4, 2, 803);
     wreck(3, -HD - 6, 0.35, 'truck', 1); wreck(-6, -HD - 12, -0.2, 'car');
     // fallen slabs sloping down onto the street from the ruins
     for (let k = 0; k < 7; k++) {
@@ -504,6 +646,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
       }
       // big wooden doors on the side facing the district + ivy + weeds at the foot
       for (let k = 0; k < 2; k++) { const zc = za + (zb - za) * (0.3 + k * 0.4); box(xb, 0, zc - 3, xb + 0.08, 5, zc + 3, 'corr', [0.95, 0.66, 0.44]); box(xb, 5, zc - 3.3, xb + 0.2, 5.3, zc + 3.3, 'concrete', [1.15, 1.12, 1.06]); }
+      banner(xb, H - 0.6, za + (zb - za) * 0.5, 1, 0, 3, Math.min(5.5, H - 4.6), seed * 3);
       for (let k = 0; k < 3; k++) ivy(xb, za + 3 + r() * (zb - za - 6), 1, 0, 0, H * (0.4 + r() * 0.5), r);
       for (let k = 0; k < 4; k++) bush(xa + r() * (xb - xa), r() < 0.5 ? za - 1 : zb + 1, 0, 0.9 + r() * 0.8, r);
     };
@@ -523,7 +666,11 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     }
     // gaps on the line: low barricades and a container
     for (let z = -49; z <= 31; z += 3.2) if (z < -15 || z > 20) jersey(-HW - 0.36, z, false, 3);
+    sandbags(-HW - 1.7, -6.4, Math.PI / 2, 2.6, 3, 806); sandbags(-HW - 1.7, 11.2, Math.PI / 2 - 0.1, 2.6, 2, 807);
     berm('W', (zz) => sstep(8, 12, Math.abs(zz - 2.3)));
+    waterTower(-116, -44, 16, [1.12, 0.62, 0.5], 703);
+    billboard(-HW - 14, -40, Math.PI / 2, 721);
+    roadSign(-HW - 8, 8.5, -1.4, 0.35, 713); leanLamp(-HW - 13, -3.6, -Math.PI / 2, 0.2);
     container(-HW - 11.5, 0, -30, Math.PI / 2 + 0.05); container(-HW - 11.8, 0, -23.4, Math.PI / 2 - 0.08); container(-HW - 11.6, 2.6, -26.6, Math.PI / 2 + 0.2);
     container(-HW - 12, 0, 27, Math.PI / 2 + 0.12); container(-HW - 15, 0, 33.5, 0.4);
     container(-HW - 12.5, 0, -HD - 13, -0.25); container(-HW - 16.5, 0, -HD - 11.5, Math.PI / 2 - 0.3);
@@ -612,7 +759,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
       const a = Math.PI * 0.32 + sr() * Math.PI * 1.36, d = 235 + sr() * 210, x = Math.sin(a) * d, z = Math.cos(a) * d;
       if ((x > 0 && Math.abs(z - 2.3) < 18) || (z < 0 && Math.abs(x) < 18)) continue;
       placed++;
-      const TOW: RGB[] = [[0.98, 0.72, 0.62], [0.66, 0.8, 0.98], [0.96, 0.88, 0.6], [0.7, 0.9, 0.74], [0.88, 0.74, 0.92], [0.92, 0.9, 0.86]];
+      const TOW: RGB[] = [[0.92, 0.6, 0.48], [0.86, 0.7, 0.56], [0.8, 0.76, 0.72], [0.94, 0.66, 0.52], [0.74, 0.7, 0.7], [0.9, 0.78, 0.6]];
       const w = 12 + sr() * 22, dp = 10 + sr() * 16, h = 30 + sr() * 85, yaw = sr() * Math.PI, c = tint(TOW[Math.floor(sr() * TOW.length)], 0.92 + sr() * 0.12);
       {
         obox([x, h / 2, z], [w / 2, h / 2, dp / 2], yaw, 0, 0, 'farcity', c);

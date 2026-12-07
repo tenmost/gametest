@@ -8,7 +8,7 @@ import { HAZE, type SMat, buildSurroundings } from './layout';
 declare const BABYLON: any;
 
 const TEX: Partial<Record<SMat, EnvTex>> = { rock: 'rock', facade: 'facade', farcity: 'facade', concrete: 'concrete_wall', metal: 'industrial_metal', ground: 'ground_out', road: 'asphalt', corr: 'corrugated', roofc: 'roof_corr' };
-const TOONTEX: Partial<Record<SMat, ToonTex>> = { leaf: 'leaf', brick: 'brick' };
+const TOONTEX: Partial<Record<SMat, ToonTex>> = { leaf: 'leaf', brick: 'brick', wood: 'planks' };
 
 /** layout.ts writes triangles counter-clockwise around the outward normal (right-handed maths); Babylon's
  *  left-handed front face is the other order, so swap two corners of every triangle on upload. */
