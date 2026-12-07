@@ -1,6 +1,19 @@
 {
-  "current": "1.110.0",
+  "current": "1.111.0",
   "releases": [
+    {
+      "v": "1.111.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Colourful cartoon city and mountains",
+      "new": [
+        "The city around the map is now made of pastel cartoon buildings with blue windows, some broken or boarded up",
+        "The cliffs and mountains have warm painted rock layers",
+        "Concrete everywhere (ruins, tunnel, walls) is clean light cartoon concrete",
+        "Grass has fewer repeating bare spots"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.110.0",
       "game": "extraction-raid",

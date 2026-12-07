@@ -188,8 +188,8 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   };
 
   // ------------------------------------------------------------------ colours
-  const CONC: RGB = [0.86, 0.84, 0.8], CONC_D: RGB = [0.6, 0.58, 0.55], SOOT: RGB = [0.5, 0.48, 0.46];
-  const ROCK: RGB = [0.7, 0.65, 0.58], GRASS: RGB = [0.4, 0.46, 0.32], RUB: RGB = [0.74, 0.72, 0.7];
+  const CONC: RGB = [1.1, 1.08, 1.04], CONC_D: RGB = [0.86, 0.83, 0.79], SOOT: RGB = [0.62, 0.6, 0.58];
+  const ROCK: RGB = [1.12, 1.08, 1.04], GRASS: RGB = [0.7, 1.05, 0.48], RUB: RGB = [1.1, 1.06, 1.0]; // cartoon: textures carry the colour
   const BRICK: RGB = [0.78, 0.5, 0.4], RUST: RGB = [0.72, 0.52, 0.4], METAL: RGB = [0.78, 0.8, 0.82];
   const tint = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
@@ -198,7 +198,8 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
    *  collapsed in steps with floor slabs sticking out. Facade windows line up across slices. */
   const apartment = (x0: number, x1: number, z0: number, z1: number, H: number, damage: 'none' | 'roof' | 'cornerLo' | 'cornerHi', seed: number, soot = 1) => {
     const r = rng(seed), alongZ = z1 - z0 >= x1 - x0, L = alongZ ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(L / 3)), s = L / n;
-    const col = tint(CONC, soot * (0.9 + r() * 0.15));
+    const PASTEL: RGB[] = [[1.16, 0.96, 0.82], [0.9, 1.04, 1.14], [1.12, 1.06, 0.8], [0.94, 1.1, 0.92], [1.1, 0.92, 0.98], [1.04, 1.0, 0.96]];
+    const col = tint(PASTEL[Math.floor(r() * PASTEL.length)], Math.max(0.85, soot) * (0.95 + r() * 0.1)); // cartoon pastel per building
     const hs: number[] = [];
     for (let k = 0; k < n; k++) {
       let h = H;

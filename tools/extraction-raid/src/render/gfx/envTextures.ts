@@ -537,7 +537,7 @@ function rockTex(N: number) {
 
 // ---------------------------------------------------------------- CARTOON STYLE (Dec 2026, Dainis: bright, clean,
 // kid-friendly — like the cartoon depot). Painted directly, big simple shapes, no noise; NOT run through paintify.
-const TOON = new Set<string>(['ground_out', 'asphalt', 'paving']);
+const TOON = new Set<string>(['ground_out', 'asphalt', 'paving', 'facade', 'rock', 'concrete_wall']);
 const cs = (r: number, g: number, b: number, a = 1) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 /** Seamless soft blotch (drawn 9× so it wraps). */
 function tblot(g: CanvasRenderingContext2D, N: number, x: number, y: number, rad: number, col: string) {
@@ -570,13 +570,13 @@ function groundToon(N: number) {
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2300), k = N / 512;
   g.fillStyle = cs(138, 196, 92); g.fillRect(0, 0, N, N);
   for (let i = 0; i < 22; i++) tblot(g, N, r() * N, r() * N, N * (0.06 + r() * 0.14), r() < 0.5 ? 'rgba(170,220,110,0.55)' : 'rgba(96,160,70,0.45)');
-  for (let i = 0; i < 4; i++) tshape(g, N, r, r() * N, r() * N, N * (0.04 + r() * 0.05), N * (0.03 + r() * 0.04), cs(222, 196, 140), cs(160, 140, 96, 0.6), 2 * k);
+  for (let i = 0; i < 2; i++) tshape(g, N, r, r() * N, r() * N, N * (0.02 + r() * 0.025), N * (0.015 + r() * 0.02), cs(206, 190, 132), cs(150, 140, 96, 0.35), 1.5 * k); // small bare spots only
   for (let i = 0; i < 260; i++) { // grass strokes: light tips, dark roots
     const x = r() * N, y = r() * N, h = (5 + r() * 7) * k, lean = (r() - 0.5) * 4 * k;
     g.strokeStyle = r() < 0.5 ? 'rgba(80,140,58,0.8)' : 'rgba(186,232,128,0.85)'; g.lineWidth = Math.max(1, 1.6 * k); g.lineCap = 'round';
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean, y - h); g.stroke();
   }
-  for (let i = 0; i < 40; i++) { const x = r() * N, y = r() * N, s = (2 + r() * 2.5) * k; g.fillStyle = 'rgba(120,110,96,0.8)'; g.beginPath(); g.ellipse(x, y + s * 0.4, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(230,226,214,1)'; g.beginPath(); g.ellipse(x, y, s * 0.8, s * 0.55, 0, 0, Math.PI * 2); g.fill(); }
+  for (let i = 0; i < 14; i++) { const x = r() * N, y = r() * N, s = (1.5 + r() * 2) * k; g.fillStyle = 'rgba(120,110,96,0.8)'; g.beginPath(); g.ellipse(x, y + s * 0.4, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(230,226,214,1)'; g.beginPath(); g.ellipse(x, y, s * 0.8, s * 0.55, 0, 0, Math.PI * 2); g.fill(); }
   return c;
 }
 /** Cartoon road: clean blue-grey asphalt, soft tone patches, a couple of neat repair patches and simple cracks. 12 m. */
@@ -604,6 +604,74 @@ function pavingToon(N: number) {
     g.fillStyle = 'rgba(120,96,70,0.28)'; g.fillRect(px, py + w - b, w, b); g.fillRect(px + w - b, py, b, w); // shaded bottom-right
     if (r() < 0.22) { g.fillStyle = 'rgba(150,120,90,0.18)'; g.beginPath(); g.ellipse(px + w * (0.3 + r() * 0.4), py + w * (0.3 + r() * 0.4), w * 0.18, w * 0.12, r() * 3, 0, Math.PI * 2); g.fill(); }
   }
+  return c;
+}
+
+/** Cartoon facade (12 m tile = 4 bays × 4 floors): near-white walls (vertex colour gives each building its pastel),
+ *  floor bands with lit tops, chunky framed windows: blue glass with a glint / broken / boarded / burnt. */
+function facadeToon(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2600), C = 4, cw = N / C, k = N / 512;
+  g.fillStyle = cs(238, 232, 222); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 10; i++) tblot(g, N, r() * N, r() * N, N * (0.08 + r() * 0.12), r() < 0.5 ? 'rgba(255,252,244,0.5)' : 'rgba(214,206,194,0.35)');
+  for (let fy = 0; fy < C; fy++) {
+    const y0 = fy * cw;
+    g.fillStyle = cs(206, 198, 186); g.fillRect(0, y0 + cw - 7 * k, N, 7 * k); // floor band
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(0, y0 + cw - 7 * k, N, 2 * k);
+    for (let bx = 0; bx < C; bx++) {
+      const x0 = bx * cw + cw * 0.24, w = cw * 0.52, wy = y0 + cw * 0.22, h = cw * 0.5, st = r();
+      g.fillStyle = cs(150, 132, 112); g.fillRect(x0 - 5 * k, wy - 5 * k, w + 10 * k, h + 10 * k); // frame
+      g.fillStyle = cs(250, 246, 236); g.fillRect(x0 - 5 * k, wy - 5 * k, w + 10 * k, 3 * k);
+      g.fillStyle = cs(236, 228, 214); g.fillRect(x0 - 8 * k, wy + h + 5 * k, w + 16 * k, 5 * k); // sill
+      if (st < 0.5) { // glass
+        const gr = g.createLinearGradient(0, wy, 0, wy + h); gr.addColorStop(0, cs(120, 190, 230)); gr.addColorStop(1, cs(70, 130, 190));
+        g.fillStyle = gr; g.fillRect(x0, wy, w, h);
+        g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.moveTo(x0 + w * 0.12, wy + h * 0.75); g.lineTo(x0 + w * 0.3, wy + h * 0.15); g.lineTo(x0 + w * 0.4, wy + h * 0.15); g.lineTo(x0 + w * 0.22, wy + h * 0.75); g.fill();
+        g.fillStyle = cs(150, 132, 112); g.fillRect(x0 + w / 2 - 2 * k, wy, 4 * k, h);
+      } else if (st < 0.7) { // broken: dark inside, a few glass shards
+        g.fillStyle = cs(46, 56, 78); g.fillRect(x0, wy, w, h);
+        g.fillStyle = cs(140, 200, 235);
+        g.beginPath(); g.moveTo(x0, wy); g.lineTo(x0 + w * 0.4, wy); g.lineTo(x0 + w * 0.15, wy + h * 0.45); g.lineTo(x0, wy + h * 0.6); g.fill();
+        g.beginPath(); g.moveTo(x0 + w, wy + h); g.lineTo(x0 + w * 0.55, wy + h); g.lineTo(x0 + w * 0.8, wy + h * 0.5); g.fill();
+      } else if (st < 0.88) { // boarded up
+        g.fillStyle = cs(46, 56, 78); g.fillRect(x0, wy, w, h);
+        for (let b = 0; b < 3; b++) { const by = wy + h * (0.12 + b * 0.3), t = 0.9 + r() * 0.2; g.save(); g.translate(x0 + w / 2, by); g.rotate((r() - 0.5) * 0.25); g.fillStyle = cs(206 * t, 150 * t, 92 * t); g.fillRect(-w * 0.58, 0, w * 1.16, h * 0.2); g.fillStyle = 'rgba(255,230,190,0.5)'; g.fillRect(-w * 0.58, 0, w * 1.16, 2 * k); g.restore(); }
+      } else { // burnt: dark window, soot plume above
+        g.fillStyle = cs(40, 40, 46); g.fillRect(x0, wy, w, h);
+        g.fillStyle = 'rgba(70,64,62,0.45)'; g.beginPath(); g.ellipse(x0 + w / 2, wy - h * 0.15, w * 0.55, h * 0.4, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+  for (let i = 0; i < 3; i++) tcrack(g, N, r, r() * N, r() * N, N * 0.08, Math.max(1.5, 1.8 * k));
+  return c;
+}
+/** Cartoon rock: warm painted strata (ochre / terracotta / sand) with wavy edges, lit band tops, a few cracks. 16 m. */
+function rockToon(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2700), k = N / 512;
+  const pal: [number, number, number][] = [[214, 150, 96], [196, 116, 84], [228, 186, 128], [204, 136, 92], [186, 128, 100]];
+  let y = 0, i = 0;
+  while (y < N) {
+    const h = N * (0.06 + r() * 0.1), col = pal[i++ % pal.length], t = 0.92 + r() * 0.14, ph = r() * 6, amp = h * 0.18;
+    const edge = (x: number, yy: number) => yy + Math.sin((x / N) * Math.PI * 2 * 2 + ph) * amp + Math.sin((x / N) * Math.PI * 2 * 5 + ph * 2) * amp * 0.4;
+    g.fillStyle = cs(col[0] * t, col[1] * t, col[2] * t); g.beginPath(); g.moveTo(0, edge(0, y));
+    for (let x = 0; x <= N; x += N / 32) g.lineTo(x, edge(x, y)); g.lineTo(N, N + amp * 2); g.lineTo(0, N + amp * 2); g.fill();
+    g.strokeStyle = 'rgba(255,236,200,0.55)'; g.lineWidth = 3 * k; g.beginPath(); for (let x = 0; x <= N; x += N / 32) (x ? g.lineTo(x, edge(x, y) + 2 * k) : g.moveTo(x, edge(x, y) + 2 * k)); g.stroke();
+    g.strokeStyle = 'rgba(110,60,40,0.35)'; g.lineWidth = 2 * k; g.beginPath(); for (let x = 0; x <= N; x += N / 32) (x ? g.lineTo(x, edge(x, y)) : g.moveTo(x, edge(x, y))); g.stroke();
+    y += h;
+  }
+  for (let j = 0; j < 7; j++) tcrack(g, N, r, r() * N, r() * N, N * (0.06 + r() * 0.08), Math.max(1.5, 2 * k));
+  return c;
+}
+/** Cartoon concrete: clean warm light grey, soft patches, formwork panel joints, tie-hole dots, a few cracks. 4 m. */
+function concreteToon(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2800), k = N / 512;
+  g.fillStyle = cs(214, 208, 198); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 14; i++) tblot(g, N, r() * N, r() * N, N * (0.08 + r() * 0.14), r() < 0.5 ? 'rgba(232,228,220,0.6)' : 'rgba(186,180,170,0.4)');
+  for (const t of [0, 0.5]) { // panel joints (1 per 2 m), lit edge
+    g.fillStyle = 'rgba(150,144,134,0.8)'; g.fillRect(0, t * N, N, 3 * k); g.fillRect(t * N, 0, 3 * k, N);
+    g.fillStyle = 'rgba(250,248,240,0.7)'; g.fillRect(0, t * N + 3 * k, N, 2 * k); g.fillRect(t * N + 3 * k, 0, 2 * k, N);
+  }
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = 'rgba(140,134,124,0.7)'; g.beginPath(); g.arc((x + 0.5) * N / 4, (y + 0.5) * N / 4, 3 * k, 0, Math.PI * 2); g.fill(); }
+  for (let i = 0; i < 3; i++) tcrack(g, N, r, r() * N, r() * N, N * 0.12, Math.max(1.5, 2 * k));
   return c;
 }
 
@@ -810,9 +878,9 @@ function garageFloor(N: number) {
 }
 
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
-  concrete_wall: concreteWall, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
+  concrete_wall: concreteToon, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
   crate_wood: crateWood, shelf_metal: shelfMetal, concrete_pillar: concretePillar, cardboard, decals,
-  facade, rock: rockTex, ground_out: groundToon, asphalt: asphaltToon, paving: pavingToon, vehicle,
+  facade: facadeToon, rock: rockToon, ground_out: groundToon, asphalt: asphaltToon, paving: pavingToon, vehicle,
   corrugated, roof_corr: roofCorr, garage_floor: garageFloor,
 };
 
