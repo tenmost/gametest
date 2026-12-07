@@ -10,7 +10,7 @@
    and any element that is or sits inside [data-light-keep] / class .jjKeep keeps its colours (v1.126.0: per element, not only per rule). */
 (function(){
   var KEY='jj_theme', D=document, H=D.documentElement;
-  var PATH=location.pathname.replace(/index\.html$/,''), CK='jj_lt:'+PATH, VER='6';
+  var PATH=location.pathname.replace(/index\.html$/,''), CK='jj_lt:'+PATH, VER='8';
   function get(){try{return localStorage.getItem(KEY)==='light'?'light':'dark'}catch(e){return 'dark'}}
   function set(v){try{localStorage.setItem(KEY,v)}catch(e){}}
   var mode=get(); H.setAttribute('data-jjtheme',mode);
@@ -62,8 +62,9 @@
     'border-left-color':'o','outline-color':'o','column-rule-color':'o','box-shadow':'s','text-shadow':'s'};
   function brightBg(st){ // a bright, saturated background (gold buttons, coral pills): keep that rule's dark text
     var bg=(st.getPropertyValue('background-color')||'')+' '+(st.getPropertyValue('background-image')||'');
-    var m,re=/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/g,hit=false;
-    while((m=re.exec(bg))){var x=hsl(+m[1],+m[2],+m[3]);if(x[2]>.45&&x[1]>.35)hit=true;}
+    var m,re=/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?/g,hit=false;
+    // a see-through tint (alpha < .6) is not a bright button: its text must still turn dark
+    while((m=re.exec(bg))){var x=hsl(+m[1],+m[2],+m[3]);if(x[2]>.45&&x[1]>.35&&(m[4]==null||+m[4]>=.6))hit=true;}
     return hit;
   }
   var scope=(H.getAttribute('data-light-scope')||'').split(',').map(function(s){return s.trim()}).filter(Boolean);
@@ -87,8 +88,10 @@
           var st=r.style,decl='',keepText=brightBg(st);
           for(var j=0;j<st.length;j++){var p=st[j],role=PROPS[p];
             if(!role&&p.indexOf('--')===0)role='v';
-            if(!role)continue;if(role==='t'&&keepText)continue;
+            if(!role)continue;
             var val=st.getPropertyValue(p);if(!val)continue;
+            // bright button: keep its dark text, but re-declare it so the stronger light rules (a, .x a …) can't win over it
+            if(role==='t'&&keepText){decl+=p+':'+val+(st.getPropertyPriority(p)?'!important':'')+';';continue;}
             var nv=mapVal(val,role);if(nv==null)continue;
             decl+=p+':'+nv+(st.getPropertyPriority(p)?'!important':'')+';';
           }

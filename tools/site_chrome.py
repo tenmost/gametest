@@ -26,7 +26,7 @@ CATS = [  # (hash, icon, name, games) — the catalog filters its grid by #hash
     ('online', '👥', 'Play online', ['dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']),
 ]
 
-VER = '2'
+VER = '3'
 
 
 def head_links():

@@ -1,15 +1,131 @@
 {
-  "current": "1.134.0",
+  "current": "1.134.1",
   "releases": [
-    {"v": "1.134.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: real footsteps and monster growls", "new": ["Real recorded footsteps: grass, crunchy forest leaves, dirt paths, concrete, wooden floors, metal containers and sand all sound different.", "The bosses growl like monsters and stomp with heavy steps.", "Other enemies sometimes laugh at you — but not all the time."], "fixed": ["Removed the robot voices and the extra beeps and bloops. The axe, crate hits and both shooters still have their sounds."]},
-    {"v": "1.133.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: a brighter, happier lobby", "new": ["The lobby is now a sunny forest camp with a tent, a campfire, string lights and a watchtower behind your character.", "New cartoon look for every lobby screen: a big orange PLAY button, blue panels, a level bar on your profile and icons for every loadout slot.", "The stash, statistics and settings screens use the same bright colours."], "fixed": []},
-    {"v": "1.132.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: an ancient forest in the north", "new": ["The north is now an ancient forest: enormous trees with trunks 3–6 metres thick, twisted bark, huge branches over the trails and a thick roof of leaves", "Giant roots snake across the ground, and some form arches you can walk under", "Giant fallen trees and bushes big enough to hide inside (enemies can't see you in them)", "Narrow winding trails between the giants, with several routes from every north spawn", "The grey concrete walls at the spawns are gone: the same cover is now giant boulders and huge fallen trunks"], "fixed": []},
-    {"v": "1.131.1", "game": "stunt-bike", "date": "2026-12-07", "title": "Stunt Bike: the first level has a real jump", "new": ["Level 1 now has a jump — just holding GAS won't get you through any more. In the air let go of GAS (or tap BRAKE) so you land on both wheels"], "fixed": []},
-    {"v": "1.131.0", "game": "site", "date": "2026-12-07", "title": "Your progress on the account page", "new": ["My account now shows your progress in every game: stars and levels in Stunt Bike, jobs and money in Moving Day, wins and losses in Dragon Blaze, Sea Battle and Four in a Row, and the hardest computer you have beaten", "Dragon Blaze, Sea Battle and Four in a Row now remember your wins and losses on this device"], "fixed": ["The PLAY buttons on My account are clear again in light mode"]},
-    {"v": "1.130.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: a playground and a basketball court in the south", "new": ["A basketball court with lines, two hoops with nets, low stone walls and benches", "A fenced playground with swings, a slide and a climbing frame (three gates in the colourful fence)", "A covered picnic shelter with tables east of exit D, plus more picnic tables", "Footpaths from every south spawn and from the pavement to all of it, with trees and bushes round the edges"], "fixed": []},
-    {"v": "1.129.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: a park behind the main shop", "new": ["A park between the main shop and the road: winding footpaths, big and small trees, flower beds with low stone walls, benches on little paved pads and bins", "A wooden gazebo with a picnic table — sometimes there is loot on the table", "A footpath from the park past Warehouse 2 joins the path by the military base, so there is a new way across the map"], "fixed": ["The bench south of Warehouse 2 now looks onto a footpath instead of an empty field"]},
-    {"v": "1.128.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: wild outskirts in the north", "new": ["The north of the map is now wild land: huge old trees with very thick trunks, wide low trees, tall thin trees, half-dead trees with snapped tops, fallen trunks with their roots torn out, and stumps", "Big rock formations you can hide behind standing up, plus small grassy hills you can walk up", "Winding dirt paths from every north spawn to the pavement, round exit B, and through the gap between the military base and Warehouse 2", "Lots more bushes, grass and flowers along the paths"], "fixed": []},
-    {"v": "1.127.1", "game": "site", "date": "2026-12-07", "title": "Game pictures stay the same in light mode", "new": [], "fixed": ["In light mode the game pictures on the home page (Sea Battle, Four in a Row, Dragon Blaze, Moving Day…) keep their real colours"]},
+    {
+      "v": "1.134.1",
+      "game": "site",
+      "date": "2026-12-07",
+      "title": "Light mode polish",
+      "new": [],
+      "fixed": [
+        "Light mode: the ☰ menu button in the top-left corner is easy to see now",
+        "Light mode: the page you are on in the left menu has dark, readable text",
+        "Light mode: PLAY and LOG IN buttons have readable dark text again"
+      ]
+    },
+    {
+      "v": "1.134.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: real footsteps and monster growls",
+      "new": [
+        "Real recorded footsteps: grass, crunchy forest leaves, dirt paths, concrete, wooden floors, metal containers and sand all sound different.",
+        "The bosses growl like monsters and stomp with heavy steps.",
+        "Other enemies sometimes laugh at you — but not all the time."
+      ],
+      "fixed": [
+        "Removed the robot voices and the extra beeps and bloops. The axe, crate hits and both shooters still have their sounds."
+      ]
+    },
+    {
+      "v": "1.133.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: a brighter, happier lobby",
+      "new": [
+        "The lobby is now a sunny forest camp with a tent, a campfire, string lights and a watchtower behind your character.",
+        "New cartoon look for every lobby screen: a big orange PLAY button, blue panels, a level bar on your profile and icons for every loadout slot.",
+        "The stash, statistics and settings screens use the same bright colours."
+      ],
+      "fixed": []
+    },
+    {
+      "v": "1.132.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: an ancient forest in the north",
+      "new": [
+        "The north is now an ancient forest: enormous trees with trunks 3–6 metres thick, twisted bark, huge branches over the trails and a thick roof of leaves",
+        "Giant roots snake across the ground, and some form arches you can walk under",
+        "Giant fallen trees and bushes big enough to hide inside (enemies can't see you in them)",
+        "Narrow winding trails between the giants, with several routes from every north spawn",
+        "The grey concrete walls at the spawns are gone: the same cover is now giant boulders and huge fallen trunks"
+      ],
+      "fixed": []
+    },
+    {
+      "v": "1.131.1",
+      "game": "stunt-bike",
+      "date": "2026-12-07",
+      "title": "Stunt Bike: the first level has a real jump",
+      "new": [
+        "Level 1 now has a jump — just holding GAS won't get you through any more. In the air let go of GAS (or tap BRAKE) so you land on both wheels"
+      ],
+      "fixed": []
+    },
+    {
+      "v": "1.131.0",
+      "game": "site",
+      "date": "2026-12-07",
+      "title": "Your progress on the account page",
+      "new": [
+        "My account now shows your progress in every game: stars and levels in Stunt Bike, jobs and money in Moving Day, wins and losses in Dragon Blaze, Sea Battle and Four in a Row, and the hardest computer you have beaten",
+        "Dragon Blaze, Sea Battle and Four in a Row now remember your wins and losses on this device"
+      ],
+      "fixed": [
+        "The PLAY buttons on My account are clear again in light mode"
+      ]
+    },
+    {
+      "v": "1.130.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: a playground and a basketball court in the south",
+      "new": [
+        "A basketball court with lines, two hoops with nets, low stone walls and benches",
+        "A fenced playground with swings, a slide and a climbing frame (three gates in the colourful fence)",
+        "A covered picnic shelter with tables east of exit D, plus more picnic tables",
+        "Footpaths from every south spawn and from the pavement to all of it, with trees and bushes round the edges"
+      ],
+      "fixed": []
+    },
+    {
+      "v": "1.129.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: a park behind the main shop",
+      "new": [
+        "A park between the main shop and the road: winding footpaths, big and small trees, flower beds with low stone walls, benches on little paved pads and bins",
+        "A wooden gazebo with a picnic table — sometimes there is loot on the table",
+        "A footpath from the park past Warehouse 2 joins the path by the military base, so there is a new way across the map"
+      ],
+      "fixed": [
+        "The bench south of Warehouse 2 now looks onto a footpath instead of an empty field"
+      ]
+    },
+    {
+      "v": "1.128.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: wild outskirts in the north",
+      "new": [
+        "The north of the map is now wild land: huge old trees with very thick trunks, wide low trees, tall thin trees, half-dead trees with snapped tops, fallen trunks with their roots torn out, and stumps",
+        "Big rock formations you can hide behind standing up, plus small grassy hills you can walk up",
+        "Winding dirt paths from every north spawn to the pavement, round exit B, and through the gap between the military base and Warehouse 2",
+        "Lots more bushes, grass and flowers along the paths"
+      ],
+      "fixed": []
+    },
+    {
+      "v": "1.127.1",
+      "game": "site",
+      "date": "2026-12-07",
+      "title": "Game pictures stay the same in light mode",
+      "new": [],
+      "fixed": [
+        "In light mode the game pictures on the home page (Sea Battle, Four in a Row, Dragon Blaze, Moving Day…) keep their real colours"
+      ]
+    },
     {
       "v": "1.127.0",
       "game": "extraction-raid",
@@ -24,8 +140,28 @@
       ],
       "fixed": []
     },
-    {"v": "1.126.1", "game": "site", "date": "2026-12-07", "title": "Light mode leaves the games alone", "new": [], "fixed": ["Switching the website to light mode no longer changes colours around the game — the game window and the bar under it stay dark"]},
-    {"v": "1.126.0", "game": "stunt-bike", "date": "2026-12-07", "title": "Stunt Bike: real riding skill", "new": ["The bike no longer lands by itself — in the air GAS tips the bike forward and BRAKE tips it back, so you have to land on both wheels", "Riding fast over bumps and small hills now throws you into the air — just holding gas won't get you through any more", "Flips: hold BRAKE on a big jump, then tap GAS to stop the spin and land"], "fixed": []},
+    {
+      "v": "1.126.1",
+      "game": "site",
+      "date": "2026-12-07",
+      "title": "Light mode leaves the games alone",
+      "new": [],
+      "fixed": [
+        "Switching the website to light mode no longer changes colours around the game — the game window and the bar under it stay dark"
+      ]
+    },
+    {
+      "v": "1.126.0",
+      "game": "stunt-bike",
+      "date": "2026-12-07",
+      "title": "Stunt Bike: real riding skill",
+      "new": [
+        "The bike no longer lands by itself — in the air GAS tips the bike forward and BRAKE tips it back, so you have to land on both wheels",
+        "Riding fast over bumps and small hills now throws you into the air — just holding gas won't get you through any more",
+        "Flips: hold BRAKE on a big jump, then tap GAS to stop the spin and land"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.125.0",
       "game": "extraction-raid",
