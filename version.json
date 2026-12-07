@@ -1,6 +1,7 @@
 {
-  "current": "1.127.0",
+  "current": "1.127.1",
   "releases": [
+    {"v": "1.127.1", "game": "site", "date": "2026-12-07", "title": "Game pictures stay the same in light mode", "new": [], "fixed": ["In light mode the game pictures on the home page (Sea Battle, Four in a Row, Dragon Blaze, Moving Day…) keep their real colours"]},
     {
       "v": "1.127.0",
       "game": "extraction-raid",
