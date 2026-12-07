@@ -1,6 +1,17 @@
 {
-  "current": "1.120.0",
+  "current": "1.121.0",
   "releases": [
+    {
+      "v": "1.121.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "New look for your survivor",
+      "new": [
+        "Your survivor has a brand-new cartoon look: red scarf, blue vest, leather straps, belt pouches, knee pads and laced boots",
+        "Real eyes, eyebrows and a smile on the face, and rounder arms and legs"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.120.0",
       "game": "extraction-raid",

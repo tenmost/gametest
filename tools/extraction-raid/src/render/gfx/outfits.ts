@@ -5,6 +5,7 @@ import { Geo, type V3, mix, shade } from './geo';
 import { T } from './atlas';
 import type { BoneName } from './rig';
 import { BONE, restLayout } from './rig';
+import { heroBody, playerStyle } from './toonBody';
 
 export type ClassKey = 'player' | 'scavenger' | 'bandit' | 'elite' | 'boss' | 'brute';
 export interface GearLook { material: 'wood' | 'leather' | 'steel'; tier: number } // tier 0 common … 4 legendary
@@ -65,6 +66,14 @@ function palette(cls: ClassKey, seed: number): Palette {
 // ---------------------------------------------------------------- the body
 export function paintCharacter(g: Geo, at: At, look: Look) {
   const P = palette(look.cls, look.seed), bulk = buildOf(look.cls).bulk, wide = buildOf(look.cls).width;
+  if (look.cls === 'player') { // cartoon survivor body (toonBody.ts)
+    const st = playerStyle(look.seed);
+    if (look.armor) { st.vest = null; st.crossStrap = false; } // armour is worn instead of the vest
+    heroBody(g, at, st, bulk, wide);
+    if (look.armor) paintArmor(g, at, look.armor, look.cls);
+    if (look.helmet) paintHelmet(g, at, look.helmet, look.cls);
+    return;
+  }
   const b = (n: BoneName) => BONE[n];
   const big = look.cls === 'boss' || look.cls === 'brute';
 
@@ -140,7 +149,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
     g.box(0.158 * bulk, 0.21, 0.165 * bulk, { p: at(sh, [0, -0.31, 0]) }, { c: P.boots, t: T.LEATHER, bone: b(sh) }, { bev: 0.03 });
     g.box(0.15 * bulk, 0.1, 0.27 * bulk, { p: at(ft, [0, 0.0, 0.05]) }, { c: P.boots, t: T.LEATHER, bone: b(ft) }, { bev: 0.035, top: [0.92, 0.85] });
     g.box(0.158 * bulk, 0.028, 0.282 * bulk, { p: at(ft, [0, -0.037, 0.05]) }, { c: shade(P.boots, 0.55), t: T.RUST, bone: b(ft) }, { bev: 0.008 });
-    if (look.cls === 'player') g.box(0.05, 0.13, 0.12, { p: at(th, [s * 0.085, -0.23, 0.01]) }, { c: shade(P.pants, 0.85), t: T.CLOTH, bone: b(th) }, { bev: 0.02 }); // cargo pocket
+
   }
 
   classExtras(g, at, look, P);
