@@ -17,8 +17,11 @@ import type { Box } from './mapData';
 import { type R2, toWorld, vehicleBoxes } from './district';
 import { type GWall, wallBoxes } from './garage';
 
-export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail';
-export interface MStack { x0: number; z0: number; x1: number; z1: number; h: number; kind: 'ammo' | 'crate' }
+export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail' | 'crate' | 'tank' | 'barrel';
+/** Cartoon supply crate (drawn by the toon kit): centre, size, what it stands on; army = painted green, else wood. */
+export interface MCrate { x: number; z: number; s: number; y: number; army: boolean }
+/** Parked tank (look only, solid hull + turret): local +z = nose; turret turned by `gun` (radians). */
+export const TANK = { hw: 1.65, hl: 3.4, hull: 1.55, turret: { r: 1.15, z: -0.3, y0: 1.55, y1: 2.35 }, gunLen: 3.6 };
 /** Guard tower: square platform (centre, half size, deck height), roof height. No stairs (Dainis: nobody climbs them) — only the sentry stands up there. */
 export interface MTower { x: number; z: number; half: number; deck: number; roof: number; crew: boolean; ladder: { x: number; z: number; axis: 'x' | 'z' } }
 export interface MJersey { x: number; z: number; yaw: number }
@@ -38,7 +41,8 @@ export interface Military {
     hole: R2; balcony: R2; van: { x: number; z: number; yaw: number } };
   net: { x0: number; z0: number; x1: number; z1: number; y: number };
   trucks: { x: number; z: number; yaw: number }[];
-  stacks: MStack[];
+  crates: MCrate[];
+  tank: { x: number; z: number; yaw: number; gun: number };
   area: { min: V3; max: V3 };
   scav: V3[];
   guards: V3[];
@@ -109,10 +113,10 @@ export function buildMilitary(hw: number): Military {
     [X0, Z0, X0, Z1],
   ];
   const sandbags: R2[] = [
-    [-65.4, 16.6, -62.8, 17.3], [-55.2, 16.6, -52.6, 17.3], // either side behind the gate
-    [-58.6, 41.2, -56.4, 41.9], // in front of the command building, west
+    [-66.6, 16.5, -62.9, 17.4], [-55.1, 16.5, -51.4, 17.4], // either side behind the gate
+    [-59.6, 40.9, -55.6, 41.8], // in front of the command building, west
   ];
-  const rings = [{ x: -66.5, z: 34.5, r: 1.6, h: 1.0, gap: Math.PI * 0.8, gw: 0.5 }, { x: -50.5, z: 61.8, r: 1.6, h: 1.0, gap: -Math.PI / 2, gw: 0.5 }];
+  const rings = [{ x: -66.0, z: 34.5, r: 2.0, h: 1.3, gap: Math.PI * 0.8, gw: 0.5 }, { x: -50.5, z: 61.6, r: 2.0, h: 1.3, gap: -Math.PI / 2, gw: 0.5 }];
   const jerseys: MJersey[] = [
     { x: -64.6, z: 11.2, yaw: 0.12 }, { x: -53.4, z: 11.2, yaw: -0.12 }, { x: -59.0, z: 9.1, yaw: 0 }, // gate chicane outside (road edge 6.8)
     { x: -63.6, z: 15.6, yaw: 0 }, { x: -54.4, z: 15.6, yaw: 0 }, // just inside the pillars
@@ -124,16 +128,17 @@ export function buildMilitary(hw: number): Military {
   const net = { x0: -67, z0: 22.2, x1: -59.6, z1: 28.4, y: 2.75 };
   const trucks = [{ x: -51.2, z: 30.4, yaw: 0.14 }, { x: -52.6, z: 57.2, yaw: Math.PI / 2 }];
   const barrels: [number, number][] = [[-45.6, 55.6], [-45.0, 56.1], [-79.4, 54.0], [-78.8, 54.5], [-79.5, 54.9], [-60.4, 27.6], [-61.0, 27.8], [-43.0, 66.6], [-42.9, 67.3], [-54.6, 25.4], [-54.0, 25.8], [-79.3, 16.0]];
-  const stacks: MStack[] = [
-    { x0: -66.4, z0: 22.8, x1: -65.0, z1: 23.8, h: 1.2, kind: 'ammo' }, { x0: -64.4, z0: 22.8, x1: -63.0, z1: 23.8, h: 0.6, kind: 'ammo' }, // under the net
-    { x0: -66.4, z0: 25.9, x1: -65.0, z1: 26.9, h: 0.6, kind: 'ammo' }, { x0: -62.6, z0: 25.6, x1: -61.4, z1: 26.8, h: 1.2, kind: 'crate' },
-    { x0: -64.0, z0: 27.3, x1: -62.8, z1: 28.0, h: 0.6, kind: 'ammo' },
-    { x0: -74.6, z0: 46.0, x1: -73.2, z1: 47.0, h: 1.2, kind: 'ammo' }, { x0: -72.9, z0: 46.0, x1: -71.7, z1: 47.2, h: 0.6, kind: 'crate' },
-    { x0: -44.6, z0: 47.0, x1: -43.2, z1: 48.0, h: 0.6, kind: 'ammo' },
-    { x0: -73.6, z0: 24.0, x1: -72.2, z1: 25.0, h: 1.2, kind: 'ammo' }, { x0: -73.6, z0: 25.3, x1: -72.4, z1: 26.5, h: 0.6, kind: 'crate' },
-    { x0: -48.6, z0: 21.6, x1: -47.2, z1: 22.6, h: 0.6, kind: 'ammo' },
-    { x0: -46.0, z0: 44.6, x1: -45.4, z1: 45.6, h: 0.6, kind: 'ammo' }, { x0: -46.0, z0: 45.8, x1: -45.4, z1: 46.8, h: 1.0, kind: 'ammo' }, // supply boxes inside
-  ];
+  // supply crates (v1.119.0, Dainis: "too small to hide behind"): chunky cartoon crates 1.1 / 1.5 m, stacked
+  const L = 1.5, M = 1.1, S = 0.8, crates: MCrate[] = [];
+  const put = (x: number, z: number, sz: number, on = 0, army = true) => crates.push({ x, z, s: sz, y: on, army });
+  put(-66.0, 23.2, L); put(-66.05, 23.15, S, L, false); put(-61.6, 26.6, L, 0, false); put(-63.4, 27.6, M); // under the net
+  put(-73.8, 46.6, L); put(-72.15, 46.5, M, 0, false); put(-73.8, 46.6, M, L); // west, by the building
+  put(-43.7, 47.5, M); // east, behind the command building
+  put(-72.9, 24.4, L); put(-72.9, 24.4, S, L, false); put(-72.95, 26.0, M, 0, false); // south-west
+  put(-49.0, 22.2, L, 0, false); put(-49.0, 22.2, M, L); // by the south-east tower
+  put(-57.5, 31.2, L); put(-56.0, 31.0, M, 0, false); // open yard: cover in the middle
+  put(-45.6, 45.0, S, 0, false); put(-45.6, 45.85, S); // inside the command building
+  const tank = { x: -73.5, z: 36.6, yaw: Math.PI, gun: -0.75 }; // nose south, gun turned toward the gate
 
   // ---- collision (+ look of each box)
   const boxes: Box[] = [], vis: Military['vis'] = [];
@@ -185,7 +190,7 @@ export function buildMilitary(hw: number): Military {
   }
   for (const x of [gate.x0, gate.x1]) add(B(x - gate.pillar / 2, 0, gate.z - gate.pillar / 2, x + gate.pillar / 2, gate.h, gate.z + gate.pillar / 2), 'concrete');
   for (const [x0, z0, x1, z1] of fence) add(B(x0 - 0.12, 0, z0 - 0.12, x1 + 0.12, fenceH, z1 + 0.12), 'fence');
-  for (const r of sandbags) add(B(r[0], 0, r[1], r[2], 1.05, r[3]), 'sand');
+  for (const r of sandbags) add(B(r[0], 0, r[1], r[2], 1.3, r[3]), 'sand');
   // the boom: closed part of the gate — too high to jump or duck through (only the open part leads in)
   add(B(gate.boom[0], 0, gate.z - 0.12, gate.boom[1], 2.2, gate.z + 0.12, 'hidden'), 'boom');
   for (const g of rings) { // ring of sandbags: 12 short segments, the gap left open
@@ -193,7 +198,7 @@ export function buildMilitary(hw: number): Military {
       const a = ((k + 0.5) / 12) * Math.PI * 2, d = Math.atan2(Math.sin(a - g.gap), Math.cos(a - g.gap));
       if (Math.abs(d) < g.gw) continue;
       const x = g.x + Math.sin(a) * g.r, z = g.z + Math.cos(a) * g.r;
-      add(B(x - 0.35, 0, z - 0.35, x + 0.35, g.h, z + 0.35), 'sand');
+      add(B(x - 0.45, 0, z - 0.45, x + 0.45, g.h, z + 0.45), 'sand');
     }
   }
   for (const j of jerseys) add(obb(j.x, j.z, 1.0, 0.3, j.yaw, 0, 0.85, 0.02), 'barrier');
@@ -204,8 +209,11 @@ export function buildMilitary(hw: number): Military {
     };
     sec(T.cargo.z0, T.cargo.z1, T.cargo.top, 3, 'canvas'); sec(T.cab.z0, T.cab.z1, T.cab.top, 1, 'truck'); sec(T.bonnet.z0, T.bonnet.z1, T.bonnet.top, 1, 'truck');
   }
-  for (const [x, z] of barrels) add(B(x - 0.27, 0, z - 0.27, x + 0.27, 0.9, z + 0.27), 'olive');
-  for (const s of stacks) add(B(s.x0, 0, s.z0, s.x1, s.h, s.z1), s.kind === 'ammo' ? 'olive' : 'wood');
+  for (const [x, z] of barrels) add(B(x - 0.3, 0, z - 0.3, x + 0.3, 0.95, z + 0.3), 'barrel');
+  for (const c of crates) add(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2), 'crate');
+  // the tank: hull (tracks + body) + turret are solid; the gun is above head height
+  add(obb(tank.x, tank.z, TANK.hw, TANK.hl, tank.yaw, 0, TANK.hull, 0.02), 'tank');
+  { const [tx, tz] = toWorld(tank.x, tank.z, tank.yaw, 0, TANK.turret.z), r = TANK.turret.r; add(B(tx - r, TANK.turret.y0, tz - r, tx + r, TANK.turret.y1, tz + r), 'tank'); }
   for (const [x, z] of [[-79.6, 14.8], [-43.0, 71.2], [-79.6, 46.0]]) add(B(x - 0.12, 0, z - 0.12, x + 0.12, 6.4, z + 0.12), 'metal'); // flood lights
 
   const guards = [v3(-59.5, 0, 33), v3(-48.5, 0, 41), v3(-66.5, 0, 47.5)];
@@ -225,7 +233,7 @@ export function buildMilitary(hw: number): Military {
     { x: -62.6, z: 58.2, y: U, tier: 'high' as const }]; // upstairs
 
   return {
-    yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, stacks,
+    yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, crates, tank,
     area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
   };
 }

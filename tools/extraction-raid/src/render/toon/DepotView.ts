@@ -319,6 +319,14 @@ function signTexture(scene: any, depots: Depot[]) {
   return t;
 }
 
+/** Army crates: painted greens (army) or plain wood, lit like the depot yards (sun + sky). */
+export const ARMY_PAL: V[] = [[0.62, 0.92, 0.42], [0.56, 0.84, 0.36], [0.72, 0.96, 0.5]];
+export function militaryCrates(cr: { x: number; z: number; s: number; y: number; army: boolean }[]) {
+  const BRIGHT = 1.22, k = makeKit((n) => (0.7 + 0.42 * Math.max(0, dot(n, SUN)) + 0.1 * Math.max(0, n[1])) * BRIGHT, 24680);
+  for (const [ci, c] of cr.entries()) k.crate(c, ci, c.army ? ARMY_PAL : undefined);
+  return k;
+}
+
 /** One unlit, frozen mesh per material from kit buffers (layout winding → Babylon winding). */
 export function toonMeshes(scene: any, bufs: Map<Mat, Buf>, q: Quality, sign?: () => any, prefix = 'toon_') {
   const BB = BABYLON, out: any[] = [];
@@ -353,6 +361,16 @@ export class DepotView {
       let o = all.get(m); if (!o) all.set(m, (o = { p: [], n: [], uv: [], c: [], i: [] }));
       const base = o.p.length / 3, cat = (to: number[], from: number[]) => { for (const v of from) to.push(v); };
       cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
+    }
+    // military supply crates (v1.119.0): the same kit crates, painted army greens + plain wood, in the outdoor sun
+    const cr = map.military?.crates;
+    if (cr?.length) {
+      const k = militaryCrates(cr);
+      for (const [m, b] of k.bufs) {
+        let o = all.get(m); if (!o) all.set(m, (o = { p: [], n: [], uv: [], c: [], i: [] }));
+        const base = o.p.length / 3, cat = (to: number[], from: number[]) => { for (const v of from) to.push(v); };
+        cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
+      }
     }
     for (const mesh of toonMeshes(scene, all, q, () => signTexture(scene, depots))) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
     this.stats.drawCalls = this.meshes.length;

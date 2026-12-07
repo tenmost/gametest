@@ -9,7 +9,7 @@
 import type { GeoCtx } from '../garage/geo';
 import type { DMat } from '../district/layout';
 import { LBL, type LabelKey } from '../crash/atlas';
-import { TRUCK, type Military, type MLook } from '../../sim/military';
+import { TRUCK, TANK, type Military, type MLook } from '../../sim/military';
 
 type RGB = [number, number, number];
 type V3 = [number, number, number];
@@ -20,9 +20,9 @@ const LOOK: Record<MLook, [DMat, RGB]> = {
   wood: ['wood', [1.0, 0.82, 0.58]], sand: ['vehicle', [0.9, 0.78, 0.52]], olive: ['vehicle', GRN],
   truck: ['vehicle', GRN], canvas: ['vehicle', [0.78, 0.86, 0.52]], step: ['metal', [0.6, 0.6, 0.56]],
   barrier: ['concrete', [1.0, 0.96, 0.9]], dark: ['metal', [0.3, 0.34, 0.32]], van: ['vehicle', GRN],
-  leg: ['metal', POST], ladder: ['metal', CAP], boom: ['metal', [1, 1, 1]], rail: ['vehicle', GRN],
+  leg: ['metal', POST], ladder: ['metal', CAP], boom: ['metal', [1, 1, 1]], rail: ['vehicle', GRN], crate: ['wood', [1, 1, 1]], tank: ['vehicle', GRN], barrel: ['vehicle', GRN],
 };
-const CUSTOM = new Set<MLook>(['sand', 'barrier', 'truck', 'canvas', 'van', 'ladder', 'boom', 'rail']); // drawn with their own shapes below
+const CUSTOM = new Set<MLook>(['sand', 'barrier', 'truck', 'canvas', 'van', 'ladder', 'boom', 'rail', 'crate', 'tank', 'barrel']); // crates: the toon kit (DepotView) // drawn with their own shapes below
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
 export function militaryGeo(m: Military, C: GeoCtx) {
@@ -109,23 +109,27 @@ export function militaryGeo(m: Military, C: GeoCtx) {
 
   // ------------------------------------------------------------------ sandbags: stacked bags in every sandbag wall / ring
   const bag = (x0: number, y: number, z0: number, x1: number, z1: number, h: number) => {
-    const c: RGB = mul([0.86, 0.74, 0.5], 0.85 + R() * 0.2);
-    lprism(I, y, [x0, x1, z0, z1], y + h, [x0 + 0.05, x1 - 0.05, z0 + 0.04, z1 - 0.04], all('vehicle', c, 'b'));
+    const c: RGB = mul([1.0, 0.86, 0.56], 0.88 + R() * 0.18);
+    lprism(I, y, [x0, x1, z0, z1], y + h, [x0 + 0.08, x1 - 0.08, z0 + 0.07, z1 - 0.07], all('vehicle', c, 'b'));
   };
   const wallBags = (x0: number, z0: number, x1: number, z1: number, H: number) => {
-    const alongX = x1 - x0 >= z1 - z0, L = alongX ? x1 - x0 : z1 - z0, rows = Math.round(H / 0.18), n = Math.max(1, Math.round(L / 0.55)), bl = L / n;
+    const alongX = x1 - x0 >= z1 - z0, L = alongX ? x1 - x0 : z1 - z0, rows = Math.round(H / 0.26), n = Math.max(1, Math.round(L / 0.72)), bl = L / n;
     for (let r = 0; r < rows; r++) for (let k = 0; k < n + (r % 2 ? 1 : 0); k++) {
       const off = r % 2 ? -bl / 2 : 0, a = Math.max(0, off + k * bl), b = Math.min(L, off + (k + 1) * bl); if (b - a < 0.15) continue;
       const y = r * (H / rows);
       if (alongX) bag(x0 + a + 0.01, y, z0, x0 + b - 0.01, z1, H / rows + 0.02); else bag(x0, y, z0 + a + 0.01, x1, z0 + b - 0.01, H / rows + 0.02);
     }
   };
-  for (const [x0, z0, x1, z1] of m.sandbags) wallBags(x0, z0, x1, z1, 1.05);
-  for (const g of m.rings) for (let k = 0; k < 12; k++) {
-    const a = ((k + 0.5) / 12) * Math.PI * 2, d = Math.atan2(Math.sin(a - g.gap), Math.cos(a - g.gap));
-    if (Math.abs(d) < g.gw) continue;
-    const x = g.x + Math.sin(a) * g.r, z = g.z + Math.cos(a) * g.r;
-    wallBags(x - 0.35, z - 0.35, x + 0.35, z + 0.35, g.h);
+  for (const [x0, z0, x1, z1] of m.sandbags) wallBags(x0, z0, x1, z1, 1.3);
+  // sandbag rings: courses of bags laid round the circle like bricks (every second course shifted half a bag)
+  for (const g of m.rings) {
+    const rows = Math.round(g.h / 0.26), bh = g.h / rows, n = 14, half = g.r * Math.sin(Math.PI / n) + 0.06;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) {
+      const a = ((k + 0.5 + (r % 2) * 0.5) / n) * Math.PI * 2, d = Math.atan2(Math.sin(a - g.gap), Math.cos(a - g.gap));
+      if (Math.abs(d) < g.gw + 0.3) continue; // bag ends line up with the collision segments at the gap
+      const x = g.x + Math.sin(a) * g.r, z = g.z + Math.cos(a) * g.r, f = frame(x, 0, z, a + Math.PI / 2), y = r * bh, c: RGB = mul([1.0, 0.86, 0.56], 0.9 + R() * 0.12);
+      lprism(f, y, [-half, half, -0.36, 0.36], y + bh + 0.02, [-half + 0.08, half - 0.08, -0.28, 0.28], all('vehicle', c, 'b'));
+    }
   }
 
   // ------------------------------------------------------------------ military trucks
@@ -156,6 +160,46 @@ export function militaryGeo(m: Military, C: GeoCtx) {
       for (let k = 0; k < 10; k++) { const ctr = f(X, cy, cz), a = f(...P(k)), b = f(...P(k + 1)); tri('glow', ctr, a, b, [0.92, 0.92, 0.86]); tri('glow', ctr, b, a, [0.92, 0.92, 0.86]); }
     }
   }
+  // ------------------------------------------------------------------ the tank (look only; hull + turret are solid)
+  { const t = m.tank, f = frame(t.x, 0, t.z, t.yaw), T = TANK, hw = T.hw, hl = T.hl, TR: RGB = [0.3, 0.32, 0.3];
+    for (const s2 of [-1, 1]) { // tracks: dark belt, road wheels, sprocket, green skirt on top
+      const x0 = s2 > 0 ? hw - 0.75 : -hw, x1 = s2 > 0 ? hw : -hw + 0.75;
+      lprism(f, 0.08, [x0, x1, -hl + 0.35, hl - 0.35], 0.95, [x0, x1, -hl, hl], all('metal', TR));
+      for (let k = 0; k < 6; k++) C.wheel(f, s2 * (hw + 0.005), 0.42, -hl + 0.75 + k * ((2 * hl - 1.5) / 5), 0.34, 0.1, Q ? 10 : 8);
+      lbox(f, x0 - (s2 < 0 ? 0.04 : 0), 0.95, -hl + 0.05, x1 + (s2 > 0 ? 0.04 : 0), 1.12, hl - 0.05, all('vehicle', GRN_D));
+    }
+    lprism(f, 0.95, [-hw + 0.7, hw - 0.7, -hl + 0.2, hl - 0.2], 1.12, [-hw + 0.7, hw - 0.7, -hl + 0.2, hl - 0.2], all('vehicle', GRN_D, 'b')); // belly between the tracks
+    lprism(f, 1.12, [-hw, hw, -hl + 0.05, hl - 0.05], T.hull, [-hw + 0.25, hw - 0.25, -hl + 0.45, hl - 0.9], all('vehicle', GRN, 'b')); // upper hull (sloped front)
+    // turret: octagonal, chunky, turned toward the gate; gun with a muzzle; hatch + periscope; star on each side
+    const tz = T.turret.z, R0 = T.turret.r, y0 = T.turret.y0, y1 = T.turret.y1, gy = (y0 + y1) / 2 + 0.05, ga = t.gun;
+    const [tx, tzw] = [0, tz], seg = 8;
+    const P = (r: number, k: number, y: number): [number, number, number] => { const a = (k / seg) * Math.PI * 2 + Math.PI / 8 + ga; return f(tx + Math.sin(a) * r, y, tzw + Math.cos(a) * r); };
+    for (let k = 0; k < seg; k++) {
+      quad('vehicle', P(R0, k, y0), P(R0, k + 1, y0), P(R0 * 0.86, k + 1, y1), P(R0 * 0.86, k, y1), GRN);
+      tri('vehicle', f(tx, y1, tzw), P(R0 * 0.86, k + 1, y1), P(R0 * 0.86, k, y1), GRN);
+    }
+    const g = frame(...(() => { const p = f(tx, gy, tzw); return [p[0], 0, p[2]] as [number, number, number]; })(), t.yaw + ga);
+    lbox(g, -0.16, gy - 0.16, R0 * 0.7, 0.16, gy + 0.16, R0 + 0.3, all('vehicle', GRN_D)); // mantlet
+    lbox(g, -0.09, gy - 0.09, R0 + 0.3, 0.09, gy + 0.09, R0 + T.gunLen, all('metal', POST)); // barrel
+    lbox(g, -0.14, gy - 0.14, R0 + T.gunLen - 0.45, 0.14, gy + 0.14, R0 + T.gunLen, all('metal', [0.3, 0.42, 0.26])); // muzzle
+    lbox(g, -0.45, y1, -0.6, 0.05, y1 + 0.12, -0.1, all('vehicle', GRN_D)); // hatch
+    lbox(g, 0.25, y1, -0.2, 0.45, y1 + 0.3, 0.05, all('metal', BK)); // periscope
+    for (const s2 of [-1, 1]) { const X = s2 * (R0 * 0.93 + 0.02), cy = (y0 + y1) / 2, cz = -0.1;
+      const S = (k: number): V3 => { const r = k % 2 ? 0.1 : 0.24, a = -Math.PI / 2 + (k * Math.PI) / 5; return g(X, cy - Math.sin(a) * r, cz + Math.cos(a) * r * s2); };
+      for (let k = 0; k < 10; k++) { const ctr = g(X, cy, cz); tri('glow', ctr, S(k), S(k + 1), [1.15, 1.1, 0.95]); tri('glow', ctr, S(k + 1), S(k), [1.15, 1.1, 0.95]); } }
+    lbox(f, -0.55, T.hull, hl - 1.4, -0.15, T.hull + 0.18, hl - 1.0, all('metal', BK)); // exhaust? no: driver hatch at the front
+    for (const s2 of [-1, 1]) lbox(f, s2 * 0.9 - 0.12, 0.7, hl - 0.02, s2 * 0.9 + 0.12, 0.95, hl + 0.1, all('glow', [1.3, 1.2, 0.8])); // headlights
+  }
+  // barrels: round, painted (green, a few red / yellow), dark hoops + lid
+  { let bi = 0; for (const { b, look } of m.vis) if (look === 'barrel') {
+    const x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, r = (b.max.x - b.min.x) / 2, h = b.max.y, seg = Q ? 12 : 8;
+    const col: RGB = bi % 4 === 1 ? [1.15, 0.36, 0.26] : bi % 4 === 3 ? [1.2, 0.92, 0.3] : GRN; bi++;
+    C.cylV(x, z, 0, h, r, r, seg, 'vehicle', col);
+    for (const y of [0.18, h * 0.55]) C.cylV(x, z, y, y + 0.07, r + 0.025, r + 0.025, seg, 'metal', BK);
+    for (let k = 0; k < seg; k++) { const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2; // lid
+      tri('vehicle', [x, h, z], [x + Math.cos(a1) * r, h, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, h, z + Math.sin(a0) * r], mul(col, 0.85)); }
+    lbox(I, x - 0.06, h, z + r * 0.4, x + 0.06, h + 0.04, z + r * 0.4 + 0.12, all('metal', BK)); // bung
+  } }
   // the minibus in the concrete building (shared district vehicle model)
   C.vehicleGeo({ kind: 'van', x: m.hq.van.x, z: m.hq.van.z, yaw: m.hq.van.yaw, color: [0.52, 0.76, 0.34], rust: 0.2 });
 

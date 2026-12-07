@@ -1,6 +1,18 @@
 {
-  "current": "1.118.0",
+  "current": "1.119.0",
   "releases": [
+    {
+      "v": "1.119.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Army base: tank and real cover",
+      "new": [
+        "A big green tank is parked in the army base (you can hide behind it)",
+        "Bigger cartoon supply crates and taller sandbag walls you can really take cover behind",
+        "Round painted barrels"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.118.0",
       "game": "extraction-raid",
