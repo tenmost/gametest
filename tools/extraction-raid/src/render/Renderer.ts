@@ -2,6 +2,7 @@
 import { AIM, AXE, PLAYER } from '../sim/config';
 import { ITEMS } from '../sim/items';
 import { EnemyViews } from './EnemyViews';
+import { PlayerViews } from './PlayerViews';
 import { FirstPerson } from './gfx/viewmodel';
 import { ImpactFX, stoneGeo } from './gfx/fx';
 import { atlasMaterial } from './gfx/atlas';
@@ -34,6 +35,7 @@ export class Renderer {
   private containerMeshes = new Map<number, any>();
   private spin = 0;
   private enemyViews!: EnemyViews;
+  private playerViews!: PlayerViews;
   keyLight: any;
   private fp!: FirstPerson;
   private fx!: ImpactFX;
@@ -53,7 +55,7 @@ export class Renderer {
     return new (B().Engine)(canvas, !mobile, { stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance', antialias: !mobile }, false);
   }
 
-  constructor(engine: any, private world: World, private localId: number, readonly quality: Quality = 1) {
+  constructor(engine: any, private world: World, private localId: number, readonly quality: Quality = 1, nameOf: (id: number) => string = () => 'Player') {
     const BB = B();
     this.engine = engine;
     const scene = (this.scene = new BB.Scene(this.engine));
@@ -98,6 +100,7 @@ export class Renderer {
     }
     for (const t of world.targets) this.buildTarget(t.id);
     this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
+    this.playerViews = new PlayerViews(this.scene, world, localId, nameOf, this.keyLight);
     // Surrounding city + sky (built last: the sky's material sorts last, so it only fills uncovered pixels).
     this.surroundings = new Surroundings(scene, world.map.size, quality);
   }
@@ -450,6 +453,7 @@ export class Renderer {
       }
     }
     this.enemyViews.sync(alpha, dt, cam, (e) => { const p = { x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }; return cells.dynamicVisible(cc, cam, cells.cellOf(p), p); });
+    if (w.players.size > 1) this.playerViews.sync(dt, (p) => cells.dynamicVisible(cc, cam, cells.cellOf(p), p));
     return this.camera.fov / AIM.hipFov;
   }
 
@@ -467,7 +471,7 @@ export class Renderer {
     this.keyLight.intensity = 0.7 * Math.min(1, L.k / 0.9);
   }
 
-  flashTarget(id: number) { const v = this.targets.get(id); if (v) v.flash = 0.15; else this.enemyViews.flash(id); }
+  flashTarget(id: number) { const v = this.targets.get(id); if (v) v.flash = 0.15; else if (!this.playerViews.flash(id)) this.enemyViews.flash(id); }
 
   private orientArrow(m: any, a: ArrowState) {
     m.position.set(a.pos.x, a.pos.y, a.pos.z);

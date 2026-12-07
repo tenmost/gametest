@@ -65,6 +65,7 @@ export class Lobby {
   onEnterRaid: () => void = () => {};
   onSettings: (s: Profile['settings']) => void = () => {};
   onCustomizeHud: () => void = () => {};
+  onOnline: () => void = () => {};
 
   private ownerName() {
     const o = (this.svc as any).owner as { name: string } | null;
@@ -163,6 +164,7 @@ export class Lobby {
           <p class="lb-note">Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side · standard exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown}s) · bunkers need a key (${bu.countdown}s). Everything you carry in is lost if you die.</p>
         </div>
         <button class="lb-enter" data-act="enter">Enter raid</button>
+        <button class="lb-online" data-act="online">🌐 Play online with friends</button>
       </section>`;
   }
 
@@ -303,6 +305,7 @@ export class Lobby {
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
     if (act === 'enter') { this.onEnterRaid(); return; }
+    if (act === 'online') { this.onOnline(); return; }
     if (act === 'login') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }

@@ -15,6 +15,10 @@ export interface Session {
   drainEvents(): SimEvent[];
   /** Inventory request; online this becomes a message the server validates. */
   inventoryAction(a: InvAction): boolean;
+  /** Leave the raid now (gear lost). */
+  forfeit(): void;
+  /** Raid screen closed: stop talking to the network. */
+  dispose(): void;
 }
 
 export class LocalSession implements Session {
@@ -42,4 +46,6 @@ export class LocalSession implements Session {
 
   drainEvents() { return this.world.drainEvents(); }
   inventoryAction(a: InvAction) { return this.world.inventoryAction(this.localId, a); }
+  forfeit() { this.world.forfeit(this.localId); }
+  dispose() { /* nothing to close offline */ }
 }

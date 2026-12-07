@@ -105,6 +105,12 @@ export class Minimap {
         g.fillStyle = STATUS_COLOR[i.status]; g.fillText(tag, x, ty + 0.5);
       }
     }
+    // Online friends: green dots.
+    for (const o of w.players.values()) {
+      if (o === me || o.status !== 'alive') continue;
+      g.fillStyle = '#7ddc4f'; g.strokeStyle = '#000'; g.lineWidth = 1 * f.dpr;
+      g.beginPath(); g.arc(f.toX(o.pos.x), f.toY(o.pos.z), 3.6 * f.dpr, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
     // Player arrow.
     const px = f.toX(me.pos.x), py = f.toY(me.pos.z), a = me.yaw, L = 7 * f.dpr;
     g.save(); g.translate(px, py); g.rotate(a);

@@ -464,13 +464,10 @@ export class World {
 
   height(p: PlayerState) { return p.crouch ? PLAYER.crouchHeight : PLAYER.height; }
 
-  private applyInput(p: PlayerState, cmd: InputCmd, dt: number) {
+  /** Movement only (crouch, walk, jump, collisions, footsteps). Online guests run this locally for their own body. */
+  movePlayer(p: PlayerState, held: number, pressed: number, cmd: InputCmd, dt: number) {
     const reach = 1.5; // max move per tick is far smaller; grid query around the player
     const boxes = this.grid.near(p.pos.x - reach, p.pos.z - reach, p.pos.x + reach, p.pos.z + reach);
-    const held = cmd.buttons, pressed = held & ~p.prevButtons;
-    p.prevButtons = held; p.lastSeq = cmd.seq;
-    p.yaw = cmd.yaw; p.pitch = clamp(cmd.pitch, -1.5, 1.5);
-
     // Crouch: stand up only if there is head room.
     const wantCrouch = (held & Btn.Crouch) !== 0;
     if (wantCrouch) p.crouch = true;
@@ -516,6 +513,10 @@ export class World {
     if (r.hitCeiling && p.vel.y > 0) p.vel.y = 0;
     if (r.hitX) p.vel.x = 0;
     if (r.hitZ) p.vel.z = 0;
+    this.footsteps(p, held, cmd.moveZ);
+  }
+
+  private footsteps(p: PlayerState, held: number, mz: number) {
     // Footsteps are noise: sprinting is loud, walking quiet, crouching silent.
     const moved = Math.hypot(p.pos.x - p.prevPos.x, p.pos.z - p.prevPos.z);
     if (p.grounded && moved > 0.001) {
@@ -526,6 +527,19 @@ export class World {
         this.noise(p.pos, p.crouch ? 0 : sprinting ? NOISE.sprint : NOISE.walk, p.id);
       }
     }
+  }
+
+  private applyInput(p: PlayerState, cmd: InputCmd, dt: number) {
+    const held = cmd.buttons, pressed = held & ~p.prevButtons;
+    p.prevButtons = held; p.lastSeq = cmd.seq;
+    p.yaw = cmd.yaw; p.pitch = clamp(cmd.pitch, -1.5, 1.5);
+    const own = cmd.own;
+    if (own && Math.hypot(own.p[0] - p.pos.x, own.p[2] - p.pos.z) < 4 && Math.abs(own.p[1] - p.pos.y) < 4) {
+      // Online guest: the guest's own browser moved the body (prediction), we take its position (sanity-checked).
+      p.pos = v3(own.p[0], own.p[1], own.p[2]); p.vel = v3(own.v[0], own.v[1], own.v[2]);
+      p.crouch = !!own.c; p.grounded = !!own.g;
+      this.footsteps(p, held, cmd.moveZ);
+    } else this.movePlayer(p, held, pressed, cmd, dt);
 
     // Weapon selection (only slots that hold a weapon).
     const want = cmd.weapon === 1 || cmd.weapon === 2 ? cmd.weapon : 0;

@@ -1,6 +1,19 @@
 {
-  "current": "1.88.0",
+  "current": "1.89.0",
   "releases": [
+    {
+      "v": "1.89.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: play online with friends (test)",
+      "new": [
+        "New PLAY ONLINE button in the lobby: create a raid, send the code or the invite link to a friend, and go into the same raid together (up to 4 players)",
+        "Friends start next to each other and see each other as characters with a name over their head, plus green dots on the minimap",
+        "Everyone brings their own loadout and keeps only what they carry out — careful, arrows and axes hurt friends too",
+        "The raid runs in the host's game: the host should stay until the friends are out, or the raid ends for them"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.88.0",
       "game": "extraction-raid",

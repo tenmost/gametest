@@ -3,9 +3,9 @@
 // Logged in → the profile belongs to the account (cloud save via ext_profile_get / ext_profile_save when the
 // server has them; otherwise a per-account copy on this device). Guest → a device-only profile.
 
-const SB_URL = 'https://mrrqfrmgblbgrvkbrwvt.supabase.co';
-const SB_KEY = 'sb_publishable_DBNsVK-qmr0ojTpgZEP9ZQ_0bYg_Omw';
-const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+export const SB_URL = 'https://mrrqfrmgblbgrvkbrwvt.supabase.co';
+export const SB_KEY = 'sb_publishable_DBNsVK-qmr0ojTpgZEP9ZQ_0bYg_Omw';
+export const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 export interface Account { uid: string; name: string; client: any }
 

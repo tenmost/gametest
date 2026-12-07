@@ -13,6 +13,8 @@ export interface InputCmd {
   pitch: number;
   buttons: number; // Btn bitmask
   weapon: number; // selected weapon: 0 primary, 1 secondary, 2 melee
+  /** Online guest only: where the guest's own browser moved its body (client-side movement). */
+  own?: { p: [number, number, number]; v: [number, number, number]; c: 0 | 1; g: 0 | 1 };
 }
 
 export interface PlayerSnapshot {

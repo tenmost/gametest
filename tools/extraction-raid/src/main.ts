@@ -1,5 +1,8 @@
 import { inTerritory, buildRaidMap } from './sim/mapData';
-import { LocalSession } from './net/Session';
+import { LocalSession, type Session } from './net/Session';
+import { GuestSession, HostSession, OnlineRoom, type GoMsg } from './net/Online';
+import { OnlinePanel } from './ui/OnlinePanel';
+import { RAID } from './sim/config';
 import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
 import { type Account, getAccount } from './meta/account';
 import type { Profile } from './meta/economy';
@@ -89,7 +92,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   lobby.onCustomizeHud = () => editHud(() => lobby.render());
 
   // ---- Raid-scoped objects (replaced on every new raid) ----
-  let session: LocalSession | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
+  let session: (Session & { names?: Map<number, string> }) | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
   let raidOver = false, resultShownIn = -1, pendingResult: Receipt | null = null, raidId = '';
 
   const count = (def: string) => world.count(me, def);
@@ -117,19 +120,33 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const hudBar = new Hotbar(document.body, 'hud-bar', (i) => (i < WEAPON_SLOTS.length ? selectWeapon(i) : input.useQuick(i - WEAPON_SLOTS.length)));
   const isTouch = () => document.body.classList.contains('touch');
 
-  const startRaid = () => {
+  // ---- Online (test): a room of friends; the host's browser runs the raid ----
+  let netName = acct.account?.name ?? '';
+  if (!netName) { try { netName = localStorage.getItem('ext_net_name') || ''; if (!netName) { netName = `Guest-${Math.floor(1000 + Math.random() * 9000)}`; localStorage.setItem('ext_net_name', netName); } } catch { netName = 'Guest'; } }
+  const room = new OnlineRoom(netName);
+  const panel = new OnlinePanel(room);
+  lobby.onOnline = () => panel.show();
+  type Mode = { host?: GoMsg; guest?: GoMsg };
+
+  const startRaid = (mode: Mode = {}) => {
     renderer?.dispose();
+    session?.dispose();
     raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     const r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
-    if (!r.ok) { lobby.show(r.error); return false; }
-    session = new LocalSession(buildRaidMap(), r.kit!); // random free spawn of the six
+    if (!r.ok) { lobby.show(r.error); if (mode.guest) panel.show(`Could not join the raid: ${r.error}`); return false; }
+    // Offline: random free spawn of the six. Online: the host's seats.
+    session = mode.host ? new HostSession(room, buildRaidMap(), r.kit!, mode.host)
+      : mode.guest ? new GuestSession(room, buildRaidMap(), r.kit!, mode.guest)
+      : new LocalSession(buildRaidMap(), r.kit!);
+    room.setBusy(!!(mode.host || mode.guest));
     world = session.world;
     me = world.players.get(session.localId)!;
-    renderer = new Renderer(engine, world, session.localId, quality());
+    const names = session.names;
+    renderer = new Renderer(engine, world, session.localId, quality(), (id) => names?.get(id) ?? 'Player');
     input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
     touch.releaseAll(); touch.show(isTouch());
     minimap.setWorld(world, me);
-    results.hide(); lobby.hide();
+    results.hide(); lobby.hide(); panel.hide();
     raidOver = false; resultShownIn = -1; pendingResult = null;
     if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
     (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
@@ -145,11 +162,16 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   };
 
   const backToLobby = () => {
+    if (session instanceof HostSession && session.guestsInRaid() > 0
+      && !confirm('Your friends are still in the raid. It runs in your game: if you leave now, the raid ends for them and they lose what they carry. Leave anyway?')) return;
     results.hide();
+    session?.dispose();
     renderer?.dispose(); renderer = null; session = null;
+    room.setBusy(false);
     if (inv.open) inv.toggle(false);
     touch.show(false);
     lobby.show();
+    if (room.connected) panel.show();
   };
 
   // Start / resume overlay (needed for pointer lock and fullscreen, which require a tap/click).
@@ -165,7 +187,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   start.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#leaveRaid')) return; begin(); });
   document.getElementById('leaveRaid')!.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (session && me.status === 'alive') { start.style.display = 'none'; playing = true; world.forfeit(session.localId); }
+    if (session && me.status === 'alive') { start.style.display = 'none'; playing = true; session.forfeit(); }
   });
   const pause = () => {
     if (raidOver) return;
@@ -178,7 +200,27 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (!mobile && playing && !inv.open && !raidOver && !km.locked() && km.lockSupported()) pause();
   });
   results.onContinue = backToLobby;
-  lobby.onEnterRaid = () => { if (startRaid()) begin(); };
+  lobby.onEnterRaid = () => { if (room.connected) room.leave(); if (startRaid()) begin(); };
+  // Host: START RAID in the room window. Seats: host = player 1, friends 2-4, all spawning on the same side.
+  panel.onStart = () => {
+    if (session) return;
+    const ms = room.members.filter((m) => m.key === room.key || !m.busy).slice(0, 4);
+    const map = buildRaidMap(), side = Math.random() < 0.5 ? 'north' : 'south';
+    const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);
+    const seats: GoMsg['seats'] = {};
+    const order = [room.key, ...ms.map((m) => m.key).filter((k) => k !== room.key)];
+    order.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i] }; });
+    const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats };
+    if (startRaid({ host: go })) begin();
+  };
+  // Guest: the host started → join in (a click is needed for mouse lock / full screen).
+  room.onGo = (go) => {
+    if (session) return; // already in a raid
+    if (!startRaid({ guest: go })) return;
+    playing = false;
+    start.querySelector('h1')!.textContent = 'The raid has started — click to play';
+    start.style.display = 'flex';
+  };
 
   // Inventory: raid keeps running. PC frees the cursor; touch hides the game buttons.
   let closedByEsc = false;
@@ -223,7 +265,20 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
 
   ['gesturestart', 'gesturechange', 'dblclick'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false } as any));
 
+  // The host's game runs the raid for everyone: when its tab is in the background the browser stops drawing
+  // frames, so a small worker timer keeps the simulation going (≈20 ticks a second).
+  try {
+    const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
+    let last = performance.now();
+    wk.onmessage = () => {
+      const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now;
+      if (document.visibilityState === 'hidden' && session instanceof HostSession) session.update(dt, () => input.buildCmd(), () => input.consumed());
+    };
+  } catch { /* no workers: the raid pauses while the host's tab is hidden */ }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') input.reset(); });
   start.style.display = 'none';
+  const joinCode = qs.get('join');
+  if (joinCode) setTimeout(() => { panel.show(); panel.join(joinCode, false); }, 300);
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
 
@@ -275,7 +330,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'raidEnded') {
         if (raidOver) continue;
         raidOver = true;
-        hud.message(e.outcome === 'extracted' ? 'Extracted!' : e.outcome === 'dead' ? 'You died' : 'Raid time is up', 2);
+        hud.message(e.outcome === 'extracted' ? 'Extracted!' : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
         if (inv.open) inv.toggle(false);
         touch.releaseAll(); touch.show(false); input.reset();
         finishRaid();
