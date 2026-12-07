@@ -1,0 +1,224 @@
+// Cartoon storage depot (Dec 2026): first building in the bright, kid-friendly look. Static, built once per raid:
+// one mesh per material, UNLIT with a warm sun baked into vertex colours, chunky bevelled shapes (every box gets
+// cut edges, so each edge catches its own painted highlight), soft baked ground shadows. ~6 draw calls.
+import type { Quality } from '../gfx/envTextures';
+import type { MapData } from '../../sim/mapData';
+import { type Depot, depotWallBoxes } from '../../sim/depot';
+import { type ToonTex, toonTexture } from './toonTex';
+
+declare const BABYLON: any;
+type V = [number, number, number];
+type Mat = ToonTex | 'flat';
+interface Buf { p: number[]; n: number[]; uv: number[]; c: number[]; i: number[] }
+
+/** Warm afternoon sun from the south-east, high. */
+const SUN: V = (() => { const v: V = [0.45, 0.82, -0.36]; const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; })();
+const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1 };
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+export function buildDepotGeo(d: Depot, q: Quality) {
+  const bufs = new Map<Mat, Buf>();
+  const buf = (m: Mat) => { let b = bufs.get(m); if (!b) bufs.set(m, (b = { p: [], n: [], uv: [], c: [], i: [] })); return b; };
+  const H = d.hall, IN = [H.x0 + H.t, H.z0 + H.t, H.x1 - H.t, H.z1 - H.t];
+  const inside = (p: V) => p[0] > IN[0] && p[0] < IN[2] && p[2] > IN[1] && p[2] < IN[3] && p[1] < H.ridge;
+  // light: bright cartoon sun + sky fill; inside the hall a warm even light
+  // ×BRIGHT: vertex colours may go over 1 (the material clamps emissive, not vertex colour), so the cartoon colours
+  // stay bright under the scene's darker exposure (0.8)
+  const BRIGHT = 1.22;
+  const light = (n: V, at: V, k = 1): number => {
+    if (inside(at)) return (0.84 + 0.08 * n[1] + 0.06 * Math.max(0, dot(n, SUN))) * k * BRIGHT;
+    return (0.7 + 0.42 * Math.max(0, dot(n, SUN)) + 0.1 * Math.max(0, n[1])) * k * BRIGHT;
+  };
+
+  /** Convex flat polygon; order is fixed so its normal points away from `ref` (or uses `want`). */
+  function poly(m: Mat, pts: V[], col: V, ref: V | null, want?: V, uvRot = false) {
+    let n = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+    const c: V = [0, 0, 0]; for (const p of pts) { c[0] += p[0] / pts.length; c[1] += p[1] / pts.length; c[2] += p[2] / pts.length; }
+    const out = want ?? (ref ? sub(c, ref) : n);
+    if (dot(n, out) < 0) { pts = pts.slice().reverse(); n = [-n[0], -n[1], -n[2]]; }
+    const b = buf(m), s = SCALE[m], base = b.p.length / 3, ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
+    const probe: V = [c[0] + n[0] * 0.12, c[1] + n[1] * 0.12, c[2] + n[2] * 0.12];
+    const L = light(n, probe);
+    for (const p of pts) {
+      b.p.push(...p); b.n.push(...n);
+      let u: number, v: number;
+      if (ay >= ax && ay >= az) { u = p[0]; v = p[2]; } else if (ax >= az) { u = p[2]; v = p[1]; } else { u = p[0]; v = p[1]; }
+      if (uvRot) { const t = u; u = v; v = t; }
+      b.uv.push(u / s, v / s);
+      // a touch of contact darkening at the very bottom of walls / props
+      const ao = p[1] < 0.35 && ay < 0.5 ? 0.86 + 0.4 * p[1] : 1;
+      b.c.push(col[0] * L * ao, col[1] * L * ao, col[2] * L * ao, 1);
+    }
+    for (let k = 1; k < pts.length - 1; k++) b.i.push(base, base + k, base + k + 1);
+  }
+
+  /** Bevelled box: 6 inset faces, 12 edge strips, 8 corner triangles — each facet catches its own light. */
+  function bbox(m: Mat, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.06, skipBottom = true, mSide?: Mat) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
+    const b = Math.min(bev, hx * 0.45, hy * 0.45, hz * 0.45), C: V = [cx, cy, cz];
+    // corner (sx,sy,sz) → its vertex on the face of axis a
+    const P = (sx: number, sy: number, sz: number, a: number): V => [
+      cx + sx * (a === 0 ? hx : hx - b), cy + sy * (a === 1 ? hy : hy - b), cz + sz * (a === 2 ? hz : hz - b)];
+    const S = [-1, 1];
+    const side = mSide ?? m;
+    for (const s of S) {
+      poly(side, [P(s, -1, -1, 0), P(s, 1, -1, 0), P(s, 1, 1, 0), P(s, -1, 1, 0)], col, C);
+      if (!(skipBottom && s < 0 && y0 < 0.02)) poly(m, [P(-1, s, -1, 1), P(1, s, -1, 1), P(1, s, 1, 1), P(-1, s, 1, 1)], col, C);
+      poly(side, [P(-1, -1, s, 2), P(1, -1, s, 2), P(1, 1, s, 2), P(-1, 1, s, 2)], col, C);
+    }
+    if (b < 0.005) return;
+    for (const a of S) for (const c of S) {
+      // edges along x (y=a, z=c), along y (x=a, z=c), along z (x=a, y=c)
+      if (!(skipBottom && a < 0 && y0 < 0.02)) poly(side, [P(-1, a, c, 1), P(1, a, c, 1), P(1, a, c, 2), P(-1, a, c, 2)], col, C);
+      poly(side, [P(a, -1, c, 0), P(a, 1, c, 0), P(a, 1, c, 2), P(a, -1, c, 2)], col, C);
+      if (!(skipBottom && c < 0 && y0 < 0.02)) poly(side, [P(a, c, -1, 0), P(a, c, 1, 0), P(a, c, 1, 1), P(a, c, -1, 1)], col, C);
+    }
+    for (const sx of S) for (const sy of S) for (const sz of S) {
+      if (skipBottom && sy < 0 && y0 < 0.02) continue;
+      poly(side, [P(sx, sy, sz, 0), P(sx, sy, sz, 1), P(sx, sy, sz, 2)], col, C);
+    }
+  }
+
+  const WHITE: V = [1, 1, 1], WOOD: V = [1, 1, 1], DARKW: V = [0.72, 0.62, 0.56], RED: V = [1.08, 0.5, 0.42];
+  const { x0, z0, x1, z1, eave, ridge, t } = H, zm = (z0 + z1) / 2;
+
+  // ---- walls (plaster, bevelled), interior faces lit softly by `light`
+  for (const w of d.walls) for (const bx of depotWallBoxes(w)) bbox('plaster', bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z, WHITE, 0.05);
+  // gable ends (plaster triangles, both sides) above the eave
+  for (const [x, o] of [[x0, -1], [x1, 1]] as [number, number][]) for (const xi of [x, x - o * t]) {
+    poly('plaster', [[xi, eave, z0], [xi, eave, z1], [xi, ridge - 0.05, zm]], WHITE, null, [xi === x ? o : -o, 0, 0]);
+  }
+  // ---- timber frame: chunky corner posts, eave beams, a base plinth
+  for (const x of [x0, x1]) for (const z of [z0, z1]) bbox('wood', x - 0.32, 0, z - 0.32, x + 0.32, eave + 0.15, z + 0.32, WOOD, 0.09);
+  bbox('wood', x0 - 0.2, eave - 0.35, z0 - 0.2, x1 + 0.2, eave + 0.02, z0 + 0.12, WOOD, 0.07);
+  bbox('wood', x0 - 0.2, eave - 0.35, z1 - 0.12, x1 + 0.2, eave + 0.02, z1 + 0.2, WOOD, 0.07);
+  bbox('wood', x0 - 0.2, eave - 0.35, z0, x0 + 0.12, eave + 0.02, z1, WOOD, 0.07);
+  bbox('wood', x1 - 0.12, eave - 0.35, z0, x1 + 0.2, eave + 0.02, z1, WOOD, 0.07);
+  for (const [a, b] of [[x0 + 0.3, x1 - 0.3]] as [number, number][]) { bbox('wood', a, 0, z0 - 0.12, b, 0.45, z0 + 0.05, DARKW, 0.05); bbox('wood', a, 0, z1 - 0.05, b, 0.45, z1 + 0.12, DARKW, 0.05); }
+  // mid posts on the long walls
+  for (const x of [-66.6, -61.4]) for (const z of [z0, z1]) if (!(z === z1 && x === -66.6)) bbox('wood', x - 0.22, 0.45, z - 0.18, x + 0.22, eave - 0.3, z + 0.18, WOOD, 0.06);
+
+  // ---- big east door: frame + two open red leaves folded against the wall
+  const [d0, d1, dt] = d.door;
+  bbox('wood', x1 - 0.28, 0, d0 - 0.38, x1 + 0.22, dt + 0.45, d0, WOOD, 0.08);
+  bbox('wood', x1 - 0.28, 0, d1, x1 + 0.22, dt + 0.45, d1 + 0.38, WOOD, 0.08);
+  bbox('wood', x1 - 0.28, dt, d0 - 0.38, x1 + 0.24, dt + 0.5, d1 + 0.38, WOOD, 0.08);
+  const leafW = (d1 - d0) / 2;
+  for (const [za, zb] of [[d0 - 0.4 - leafW, d0 - 0.4], [d1 + 0.4, d1 + 0.4 + leafW]] as [number, number][]) {
+    bbox('planks', x1 + 0.24, 0.08, za, x1 + 0.4, dt - 0.1, zb, RED, 0.04, true);
+    // white X brace + frame, the barn-door look
+    const xo = x1 + 0.42, W2: V = [1.25, 1.2, 1.12];
+    bbox('flat', xo - 0.03, 0.08, za, xo + 0.06, 0.32, zb, W2, 0.03); bbox('flat', xo - 0.03, dt - 0.34, za, xo + 0.06, dt - 0.1, zb, W2, 0.03);
+    bbox('flat', xo - 0.03, 0.08, za, xo + 0.06, dt - 0.1, za + 0.22, W2, 0.03); bbox('flat', xo - 0.03, 0.08, zb - 0.22, xo + 0.06, dt - 0.1, zb, W2, 0.03);
+    const y0 = 0.32, y1 = dt - 0.34, hw = 0.11;
+    for (const [ya, yb] of [[y0, y1], [y1, y0]]) poly('flat', [[xo + 0.07, ya, za + 0.22], [xo + 0.07, ya, za + 0.22 + 2 * hw], [xo + 0.07, yb, zb - 0.22], [xo + 0.07, yb, zb - 0.22 - 2 * hw]], W2, null, [1, 0, 0]);
+  }
+  // back door: frame + closed-looking door pulled open inwards (leaf flat against the inner wall)
+  const [b0, b1, bt] = d.back;
+  bbox('wood', b0 - 0.3, 0, z1 - 0.26, b0, bt + 0.35, z1 + 0.18, WOOD, 0.06);
+  bbox('wood', b1, 0, z1 - 0.26, b1 + 0.3, bt + 0.35, z1 + 0.18, WOOD, 0.06);
+  bbox('wood', b0 - 0.3, bt, z1 - 0.26, b1 + 0.3, bt + 0.4, z1 + 0.2, WOOD, 0.06);
+  bbox('planks', b1 + 0.32, 0.05, z1 - t - 0.12, b1 + 0.32 + (b1 - b0), bt - 0.05, z1 - t, RED, 0.03);
+
+  // ---- windows: chunky frames, sills, dark glass with a sky glint, open shutters
+  for (const w of d.walls) for (const g of w.gaps) {
+    if (g[2] < 0.1) continue;
+    const [a, b, y0, y1] = g, o = w.axis === 'z' ? (w.at < zm ? -1 : 1) : (w.at < (x0 + x1) / 2 ? -1 : 1), face = w.at + o * (t / 2);
+    const R = (u0: number, v0: number, u1: number, v1: number, n0: number, n1: number, m: Mat, col: V, bev = 0.04) => w.axis === 'z'
+      ? bbox(m, u0, v0, Math.min(face + o * n0, face + o * n1), u1, v1, Math.max(face + o * n0, face + o * n1), col, bev)
+      : bbox(m, Math.min(face + o * n0, face + o * n1), v0, u0, Math.max(face + o * n0, face + o * n1), v1, u1, col, bev);
+    R(a - 0.14, y0 - 0.12, b + 0.14, y0 + 0.02, -0.05, 0.22, 'wood', WOOD); // sill
+    R(a - 0.14, y1 - 0.02, b + 0.14, y1 + 0.14, -0.05, 0.12, 'wood', WOOD);
+    R(a - 0.14, y0, a + 0.02, y1, -0.05, 0.12, 'wood', WOOD); R(b - 0.02, y0, b + 0.14, y1, -0.05, 0.12, 'wood', WOOD);
+    R(a, y0, b, y1, -t, -t + 0.05, 'flat', [0.28, 0.42, 0.56], 0.01); // glass (set back)
+    R(a + 0.1, (y0 + y1) / 2 + 0.05, a + 0.35, y1 - 0.1, -t + 0.06, -t + 0.07, 'flat', [0.9, 1.0, 1.1], 0); // glint
+    R(a - 0.75, y0 - 0.02, a - 0.16, y1 + 0.02, 0.02, 0.09, 'planks', [0.7, 0.9, 1.15], 0.03); // shutters (soft blue)
+    R(b + 0.16, y0 - 0.02, b + 0.75, y1 + 0.02, 0.02, 0.09, 'planks', [0.7, 0.9, 1.15], 0.03);
+  }
+
+  // ---- floor inside: warm planks
+  poly('planks', [[IN[0], 0.02, IN[1]], [IN[2], 0.02, IN[1]], [IN[2], 0.02, IN[3]], [IN[0], 0.02, IN[3]]], [1, 0.96, 0.9], null, [0, 1, 0]);
+
+  // ---- gable roof (ridge along x): thick slabs, overhang, wooden fascia + ridge cap, soft interior underside
+  const ov = 0.75, rx0 = x0 - ov, rx1 = x1 + ov, slope = (ridge - eave) / (zm - z0), th = 0.24;
+  for (const s of [-1, 1]) {
+    const ze = s < 0 ? z0 - ov : z1 + ov, ye = eave + 0.1 - slope * ov;
+    const top: V[] = [[rx0, ye, ze], [rx1, ye, ze], [rx1, ridge + 0.1, zm], [rx0, ridge + 0.1, zm]];
+    const up = norm([0, 1, s * slope]);
+    poly('roof', top, WHITE, null, up, true);
+    const bot = top.map((p) => [p[0], p[1] - th, p[2]] as V);
+    poly('roof', bot, [0.72, 0.72, 0.74], null, [-up[0], -up[1], -up[2]], true);
+    poly('roof', [top[0], top[1], bot[1], bot[0]], [0.9, 0.9, 0.9], null, [0, 0, s]);
+    for (const [i, j, nx] of [[0, 3, -1], [1, 2, 1]] as [number, number, number][]) poly('roof', [top[i], top[j], bot[j], bot[i]], [0.9, 0.9, 0.9], null, [nx, 0, 0]);
+    // fascia board along the eave
+    bbox('wood', rx0, ye - 0.38, Math.min(ze, ze + s * 0.12), rx1, ye + 0.02, Math.max(ze, ze + s * 0.12), WOOD, 0.05);
+    // a few raised seams along the slope
+    for (let x = rx0 + 1.2; x < rx1 - 0.5; x += 2.4) {
+      const a: V = [x - 0.06, ye + 0.02, ze], b: V = [x + 0.06, ye + 0.02, ze], c2: V = [x + 0.06, ridge + 0.12, zm], d2: V = [x - 0.06, ridge + 0.12, zm];
+      poly('flat', [a, b, c2, d2], [0.55, 0.92, 1.05], null, up);
+    }
+  }
+  bbox('wood', rx0 - 0.1, ridge - 0.05, zm - 0.28, rx1 + 0.1, ridge + 0.35, zm + 0.28, WOOD, 0.08);
+
+  // ---- yard ground: sandy grid with a soft baked shadow from the building (sun ray test)
+  const [gx0, gz0, gx1, gz1] = d.yard, step = q === 0 ? 1 : 0.5;
+  const nx = Math.ceil((gx1 - gx0) / step), nz = Math.ceil((gz1 - gz0) / step), gb = buf('ground'), base = gb.p.length / 3;
+  const occl = (px: number, pz: number) => {
+    // ray from the ground toward the sun vs. the hall's block + roof prism (approx. box up to the ridge)
+    let hit = 0;
+    for (const [ox, oz] of [[0, 0], [0.35, 0], [0, 0.35], [-0.35, 0], [0, -0.35]]) {
+      const o: V = [px + ox, 0.05, pz + oz];
+      for (let k = 0.3; k < 40; k += 0.3) {
+        const p: V = [o[0] + SUN[0] * k, o[1] + SUN[1] * k, o[2] + SUN[2] * k];
+        if (p[1] > ridge + 0.5) break;
+        const yTop = p[1] <= eave ? eave : ridge - Math.abs(p[2] - zm) * slope;
+        if (p[0] > x0 - ov && p[0] < x1 + ov && p[2] > z0 - ov && p[2] < z1 + ov && p[1] < yTop + 0.1 && (p[1] > eave - 0.4 || (p[0] > x0 && p[0] < x1 && p[2] > z0 && p[2] < z1))) { hit++; break; }
+      }
+    }
+    return hit / 5;
+  };
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const x = gx0 + Math.min(i * step, gx1 - gx0), z = gz0 + Math.min(j * step, gz1 - gz0);
+    const sh = 1 - 0.34 * occl(x, z);
+    const dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1), dd = Math.hypot(dx, dz), ao = dd < 1 ? 0.88 + 0.12 * dd : 1;
+    const L = 1.08 * sh * ao * BRIGHT;
+    gb.p.push(x, 0.015, z); gb.n.push(0, 1, 0); gb.uv.push(x / SCALE.ground, z / SCALE.ground); gb.c.push(L, L, L, 1);
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const a = base + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1;
+    const mx = gx0 + (i + 0.5) * step, mz = gz0 + (j + 0.5) * step;
+    if (mx > IN[0] && mx < IN[2] && mz > IN[1] && mz < IN[3]) continue; // the plank floor covers the inside
+    gb.i.push(a, c, b, b, c, e); // counter-clockwise seen from above
+  }
+  return bufs;
+}
+
+/** layout writes counter-clockwise triangles; Babylon's front face is the other order. */
+function flip(i: number[]) { const o = i.slice(); for (let k = 0; k < o.length; k += 3) { const t = o[k + 1]; o[k + 1] = o[k + 2]; o[k + 2] = t; } return o; }
+
+export class DepotView {
+  meshes: any[] = [];
+  stats = { triangles: 0, drawCalls: 0 };
+  constructor(scene: any, map: MapData, q: Quality) {
+    const BB = BABYLON;
+    if (!map.depot) return;
+    for (const [m, b] of buildDepotGeo(map.depot, q)) {
+      if (!b.i.length) continue;
+      const mesh = new BB.Mesh('toon_' + m, scene), vd = new BB.VertexData();
+      vd.positions = b.p; vd.normals = b.n; vd.uvs = b.uv; vd.colors = b.c; vd.indices = flip(b.i);
+      vd.applyToMesh(mesh, false);
+      const mt = new BB.StandardMaterial('toonm_' + m, scene);
+            mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
+      if (m !== 'flat') mt.diffuseTexture = toonTexture(scene, m, q);
+      if (m === 'ground') mt.zOffset = -2;
+      mt.freeze();
+      mesh.material = mt; mesh.isPickable = false; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;
+      this.meshes.push(mesh); this.stats.triangles += b.i.length / 3;
+    }
+    this.stats.drawCalls = this.meshes.length;
+  }
+  dispose() { for (const m of this.meshes) { m.material?.dispose?.(false, false); m.dispose(); } this.meshes = []; }
+}

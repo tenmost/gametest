@@ -12,6 +12,7 @@ import { gearSolid, tierOf } from './gfx/outfits';
 import type { MapData, BoxKind } from '../sim/mapData';
 import { WarehouseView } from './warehouse/WarehouseView';
 import { DistrictView } from './district/DistrictView';
+import { DepotView } from './toon/DepotView';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import type { Cell } from './warehouse/cells';
@@ -112,6 +113,7 @@ export class Renderer {
   /** Outdoor district inside the play area: ground, road, car park, vehicles, props. */
   district!: DistrictView;
   crash!: CrashView;
+  depot!: DepotView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
   surroundings!: Surroundings;
 
@@ -174,6 +176,7 @@ export class Renderer {
     // Ground, road, car park, pavements, vehicles and props: DistrictView (textured, baked light).
     this.district = new DistrictView(this.scene, map, this.quality);
     this.crash = new CrashView(this.scene, map, this.quality);
+    this.depot = new DepotView(this.scene, map, this.quality); // cartoon-style depot (new look test)
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);

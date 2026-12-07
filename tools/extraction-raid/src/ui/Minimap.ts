@@ -68,6 +68,12 @@ export class Minimap {
       g.strokeStyle = 'rgba(200,200,190,0.8)'; g.lineWidth = Math.max(1, 0.25 * f.s);
       for (const [x0, z0, x1, z1] of GG.fence) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
     }
+    // cartoon storage depot (south-west)
+    const DP = m.depot;
+    if (DP) {
+      rect(DP.yard, 'rgba(214,180,120,0.9)');
+      rect([DP.hall.x0, DP.hall.z0, DP.hall.x1, DP.hall.z1], 'rgba(90,170,196,0.95)');
+    }
     // military outpost (north-west): yard, command building, helipad, towers, solid fence
     const MM = m.military;
     if (MM) {

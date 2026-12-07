@@ -1,6 +1,17 @@
 {
-  "current": "1.103.0",
+  "current": "1.104.0",
   "releases": [
+    {
+      "v": "1.104.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "New cartoon storage depot",
+      "new": [
+        "A new storage depot stands in the south-west corner, in a bright new cartoon look: warm painted walls, a wooden frame, a blue tin roof and big red barn doors",
+        "Walk inside through the big front door or the small back door"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.103.0",
       "game": "extraction-raid",
