@@ -1,6 +1,21 @@
 {
-  "current": "1.117.0",
+  "current": "1.118.0",
   "releases": [
+    {
+      "v": "1.118.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Brighter army base",
+      "new": [
+        "The army base has bright, happy greens, lighter concrete and a chunkier cartoon fence",
+        "Guard towers are sturdier, with thick braces and a ladder",
+        "A third guard tower in the north corner (nobody stands on it)"
+      ],
+      "fixed": [
+        "The red and white barrier at the gate is solid now: you can only go in through the open part",
+        "The back gap in the north fence is closed, so the gate is the only way in"
+      ]
+    },
     {
       "v": "1.117.0",
       "game": "extraction-raid",

@@ -13,13 +13,16 @@ import { TRUCK, type Military, type MLook } from '../../sim/military';
 
 type RGB = [number, number, number];
 type V3 = [number, number, number];
+// cartoon palette (v1.118.0, Dainis: "happier, greener"): bright army greens, light concrete, clean painted metal
+const GRN: RGB = [0.56, 0.84, 0.36], GRN_D: RGB = [0.4, 0.62, 0.28], POST: RGB = [0.36, 0.56, 0.3], CAP: RGB = [1.15, 0.86, 0.3];
 const LOOK: Record<MLook, [DMat, RGB]> = {
-  fence: ['corr', [0.6, 0.66, 0.48]], concrete: ['concrete', [0.9, 0.88, 0.83]], metal: ['metal', [0.52, 0.52, 0.48]],
-  wood: ['wood', [0.88, 0.72, 0.5]], sand: ['vehicle', [0.78, 0.68, 0.48]], olive: ['vehicle', [0.42, 0.48, 0.3]],
-  truck: ['vehicle', [0.36, 0.41, 0.25]], canvas: ['vehicle', [0.5, 0.52, 0.36]], step: ['metal', [0.42, 0.42, 0.4]],
-  barrier: ['concrete', [0.92, 0.88, 0.84]], dark: ['metal', [0.2, 0.22, 0.2]], van: ['vehicle', [0.4, 0.44, 0.3]],
+  fence: ['corr', [0.7, 0.96, 0.52]], concrete: ['concrete', [1.1, 1.07, 1.0]], metal: ['metal', [0.78, 0.8, 0.76]],
+  wood: ['wood', [1.0, 0.82, 0.58]], sand: ['vehicle', [0.9, 0.78, 0.52]], olive: ['vehicle', GRN],
+  truck: ['vehicle', GRN], canvas: ['vehicle', [0.78, 0.86, 0.52]], step: ['metal', [0.6, 0.6, 0.56]],
+  barrier: ['concrete', [1.0, 0.96, 0.9]], dark: ['metal', [0.3, 0.34, 0.32]], van: ['vehicle', GRN],
+  leg: ['metal', POST], ladder: ['metal', CAP], boom: ['metal', [1, 1, 1]], rail: ['vehicle', GRN],
 };
-const CUSTOM = new Set<MLook>(['sand', 'barrier', 'truck', 'canvas', 'van']); // drawn with their own shapes below
+const CUSTOM = new Set<MLook>(['sand', 'barrier', 'truck', 'canvas', 'van', 'ladder', 'boom', 'rail']); // drawn with their own shapes below
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
 export function militaryGeo(m: Military, C: GeoCtx) {
@@ -50,22 +53,23 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     const nx = alongX ? 0 : 1, nz = alongX ? 1 : 0; // fence normal
     for (let k = 0; k <= n; k++) {
       const x = x0 + ((x1 - x0) * k) / n, z = z0 + ((z1 - z0) * k) / n;
-      lbox(I, x - 0.09, 0, z - 0.09, x + 0.09, H + 0.35, z + 0.09, all('metal', [0.36, 0.38, 0.34]));
-      for (const s of [-1, 1]) { const f = frame(x, H + 0.3, z, alongX ? 0 : Math.PI / 2, s * 0.6); lbox(f, -0.025, 0, -0.025, 0.025, 0.42, 0.025, all('metal', [0.36, 0.38, 0.34])); }
+      lbox(I, x - 0.17, 0, z - 0.17, x + 0.17, H + 0.3, z + 0.17, all('metal', POST)); // chunky post
+      lbox(I, x - 0.21, H + 0.3, z - 0.21, x + 0.21, H + 0.42, z + 0.21, all('metal', CAP)); // yellow cap
+      for (const s of [-1, 1]) { const f = frame(x, H + 0.38, z, alongX ? 0 : Math.PI / 2, s * 0.6); lbox(f, -0.055, 0, -0.055, 0.055, 0.5, 0.055, all('metal', POST)); }
     }
     // concrete footing along the outside
     lbox(I, Math.min(x0, x1) - 0.15 * nx, 0, Math.min(z0, z1) - 0.15 * nz, Math.max(x0, x1) + 0.15 * nx, 0.35, Math.max(z0, z1) + 0.15 * nz, all('concrete', [0.8, 0.78, 0.74]));
     // barbed wire: coils on HIGH/MEDIUM, two strands on LOW
-    const y = H + 0.42, wc: RGB = [0.5, 0.5, 0.48];
-    if (Q === 0) { for (const s of [-0.25, 0.25]) { const a: V3 = [x0 + s * nx, y, z0 + s * nz], b: V3 = [x1 + s * nx, y, z1 + s * nz]; quad('metal', a, b, [b[0], y + 0.03, b[2]], [a[0], y + 0.03, a[2]], wc, false); quad('metal', b, a, [a[0], y + 0.03, a[2]], [b[0], y + 0.03, b[2]], wc, false); } }
+    const y = H + 0.56, wc: RGB = [0.62, 0.64, 0.6];
+    if (Q === 0) { for (const s of [-0.25, 0.25]) { const a: V3 = [x0 + s * nx, y, z0 + s * nz], b: V3 = [x1 + s * nx, y, z1 + s * nz]; quad('metal', a, b, [b[0], y + 0.07, b[2]], [a[0], y + 0.07, a[2]], wc, false); quad('metal', b, a, [a[0], y + 0.07, a[2]], [b[0], y + 0.07, b[2]], wc, false); } }
     else {
-      const step = 0.5, rings = Math.floor(len / step), seg = 6, rr = 0.24;
+      const step = 0.6, rings = Math.floor(len / step), seg = 6, rr = 0.28;
       for (let i = 0; i <= rings; i++) {
         const t = i / Math.max(1, rings), cx = x0 + (x1 - x0) * t, cz = z0 + (z1 - z0) * t, lean = (i % 2 ? 0.12 : -0.12);
         for (let k = 0; k < seg; k++) {
           const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2;
           const P = (th: number, w: number): V3 => [cx + nx * Math.cos(th) * rr + (alongX ? lean : 0) + (alongX ? w : 0), y + Math.sin(th) * rr, cz + nz * Math.cos(th) * rr + (alongX ? 0 : lean) + (alongX ? 0 : w)];
-          const A = P(a, 0), B2 = P(b, 0), A2 = P(a, 0.03), B3 = P(b, 0.03);
+          const A = P(a, 0), B2 = P(b, 0), A2 = P(a, 0.07), B3 = P(b, 0.07);
           quad('metal', A, B2, B3, A2, wc, false); quad('metal', A2, B3, B2, A, wc, false);
         }
       }
@@ -77,9 +81,20 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     lbox(I, -71.2, 0.9, zf - 0.08, -65.6, 3.3, zf, all('metal', [0.3, 0.32, 0.28]));
     label('milSign', 'z', zf - 0.09, -1, -71.0, -65.8, 1.0, 3.2);
     for (const x of [-52.6, -47.6]) label('star', 'z', zf - 0.01, -1, x, x + 1.1, 1.4, 2.5, 0.9);
-    // broken boom barrier: stand + red/white arm hanging down to the ground
-    const bx = -62.7, bz = 14.5;
-    for (let k = 0; k < 8; k++) { const f = frame(bx, 1.0, bz, Math.PI / 2 + 0.05, 0, -0.17); lbox(f, -0.06, -0.06, k * 0.6, 0.06, 0.06, k * 0.6 + 0.6, all('metal', k % 2 ? [1.15, 1.12, 1.05] : [0.85, 0.15, 0.12])); }
+    // closed boom over part of the gate (solid in the sim): two red/white striped poles, end post with a STOP disc
+    const [b0, b1] = g.boom, gz = g.z;
+    lbox(I, b0 - 0.05, 0, gz - 0.22, b0 + 0.35, 1.35, gz + 0.22, all('metal', [0.95, 0.2, 0.15])); // pivot housing
+    for (const y of [0.55, 1.12]) for (let k = 0; k < 6; k++) {
+      const xa = b0 + 0.35 + ((b1 - b0 - 0.5) * k) / 6, xb = b0 + 0.35 + ((b1 - b0 - 0.5) * (k + 1)) / 6;
+      lbox(I, xa, y - 0.08, gz - 0.08, xb, y + 0.08, gz + 0.08, all('metal', k % 2 ? [1.2, 1.18, 1.12] : [1.05, 0.2, 0.15]));
+    }
+    lbox(I, b1 - 0.15, 0, gz - 0.15, b1 + 0.0, 1.3, gz + 0.15, all('metal', CAP)); // end post
+    const sy = 1.65, sr = 0.28; // STOP disc on the end post (both sides)
+    for (const o of [-1, 1]) for (let k = 0; k < 10; k++) { const a1 = (k / 10) * Math.PI * 2, a2 = ((k + 1) / 10) * Math.PI * 2, X = b1 - 0.075, Z = gz + o * 0.16;
+      const P = (aa: number): V3 => [X + Math.cos(aa) * sr, sy + Math.sin(aa) * sr, Z]; const c: RGB = [1.15, 0.22, 0.16];
+      if (o < 0) tri('glow', [X, sy, Z], P(a2), P(a1), c); else tri('glow', [X, sy, Z], P(a1), P(a2), c); }
+    lbox(I, b1 - 0.11, 1.3, gz - 0.04, b1 - 0.04, sy, gz + 0.04, all('metal', POST));
+    for (const o of [-1, 1]) lbox(I, b1 - 0.075 - 0.17, sy - 0.05, gz + o * 0.165 - 0.004, b1 - 0.075 + 0.17, sy + 0.05, gz + o * 0.165 + 0.004, all('glow', [1.25, 1.22, 1.15]));
   }
 
   // ------------------------------------------------------------------ red / white concrete barriers
@@ -114,7 +129,7 @@ export function militaryGeo(m: Military, C: GeoCtx) {
   }
 
   // ------------------------------------------------------------------ military trucks
-  const OL: RGB = [0.42, 0.48, 0.29], OD: RGB = [0.3, 0.34, 0.21], CAN: RGB = [0.56, 0.58, 0.4], GL: RGB = [0.16, 0.22, 0.28], BK: RGB = [0.12, 0.12, 0.11];
+  const OL: RGB = GRN, OD: RGB = GRN_D, CAN: RGB = [0.8, 0.86, 0.54], GL: RGB = [0.16, 0.22, 0.28], BK: RGB = [0.12, 0.12, 0.11];
   for (const t of m.trucks) {
     const f = frame(t.x, 0, t.z, t.yaw), T = TRUCK, hw = T.hw;
     lbox(f, -0.85, 0.55, -3.8, 0.85, 0.82, 3.7, all('metal', BK)); // chassis
@@ -142,22 +157,37 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     }
   }
   // the minibus in the concrete building (shared district vehicle model)
-  C.vehicleGeo({ kind: 'van', x: m.hq.van.x, z: m.hq.van.z, yaw: m.hq.van.yaw, color: [0.42, 0.47, 0.3], rust: 0.5 });
+  C.vehicleGeo({ kind: 'van', x: m.hq.van.x, z: m.hq.van.z, yaw: m.hq.van.yaw, color: [0.52, 0.76, 0.34], rust: 0.2 });
 
   // ------------------------------------------------------------------ towers: braced legs, pyramid roof, searchlight
   for (const t of m.towers) {
-    const h = t.half - 0.1;
+    const h = t.half - 0.18;
+    // chunky X braces between the legs (two levels per side)
     for (const [ax, az, bx, bz] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) {
-      for (const [ya, yb] of [[0.3, 2.3], [2.3, 4.2]]) for (const sw of [0, 1]) {
-        const p0: V3 = [t.x + ax, sw ? yb : ya, t.z + az], p1: V3 = [t.x + bx, sw ? ya : yb, t.z + bz], d = 0.05;
-        quad('metal', p0, p1, [p1[0], p1[1] + d, p1[2]], [p0[0], p0[1] + d, p0[2]], [0.34, 0.33, 0.3], false); quad('metal', [p0[0], p0[1] + d, p0[2]], [p1[0], p1[1] + d, p1[2]], p1, p0, [0.34, 0.33, 0.3], false);
+      const alongX = Math.abs(bx - ax) > 0.1, mx = t.x + (ax + bx) / 2, mz = t.z + (az + bz) / 2, L = 2 * h;
+      for (const [ya, yb] of [[0.35, 2.3], [2.3, 4.15]]) for (const sgn of [-1, 1]) {
+        const ang = Math.atan2(yb - ya, L) * sgn, len = Math.hypot(L, yb - ya) - 0.2, my = (ya + yb) / 2, out = sgn > 0 ? 0.03 : -0.03;
+        const f = frame(mx + (alongX ? 0 : out * Math.sign(ax)), my, mz + (alongX ? out * Math.sign(az) : 0), alongX ? 0 : Math.PI / 2, ang);
+        lbox(f, -len / 2, -0.07, -0.06, len / 2, 0.07, 0.06, all('metal', POST));
       }
+      lbox(I, Math.min(t.x + ax, t.x + bx) - (alongX ? 0 : 0.1), 2.24, Math.min(t.z + az, t.z + bz) - (alongX ? 0.1 : 0), Math.max(t.x + ax, t.x + bx) + (alongX ? 0 : 0.1), 2.38, Math.max(t.z + az, t.z + bz) + (alongX ? 0.1 : 0), all('metal', GRN_D)); // ring beam
     }
-    const y0 = t.roof + 0.25, ap: V3 = [t.x, y0 + 1.1, t.z], e = t.half + 0.45, c: RGB = [0.5, 0.5, 0.44];
+    // railing panels: green with a wooden top rail
+    for (const { b, look } of m.vis) if (look === 'rail' && Math.abs((b.min.x + b.max.x) / 2 - t.x) < t.half + 0.3 && Math.abs((b.min.z + b.max.z) / 2 - t.z) < t.half + 0.3 && b.min.y > 3) {
+      lbox(I, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y - 0.1, b.max.z, all('vehicle', GRN));
+      lbox(I, b.min.x - 0.03, b.max.y - 0.1, b.min.z - 0.03, b.max.x + 0.03, b.max.y + 0.02, b.max.z + 0.03, all('wood', [1.0, 0.8, 0.55]));
+    }
+    // ladder (look only): two yellow rails + rungs
+    { const L = t.ladder, top = t.deck - 0.15, isX = L.axis === 'x';
+      for (const s2 of [-1, 1]) { const o = s2 * 0.26; if (isX) lbox(I, L.x - 0.06, 0, L.z + o - 0.06, L.x + 0.06, top + 0.9, L.z + o + 0.06, all('metal', CAP)); else lbox(I, L.x + o - 0.06, 0, L.z - 0.06, L.x + o + 0.06, top + 0.9, L.z + 0.06, all('metal', CAP)); }
+      for (let y = 0.35; y < top; y += 0.36) { if (isX) lbox(I, L.x - 0.04, y, L.z - 0.2, L.x + 0.04, y + 0.07, L.z + 0.2, all('metal', CAP, '')); else lbox(I, L.x - 0.2, y, L.z - 0.04, L.x + 0.2, y + 0.07, L.z + 0.04, all('metal', CAP, '')); }
+    }
+    const y0 = t.roof + 0.25, ap: V3 = [t.x, y0 + 1.1, t.z], e = t.half + 0.45, c: RGB = [0.62, 0.86, 0.46];
     const E: V3[] = [[t.x - e, y0, t.z - e], [t.x + e, y0, t.z - e], [t.x + e, y0, t.z + e], [t.x - e, y0, t.z + e]];
     for (let k = 0; k < 4; k++) tri('roof', E[k], E[(k + 1) % 4], ap, c);
-    lbox(I, t.x + t.half - 0.5, t.deck + 0.9, t.z + t.half - 0.5, t.x + t.half - 0.1, t.deck + 1.25, t.z + t.half - 0.1, all('metal', BK));
-    quad('glow', [t.x + t.half - 0.48, t.deck + 0.95, t.z + t.half - 0.08], [t.x + t.half - 0.12, t.deck + 0.95, t.z + t.half - 0.08], [t.x + t.half - 0.12, t.deck + 1.2, t.z + t.half - 0.08], [t.x + t.half - 0.48, t.deck + 1.2, t.z + t.half - 0.08], [1.35, 1.25, 0.9], false);
+    lbox(I, t.x - 0.18, y0 + 1.05, t.z - 0.18, t.x + 0.18, y0 + 1.3, t.z + 0.18, all('metal', CAP)); // roof knob
+    lbox(I, t.x + t.half - 0.55, t.deck + 0.92, t.z + t.half - 0.55, t.x + t.half - 0.1, t.deck + 1.3, t.z + t.half - 0.1, all('metal', BK));
+    quad('glow', [t.x + t.half - 0.52, t.deck + 0.97, t.z + t.half - 0.08], [t.x + t.half - 0.13, t.deck + 0.97, t.z + t.half - 0.08], [t.x + t.half - 0.13, t.deck + 1.25, t.z + t.half - 0.08], [t.x + t.half - 0.52, t.deck + 1.25, t.z + t.half - 0.08], [1.35, 1.25, 0.9], false);
   }
 
   // ------------------------------------------------------------------ concrete building: A-3, banner, hazard band, lamps
@@ -191,7 +221,7 @@ export function militaryGeo(m: Military, C: GeoCtx) {
   }
 
   // ------------------------------------------------------------------ camouflage net (both sides, slight sag)
-  { const n = m.net, ym = n.y - 0.25, xm = (n.x0 + n.x1) / 2, zm = (n.z0 + n.z1) / 2, c: RGB = [0.44, 0.5, 0.3], c2: RGB = [0.32, 0.36, 0.22];
+  { const n = m.net, ym = n.y - 0.25, xm = (n.x0 + n.x1) / 2, zm = (n.z0 + n.z1) / 2, c: RGB = [0.6, 0.82, 0.4], c2: RGB = [0.44, 0.62, 0.3];
     const P: V3[] = [[n.x0, n.y, n.z0], [n.x1, n.y, n.z0], [n.x1, n.y, n.z1], [n.x0, n.y, n.z1]], Mm: V3 = [xm, ym, zm];
     for (let k = 0; k < 4; k++) { const a = P[k], b = P[(k + 1) % 4]; quad('vehicle', a, Mm, Mm, b, c); quad('vehicle', b, Mm, Mm, a, c2); }
     // hanging scrim strips along the edges

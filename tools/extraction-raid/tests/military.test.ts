@@ -20,7 +20,7 @@ ok(!map.extracts.some((e) => e.id === 'A') && !map.boxes.some((b) => b.kind === 
 
 // the fence is solid: too high to jump, blocks sight
 { const w = quiet(); const p = w.addPlayer(1)!; p.pos = v3(-70, 0, 11); p.prevPos = { ...p.pos };
-  run(w, 4, (t) => cmd(0, 1, Math.round(t / SIM_DT) % 2 ? 1 << 2 : 0));
+  run(w, 4, (t) => cmd(0, 1, Math.round(t / SIM_DT) % 2 ? 2 : 0));
   ok(p.pos.z < M.yard[1], `can't walk or jump through the fence (z ${p.pos.z.toFixed(2)})`);
   ok(!w.ai.los(v3(-70, 1.6, 10), v3(-70, 1.6, 20)) && !w.ai.los(v3(-35, 1.6, 40), v3(-50, 1.6, 40)), 'the fence blocks line of sight'); }
 
@@ -29,12 +29,18 @@ ok(!map.extracts.some((e) => e.id === 'A') && !map.boxes.some((b) => b.kind === 
   walkTo(w, p, -56.8, 8.2, 3); walkTo(w, p, -57.4, 12.4, 3); walkTo(w, p, -59, 20, 4); ok(p.pos.z > 18, `in through the main gate (z ${p.pos.z.toFixed(1)})`);
   walkTo(w, p, -51.2, 40, 9); walkTo(w, p, -51.2, 46, 4); ok(p.pos.z > 45 && p.pos.x > -52.3 && p.pos.x < -50.1, `into the command building (${p.pos.x.toFixed(1)}, ${p.pos.z.toFixed(1)})`);
   const w2 = quiet(); const q = w2.addPlayer(1)!; q.pos = v3(-57, 0, 66); q.prevPos = { ...q.pos };
-  walkTo(w2, q, -56.4, 68.6, 3); walkTo(w2, q, -56.5, 70.6, 2); walkTo(w2, q, -57, 76, 3); ok(q.pos.z > 73.5, `out through the narrow back gap (z ${q.pos.z.toFixed(1)})`); }
+  run(w2, 4, (t) => cmd(0, 1, Math.round(t / SIM_DT) % 2 ? 2 : 0)); ok(q.pos.z < M.yard[3], `the back side is closed now (z ${q.pos.z.toFixed(1)})`);
+  // the closed boom over the west part of the gate: can't walk, jump or duck through it
+  const w3 = quiet(); const b = w3.addPlayer(1)!; b.pos = v3(-60.6, 0, 9); b.prevPos = { ...b.pos };
+  run(w3, 4, (t) => cmd(0, 1, Math.round(t / SIM_DT) % 2 ? 2 : 0)); ok(b.pos.z < M.gate.z, `the closed boom blocks (z ${b.pos.z.toFixed(2)})`);
+  const w4 = quiet(); const c = w4.addPlayer(1)!; c.pos = v3(-60.6, 0, 9); c.prevPos = { ...c.pos };
+  run(w4, 4, () => cmd(0, 1, 4)); ok(c.pos.z < M.gate.z, `... crouching under it doesn't work either (z ${c.pos.z.toFixed(2)})`); }
+ok(M.towers.length === 3 && M.towers.filter((t) => t.crew).length === 2, 'three towers, the north one has no sentry');
 
 // towers: no stairs any more — you can't get up; you can walk under them
 for (const t of M.towers) {
-  const w = quiet(); const p = w.addPlayer(1)!; p.pos = v3(t.x + 3, 0, t.z + 3); p.prevPos = { ...p.pos };
-  run(w, 6, (tt) => cmd(yawTo(t.x - p.pos.x, t.z - p.pos.z), 1, Math.round(tt / SIM_DT) % 2 ? 1 << 2 : 0));
+  const w = quiet(); const p = w.addPlayer(1)!; p.pos = v3(t.x + (t.x < -60 ? 3 : -3), 0, t.z + (t.z < 40 ? 3 : -3)); p.prevPos = { ...p.pos }; // start on the yard side
+  run(w, 6, (tt) => cmd(yawTo(t.x - p.pos.x, t.z - p.pos.z), 1, Math.round(tt / SIM_DT) % 2 ? 2 : 0));
   ok(p.pos.y < 1.2, `tower (${t.x}, ${t.z}): no stairs, can't get up (y ${p.pos.y.toFixed(2)})`);
   ok(isFree(v3(t.x, 0.02, t.z), 0.3, 1.8, map.boxes), '... and you can walk under it');
 }

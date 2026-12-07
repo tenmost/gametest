@@ -17,17 +17,17 @@ import type { Box } from './mapData';
 import { type R2, toWorld, vehicleBoxes } from './district';
 import { type GWall, wallBoxes } from './garage';
 
-export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van';
+export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail';
 export interface MStack { x0: number; z0: number; x1: number; z1: number; h: number; kind: 'ammo' | 'crate' }
 /** Guard tower: square platform (centre, half size, deck height), roof height. No stairs (Dainis: nobody climbs them) — only the sentry stands up there. */
-export interface MTower { x: number; z: number; half: number; deck: number; roof: number }
+export interface MTower { x: number; z: number; half: number; deck: number; roof: number; crew: boolean; ladder: { x: number; z: number; axis: 'x' | 'z' } }
 export interface MJersey { x: number; z: number; yaw: number }
 export interface Military {
   yard: R2;
   post: { x0: number; z0: number; x1: number; z1: number; h: number; t: number; door: [number, number] };
   towers: MTower[];
-  gate: { x0: number; x1: number; z: number; pillar: number; h: number };
-  backGap: [number, number];
+  /** boom = the closed part of the gate (a red/white barrier you can't pass); the rest is the way in. */
+  gate: { x0: number; x1: number; z: number; pillar: number; h: number; boom: [number, number] };
   fenceH: number;
   fence: R2[];
   jerseys: MJersey[];
@@ -86,8 +86,7 @@ export function buildMilitary(hw: number): Military {
   const X0 = -hw + 0.6, X1 = -42, Z0 = 14, Z1 = 72; // compound
   const yard: R2 = [X0, Z0, X1, Z1];
   const fenceH = 3.6;
-  const gate = { x0: -62.4, x1: -55.6, z: Z0, pillar: 0.8, h: 3.9 };
-  const backGap: [number, number] = [-58.4, -55.8];
+  const gate = { x0: -62.4, x1: -55.6, z: Z0, pillar: 0.8, h: 3.9, boom: [-62.0, -59.0] as [number, number] };
   const post = { x0: -57, z0: 44, x1: -45, z1: 53, h: 3.4, t: 0.3, door: [-52.3, -50.1] as [number, number] };
   const P = post;
   const walls: GWall[] = [
@@ -96,14 +95,17 @@ export function buildMilitary(hw: number): Military {
     { axis: 'z', at: P.x0, a: P.z0, b: P.z1, h: P.h, t: P.t, gaps: [] },
     { axis: 'z', at: P.x1, a: P.z0, b: P.z1, h: P.h, t: P.t, gaps: [] },
   ];
+  // ladders are only a look (Dainis: nobody climbs them) — a thin solid box so you can't walk through them
   const towers: MTower[] = [
-    { x: -45.6, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0 }, // south-east, over the gate
-    { x: -76.8, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0 }, // south-west (a north tower would see into spawn N1)
+    { x: -45.6, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0, crew: true, ladder: { x: -47.4, z: 17.6, axis: 'x' } }, // south-east, over the gate
+    { x: -76.8, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0, crew: true, ladder: { x: -75.0, z: 17.6, axis: 'x' } }, // south-west
+    // north-east (v1.118.0, Dainis: a tower on the north side too) — NO sentry: from up there one could see spawn N1
+    { x: -45.6, z: 68.2, half: 1.6, deck: 4.4, roof: 7.0, crew: false, ladder: { x: -47.4, z: 68.2, axis: 'x' } },
   ];
   const fence: R2[] = [
     [X0, Z0, gate.x0 - gate.pillar / 2, Z0], [gate.x1 + gate.pillar / 2, Z0, X1, Z0],
     [X1, Z0, X1, Z1],
-    [X0, Z1, backGap[0], Z1], [backGap[1], Z1, X1, Z1],
+    [X0, Z1, X1, Z1], // north: closed (v1.118.0 — the back gap is gone, the gate is the only way in)
     [X0, Z0, X0, Z1],
   ];
   const sandbags: R2[] = [
@@ -115,7 +117,6 @@ export function buildMilitary(hw: number): Military {
     { x: -64.6, z: 11.2, yaw: 0.12 }, { x: -53.4, z: 11.2, yaw: -0.12 }, { x: -59.0, z: 9.1, yaw: 0 }, // gate chicane outside (road edge 6.8)
     { x: -63.6, z: 15.6, yaw: 0 }, { x: -54.4, z: 15.6, yaw: 0 }, // just inside the pillars
     { x: -69.0, z: 40.5, yaw: 0.5 }, { x: -60.5, z: 38.6, yaw: -0.2 }, { x: -47.6, z: 39.5, yaw: Math.PI / 2 }, // cover in the yard
-    { x: -58.6, z: 74.6, yaw: 0 }, // outside the back gap
   ];
   // two-storey concrete building where extraction A's helipad was
   const hq = { x0: -75, z0: 53, x1: -59, z1: 67, floor: 4.0, slab: 4.3, top: 7.4, t: 0.3, bay: [-71.2, -64.0] as [number, number], bayTop: 3.5,
@@ -147,11 +148,12 @@ export function buildMilitary(hw: number): Military {
   add(B(-44.6, 0, 54.0, -43.2, 1.1, 55.0), 'olive'); // generator
   for (const t of towers) {
     const h = t.half;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = t.x + sx * (h - 0.1), z = t.z + sz * (h - 0.1); add(B(x - 0.11, 0, z - 0.11, x + 0.11, t.roof, z + 0.11), 'metal'); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = t.x + sx * (h - 0.18), z = t.z + sz * (h - 0.18); add(B(x - 0.18, 0, z - 0.18, x + 0.18, t.roof, z + 0.18), 'leg'); }
+    { const L = t.ladder; add(L.axis === 'x' ? B(L.x - 0.12, 0, L.z - 0.32, L.x + 0.12, t.deck - 0.15, L.z + 0.32) : B(L.x - 0.32, 0, L.z - 0.12, L.x + 0.32, t.deck - 0.15, L.z + 0.12), 'ladder'); }
     add(B(t.x - h, t.deck - 0.15, t.z - h, t.x + h, t.deck, t.z + h), 'wood'); // platform
-    const r = 0.06, rh = t.deck + 0.9; // railing all round (low enough for the sentry to see over)
-    add(B(t.x - h, t.deck, t.z + h - r, t.x + h, rh, t.z + h + r), 'metal'); add(B(t.x - h, t.deck, t.z - h - r, t.x + h, rh, t.z - h + r), 'metal');
-    add(B(t.x + h - r, t.deck, t.z - h, t.x + h + r, rh, t.z + h), 'metal'); add(B(t.x - h - r, t.deck, t.z - h, t.x - h + r, rh, t.z + h), 'metal');
+    const r = 0.08, rh = t.deck + 0.9; // railing all round (low enough for the sentry to see over)
+    add(B(t.x - h, t.deck, t.z + h - r, t.x + h, rh, t.z + h + r), 'rail'); add(B(t.x - h, t.deck, t.z - h - r, t.x + h, rh, t.z - h + r), 'rail');
+    add(B(t.x + h - r, t.deck, t.z - h + r, t.x + h + r, rh, t.z + h - r), 'rail'); add(B(t.x - h - r, t.deck, t.z - h + r, t.x - h + r, rh, t.z + h - r), 'rail');
     add(B(t.x - h - 0.35, t.roof, t.z - h - 0.35, t.x + h + 0.35, t.roof + 0.25, t.z + h + 0.35), 'fence'); // roof
   }
   // ---- the two-storey building: walls with the garage bay, doors and windows on both floors
@@ -184,8 +186,8 @@ export function buildMilitary(hw: number): Military {
   for (const x of [gate.x0, gate.x1]) add(B(x - gate.pillar / 2, 0, gate.z - gate.pillar / 2, x + gate.pillar / 2, gate.h, gate.z + gate.pillar / 2), 'concrete');
   for (const [x0, z0, x1, z1] of fence) add(B(x0 - 0.12, 0, z0 - 0.12, x1 + 0.12, fenceH, z1 + 0.12), 'fence');
   for (const r of sandbags) add(B(r[0], 0, r[1], r[2], 1.05, r[3]), 'sand');
-  add(B(-62.4, 0, 69.0, -57.2, fenceH, 69.3), 'fence'); // blast screen in front of the back gap: no view in, you walk round its east end
-  add(B(-62.4, 0, 68.4, -57.6, 1.05, 69.0), 'sand');
+  // the boom: closed part of the gate — too high to jump or duck through (only the open part leads in)
+  add(B(gate.boom[0], 0, gate.z - 0.12, gate.boom[1], 2.2, gate.z + 0.12, 'hidden'), 'boom');
   for (const g of rings) { // ring of sandbags: 12 short segments, the gap left open
     for (let k = 0; k < 12; k++) {
       const a = ((k + 0.5) / 12) * Math.PI * 2, d = Math.atan2(Math.sin(a - g.gap), Math.cos(a - g.gap));
@@ -207,7 +209,7 @@ export function buildMilitary(hw: number): Military {
   for (const [x, z] of [[-79.6, 14.8], [-43.0, 71.2], [-79.6, 46.0]]) add(B(x - 0.12, 0, z - 0.12, x + 0.12, 6.4, z + 0.12), 'metal'); // flood lights
 
   const guards = [v3(-59.5, 0, 33), v3(-48.5, 0, 41), v3(-66.5, 0, 47.5)];
-  const sentries = towers.map((t) => v3(t.x, t.deck, t.z));
+  const sentries = towers.filter((t) => t.crew).map((t) => v3(t.x, t.deck, t.z));
   const U = hq.slab;
   const loot = [
     { pos: v3(-55.2, 0.77, 51.85), tier: 'high' as const }, { pos: v3(-52.2, 0.77, 51.85), tier: 'high' as const }, { pos: v3(-51.4, 0.93, 48.3), tier: 'high' as const }, // command building
@@ -223,7 +225,7 @@ export function buildMilitary(hw: number): Military {
     { x: -62.6, z: 58.2, y: U, tier: 'high' as const }]; // upstairs
 
   return {
-    yard, post, towers, gate, backGap, fenceH, fence, jerseys, sandbags: [...sandbags, [-62.4, 68.4, -57.6, 69.0]], rings, hq, net, trucks, stacks,
+    yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, stacks,
     area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
   };
 }
