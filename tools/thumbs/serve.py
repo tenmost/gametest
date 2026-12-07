@@ -8,6 +8,7 @@ async def route(r):
     if os.path.isdir(f): f=os.path.join(f,'index.html')
     if not os.path.exists(f): return await r.fulfill(status=404,body='')
     body=open(f,'rb').read()
+    if f.endswith('dragon-blaze/game.html'): body=body.replace(b'window.__blaze = { ',b'window.__blaze = { drawTile, drawDragon, drawStream, drawLava, drawItem, ',1)
     if f.endswith('stunt-bike/game.html'): body=body.replace(b'window.__bike = { SB,',b'window.__bike = { drawBike, SB,',1)
     if f.endswith('sea-battle/game.html'): body=body.replace(b'"use strict";',b'"use strict";window.__cs=charSVG;',1)
     if f.endswith('four-in-a-row/game.html'): body=body.replace(b'"use strict";',b'"use strict";window.__cs=charSVG;',1)
