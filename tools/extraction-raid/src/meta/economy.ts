@@ -22,6 +22,8 @@ export interface Profile {
   savedAt?: number;
   /** Ids of raids already paid out (prevents double rewards). */
   settled: string[];
+  /** One-time gifts already given to this profile (e.g. 'bandage1' = 3 bandages when bandages came in). */
+  gifts?: string[];
 }
 
 export type Outcome = 'extracted' | 'dead' | 'mia' | 'abandoned';
@@ -40,6 +42,14 @@ export function stripCurrency(p: any): Profile {
   if (!p || typeof p !== 'object') return p;
   const { money: _m, ...rest } = p;
   if (rest.stats) { const { earned: _e, bestRaid: _b, spent: _s, ...st } = rest.stats; rest.stats = st; }
+  // Bandages came back (v1.94.0): every existing profile gets 3 once, on the hotbar if a quick slot is free.
+  const gifts: string[] = Array.isArray(rest.gifts) ? rest.gifts : [];
+  if (!gifts.includes('bandage1') && Array.isArray(rest.stash)) {
+    addToStash(rest.stash, 'bandage', 3);
+    const q = rest.loadout?.quick;
+    if (Array.isArray(q) && !q.includes('bandage')) { const i = q.indexOf(null); if (i >= 0) q[i] = 'bandage'; }
+    rest.gifts = [...gifts, 'bandage1'];
+  }
   return rest as Profile;
 }
 const fail = (p: Profile, error: string) => ({ ok: false as const, profile: p, error });
@@ -51,8 +61,9 @@ export function newProfile(): Profile {
   const p: Profile = {
     version: 3, stash: Array(ECONOMY.stashSize).fill(null), loadout,
     stats: { raids: 0, extracted: 0, died: 0, mia: 0 },
-    settings: { sensitivity: 1, showFps: true, graphics: 'auto' }, activeRaid: null, settled: [],
+    settings: { sensitivity: 1, showFps: true, graphics: 'auto' }, activeRaid: null, settled: [], gifts: ['bandage1'],
   };
+  p.loadout.quick[0] = 'bandage';
   for (const [def, qty] of ECONOMY.starterStash) addToStash(p.stash, def, qty);
   return p;
 }

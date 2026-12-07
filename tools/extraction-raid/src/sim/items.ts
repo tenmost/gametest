@@ -140,7 +140,7 @@ export const ITEMS: Record<string, ItemDef> = {
 };
 
 /** Pre-update items: definitions stay for save compatibility, but nothing generates them any more. */
-export const LEGACY_ITEMS = ['bandage', 'water', 'food', 'watch', 'ring', 'gold_bar', 'gpu', 'circuit',
+export const LEGACY_ITEMS = ['water', 'food', 'watch', 'ring', 'gold_bar', 'gpu', 'circuit',
   'hardhat', 'riot_helmet', 'ballistic_helmet', 'vest', 'plate_carrier', 'heavy_plate',
   'machete', 'sledgehammer', 'hunting_bow', 'compound_bow'];
 for (const id of LEGACY_ITEMS) ITEMS[id].legacy = true;

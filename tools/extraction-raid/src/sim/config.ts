@@ -53,6 +53,8 @@ export const AXE = {
 export const INTERACT = { range: 2.4 };
 
 export const BANDAGE = { duration: 3, heal: 25 };
+/** Where bandages turn up in a raid (chances). Rolled with their own random stream, so the rest of the raid's layout is unchanged. */
+export const BANDAGE_LOOT = { spot: 0.22, box: 0.45, enemy: { scavenger: 0.3, bandit: 0.35, elite: 0.5, miniboss: 1, boss: 1 } as Record<string, number> };
 
 export const RAID = {
   duration: 15 * 60, // seconds; configurable raid length
@@ -85,10 +87,10 @@ export const ECONOMY = {
   stashSize: 60, // 10 × 6
   stashCols: 10,
   /** New players' stash contents (the axe + basic backpack are equipped separately). */
-  starterStash: [] as [string, number][],
+  starterStash: [['bandage', 3]] as [string, number][],
   /** Given for free whenever a player would enter a raid without any weapon. */
   freeMelee: 'axe',
   /** Item types that count as extraction rewards and go to the stash. Ammo and keys are raid-only. */
-  persistentCategories: ['weapon', 'armor', 'helmet'] as string[],
+  persistentCategories: ['weapon', 'armor', 'helmet', 'medical'] as string[], // bandages are kept too
 };
 

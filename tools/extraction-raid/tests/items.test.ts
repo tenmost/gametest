@@ -107,9 +107,9 @@ const N = 200000;
     const items = [...w.loot.map((l) => l.item ?? { def: l.def, qty: l.qty }), ...w.containers.flatMap((c) => c.items), ...w.ai.enemies.flatMap((e) => e.loot)];
     for (const it of items) { seen.add(it.def); total++; if (it.stats) { gear++; if (it.rarity === 'legendary') legendary++; } }
   }
-  const banned = ['watch', 'ring', 'gold_bar', 'gpu', 'circuit', 'bandage', 'water', 'food'];
-  ok(!banned.some((d) => seen.has(d)), `no valuables or bandages generated (items seen: ${[...seen].join(', ')})`);
-  ok([...seen].every((d) => ITEMS[d].equipment || ITEMS[d].category === 'ammo' || d === 'bunker_key'), 'raid loot = equipment, ammo and keys');
+  const banned = ['watch', 'ring', 'gold_bar', 'gpu', 'circuit', 'water', 'food'];
+  ok(!banned.some((d) => seen.has(d)) && seen.has('bandage'), `no old valuables generated, bandages are (items seen (items seen: ${[...seen].join(', ')})`);
+  ok([...seen].every((d) => ITEMS[d].equipment || ITEMS[d].category === 'ammo' || d === 'bunker_key' || d === 'bandage'), 'raid loot = equipment, ammo, keys and bandages');
   ok(gear > 0 && legendary / gear < 0.03, `legendary share of generated gear: ${legendary}/${gear}`);
   const w = new World(map, 77);
   const all = [...w.loot.flatMap((l) => (l.item ? [l.item] : [])), ...w.containers.flatMap((c) => c.items), ...w.ai.enemies.flatMap((e) => e.loot)].filter((x) => x.uid);

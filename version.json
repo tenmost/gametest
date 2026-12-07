@@ -1,6 +1,19 @@
 {
-  "current": "1.93.0",
+  "current": "1.94.0",
   "releases": [
+    {
+      "v": "1.94.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: bandages are back",
+      "new": [
+        "Bandages are back: find them in loot spots, storage boxes and on enemies (bosses always carry two)",
+        "Press H (or the bandage on your hotbar) to heal 25 HP over 3 seconds. Moving is fine, but attacking or getting hit cancels it",
+        "Everyone gets 3 free bandages in the stash, already put on the hotbar",
+        "Bandages you bring home after extracting are kept in your stash"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.93.0",
       "game": "extraction-raid",

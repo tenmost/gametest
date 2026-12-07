@@ -1,6 +1,6 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 4 players.
-import { AIM, AXE, BANDAGE, BOW, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
+import { AIM, AXE, BANDAGE, BANDAGE_LOOT, BOW, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, GEAR_SHARE, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
@@ -86,6 +86,7 @@ export class World {
     this.spawnLoot();
     this.ai = new EnemySystem(this, makeRng(seed ^ 0x5eed));
     this.ai.spawnAll(() => this.nextId++);
+    this.spawnBandages();
   }
 
   /** Raid seconds elapsed. */
@@ -109,6 +110,17 @@ export class World {
     let keys = 0;
     const good = this.rng.shuffle(this.containers.filter((_, i) => this.map.containers[i].tier !== 'low'));
     for (const c of good) { if (keys >= GUARANTEED_KEYS) break; c.items.push({ def: 'bunker_key', qty: 1 }); keys++; }
+  }
+
+  /** Bandages: in some loot spots, storage boxes and on enemies. Own random stream (raid layout unchanged). */
+  private spawnBandages() {
+    const r = makeRng(this.seed ^ 0xb4d6e);
+    for (const l of this.map.lootPoints) if (r.next() < BANDAGE_LOOT.spot) {
+      const st: ItemStack = { def: 'bandage', qty: r.int(1, 2) };
+      this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: { x: l.pos.x + 0.3, y: l.pos.y, z: l.pos.z + 0.15 }, item: st });
+    }
+    for (const c of this.containers) if (r.next() < BANDAGE_LOOT.box) c.items.push({ def: 'bandage', qty: r.int(1, 2) });
+    for (const e of this.ai.enemies) { const ch = BANDAGE_LOOT.enemy[e.kind] ?? 0; if (r.next() < ch) e.loot.push({ def: 'bandage', qty: e.type.boss || e.kind === 'miniboss' ? 2 : 1 }); }
   }
 
   /** Unique spawn per player: up to MAX_PLAYERS (4) players over the map's spawn points (6). */

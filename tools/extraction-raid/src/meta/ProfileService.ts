@@ -168,6 +168,6 @@ export class CloudSync {
 export function chooseProfile(local: Profile | null, remote: Profile | null, guest: Profile | null): { profile: Profile | null; adoptedGuest: boolean } {
   if (remote && (!local || (remote.savedAt ?? 0) >= (local.savedAt ?? 0))) return { profile: remote, adoptedGuest: false };
   if (local) return { profile: local, adoptedGuest: false };
-  if (guest && (guest.stats.raids > 0 || guest.stash.some(Boolean))) return { profile: guest, adoptedGuest: true };
+  if (guest && (guest.stats.raids > 0 || guest.stash.some((s) => !!s && s.def !== 'bandage'))) return { profile: guest, adoptedGuest: true };
   return { profile: null, adoptedGuest: false };
 }
