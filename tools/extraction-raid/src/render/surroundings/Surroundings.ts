@@ -2,11 +2,13 @@
 // with painted clouds. Built once per raid; nothing updates per frame (the dome follows the camera via
 // infiniteDistance). Far scenery and the sky are not fogged — their haze is baked in.
 import { type Quality, envTexture, type EnvTex } from '../gfx/envTextures';
+import { toonTexture, type ToonTex } from '../toon/toonTex';
 import { HAZE, type SMat, buildSurroundings } from './layout';
 
 declare const BABYLON: any;
 
-const TEX: Partial<Record<SMat, EnvTex>> = { rock: 'rock', facade: 'facade', farcity: 'facade', concrete: 'concrete_wall', metal: 'industrial_metal', ground: 'ground_out', road: 'asphalt' };
+const TEX: Partial<Record<SMat, EnvTex>> = { rock: 'rock', facade: 'facade', farcity: 'facade', concrete: 'concrete_wall', metal: 'industrial_metal', ground: 'ground_out', road: 'asphalt', corr: 'corrugated', roofc: 'roof_corr' };
+const TOONTEX: Partial<Record<SMat, ToonTex>> = { leaf: 'leaf', brick: 'brick' };
 
 /** layout.ts writes triangles counter-clockwise around the outward normal (right-handed maths); Babylon's
  *  left-handed front face is the other order, so swap two corners of every triangle on upload. */
@@ -29,6 +31,7 @@ export class Surroundings {
       mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
       const t = TEX[m];
       if (t) mt.diffuseTexture = envTexture(scene, t, q);
+      else if (TOONTEX[m]) mt.diffuseTexture = toonTexture(scene, TOONTEX[m]!, q);
       if (m === 'far' || m === 'farcity' || m === 'glow') mt.fogEnabled = false;
       if (m === 'road') mt.zOffset = -2; // lies 3 cm over the ground: a small bias keeps it on top far away
       mt.freeze();

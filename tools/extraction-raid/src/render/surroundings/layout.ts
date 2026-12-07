@@ -7,10 +7,10 @@
 // Output = one vertex buffer per material (so the renderer makes one draw call per material). Lighting is baked
 // into vertex colours (unlit materials, like the warehouse); far scenery is pre-mixed with the haze colour.
 
-export type SMat = 'rock' | 'facade' | 'concrete' | 'metal' | 'ground' | 'road' | 'far' | 'farcity' | 'glow';
-export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'metal', 'far', 'farcity', 'glow'];
+export type SMat = 'rock' | 'facade' | 'concrete' | 'metal' | 'ground' | 'road' | 'far' | 'farcity' | 'glow' | 'leaf' | 'brick' | 'corr' | 'roofc';
+export const SMATS: SMat[] = ['ground', 'road', 'rock', 'facade', 'concrete', 'metal', 'corr', 'roofc', 'brick', 'leaf', 'far', 'farcity', 'glow'];
 /** World size (m) of one texture tile per material. */
-export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 12, glow: 1 };
+export const TILE: Record<SMat, number> = { rock: 16, facade: 12, concrete: 4, metal: 4, ground: 16, road: 12, far: 1, farcity: 28, glow: 1, leaf: 3.2, brick: 3, corr: 4, roofc: 4 };
 /** Haze / fog colour: horizon of the sky, fog of near scenery and the colour far scenery fades into. */
 // Cartoon look (Dec 2026): light sky blue, a bit over 1 so it stays clear blue under the scene's exposure (0.8)
 import { HAZE, FOG, fogAmount } from '../fog';
@@ -82,7 +82,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     let c: RGB = lit ? [col[0] * shade(n, p[1]), col[1] * shade(n, p[1]), col[2] * shade(n, p[1])] : col;
     if (m === 'far') c = mix(c, HAZE, farHaze(p[0], p[1], p[2]));
     // distant ruins carry the window texture (mean ≈ 0.55): brighten so texture × colour lands on the hazed tone
-    if (m === 'farcity') { const f = Math.min(0.9, farHaze(p[0], p[1], p[2]) + 0.14); c = mix(c, HAZE, f); const k = 1.15 + 0.6 * f; c = [c[0] * k, c[1] * k, c[2] * k]; }
+    if (m === 'farcity') { const f = Math.min(0.6, farHaze(p[0], p[1], p[2]) + 0.04); c = mix(c, HAZE, f); const k = 1.08 + 0.3 * f; c = [c[0] * k, c[1] * k, c[2] * k]; }
     b.p.push(p[0], p[1], p[2]); b.n.push(n[0], n[1], n[2]); b.uv.push(u, v); b.c.push(c[0], c[1], c[2], 1);
   };
   /** Planar UV for a face with normal n: walls use (horizontal, y), floors use (x, z). */
@@ -117,13 +117,13 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   const quad2 = (m: SMat, a: V3, b: V3, c: V3, d: V3, col: RGB) => { quad(m, a, b, c, d, col); quad(m, d, c, b, a, col); };
   /** Axis-aligned box: side / top materials; skip = faces to leave out (n s e w t b). */
   const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, side: SMat, col: RGB,
-    top: SMat = side, opt: { skip?: string; bb?: number[] } = {}) => {
+    top: SMat = side, opt: { skip?: string; bb?: number[]; topCol?: RGB } = {}) => {
     const sk = opt.skip ?? 'b', bb = opt.bb ?? [x0, z0, x1, z1];
     if (!sk.includes('s')) quad(side, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col, undefined, bb);
     if (!sk.includes('n')) quad(side, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, undefined, bb);
     if (!sk.includes('w')) quad(side, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, undefined, bb);
     if (!sk.includes('e')) quad(side, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, undefined, bb);
-    if (!sk.includes('t')) quad(top, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col);
+    if (!sk.includes('t')) quad(top, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], opt.topCol ?? col);
     if (!sk.includes('b')) quad(top, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col);
   };
   /** Oriented box (centre, yaw around y, pitch around local x, roll around local z). Planar UVs. */
@@ -156,7 +156,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     for (const [a, b, d] of ICO.f) tri(m, p[a], p[b], p[d], col);
   };
   /** Height field over a grid of xs × zs (flat-shaded triangles). Triangles for which skip() is true are left out. */
-  const field = (xs: number[], zs: number[], h: (x: number, z: number) => number, m: SMat, col: (x: number, y: number, z: number, ny: number) => RGB,
+  const field = (xs: number[], zs: number[], h: (x: number, z: number) => number, m: SMat | ((ny: number, y: number) => SMat), col: (x: number, y: number, z: number, ny: number) => RGB,
     jitter = 0, skip?: (x: number, y: number, z: number) => boolean) => {
     const jr = rng(xs.length * 131 + zs.length);
     const P: V3[][] = zs.map((z, j) => xs.map((x, i) => {
@@ -175,7 +175,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
         if ([[0, 1], [1, 2], [2, 0]].some(([u, w]) => !outside((kp[u][0] + kp[w][0]) / 2, (kp[u][2] + kp[w][2]) / 2, 0.02))) continue;
         // grid winding = the surface's outer side (never flipped: a steep face may lean back over itself)
         const n = norm(cross(sub(q, p), sub(r2, p)));
-        tri(m, p, q, r2, col(cx, cyy, cz, Math.abs(n[1])));
+        tri(typeof m === 'function' ? m(n[1], cyy) : m, p, q, r2, col(cx, cyy, cz, Math.abs(n[1])));
       }
     }
   };
@@ -217,8 +217,8 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
       const first = k === 0, last = k === n - 1;
       // inner slice ends are broken concrete where they are exposed
       const skip = (alongZ ? (first ? '' : 's') + (last ? '' : 'n') : (first ? '' : 'w') + (last ? '' : 'e')) + 'b';
-      if (alongZ) box(x0, 0, a, x1, h, b, 'facade', col, 'concrete', { skip, bb: [x0, z0, x1, z1] });
-      else box(a, 0, z0, b, h, z1, 'facade', col, 'concrete', { skip, bb: [x0, z0, x1, z1] });
+      if (alongZ) box(x0, 0, a, x1, h, b, 'facade', col, 'ground', { skip, bb: [x0, z0, x1, z1], topCol: GRASSTOP });
+      else box(a, 0, z0, b, h, z1, 'facade', col, 'ground', { skip, bb: [x0, z0, x1, z1], topCol: GRASSTOP });
       // exposed step to the lower neighbour: broken concrete face + slabs sticking out
       for (const [nb, dir] of [[k - 1, -1], [k + 1, 1]] as [number, number][]) {
         if (nb < 0 || nb >= n || hs[nb] >= h) continue;
@@ -234,7 +234,20 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
       // rooftop: parapet stubs / stairwell box
       if (h === H && r() < 0.12) {
         const cx = alongZ ? (x0 + x1) / 2 : (a + b) / 2, cz = alongZ ? (a + b) / 2 : (z0 + z1) / 2;
-        box(cx - 2, h, cz - 1.5, cx + 2, h + 3, cz + 1.5, 'concrete', CONC_D);
+        box(cx - 2, h, cz - 1.5, cx + 2, h + 3, cz + 1.5, 'concrete', CONC_D, 'ground', { topCol: GRASSTOP });
+      }
+      // years of neglect: bushes and the odd young tree on the roof
+      if (r() < 0.45) {
+        const cx = alongZ ? x0 + 1.5 + r() * (x1 - x0 - 3) : a + s / 2, cz = alongZ ? a + s / 2 : z0 + 1.5 + r() * (z1 - z0 - 3);
+        if (r() < 0.25 && Q > 0) tree(cx, cz, h, 3 + r() * 2.5, r); else bush(cx, cz, h, 0.7 + r() * 0.8, r);
+      }
+    }
+    // ivy climbing the face that looks at the district
+    {
+      const nx = alongZ ? (x0 > 0 ? -1 : 1) : 0, nz = alongZ ? 0 : (z0 > 0 ? -1 : 1), fx = nx < 0 ? x0 : x1, fz = nz < 0 ? z0 : z1;
+      for (let k = 0; k < Math.max(1, Math.round(L / 10)); k++) {
+        const t = 1 + r() * (L - 2), i = Math.min(n - 1, Math.floor(t / s)), hh = hs[i] * (0.35 + r() * 0.5);
+        ivy(alongZ ? fx : x0 + t, alongZ ? z0 + t : fz, nx, nz, 0, hh, r);
       }
     }
     // rubble at the foot of a collapsed end
@@ -246,13 +259,14 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   /** Ruined building: shell walls broken into 3 m pieces of random height, leaning slabs, rubble inside. */
   const ruin = (x0: number, x1: number, z0: number, z1: number, Hmax: number, seed: number) => {
     const r = rng(seed), t = 0.45;
+    const RUIN: RGB[] = [[1.16, 0.96, 0.82], [0.9, 1.04, 1.14], [1.12, 1.06, 0.8], [0.94, 1.1, 0.92], [1.1, 0.92, 0.98]], wallCol = RUIN[Math.floor(r() * RUIN.length)];
     const wallRun = (ax: number, az: number, bx: number, bz: number) => {
       const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3));
       for (let k = 0; k < n; k++) {
         const f0 = k / n, f1 = (k + 1) / n, h = r() < 0.18 ? 0 : Math.max(1, Math.round((Hmax * (0.35 + r() * 0.65)) / 1.5) * 1.5);
         if (!h) continue;
         const px0 = ax + (bx - ax) * f0, pz0 = az + (bz - az) * f0, px1 = ax + (bx - ax) * f1, pz1 = az + (bz - az) * f1;
-        box(Math.min(px0, px1) - (az === bz ? 0 : t), 0, Math.min(pz0, pz1) - (ax === bx ? 0 : t), Math.max(px0, px1) + (az === bz ? 0 : t), h, Math.max(pz0, pz1) + (ax === bx ? 0 : t), 'facade', tint(CONC, 0.85 + r() * 0.12), 'concrete', { bb: [x0, z0, x1, z1] });
+        box(Math.min(px0, px1) - (az === bz ? 0 : t), 0, Math.min(pz0, pz1) - (ax === bx ? 0 : t), Math.max(px0, px1) + (az === bz ? 0 : t), h, Math.max(pz0, pz1) + (ax === bx ? 0 : t), 'facade', tint(wallCol, 0.94 + r() * 0.08), 'ground', { bb: [x0, z0, x1, z1], topCol: GRASSTOP });
       }
     };
     wallRun(x0, z0, x1, z0); wallRun(x0, z1, x1, z1); wallRun(x0, z0, x0, z1); wallRun(x1, z0, x1, z1);
@@ -263,6 +277,10 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
       obox([cx, l * 0.32, cz], [w / 2, 0.18, l / 2], r() * Math.PI, 0.45 + r() * 0.5, (r() - 0.5) * 0.3, 'concrete', CONC_D);
     }
     for (let k = 0; k < 5; k++) boulder([x0 + r() * (x1 - x0), 0, z0 + r() * (z1 - z0)], 1.4 + r() * 2.4, 'rock', RUB, 0.55);
+    // nature took the inside back
+    for (let k = 0; k < 4; k++) bush(x0 + 1.5 + r() * (x1 - x0 - 3), z0 + 1.5 + r() * (z1 - z0 - 3), 0, 1 + r() * 1.2, r);
+    if (Q > 0) tree(x0 + 2 + r() * (x1 - x0 - 4), z0 + 2 + r() * (z1 - z0 - 4), 0, 7 + r() * 5, r);
+    ivy(x0 + 2 + r() * (x1 - x0 - 4), z1 + t, 0, 1, 0, Hmax * 0.5, r);
   };
   /** Rubble mound (height field dome with noise). */
   const mound = (cx: number, cz: number, rx: number, rz: number, h: number, seed: number, clipInner = true) => {
@@ -293,6 +311,74 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     cyl(x, z, y - 0.5, y + h * 0.25, 0.25, 0.2, 4, 'rock', [0.45, 0.38, 0.32], false);
     cyl(x, z, y + h * 0.15, y + h * 0.7, h * 0.2, h * 0.08, 6, 'rock', col);
     cyl(x, z, y + h * 0.5, y + h, h * 0.14, 0.02, 6, 'rock', tint(col, 1.08));
+  };
+
+  // ------------------------------------------------------------------ overgrowth kit (v1.143.0, Dainis: "an abandoned world left
+  // for years" — grass on roofs and containers, ivy, bushes, trees growing out of the rubble; bright cartoon colours)
+  const LEAF: RGB[] = [[0.56, 0.92, 0.34], [0.46, 0.84, 0.3], [0.66, 0.96, 0.38], [0.4, 0.76, 0.3]];
+  const leafCol = (r: () => number, k = 1): RGB => tint(LEAF[Math.floor(r() * LEAF.length)], (0.92 + r() * 0.16) * k);
+  const GRASSTOP: RGB = [0.92, 1.12, 0.78];
+  /** Jittered icosahedron with its own radii (rx, ry, rz) — leafy clumps, ivy pads, rubble. */
+  const blob = (c: V3, rad: V3, m: SMat, col: RGB, r: () => number = R) => {
+    const p = ICO.v.map((v) => { const j = 0.78 + r() * 0.44; return [c[0] + v[0] * rad[0] * j, c[1] + v[1] * rad[1] * j, c[2] + v[2] * rad[2] * j] as V3; });
+    for (const [a, b, d] of ICO.f) tri(m, p[a], p[b], p[d], col);
+  };
+  /** Cartoon tree: tapered trunk + 2–4 round leafy clumps. */
+  const tree = (x: number, z: number, y: number, h: number, r: () => number = R) => {
+    const bark: RGB = [0.62, 0.42, 0.3];
+    cyl(x, z, y - 0.4, y + h * 0.55, h * 0.06, h * 0.035, Q === 0 ? 5 : 7, 'rock', bark, false);
+    const g = leafCol(r), n = Q === 0 ? 2 : 3 + Math.floor(r() * 2);
+    blob([x, y + h * 0.7, z], [h * 0.3, h * 0.24, h * 0.3], 'leaf', g, r);
+    for (let k = 1; k < n; k++) { const a = r() * 6.28, d = h * 0.2; blob([x + Math.cos(a) * d, y + h * (0.55 + r() * 0.3), z + Math.sin(a) * d], [h * 0.2, h * 0.17, h * 0.2], 'leaf', tint(g, 0.9 + r() * 0.2), r); }
+  };
+  const bush = (x: number, z: number, y: number, s: number, r: () => number = R) => blob([x, y + s * 0.35, z], [s, s * 0.7, s * (0.8 + r() * 0.4)], 'leaf', leafCol(r), r);
+  /** Ivy climbing a wall: pads stacked up the face (n = outward normal on x or z), thinner near the top. */
+  const ivy = (x: number, z: number, nx: number, nz: number, y0: number, h: number, r: () => number = R) => {
+    const g = leafCol(r, 0.9);
+    let o = 0;
+    for (let y = y0 + 0.5; y < y0 + h; y += 0.75 + r() * 0.3) {
+      const w = 1.5 * (1 - 0.5 * (y - y0) / h) + r() * 0.5; o += (r() - 0.5) * 0.7;
+      blob([x + nx * 0.1 + nz * o, y, z + nz * 0.1 + nx * o], [Math.abs(nx) ? 0.16 : w, 0.75 + r() * 0.25, Math.abs(nz) ? 0.16 : w], 'leaf', tint(g, 0.92 + r() * 0.14), r);
+      if (r() < 0.35) { const sd = (r() < 0.5 ? -1 : 1) * (w + 0.4); blob([x + nx * 0.1 + nz * (o + sd), y - 0.2, z + nz * 0.1 + nx * (o + sd)], [Math.abs(nx) ? 0.14 : 0.7, 0.55, Math.abs(nz) ? 0.14 : 0.7], 'leaf', tint(g, 0.95), r); }
+    }
+  };
+  /** Old shipping container (corrugated, painted) with a grass mat + weeds growing on the roof. */
+  const CONT: RGB[] = [[1.1, 0.5, 0.42], [0.46, 0.72, 1.1], [0.5, 0.92, 0.6], [1.15, 0.88, 0.4], [0.92, 0.6, 1.0]];
+  const container = (x: number, y: number, z: number, yaw: number, r: () => number = R, grass = true) => {
+    const col = tint(CONT[Math.floor(r() * CONT.length)], 0.92 + r() * 0.1);
+    obox([x, y + 1.3, z], [3.05, 1.3, 1.22], yaw, 0, 0, 'corr', col);
+    if (!grass) return;
+    obox([x, y + 2.66, z], [2.9, 0.08, 1.12], yaw, 0, 0, 'ground', GRASSTOP);
+    for (let k = 0; k < 2 + Math.floor(r() * 2); k++) { const a = (r() - 0.5) * 4.6; bush(x + Math.cos(yaw) * a, z - Math.sin(yaw) * a, y + 2.7, 0.5 + r() * 0.5, r); }
+    if (r() < 0.5) ivy(x + Math.sin(yaw) * 1.25, z + Math.cos(yaw) * 1.25, Math.sin(yaw), Math.cos(yaw), y, 2.4, r);
+  };
+  /** Overgrown rubble embankment right outside the line, unbroken from corner to corner (no holes to look through).
+   *  side S/E/W; gap(s) = 0 where a road leaves the district. Grass on the gentle slopes, rubble on the steep ones. */
+  const bermN = noise1(501), bermN2 = noise1(502);
+  const bermAt = (side: 'S' | 'E' | 'W', x: number, z: number, gap: (s: number) => number, Hk = 1) => {
+    const d = side === 'S' ? -HD - z : side === 'E' ? x - HW : -HW - x, sAlong = side === 'S' ? x : z;
+    if (d <= 0.02) return 0;
+    const H = (2.9 + bermN(sAlong / 11 + (side === 'S' ? 0 : side === 'E' ? 50 : 90)) * 2.2 + bermN2(sAlong / 3.3) * 0.5) * gap(sAlong) * Hk;
+    return H * sstep(0.7, 5.2, d) * (1 - sstep(6.2, 11.5, d)); // gentle grassy front to the district, back slope down behind
+  };
+  const berm = (side: 'S' | 'E' | 'W', gap: (s: number) => number, Hk = 1) => {
+    const L = side === 'S' ? HW + 16 : HD, along = lin(-L, side === 'S' ? L : HD, Q === 0 ? 60 : 110), deep = [0, 0.7, 1.5, 2.4, 3.4, 4.6, 6, 7.6, 9.4, 11.6];
+    const xs = side === 'S' ? along : side === 'E' ? deep.map((d) => HW + d) : deep.map((d) => -HW - d).reverse();
+    const zs = side === 'S' ? deep.map((d) => -HD - d).reverse() : along;
+    const hf = (x: number, z: number) => bermAt(side, x, z, gap, Hk);
+    field(xs, zs, hf, (ny) => (ny > 0.4 ? 'ground' : 'rock'), (_x, y, _z, ny) => (ny > 0.4 ? tint(GRASSTOP, 0.9 + Math.min(0.1, y * 0.025)) : tint(RUB, 0.9 + y * 0.02)), 0.6,
+      (_x, y) => y < 0.02);
+    // what grows and lies on it: bushes, young trees, broken slabs, a rusty drum now and then
+    const r = rng(side === 'S' ? 601 : side === 'E' ? 602 : 603);
+    for (let a = -L + 3; a < (side === 'S' ? L : HD) - 3; a += 3.5 + r() * 4) {
+      const d = 2.4 + r() * 4.2, x = side === 'S' ? a : side === 'E' ? HW + d : -HW - d, z = side === 'S' ? -HD - d : a, y = hf(x, z);
+      if (y < 0.8) continue;
+      const k = r();
+      if (k < 0.5) bush(x, z, y - 0.2, 0.8 + r() * 0.9, r);
+      else if (k < 0.66 && Q > 0) tree(x, z, y - 0.3, 4 + r() * 3.5, r);
+      else if (k < 0.82) obox([x, y + 0.1, z], [1 + r() * 1.2, 0.16, 0.8 + r() * 0.6], r() * 3, (r() - 0.5) * 0.6, (r() - 0.5) * 0.5, 'concrete', CONC_D);
+      else cyl(x, z, y - 0.4, y + 0.6, 0.32, 0.32, 7, 'metal', tint(CONT[Math.floor(r() * CONT.length)], 0.85));
+    }
   };
 
   // ================================================================== NORTH: cliff
@@ -354,8 +440,8 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     mound(HW + 2.5, -8.5, 3.5, 4, 2.2, 114); mound(HW + 2.5, 12.5, 3.5, 3.5, 2.4, 115);
     wreck(HW + 14, -6, 0.5, 'car'); wreck(HW + 22, 9, -0.3, 'car', 1);
     // rubble + wrecks along the foot of the blocks
-    for (let k = 0; k < 10; k++) boulder([HW + 1.5 + R() * 1.4, 0, -95 + R() * 190], 0.6 + R() * 0.9, 'rock', RUB, 0.6);
-    wreck(HW + 1.9, -33, 0.05, 'car'); wreck(HW + 1.9, 38, -0.04, 'car');
+    berm('E', (zz) => sstep(1, 4.5, Math.max(-12 - zz, zz - 15)), 0.8);
+    container(HW + 12.5, 0, -HD - 13, 0.3); container(HW + 12.9, 0, -HD - 10.2, 0.22); container(HW + 12.6, 2.6, -HD - 11.6, 0.05);
   }
 
   // ================================================================== SOUTH: collapsed buildings
@@ -366,11 +452,7 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
     ruin(12, 42, z0 - 26, z0, 15, 203);
     ruin(48, 78, z0 - 16, z0, 10, 204);
     // continuous rubble along the line (lower at the road)
-    for (let x = -76; x <= 76; x += 9.5) {
-      if (Math.abs(x) < 9) continue;
-      mound(x + (R() - 0.5) * 3, -HD - 1.5, 6.5 + R() * 2.5, 4.5 + R() * 1.5, 2.6 + R() * 2.4, 210 + Math.round(x));
-    }
-    mound(-HW - 1, -HD - 1.5, 4, 5, 3.4, 230); mound(HW + 1, -HD - 1.5, 4, 5, 3.2, 231);
+    berm('S', (xx) => sstep(7, 11, Math.abs(xx)));
     for (let x = -6; x <= 6; x += 3.2) jersey(x, -HD - 0.36, true, 3);
     wreck(3, -HD - 6, 0.35, 'truck', 1); wreck(-6, -HD - 12, -0.2, 'car');
     // fallen slabs sloping down onto the street from the ruins
@@ -392,43 +474,59 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
   // ================================================================== WEST: industrial + blocked tunnel
   {
     const x1 = -HW - 4;
-    // hall W1 (south-west): concrete base, metal upper walls, gable roof
+    // industrial halls, cartoon colours like the district's warehouses: cream base, painted corrugated walls,
+    // red / teal roofs, light glazing — and years of ivy, weeds and moss on them
+    const WALLC: RGB[] = [[0.5, 0.86, 0.92], [0.66, 0.82, 1.1], [1.12, 0.9, 0.5], [0.6, 0.96, 0.7], [1.1, 0.66, 0.56]];
+    const ROOFC: RGB[] = [[1.1, 0.46, 0.38], [0.4, 0.78, 0.86], [1.12, 0.66, 0.36]];
+    const GLASS: RGB = [0.62, 0.86, 1.12];
     const hall = (xa: number, xb: number, za: number, zb: number, H: number, saw: boolean, seed: number) => {
-      const r = rng(seed);
-      box(xa, 0, za, xb, 4, zb, 'concrete', tint(CONC, 0.92));
-      box(xa, 4, za, xb, H, zb, 'metal', tint(METAL, 0.85 + r() * 0.1), 'metal', { skip: 'bt' });
+      const r = rng(seed), wc = WALLC[Math.floor(r() * WALLC.length)], rc = ROOFC[Math.floor(r() * ROOFC.length)];
+      box(xa, 0, za, xb, 4, zb, 'concrete', [1.12, 1.08, 1.0], 'concrete', { skip: 'bt' });
+      box(xa, 4, za, xb, H, zb, 'corr', wc, 'corr', { skip: 'bt' });
+      box(xa - 0.15, 3.85, za - 0.15, xb + 0.15, 4.15, zb + 0.15, 'concrete', [1.15, 1.12, 1.06]); // ledge between base and cladding
       if (!saw) { // gable roof along z
         const xm = (xa + xb) / 2, rh = H + (xb - xa) * 0.18;
-        quad('metal', [xa - 0.4, H, za], [xa - 0.4, H, zb], [xm, rh, zb], [xm, rh, za], tint(RUST, 0.9));
-        quad('metal', [xb + 0.4, H, zb], [xb + 0.4, H, za], [xm, rh, za], [xm, rh, zb], tint(RUST, 0.9));
-        quad('metal', [xa, H, zb], [xb, H, zb], [xm, rh, zb], [xm, rh, zb], tint(METAL, 0.8));
-        quad('metal', [xb, H, za], [xa, H, za], [xm, rh, za], [xm, rh, za], tint(METAL, 0.8));
-      } else { // saw-tooth roof: dark glazing faces south-east
-        const n = 4, s = (zb - za) / n;
+        quad('roofc', [xa - 0.6, H - 0.1, za - 0.4], [xa - 0.6, H - 0.1, zb + 0.4], [xm, rh, zb + 0.4], [xm, rh, za - 0.4], rc);
+        quad('roofc', [xb + 0.6, H - 0.1, zb + 0.4], [xb + 0.6, H - 0.1, za - 0.4], [xm, rh, za - 0.4], [xm, rh, zb + 0.4], tint(rc, 0.92));
+        quad('corr', [xa, H, zb], [xb, H, zb], [xm, rh, zb], [xm, rh, zb], wc);
+        quad('corr', [xb, H, za], [xa, H, za], [xm, rh, za], [xm, rh, za], wc);
+        // moss + weeds along the roof
+        for (let k = 0; k < 3; k++) { const zz = za + 4 + r() * (zb - za - 8), f = 0.3 + r() * 0.5; bush(xm + (xb - xm) * f, zz, rh - (rh - H) * f, 1 + r(), r); }
+      } else { // saw-tooth roof: light glazing faces south
+        const n = 4, st = (zb - za) / n;
         for (let k = 0; k < n; k++) {
-          const a = za + k * s, b = a + s;
-          quad('metal', [xa, H + 4, b], [xb, H + 4, b], [xb, H, a], [xa, H, a], tint(RUST, 0.85));
-          quad('concrete', [xa, H, b], [xb, H, b], [xb, H + 4, b], [xa, H + 4, b], [0.25, 0.26, 0.28]);
-          tri('metal', [xa, H, a], [xa, H, b], [xa, H + 4, b], tint(METAL, 0.8)); tri('metal', [xb, H, b], [xb, H, a], [xb, H + 4, b], tint(METAL, 0.8));
+          const a = za + k * st, b = a + st;
+          quad('roofc', [xa, H + 4, b], [xb, H + 4, b], [xb, H, a], [xa, H, a], tint(rc, 0.94 + 0.03 * k));
+          quad('metal', [xa, H, b], [xb, H, b], [xb, H + 4, b], [xa, H + 4, b], GLASS);
+          tri('corr', [xa, H, a], [xa, H, b], [xa, H + 4, b], wc); tri('corr', [xb, H, b], [xb, H, a], [xb, H + 4, b], wc);
+          if (r() < 0.6) bush(xa + 3 + r() * (xb - xa - 6), a + st * 0.45, H + 1.6, 0.9 + r() * 0.7, r);
         }
       }
-      // big doors (dark) on the long sides
-      for (let k = 0; k < 2; k++) { const zc = za + (zb - za) * (0.3 + k * 0.4); box(xb, 0, zc - 3, xb + 0.05, 5, zc + 3, 'metal', [0.35, 0.33, 0.3]); }
+      // big wooden doors on the side facing the district + ivy + weeds at the foot
+      for (let k = 0; k < 2; k++) { const zc = za + (zb - za) * (0.3 + k * 0.4); box(xb, 0, zc - 3, xb + 0.08, 5, zc + 3, 'corr', [0.95, 0.66, 0.44]); box(xb, 5, zc - 3.3, xb + 0.2, 5.3, zc + 3.3, 'concrete', [1.15, 1.12, 1.06]); }
+      for (let k = 0; k < 3; k++) ivy(xb, za + 3 + r() * (zb - za - 6), 1, 0, 0, H * (0.4 + r() * 0.5), r);
+      for (let k = 0; k < 4; k++) bush(xa + r() * (xb - xa), r() < 0.5 ? za - 1 : zb + 1, 0, 0.9 + r() * 0.8, r);
     };
     hall(x1 - 30, x1, -99, -51, 10, false, 301);
     hall(x1 - 26, x1, 33, 99, 11, true, 302);
     hall(x1 - 70, x1 - 42, -95, -60, 14, true, 303);
     hall(x1 - 64, x1 - 40, 55, 100, 9, false, 304);
-    // chimneys
-    for (const [cx, cz, h] of [[x1 - 40, -46, 40], [x1 - 50, -38, 46], [x1 - 34, -112, 34]] as [number, number, number][]) {
-      cyl(cx, cz, 0, h, 2.6, 1.8, Q === 0 ? 6 : 10, 'concrete', BRICK);
-      cyl(cx, cz, h, h + 1.2, 1.95, 1.95, Q === 0 ? 6 : 10, 'concrete', SOOT);
+    // chimneys: cartoon brick stacks with white bands, standing by the halls (none in the tunnel hill), a bush on top
+    for (const [cx, cz, h] of [[-140, -53, 40], [-121, -56, 46], [-119, -112, 34]] as [number, number, number][]) {
+      const seg = Q === 0 ? 8 : 12, rAt = (y: number) => 2.6 - (0.8 * y) / h;
+      cyl(cx, cz, 0, h, 2.6, 1.8, seg, 'brick', [1.12, 0.72, 0.58], false);
+      for (const f of [0.6, 0.84]) cyl(cx, cz, h * f, h * f + 1.4, rAt(h * f) + 0.12, rAt(h * f + 1.4) + 0.12, seg, 'concrete', [1.18, 1.16, 1.1], false);
+      cyl(cx, cz, h, h + 1.3, 2.1, 2.1, seg, 'brick', [0.92, 0.56, 0.46]);
+      cyl(cx, cz, h + 1.28, h + 1.32, 1.5, 1.5, seg, 'concrete', [0.3, 0.28, 0.28]); // sooty opening
+      bush(cx + 1.4, cz + 0.4, h + 1.2, 1.1, R); // seeds took root up there
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; blob([cx + Math.cos(a) * 2.5, 1.2 + k * 0.6, cz + Math.sin(a) * 2.5], [1.2, 1.6, 1.2], 'leaf', leafCol(R), R); }
     }
     // gaps on the line: low barricades and a container
     for (let z = -49; z <= 31; z += 3.2) if (z < -15 || z > 20) jersey(-HW - 0.36, z, false, 3);
-    obox([-HW - 2.2, 1.3, -27], [1.2, 1.3, 6], 0.08, 0, 0, 'metal', [0.6, 0.32, 0.25]);
-    obox([-HW - 2.4, 1.3, 26], [1.2, 1.3, 6], -0.12, 0, 0, 'metal', [0.3, 0.42, 0.55]);
-    mound(-HW - 2, -40, 4, 6, 2.6, 310); mound(-HW - 2, 32, 4, 4, 2.2, 311);
+    berm('W', (zz) => sstep(8, 12, Math.abs(zz - 2.3)));
+    container(-HW - 11.5, 0, -30, Math.PI / 2 + 0.05); container(-HW - 11.8, 0, -23.4, Math.PI / 2 - 0.08); container(-HW - 11.6, 2.6, -26.6, Math.PI / 2 + 0.2);
+    container(-HW - 12, 0, 27, Math.PI / 2 + 0.12); container(-HW - 15, 0, 33.5, 0.4);
+    container(-HW - 12.5, 0, -HD - 13, -0.25); container(-HW - 16.5, 0, -HD - 11.5, Math.PI / 2 - 0.3);
     // tunnel: hillside with a concrete portal; the mouth is choked with debris
     const PX = -HW - 21, TZ = 2.3, TW = 11, TH = 7.5;
     const hnz = noise2(320);
@@ -514,11 +612,17 @@ export function buildSurroundings(o: SurroundOpts): Surroundings {
       const a = Math.PI * 0.32 + sr() * Math.PI * 1.36, d = 235 + sr() * 210, x = Math.sin(a) * d, z = Math.cos(a) * d;
       if ((x > 0 && Math.abs(z - 2.3) < 18) || (z < 0 && Math.abs(x) < 18)) continue;
       placed++;
-      const w = 12 + sr() * 22, dp = 10 + sr() * 16, h = 30 + sr() * 85, yaw = sr() * Math.PI, c = tint([0.36, 0.35, 0.36], 0.8 + sr() * 0.3);
+      const TOW: RGB[] = [[0.98, 0.72, 0.62], [0.66, 0.8, 0.98], [0.96, 0.88, 0.6], [0.7, 0.9, 0.74], [0.88, 0.74, 0.92], [0.92, 0.9, 0.86]];
+      const w = 12 + sr() * 22, dp = 10 + sr() * 16, h = 30 + sr() * 85, yaw = sr() * Math.PI, c = tint(TOW[Math.floor(sr() * TOW.length)], 0.92 + sr() * 0.12);
       {
         obox([x, h / 2, z], [w / 2, h / 2, dp / 2], yaw, 0, 0, 'farcity', c);
         // broken top: a smaller stepped chunk, sometimes leaning
         if (sr() < 0.7) obox([x + (sr() - 0.5) * w * 0.4, h + 3 + sr() * 6, z], [w * (0.15 + sr() * 0.2), 3 + sr() * 6, dp / 2 * 0.9], yaw, 0, (sr() - 0.5) * 0.3, 'farcity', c);
+        // overgrown roof: a green mat and a few tree crowns (far = pre-hazed flat colour)
+        if (sr() < 0.6) {
+          obox([x, h + 0.4, z], [w / 2 * 0.96, 0.45, dp / 2 * 0.96], yaw, 0, 0, 'far', [0.42, 0.74, 0.34]);
+          for (let k = 0; k < 2 + Math.floor(sr() * 3); k++) blob([x + (sr() - 0.5) * w * 0.7, h + 1.6, z + (sr() - 0.5) * dp * 0.6], [2.4 + sr() * 2, 2 + sr() * 1.5, 2.4 + sr() * 2], 'far', [0.36, 0.68, 0.3], sr);
+        }
       }
     }
   }

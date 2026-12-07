@@ -1,6 +1,19 @@
 {
-  "current": "1.142.1",
+  "current": "1.143.0",
   "releases": [
+    {
+      "v": "1.143.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: a brighter, overgrown world",
+      "new": [
+        "The edge of the map is a grassy rubble bank all the way round, so there are no more holes to look through.",
+        "Buildings around the map are brighter and look abandoned for years: grass on the roofs, ivy on the walls, bushes and young trees growing in the ruins.",
+        "The factories in the west have coloured walls and roofs, and the chimneys stand by the factories now, not inside the hill.",
+        "Old shipping containers with grass on top, and brighter city towers far away with gardens on their roofs."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.142.1",
       "game": "needle-drop",

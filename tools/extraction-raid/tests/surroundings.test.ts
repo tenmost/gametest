@@ -18,7 +18,7 @@ for (const q of [0, 1, 2] as const) {
   }
   ok(bad === 0, `Q${q}: no scenery inside the playable area (${bad} points${where ? ', first ' + where : ''})`);
   const used = SMATS.filter((m) => s.bufs.get(m)!.i.length).length;
-  ok(used <= 9 && s.stats.triangles < 60000, `Q${q}: ${used} materials (= draw calls, + sky), ${s.stats.triangles} triangles, ${s.stats.vertices} vertices`);
+  ok(used <= 13 && s.stats.triangles < 95000, `Q${q}: ${used} materials (= draw calls, + sky), ${s.stats.triangles} triangles, ${s.stats.vertices} vertices`);
   let nan = 0; for (const b of s.bufs.values()) for (const v of [...b.p, ...b.uv, ...b.c]) if (!Number.isFinite(v)) nan++;
   ok(nan === 0, `Q${q}: all vertex data finite`);
 }
