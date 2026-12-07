@@ -1,6 +1,17 @@
 {
-  "current": "1.105.0",
+  "current": "1.106.0",
   "releases": [
+    {
+      "v": "1.106.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Wooden crates in the depot",
+      "new": [
+        "Chunky wooden crates in three sizes fill the cartoon depot and its yard, some stacked in the corners",
+        "Hide behind them or jump on the small ones"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.105.0",
       "game": "extraction-raid",

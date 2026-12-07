@@ -92,7 +92,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     poly('plaster', [[xi, eave, z0], [xi, eave, z1], [xi, ridge - 0.05, zm]], WHITE, null, [xi === x ? o : -o, 0, 0]);
   }
   // ---- timber frame: chunky corner posts, eave beams, a base plinth
-  for (const x of [x0, x1]) for (const z of [z0, z1]) bbox('wood', x - 0.32, 0, z - 0.32, x + 0.32, eave + 0.15, z + 0.32, WOOD, 0.09);
+  for (const x of [x0, x1]) for (const z of [z0, z1]) bbox('wood', x - 0.32, 0, z - 0.32, x + 0.32, eave + 0.15, z + 0.32, WOOD, 0.09, true, undefined, true);
   bbox('wood', x0 - 0.2, eave - 0.35, z0 - 0.2, x1 + 0.2, eave + 0.02, z0 + 0.12, WOOD, 0.07);
   bbox('wood', x0 - 0.2, eave - 0.35, z1 - 0.12, x1 + 0.2, eave + 0.02, z1 + 0.2, WOOD, 0.07);
   bbox('wood', x0 - 0.2, eave - 0.35, z0, x0 + 0.12, eave + 0.02, z1, WOOD, 0.07);
@@ -205,9 +205,30 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     }
     // gate: big posts with a crossbar sign board over the opening
     const gx = d.yard[2];
-    for (const z of d.gate) { bbox('wood', gx - 0.32, 0, z - 0.32, gx + 0.32, 3.4, z + 0.32, [0.95, 0.88, 0.82], 0.08); bbox('roof', gx - 0.4, 3.4, z - 0.4, gx + 0.4, 3.62, z + 0.4, [1, 1, 1], 0.06); }
+    for (const z of d.gate) { bbox('wood', gx - 0.32, 0, z - 0.32, gx + 0.32, 3.4, z + 0.32, [0.95, 0.88, 0.82], 0.08, true, undefined, true); bbox('roof', gx - 0.4, 3.4, z - 0.4, gx + 0.4, 3.62, z + 0.4, [1, 1, 1], 0.06); }
     bbox('wood', gx - 0.2, 2.75, d.gate[0], gx + 0.2, 3.1, d.gate[1], [0.95, 0.88, 0.82], 0.06);
     bbox('planks', gx + 0.2, 2.25, -31.4, gx + 0.32, 2.75, -28.6, [1.15, 0.55, 0.45], 0.04); // red sign board
+  }
+
+  // ---- crates: plank panels inside a chunky bevelled edge frame + one diagonal brace per side (one style, 3 sizes)
+  for (const [ci, c] of d.crates.entries()) {
+    const h = c.s / 2, e = Math.max(0.07, c.s * 0.085), x0c = c.x - h, x1c = c.x + h, z0c = c.z - h, z1c = c.z + h, y0c = c.y, y1c = c.y + c.s;
+    const tone = 0.92 + ((ci * 37) % 10) / 60, P: V = [tone * 1.02, tone * 0.95, tone * 0.88], F: V = [tone * 0.8, tone * 0.72, tone * 0.66];
+    bbox('planks', x0c + 0.03, y0c + 0.03, z0c + 0.03, x1c - 0.03, y1c - 0.03, z1c - 0.03, P, 0.02, c.y < 0.02);
+    // 12 frame beams
+    for (const y of [y0c, y1c - e]) {
+      bbox('wood', x0c, y, z0c, x1c, y + e, z0c + e, F, 0.025); bbox('wood', x0c, y, z1c - e, x1c, y + e, z1c, F, 0.025);
+      bbox('wood', x0c, y, z0c + e, x0c + e, y + e, z1c - e, F, 0.025); bbox('wood', x1c - e, y, z0c + e, x1c, y + e, z1c - e, F, 0.025);
+    }
+    for (const x of [x0c, x1c - e]) for (const z of [z0c, z1c - e]) bbox('wood', x, y0c + e, z, x + e, y1c - e, z + e, F, 0.025, true, undefined, true);
+    // diagonal braces on the four sides (flat strips just outside the panels)
+    const bw = e * 0.55, o = 0.035;
+    const diag = (A: V, Bv: V, perp: V, out: V) => poly('wood', [
+      [A[0] - perp[0] * bw, A[1] - perp[1] * bw, A[2] - perp[2] * bw], [A[0] + perp[0] * bw, A[1] + perp[1] * bw, A[2] + perp[2] * bw],
+      [Bv[0] + perp[0] * bw, Bv[1] + perp[1] * bw, Bv[2] + perp[2] * bw], [Bv[0] - perp[0] * bw, Bv[1] - perp[1] * bw, Bv[2] - perp[2] * bw]], F, null, out);
+    const ya = y0c + e, yb = y1c - e, k = 0.7071;
+    for (const [z, sz] of [[z0c - o + 0.03, -1], [z1c + o - 0.03, 1]] as [number, number][]) diag([x0c + e, ya, z], [x1c - e, yb, z], [k, -k, 0], [0, 0, sz]);
+    for (const [x, sx] of [[x0c - o + 0.03, -1], [x1c + o - 0.03, 1]] as [number, number][]) diag([x, ya, z1c - e], [x, yb, z0c + e], [0, -k, -k], [sx, 0, 0]);
   }
 
   // ---- yard ground: sandy grid with a soft baked shadow from the building (sun ray test)

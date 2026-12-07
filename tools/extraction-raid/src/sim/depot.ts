@@ -22,6 +22,8 @@ export interface Depot {
   fenceH: number;
   gate: [number, number];
   side: [number, number];
+  /** Step 3: wooden crates, one style in three sizes; y = what it stands on (stacks). */
+  crates: { x: number; z: number; s: number; y: number }[];
   boxes: Box[];
 }
 
@@ -67,5 +69,18 @@ export function buildDepot(): Depot {
     [fx1, fz0, fx1, gate[0]], [fx1, gate[1], fx1, fz1], // east
   ];
   for (const [a, b, c, e] of fence) boxes.push(B(Math.min(a, c) - 0.12, 0, Math.min(b, e) - 0.12, Math.max(a, c) + 0.12, fenceH, Math.max(b, e) + 0.12));
-  return { yard, hall, walls, door, back, fence, fenceH, gate, side, boxes };
+  // ---- step 3: crates (same look, sizes 0.8 / 1.1 / 1.5 m), stacks in the corners, paths to both doors kept clear
+  const L = 1.5, M = 1.1, S = 0.8;
+  const crates: Depot['crates'] = [];
+  const put = (x: number, z: number, s: number, on = 0) => crates.push({ x, z, s, y: on });
+  // inside the hall
+  put(-70.7, -36.6, L); put(-70.9, -36.8, S, L); put(-69.0, -36.8, M); put(-70.9, -34.9, M);
+  put(-70.7, -23.4, L); put(-69.1, -23.4, L); put(-70.7, -23.4, M, L); put(-70.9, -25.2, S);
+  put(-61.8, -36.6, L); put(-60.2, -36.8, M); put(-61.8, -36.6, M, L);
+  put(-59.4, -23.5, M); put(-58.0, -23.7, S); put(-66.8, -30.2, L); put(-65.2, -30.0, S);
+  // in the yard
+  put(-51.0, -16.0, M); put(-52.5, -16.0, S); put(-51.0, -16.0, S, M);
+  put(-76.6, -42.6, L); put(-76.6, -40.9, M); put(-76.6, -42.6, S, L); put(-76.8, -15.8, M);
+  for (const c of crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
+  return { yard, hall, walls, door, back, fence, fenceH, gate, side, crates, boxes };
 }
