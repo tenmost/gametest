@@ -29,14 +29,14 @@ export interface BodyStyle {
 export function playerStyle(seed: number): BodyStyle {
   const SK = ['#f0c29c', '#dca37a', '#c58a5e', '#9a6440', '#f6d2b2'];
   return {
-    skin: SK[Math.abs(seed) % SK.length], hair: '#6a4226', hairStyle: 'messy', beard: 'stubble', brow: '#4a2c18', eye: '#3a7ab8',
-    shirt: '#ead3a6', sleeves: 'rolled',
-    vest: '#3a5ea8', vestTrim: '#24396a',
+    skin: SK[Math.abs(seed) % SK.length], hair: '#7a4a24', hairStyle: 'messy', beard: 'stubble', brow: '#4a2c18', eye: '#3a7ab8',
+    shirt: '#f6e4b8', sleeves: 'rolled',
+    vest: '#2aa58f', vestTrim: '#17705f',
     scarf: '#d8392b',
-    pants: '#5c4232', kneePad: '#8a5a36', patch: '#7d8f55',
-    boots: '#8a5430', sole: '#3b2a1e', lace: '#f0e2c0',
-    gloves: '#3a3330', fingerless: true,
-    leather: '#8a5226', buckle: '#f0c040',
+    pants: '#3f74c4', kneePad: '#f08a2a', patch: '#f2c230',
+    boots: '#c4743a', sole: '#4a3426', lace: '#f0e2c0',
+    gloves: '#4a4440', fingerless: true,
+    leather: '#b8692e', buckle: '#f0c040',
     pouches: 3, crossStrap: true,
     hand: 1.18, foot: 1.15, arm: 1.08, leg: 1.06,
   };

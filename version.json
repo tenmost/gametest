@@ -1,6 +1,16 @@
 {
-  "current": "1.121.0",
+  "current": "1.121.1",
   "releases": [
+    {
+      "v": "1.121.1",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Brighter survivor colours",
+      "new": [
+        "Your survivor now wears blue jeans, a teal vest, orange knee pads and bright tan boots"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.121.0",
       "game": "extraction-raid",
