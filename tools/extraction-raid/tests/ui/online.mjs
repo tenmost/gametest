@@ -1,4 +1,4 @@
-// Two players in one browser (BroadcastChannel mock of Supabase Realtime): room, start, sync, combat, inventory, leave.
+// Two players in one browser (BroadcastChannel mock of Supabase Realtime): find match, start, sync, combat, inventory, leave.
 // Needs /tmp/bench (index.html + game.js + babylon.js built by mk.sh-style script, served on :8771).
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import { spawn } from 'node:child_process';
@@ -14,19 +14,12 @@ const errs = [];
 const open = async (url, tag) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(tag + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(tag + ' console: ' + m.text()); }); await p.goto(url); return p; };
 const H = await open('http://localhost:8771/index.html?gfx=low', 'H');
 await H.waitForFunction(() => document.querySelector('[data-act=online]'), null, { timeout: 60000 });
+const G = await open('http://localhost:8771/index.html?gfx=low', 'G');
+await G.waitForFunction(() => document.querySelector('[data-act=online]'), null, { timeout: 60000 });
 await H.evaluate(() => document.querySelector('[data-act=online]').click());
-await H.evaluate(() => document.querySelector('#onl [data-a=create]').click());
-await H.waitForFunction(() => document.querySelector('#onl .code'), null, { timeout: 10000 });
-const code = await H.evaluate(() => document.querySelector('#onl .code').textContent);
-console.log('code', code);
-const G = await open('http://localhost:8771/index.html?gfx=low&join=' + code, 'G');
-await G.waitForFunction(() => document.querySelector('#onl .code'), null, { timeout: 60000 });
-await H.waitForTimeout(500);
-console.log('host list:', await H.evaluate(() => [...document.querySelectorAll('#onl li')].map((l) => l.textContent).join(' | ')));
-console.log('guest list:', await G.evaluate(() => [...document.querySelectorAll('#onl li')].map((l) => l.textContent).join(' | ')));
-await H.screenshot({ path: '/tmp/bench/shots/net-room.png' });
-await H.evaluate(() => document.querySelector('#onl [data-a=start]').click());
-await G.waitForFunction(() => window.__game && window.__game.renderer, null, { timeout: 30000 });
+await G.evaluate(() => document.querySelector('[data-act=online]').click());
+await G.waitForFunction(() => window.__game && window.__game.renderer, null, { timeout: 60000 });
+await H.waitForFunction(() => window.__game && window.__game.renderer, null, { timeout: 60000 });
 await G.evaluate(() => document.getElementById('start').click());
 await G.waitForTimeout(2500);
 await H.evaluate(() => { const g = window.__game; g.renderer.scene.getEngine().stopRenderLoop(); setInterval(() => { g.session.update(0.05, () => g.input.buildCmd(), () => g.input.consumed()); g.session.drainEvents(); }, 50); });

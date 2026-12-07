@@ -46,7 +46,7 @@ export class OnlineRoom {
 
   constructor(public name: string) {}
 
-  private async lib() {
+  async lib() {
     if (this.client) return this.client;
     const url = SB_LIB;
     const mod: any = await import(/* @vite-ignore */ url);

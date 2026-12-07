@@ -1,6 +1,18 @@
 {
-  "current": "1.89.0",
+  "current": "1.90.0",
   "releases": [
+    {
+      "v": "1.90.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: find a match online",
+      "new": [
+        "Two big buttons at the bottom of the lobby menu: FIND MATCH ONLINE and ENTER RAID (offline, starts at once)",
+        "Find match online searches for other players automatically — no codes. You can keep sorting your stash while it searches",
+        "As soon as 2 players are found, a big 10-second MATCH FOUND countdown starts. More players (up to 4) can still join, and the raid starts when it reaches zero"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.89.0",
       "game": "extraction-raid",

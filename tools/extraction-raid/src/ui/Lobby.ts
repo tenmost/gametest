@@ -66,6 +66,20 @@ export class Lobby {
   onSettings: (s: Profile['settings']) => void = () => {};
   onCustomizeHud: () => void = () => {};
   onOnline: () => void = () => {};
+  onCancelOnline: () => void = () => {};
+  /** The FIND MATCH ONLINE + ENTER RAID buttons at the bottom of the menu (state comes from the matchmaker). */
+  mmHtml: () => string = () => '<button class="lb-go on" data-act="online">🌐 Find match online</button><button class="lb-go off" data-act="enter">▶ Enter raid</button>';
+  /** Update only the match buttons (the rest of the lobby, e.g. a drag in the stash, is left alone). */
+  refreshMM() {
+    const el = this.el.querySelector('.lb-mm');
+    if (!el) return;
+    const t = document.createElement('div'); t.innerHTML = this.mmHtml();
+    const a = [...el.children], b = [...t.children];
+    // Same buttons: patch their text only (replacing a button between press and release would lose the click).
+    if (a.length === b.length && a.every((x, i) => x.className === b[i].className && (x as HTMLElement).dataset.act === (b[i] as HTMLElement).dataset.act)) {
+      a.forEach((x, i) => { if (x.innerHTML !== b[i].innerHTML) x.innerHTML = b[i].innerHTML; });
+    } else el.innerHTML = t.innerHTML;
+  }
 
   private ownerName() {
     const o = (this.svc as any).owner as { name: string } | null;
@@ -128,7 +142,7 @@ export class Lobby {
       <div class="lb-frame">
         <header class="lb-head"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>${this.saveBadge()}</header>
         <div class="lb-body">
-          <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}</nav>
+          <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
           <main class="lb-main">${this.renderSection(p)}</main>
         </div>
         <div class="lb-toast"></div>
@@ -163,8 +177,6 @@ export class Lobby {
           ${noWeapon ? `<p class="lb-note">No weapon equipped: you will get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.</p>` : ''}
           <p class="lb-note">Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side · standard exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown}s) · bunkers need a key (${bu.countdown}s). Everything you carry in is lost if you die.</p>
         </div>
-        <button class="lb-enter" data-act="enter">Enter raid</button>
-        <button class="lb-online" data-act="online">🌐 Play online with friends</button>
       </section>`;
   }
 
@@ -306,6 +318,7 @@ export class Lobby {
     if (!act) return;
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
+    if (act === 'cancel-online') { this.onCancelOnline(); return; }
     if (act === 'login') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }

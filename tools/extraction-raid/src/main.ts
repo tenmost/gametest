@@ -1,7 +1,8 @@
 import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession, type Session } from './net/Session';
 import { GuestSession, HostSession, OnlineRoom, type GoMsg } from './net/Online';
-import { OnlinePanel } from './ui/OnlinePanel';
+import { Matchmaker } from './net/Matchmaker';
+import { MatchUI } from './ui/MatchUI';
 import { RAID } from './sim/config';
 import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
 import { type Account, getAccount } from './meta/account';
@@ -124,8 +125,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let netName = acct.account?.name ?? '';
   if (!netName) { try { netName = localStorage.getItem('ext_net_name') || ''; if (!netName) { netName = `Guest-${Math.floor(1000 + Math.random() * 9000)}`; localStorage.setItem('ext_net_name', netName); } } catch { netName = 'Guest'; } }
   const room = new OnlineRoom(netName);
-  const panel = new OnlinePanel(room);
-  lobby.onOnline = () => panel.show();
+  const mm = new Matchmaker(room);
+  const mmUi = new MatchUI(mm);
+  lobby.mmHtml = () => mmUi.buttons();
+  const mmPaint = () => { if (lobby.visible) lobby.refreshMM(); mmUi.paint(lobby.visible && !session); };
+  mm.onUpdate = mmPaint;
+  setInterval(mmPaint, 250); // search timer / countdown
+  lobby.onOnline = () => { mm.start(); };
+  lobby.onCancelOnline = () => { mm.stop(); };
   type Mode = { host?: GoMsg; guest?: GoMsg };
 
   const startRaid = (mode: Mode = {}) => {
@@ -133,7 +140,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     session?.dispose();
     raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     const r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
-    if (!r.ok) { lobby.show(r.error); if (mode.guest) panel.show(`Could not join the raid: ${r.error}`); return false; }
+    if (!r.ok) { lobby.show(r.error); return false; }
     // Offline: random free spawn of the six. Online: the host's seats.
     session = mode.host ? new HostSession(room, buildRaidMap(), r.kit!, mode.host)
       : mode.guest ? new GuestSession(room, buildRaidMap(), r.kit!, mode.guest)
@@ -146,7 +153,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
     touch.releaseAll(); touch.show(isTouch());
     minimap.setWorld(world, me);
-    results.hide(); lobby.hide(); panel.hide();
+    results.hide(); lobby.hide(); mmUi.paint(false);
     raidOver = false; resultShownIn = -1; pendingResult = null;
     if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
     (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
@@ -168,10 +175,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     session?.dispose();
     renderer?.dispose(); renderer = null; session = null;
     room.setBusy(false);
+    if (room.connected) room.leave(); // a match is one raid; search again for the next one
     if (inv.open) inv.toggle(false);
     touch.show(false);
     lobby.show();
-    if (room.connected) panel.show();
   };
 
   // Start / resume overlay (needed for pointer lock and fullscreen, which require a tap/click).
@@ -200,26 +207,34 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (!mobile && playing && !inv.open && !raidOver && !km.locked() && km.lockSupported()) pause();
   });
   results.onContinue = backToLobby;
-  lobby.onEnterRaid = () => { if (room.connected) room.leave(); if (startRaid()) begin(); };
+  lobby.onEnterRaid = async () => { if (mm.active) await mm.stop(); if (room.connected) await room.leave(); if (startRaid()) begin(); };
   // Host: START RAID in the room window. Seats: host = player 1, friends 2-4, all spawning on the same side.
-  panel.onStart = () => {
+  // Host: countdown over → everyone who made it into the room gets a seat. Host = player 1, the rest 2-4,
+  // all spawning on the same side.
+  mm.onStartHost = (taken) => {
     if (session) return;
-    const ms = room.members.filter((m) => m.key === room.key || !m.busy).slice(0, 4);
+    const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, 4);
+    if (ms.length < 2) { room.leave(); mm.error = 'The other players left. Search again.'; mmPaint(); return; }
     const map = buildRaidMap(), side = Math.random() < 0.5 ? 'north' : 'south';
     const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);
     const seats: GoMsg['seats'] = {};
     const order = [room.key, ...ms.map((m) => m.key).filter((k) => k !== room.key)];
     order.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i] }; });
     const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats };
-    if (startRaid({ host: go })) begin();
+    if (!startRaid({ host: go })) return;
+    clickToPlay(); // started by the timer: mouse lock / full screen need a click
   };
-  // Guest: the host started → join in (a click is needed for mouse lock / full screen).
-  room.onGo = (go) => {
-    if (session) return; // already in a raid
-    if (!startRaid({ guest: go })) return;
+  function clickToPlay() {
     playing = false;
     start.querySelector('h1')!.textContent = 'The raid has started — click to play';
     start.style.display = 'flex';
+  }
+  // Guest: the host started → join in (a click is needed for mouse lock / full screen).
+  room.onGo = (go) => {
+    if (session) return; // already in a raid
+    mm.stop(false);
+    if (!startRaid({ guest: go })) return;
+    clickToPlay();
   };
 
   // Inventory: raid keeps running. PC frees the cursor; touch hides the game buttons.
@@ -277,8 +292,6 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   } catch { /* no workers: the raid pauses while the host's tab is hidden */ }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') input.reset(); });
   start.style.display = 'none';
-  const joinCode = qs.get('join');
-  if (joinCode) setTimeout(() => { panel.show(); panel.join(joinCode, false); }, 300);
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
 
