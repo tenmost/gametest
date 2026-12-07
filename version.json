@@ -1,6 +1,16 @@
 {
-  "current": "1.145.3",
+  "current": "1.145.4",
   "releases": [
+    {
+      "v": "1.145.4",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Softer grass steps",
+      "new": [],
+      "fixed": [
+        "Footsteps on grass are quieter and softer, with a gentler end."
+      ]
+    },
     {
       "v": "1.145.3",
       "game": "extraction-raid",
