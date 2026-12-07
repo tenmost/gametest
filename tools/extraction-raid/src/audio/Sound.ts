@@ -5,7 +5,7 @@
 import type { SfxName, SfxOpts, SoundAt, SoundSink } from './AudioDirector';
 import { SFX_MANIFEST } from './sfxManifest';
 
-const SFX_V = 2; // bump when the sprite files change
+const SFX_V = 3; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 
 type AC = AudioContext;
@@ -17,25 +17,30 @@ export class Sound implements SoundSink {
   private L = { x: 0, y: 0, z: 0, yaw: 0 };
   private live = 0; // sounds playing (cap so a big fight can't pile up hundreds of nodes)
   private volume = 0.8;
-  private bufs: { steps?: AudioBuffer; scuffs?: AudioBuffer; monsters?: AudioBuffer } = {};
-  private raw: { steps?: Promise<ArrayBuffer | null>; scuffs?: Promise<ArrayBuffer | null>; monsters?: Promise<ArrayBuffer | null> } = {};
+  private bufs: { steps?: AudioBuffer; scuffs?: AudioBuffer; monsters?: AudioBuffer; step?: AudioBuffer; wind?: AudioBuffer } = {};
+  private raw: Partial<Record<'steps' | 'scuffs' | 'monsters' | 'step' | 'wind', Promise<ArrayBuffer | null>>> = {};
+  /** v1.137.0 (Dainis's test): ONE short concrete step (sfx/step.wav) for every footstep on every surface. */
+  oneStep = true;
+  private windSrc: AudioBufferSourceNode | null = null;
+  private windGain: GainNode | null = null;
+  private windLp: BiquadFilterNode | null = null;
   private last = new Map<string, number>(); // last clip index per list (so the same step never plays twice in a row)
   voicesOn = true;
 
   constructor(private base = 'sfx/') {
     // download the sprites early (small: ~450 KB); they are decoded once the audio context exists
-    if (typeof fetch !== 'undefined') for (const k of ['steps', 'monsters', 'scuffs'] as const)
-      this.raw[k] = fetch(`${this.base}${k}.mp3?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    if (typeof fetch !== 'undefined') for (const k of ['steps', 'monsters', 'scuffs', 'step', 'wind'] as const)
+      this.raw[k] = fetch(`${this.base}${k}.${k === 'step' ? 'wav' : 'mp3'}?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   }
   private decodeAll() {
     const c = this.ctx!;
-    for (const k of ['steps', 'monsters', 'scuffs'] as const) this.raw[k]?.then((ab) => {
+    for (const k of ['steps', 'monsters', 'scuffs', 'step', 'wind'] as const) this.raw[k]?.then((ab) => {
       if (!ab || this.bufs[k]) return;
-      c.decodeAudioData(ab.slice(0)).then((b) => { this.bufs[k] = b; }).catch(() => {});
+      c.decodeAudioData(ab.slice(0)).then((b) => { this.bufs[k] = b; if (k === 'wind') this.startWind(); }).catch(() => {});
     });
   }
   /** Tests: are the recorded sprites decoded? */
-  get loaded() { return !!this.bufs.steps && !!this.bufs.monsters && !!this.bufs.scuffs; }
+  get loaded() { return !!this.bufs.steps && !!this.bufs.monsters && !!this.bufs.scuffs && !!this.bufs.step && !!this.bufs.wind; }
 
   /** Create / resume the audio context. Must be called from a user gesture (click, key, touch). */
   unlock() {
@@ -76,9 +81,28 @@ export class Sound implements SoundSink {
 
   listener(x: number, y: number, z: number, yaw: number) { this.L = { x, y, z, yaw }; }
 
+  /** WIND (v1.137.0): one quiet looping wind recording under everything. `level` 0–1 (AudioDirector decides it from
+   *  where you are: forest louder, a few gusty spots, indoors quiet), `muffle` = indoors (high frequencies cut). */
+  private startWind() {
+    const c = this.ctx, b = this.bufs.wind;
+    if (!c || !b || this.windSrc || this.offline) return;
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = b.duration - 0.06;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 9000;
+    const g = c.createGain(); g.gain.value = 0;
+    s.connect(lp); lp.connect(g); g.connect(this.master!);
+    s.start(0, Math.random() * (b.duration - 1));
+    this.windSrc = s; this.windGain = g; this.windLp = lp;
+  }
+  wind(level: number, muffle: boolean) {
+    const c = this.ctx;
+    if (!c || !this.windGain || !this.windLp) return;
+    this.windGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.9, c.currentTime, 0.8);
+    this.windLp.frequency.setTargetAtTime(muffle ? 700 : 9000, c.currentTime, 0.5);
+  }
+
   // ------------------------------------------------------------------ building blocks
   /** Output chain for one sound: volume by distance, high-cut when far, stereo pan by direction. */
-  private out(at: SoundAt | null | undefined, vol: number, range = 40): AudioNode | null {
+  private out(at: SoundAt | null | undefined, vol: number, range = 40, hold = 1200): AudioNode | null {
     const c = this.ctx!;
     if (this.live > 48) return null;
     let g = vol, pan = 0, cut = 20000;
@@ -98,7 +122,7 @@ export class Sound implements SoundSink {
     if (cut < 19000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.connect(gain); head = lp; }
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; gain.connect(p); p.connect(this.master!); } else gain.connect(this.master!);
     this.live++;
-    if (!this.offline) setTimeout(() => { this.live--; try { gain.disconnect(); } catch { /* */ } }, 2600);
+    if (!this.offline) setTimeout(() => { this.live--; try { gain.disconnect(); } catch { /* */ } }, hold);
     return head;
   }
   /** Filtered noise burst. */
@@ -131,19 +155,22 @@ export class Sound implements SoundSink {
     if ((name === 'growl' || name === 'laugh') && !this.voicesOn) return;
     const vol = o.vol ?? 1, heavy = o.heavy ?? 0, t = c.currentTime + 0.005;
     const range = o.range ?? (name === 'fireArrow' || name === 'fireStone' ? 60 : name === 'growl' ? 55 : name === 'laugh' ? 38 : name === 'step' || name === 'scuff' ? (heavy > 0.5 ? 40 : 26) : 34);
-    const d = this.out(o.at, vol, range);
+    // how long this sound keeps a slot (the old fixed 2.6 s let a few walking people fill all 48 slots, so steps were dropped)
+    const hold = name === 'step' || name === 'scuff' ? 400 : name === 'growl' || name === 'laugh' ? 3000 : 900;
+    const d = this.out(o.at, vol, range, hold);
     if (!d) return;
     const R = Math.random;
     switch (name) {
       case 'step': {
         const s = heavy > 0.5 ? 'heavy' : o.surface ?? 'concrete';
+        if (this.oneStep && heavy <= 0.5) return this.one(d, t, (o.run ? 1.02 : 0.97) + (R() - 0.5) * 0.1);
         return this.clip(d, t, 'steps', `${s}.${o.run ? 'run' : 'walk'}`, 0.95 + R() * 0.1, 1);
       }
-      case 'scuff': return this.clip(d, t, 'scuffs', `${o.surface ?? 'concrete'}.scuff`, 0.95 + R() * 0.1, 1);
+      case 'scuff': if (this.oneStep) return; return this.clip(d, t, 'scuffs', `${o.surface ?? 'concrete'}.scuff`, 0.95 + R() * 0.1, 1);
       case 'growl': return this.clip(d, t, 'monsters', 'growl', (o.rate ?? 1) * (0.95 + R() * 0.1), 1);
       case 'laugh': return this.clip(d, t, 'monsters', 'laugh', (o.rate ?? 1) * (0.96 + R() * 0.08), 0.9);
-      case 'swing': this.nz(d, t, 0.26, { f0: 380, f1: 2200, q: 1.6, g: 0.95, a: 0.07 }); this.nz(d, t + 0.12, 0.14, { f0: 1800, f1: 600, q: 1.2, g: 0.45 }); return;
-      case 'heavySwing': this.nz(d, t, 0.42, { f0: 180, f1: 1100, q: 1.2, g: 0.8, a: 0.12 }); this.osc(d, t + 0.05, 0.3, { f0: 90, f1: 60, g: 0.25 }); return;
+      case 'swing': this.nz(d, t, 0.16, { f0: 500, f1: 2000, q: 1.6, g: 0.32, a: 0.04 }); return;
+      case 'heavySwing': this.nz(d, t, 0.26, { f0: 220, f1: 1000, q: 1.2, g: 0.35, a: 0.07 }); return;
       case 'fireArrow': // Arrow Thrower: string twang + click + drum turning
         this.nz(d, t, 0.02, { type: 'highpass', f0: 3500, g: 0.6 });
         this.osc(d, t, 0.32, { w: 'triangle', f0: 240, f1: 170, g: 0.55 }); this.osc(d, t, 0.18, { w: 'sawtooth', f0: 480, f1: 330, g: 0.12 });
@@ -163,6 +190,14 @@ export class Sound implements SoundSink {
         for (let i = 0; i < 3; i++) this.osc(d, t + 0.15 + i * 0.09 + R() * 0.05, 0.07, { f0: 250 + R() * 200, f1: 150, g: 0.3 });
         return;
     }
+  }
+
+  /** The one test step (sfx/step.wav, 0.24 s, the hit is right at the start). */
+  private one(d: AudioNode, t: number, rate: number) {
+    const buf = this.bufs.step;
+    if (!buf) return;
+    const c = this.ctx!, s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
+    s.connect(d); s.start(t);
   }
 
   /** One recorded clip from a sprite: a random variation of list `key` (never the same one twice in a row). */

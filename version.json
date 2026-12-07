@@ -1,6 +1,20 @@
 {
-  "current": "1.136.1",
+  "current": "1.137.0",
   "releases": [
+    {
+      "v": "1.137.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Footstep test + wind",
+      "new": [
+        "Wind: you hear a soft wind everywhere outside, louder in the forest and in a few windy spots, quiet inside buildings"
+      ],
+      "fixed": [
+        "Footsteps: one short, light step sound everywhere for now (test) — it plays the moment your foot lands, also for enemies",
+        "Footsteps are no longer dropped when many people walk nearby",
+        "Axe swing whooshes are much quieter and shorter"
+      ]
+    },
     {
       "v": "1.136.1",
       "game": "site",

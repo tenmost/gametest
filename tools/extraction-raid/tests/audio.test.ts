@@ -159,7 +159,7 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
   ok(Math.abs(a3 - stepInterval(2)) < 0.05, `crouch-walking: a step every ${a3.toFixed(3)} s`);
   const f30 = run(0, 4, 30).out.length, f144 = run(0, 4, 144).out.length;
   ok(Math.abs(f30 - f144) <= 1 && Math.abs(f30 - walk.length) <= 1, `same number of steps at 30 / 60 / 144 fps (${f30} / ${walk.length} / ${f144})`);
-  ok(walk[0].t < 0.35, `the first step comes right after you start walking (${walk[0].t.toFixed(2)} s)`);
+  ok(walk[0].t < 0.12, `the first step sounds at once when you start walking (${walk[0].t.toFixed(2)} s)`);
   ok(run(-1, 3, 60).out.length === 0, 'standing still: no footsteps');
   // stop suddenly from a sprint → one scuff, then silence
   { const r = run(Btn.Sprint, 2, 60); const n = r.out.length; const p = r.p; let t2 = 0; const o2: string[] = [];
@@ -175,4 +175,18 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
     for (let f = 0; f < 240; f++) { r.w.step(SIM_DT, new Map([[1, { seq: 3000 + f, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); r.d.update(r.w, 1, 0, SIM_DT); }
     const sm = surfaceMap(map); const kinds = [...new Set(o4)];
     ok(kinds.length >= 2 && o4.includes('tile'), `walking north into the shop changes the step sound as the ground changes (${o4.join(' ')})`); }
+}
+
+// ---------------------------------------------------------------- wind (v1.137.0)
+{
+  const map = buildRaidMap(7); let sd = 7; const d = new AudioDirector({ listener() {}, play() {} }, map, () => ((sd = (sd * 16807) % 2147483647) / 2147483647));
+  const open = d.windAt(-20, -62), forest = d.windAt(0, 80), shop = d.windAt(0, -20);
+  ok(forest.level > open.level + 0.1, `wind is louder in the forest (${forest.level.toFixed(2)}) than on the road (${open.level.toFixed(2)})`);
+  ok(shop.muffle && shop.level < open.level, `indoors the wind is quiet and muffled (${shop.level.toFixed(2)})`);
+  let mx = 0; for (let x = -90; x <= 90; x += 3) for (let z = -90; z <= 90; z += 3) mx = Math.max(mx, d.windAt(x, z).level);
+  ok(mx > forest.level && mx <= 1, `a few gusty spots are louder still (max ${mx.toFixed(2)})`);
+  const lv: number[] = []; const w = new World(map); w.addPlayer(1);
+  const d2 = new AudioDirector({ listener() {}, play() {}, wind(l: number) { lv.push(l); } }, map);
+  for (let f = 0; f < 60 * 30; f++) d2.update(w, 1, 0, 1 / 60);
+  ok(lv.length === 1800 && Math.max(...lv) > Math.min(...lv), `the wind rises and falls by itself (${Math.min(...lv).toFixed(2)}–${Math.max(...lv).toFixed(2)})`);
 }

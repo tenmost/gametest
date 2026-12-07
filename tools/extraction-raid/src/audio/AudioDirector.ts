@@ -21,13 +21,18 @@ export type SfxName =
 export interface SoundAt { x: number; y: number; z: number }
 export interface SfxOpts { at?: SoundAt | null; vol?: number; surface?: Surface; heavy?: number; range?: number; run?: boolean; rate?: number }
 /** Volume per gait (Dainis's spec): walk .35, run .5, scuff .25 — distance fade comes on top for other characters. */
-export const STEP_VOL = { walk: 0.35, run: 0.5, scuff: 0.25, crouch: 0.22 };
+export const STEP_VOL = { walk: 0.3, run: 0.38, scuff: 0.25, crouch: 0.18 };
 /** Players: a footstep is a RUN step from this speed (walk 4.2 → walk, sprint 6.8 → run). Enemies: faster than their walk. */
 export const RUN_FROM = 5.2;
 export interface SoundSink {
   listener(x: number, y: number, z: number, yaw: number): void;
   play(name: SfxName, o: SfxOpts): void;
+  /** Background wind, 0–1 + indoors (muffled). Optional (test sinks don't need it). */
+  wind?(level: number, muffle: boolean): void;
 }
+/** Wind (v1.137.0): quiet everywhere, louder in the forest and in a few gusty spots (new spots every raid). */
+export const WIND = { base: 0.16, forest: 0.42, spot: 0.38, spotR: 24, spots: 6, indoors: 0.3 };
+const INDOOR: Surface[] = ['tile', 'stone', 'wood', 'carpet', 'steel', 'metalgrate', 'woodstairs'];
 
 type R4 = [number, number, number, number];
 const inR = (r: R4, x: number, z: number) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
@@ -130,8 +135,26 @@ export class AudioDirector {
   /** What was played for monsters (tests / debugging). */
   log: { kind: string; what: 'growl' | 'laugh'; why: string }[] = [];
 
+  private windSpots: { x: number; z: number }[] = [];
+  private swell = 1; private swellTo = 1; private swellT = 0;
+  /** Wind level last frame (tests). */
+  windLevel = 0;
+
   constructor(private sink: SoundSink, map: MapData, private rnd: () => number = Math.random) {
     this.surface = surfaceMap(map);
+    for (let i = 0; i < 400 && this.windSpots.length < WIND.spots; i++) {
+      const x = (this.rnd() - 0.5) * (map.size.w - 20), z = (this.rnd() - 0.5) * (map.size.d - 20);
+      if (!INDOOR.includes(this.surface(x, z)) && this.surface(x, z) !== 'concrete') this.windSpots.push({ x, z });
+    }
+  }
+  /** How loud the wind is where you stand (before the slow random swell). */
+  windAt(x: number, z: number, y = 0): { level: number; muffle: boolean } {
+    const s = this.surface(x, z, y);
+    let lv = WIND.base;
+    if (s === 'leaves' || s === 'woodtwigs' || s === 'mud') lv = WIND.forest;
+    for (const p of this.windSpots) { const d = Math.hypot(p.x - x, p.z - z); if (d < WIND.spotR) lv += WIND.spot * (1 - d / WIND.spotR) ** 1.5; }
+    const muffle = INDOOR.includes(s);
+    return { level: Math.min(1, muffle ? lv * WIND.indoors : lv), muffle };
   }
 
   /** Local events for this player only (main.ts loop): your own axe / fist hits. */
@@ -148,6 +171,14 @@ export class AudioDirector {
     if (!me) return;
     const L = { x: me.pos.x, y: me.pos.y + 1.6, z: me.pos.z };
     S.listener(L.x, L.y, L.z, yaw);
+    if (S.wind) {
+      this.swellT -= dt;
+      if (this.swellT <= 0) { this.swellT = 5 + this.rnd() * 9; this.swellTo = 0.55 + this.rnd() * 0.9; }
+      this.swell += (this.swellTo - this.swell) * (1 - Math.exp(-dt * 0.4));
+      const wa = this.windAt(me.pos.x, me.pos.z, me.pos.y);
+      this.windLevel = wa.level * this.swell;
+      S.wind(this.windLevel, wa.muffle);
+    }
     const far = (p: { x: number; z: number }, r: number) => Math.hypot(p.x - L.x, p.z - L.z) > r;
     const quiet = this.first; // first frame: just remember everything
     this.laughGap = Math.max(0, this.laughGap - dt);
@@ -243,13 +274,13 @@ export class AudioDirector {
     if (!grounded) { t.air += dt; t.acc = -1; return; }
     if (t.air > 0.25 && t.spd > 0.4) { t.air = 0; t.acc = 0; play(t.spd > runFrom ? 'run' : 'walk'); return; } // landing = a foot contact
     t.air = 0;
-    if (t.top > runFrom && t.spd < 1.6 && t.acc >= 0) { play('scuff'); t.top = 0; t.acc = -1; return; } // stopped suddenly from a run
+    if (t.top > runFrom && t.spd < 1.6 && t.acc >= 0) { play('scuff'); t.top = 0; t.acc = 0; return; } // stopped suddenly from a run
     if (t.spd < 0.5 || d === 0 && t.spd < 1.2) {
       if (t.spd < 0.5) t.acc = -1;
       return;
     }
     const len = footfall(t.spd, scale);
-    if (t.acc < 0) t.acc = len * 0.8; // the first foot comes down quickly after you start moving
+    if (t.acc < 0) t.acc = len; // v1.137.0: the first step sounds AT ONCE when you start moving
     t.acc += d;
     if (t.acc >= len) { t.acc -= len; if (t.acc > len) t.acc = 0; play(t.spd > runFrom ? 'run' : 'walk'); }
   }
