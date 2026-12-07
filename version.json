@@ -1,6 +1,18 @@
 {
-  "current": "1.102.0",
+  "current": "1.103.0",
   "releases": [
+    {
+      "v": "1.103.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Hand-painted vehicles",
+      "new": [
+        "Every car, van, pickup, SUV, lorry and tanker on the map has more detail: wheel arches, grilles, number plates, mirrors, door lines and handles",
+        "Lorries and tankers got chrome grilles, big mirrors, mudguards and fuel tanks",
+        "Vehicle paint looks hand-painted now: calmer colours, a painted highlight along the body and fewer, clearer rust spots"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.102.0",
       "game": "extraction-raid",

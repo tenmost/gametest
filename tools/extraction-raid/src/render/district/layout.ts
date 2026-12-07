@@ -27,6 +27,13 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const tint = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
+const TRIM: Record<string, { hw: number; hl: number; yb: number; yt: number; ax: number[]; r: number; bz: number; by: [number, number]; ly: number; hw2: number; mz: number; my: number; doors: number[] }> = {
+  car: { hw: 0.9, hl: 2.15, yb: 0.32, yt: 0.9, ax: [1.35, -1.35], r: 0.33, bz: 2.26, by: [0.28, 0.5], ly: 0.68, hw2: 0.84, mz: 0.72, my: 1.02, doors: [0.8, -0.25, -1.2] },
+  van: { hw: 0.97, hl: 2.45, yb: 0.32, yt: 1.0, ax: [1.6, -1.6], r: 0.36, bz: 2.56, by: [0.28, 0.52], ly: 0.76, hw2: 0.9, mz: 1.25, my: 1.5, doors: [1.02] },
+  suv: { hw: 0.98, hl: 2.4, yb: 0.42, yt: 1.12, ax: [1.55, -1.55], r: 0.4, bz: 2.52, by: [0.36, 0.62], ly: 0.86, hw2: 0.9, mz: 1.0, my: 1.3, doors: [0.95, -0.5] },
+  pickup: { hw: 0.95, hl: 2.6, yb: 0.42, yt: 1.05, ax: [1.65, -1.65], r: 0.42, bz: 2.72, by: [0.35, 0.6], ly: 0.8, hw2: 0.86, mz: 1.15, my: 1.3, doors: [1.25, -0.5] },
+};
+const PLATE: RGB = [1.2, 1.15, 0.85], CHROME: RGB = [0.75, 0.76, 0.78], HANDLE: RGB = [0.16, 0.16, 0.17];
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -317,6 +324,45 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       lbox(xf, -1.2, 0.4, 4.28, 1.2, 0.72, 4.45, all('vehicle', DARK));
       lights(4.3, -4.3, 0.85, 1.05);
       for (const z of [3.35, -2.4, -3.5]) for (const x of [-1.04, 1.04]) wheel(xf, x, 0.5, z, 0.5, 0.36, 10);
+    }
+    trim(xf, v);
+  }
+  /** Hand-painted details shared by every vehicle: painted edge highlight, wheel arches, grille, plates, mirrors,
+   *  door seams + handles; lorries/tankers get mudguards, fuel tanks and big mirrors. Flat panels just outside faces. */
+  function trim(xf: XF, v: DVehicle) {
+    const t = TRIM[v.kind];
+    if (t) {
+      const hi = tint(v.color, 1.32), arch = tint(DARK, 0.55);
+      for (const sd of [-1, 1] as (1 | -1)[]) {
+        panel(xf, 'x', t.hw * sd, sd, -t.hl + 0.05, t.hl - 0.05, t.yt - 0.05, t.yt, 'vehicle', hi); // painted highlight along the shoulder
+        for (const z of t.ax) panel(xf, 'x', (t.hw + 0.006) * sd, sd, z - t.r - 0.1, z + t.r + 0.1, t.yb - 0.04, Math.min(t.yt - 0.09, 0.33 + t.r * 1.2), 'vehicle', arch);
+        for (const z of t.doors) panel(xf, 'x', t.hw * sd, sd, z - 0.012, z + 0.012, t.yb + 0.1, t.yt - 0.08, 'vehicle', tint(v.color, 0.55));
+        for (const z of t.doors.slice(0, 2)) panel(xf, 'x', t.hw * sd, sd, z - 0.36, z - 0.18, t.yt - 0.2, t.yt - 0.14, 'vehicle', HANDLE);
+        lbox(xf, sd > 0 ? t.hw : -t.hw - 0.16, t.my - 0.08, t.mz - 0.06, sd > 0 ? t.hw + 0.16 : -t.hw, t.my + 0.08, t.mz + 0.06, all('vehicle', tint(v.color, 0.85))); // mirror
+      }
+      panel(xf, 'z', t.hl, 1, -t.hw + 0.04, t.hw - 0.04, t.yt - 0.05, t.yt, 'vehicle', hi);
+      panel(xf, 'z', t.hl, 1, -t.hw2 + 0.38, t.hw2 - 0.38, t.ly - 0.08, t.ly + 0.12, 'vehicle', tint(DARK, 0.6)); // grille
+      panel(xf, 'z', t.hl, 1, -t.hw2 + 0.38, t.hw2 - 0.38, t.ly + 0.13, t.ly + 0.15, 'vehicle', CHROME);
+      panel(xf, 'z', t.bz, 1, -0.26, 0.26, t.by[0] + 0.06, t.by[1] - 0.06, 'vehicle', PLATE);
+      panel(xf, 'z', -t.bz, -1, -0.26, 0.26, t.by[0] + 0.06, t.by[1] - 0.06, 'vehicle', PLATE);
+      return;
+    }
+    if (v.kind !== 'lorry' && v.kind !== 'tanker') return;
+    const L = v.kind === 'tanker' ? 4.7 : 4.3, CW = v.kind === 'tanker' ? 1.2 : 1.15, cab = v.cab ?? [0.6, 0.2, 0.18];
+    panel(xf, 'z', L, 1, -0.72, 0.72, 0.95, 1.6, 'vehicle', tint(DARK, 0.6)); // grille
+    for (let k = 0; k < 4; k++) panel(xf, 'z', L + 0.004, 1, -0.72, 0.72, 1.05 + k * 0.15, 1.08 + k * 0.15, 'vehicle', CHROME);
+    panel(xf, 'z', L + 0.17, 1, -0.3, 0.3, 0.46, 0.66, 'vehicle', PLATE);
+    panel(xf, 'z', L, 1, -CW + 0.04, CW - 0.04, 2.62, 2.7, 'vehicle', tint(cab, 1.35)); // painted highlight over the windscreen
+    for (const sd of [-1, 1] as (1 | -1)[]) {
+      const x0 = sd > 0 ? CW : -CW - 0.3, x1 = sd > 0 ? CW + 0.3 : -CW;
+      lbox(xf, x0, 2.2, L - 0.3, x1, 2.26, L - 0.24, all('metal', DARK)); // mirror arm
+      lbox(xf, sd > 0 ? CW + 0.22 : -CW - 0.34, 1.85, L - 0.34, sd > 0 ? CW + 0.34 : -CW - 0.22, 2.4, L - 0.2, all('vehicle', DARK)); // mirror
+      panel(xf, 'x', CW * sd, sd, L - 1.55, L - 1.5, 0.7, 2.6, 'vehicle', tint(cab, 0.5)); // door seam
+      panel(xf, 'x', CW * sd, sd, L - 1.45, L - 1.25, 1.55, 1.62, 'vehicle', HANDLE);
+      lbox(xf, sd > 0 ? 0.98 : -1.18, 0.45, 0.6, sd > 0 ? 1.18 : -0.98, 0.85, 1.6, all('metal', CHROME)); // fuel tank
+      for (const z of v.kind === 'tanker' ? [-2.9, -4.0] : [-2.4, -3.5]) lbox(xf, sd > 0 ? 0.82 : -1.28, 1.04, z - 0.6, sd > 0 ? 1.28 : -0.82, 1.1, z + 0.6, all('vehicle', DARK)); // mudguard
+      const FA = v.kind === 'tanker' ? 4.0 : 3.35;
+      lbox(xf, sd > 0 ? 0.82 : -1.28, 1.04, FA - 0.6, sd > 0 ? 1.28 : -0.82, 1.1, Math.min(FA + 0.55, L - 0.05), all('vehicle', tint(cab, 0.8))); // front wheel arch lip
     }
   }
 

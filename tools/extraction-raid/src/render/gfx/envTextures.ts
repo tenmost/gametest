@@ -633,11 +633,11 @@ function vehicle(N: number) {
   const fade = fbm(N, 3, 3, 4, 1610), fine = fbm(N, 30, 30, 3, 1620), rust = fbm(N, 5, 5, 5, 1630), dent = fbm(N, 4, 4, 3, 1640), grime = fbm(N, 2, 6, 3, 1650);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x;
-    let c = 0.88 + (fade[i] - 0.5) * 0.18 + (fine[i] - 0.5) * 0.05;
+    let c = 0.9 + (fade[i] - 0.5) * 0.09 + (fine[i] - 0.5) * 0.03; // hand-painted: calm paint, few clear rust spots
     let R = 1, G = 1, Bc = 1, h = dent[i] * 0.8;
-    const g = sstep(0.5, 0.85, grime[i]); c *= 1 - 0.28 * g; R += 0.02 * g; Bc -= 0.06 * g; // grime streaks
-    const ru = sstep(0.62, 0.74, rust[i]);
-    if (ru > 0) { const t = ru * (0.85 + (fine[i] - 0.5) * 0.5); c = c * (1 - t) + 0.52 * t; R = R * (1 - t) + 1.15 * t; G = G * (1 - t) + 0.62 * t; Bc = Bc * (1 - t) + 0.36 * t; h += t * fine[i] * 1.2; }
+    const g = sstep(0.55, 0.9, grime[i]); c *= 1 - 0.18 * g; R += 0.02 * g; Bc -= 0.06 * g; // grime streaks
+    const ru = sstep(0.71, 0.75, rust[i]);
+    if (ru > 0) { const t = ru * 0.9; c = c * (1 - t) + 0.5 * t; R = R * (1 - t) + 1.05 * t; G = G * (1 - t) + 0.66 * t; Bc = Bc * (1 - t) + 0.36 * t; h += t * fine[i] * 1.2; }
     B.set(i, c * R, c * G, c * Bc); B.h[i] = h;
   }
   B.relief(0.9);
