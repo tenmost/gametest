@@ -11,7 +11,6 @@ import re, os
 GAMES_MENU = [  # (slug, icon, name, new? — True = NEW pill, 'TEST' = TEST pill)
     ('extraction-raid', '🏹', 'Extraction Raid', 'TEST'),
     ('stunt-bike', '🏍️', 'Stunt Bike', True),
-    ('moving-day', '🚚', 'Moving Day', False),
     ('dragon-blaze', '🐉', 'Dragon Blaze', False),
     ('sea-battle', '🚢', 'Sea Battle', False),
     ('four-in-a-row', '🔴', 'Four in a Row', False),
@@ -21,8 +20,7 @@ CATS = [  # (hash, icon, name, games) — the catalog filters its grid by #hash
     ('racing', '🏍️', 'Racing', ['stunt-bike']),
     ('action', '🔥', 'Action', ['extraction-raid', 'dragon-blaze', 'stunt-bike']),
     ('board', '🎲', 'Board games', ['four-in-a-row', 'sea-battle']),
-    ('puzzle', '🧩', 'Puzzle & strategy', ['moving-day', 'four-in-a-row', 'sea-battle', 'rps-rivals']),
-    ('simulation', '🚚', 'Simulation', ['moving-day']),
+    ('puzzle', '🧩', 'Puzzle & strategy', ['four-in-a-row', 'sea-battle', 'rps-rivals']),
     ('online', '👥', 'Play online', ['dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']),
 ]
 

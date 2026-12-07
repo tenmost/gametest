@@ -99,36 +99,6 @@ GAMES = {
        ('Can I play Dragon Blaze with friends?', 'Yes. Open ONLINE to play a friend, or try the 4 dragon battle against three computer dragons.'),
        ('Is it like Bomberman?', 'It is a maze battle too, but our dragons breathe fire instead of dropping bombs, and the lava makes every round end in a showdown.'),
        ('Does it work on phones?', 'Yes. Just tap where your dragon should fly. Turn your phone sideways and tap once to play full screen.')]),
- 'moving-day': dict(
-  name='Moving Day', emoji='🚚',
-  title='Moving Day — Free Truck Packing Game Online | joyjoy.gg',
-  desc='Play Moving Day free in your browser: start with a rented van, wrap everything, stack the truck like a real mover and grow into a big removal company. 20 jobs, 7 vans and lorries.',
-  sub='FREE MOVING TRUCK PACKING GAME',
-  genre=['Simulation', 'Puzzle', 'Strategy'], modes=['SinglePlayer'],
-  lead='Moving Day is a packing and business game made with help from a real removal worker. You start with a rented van, bare hands and no money. Wrap the furniture, load the truck the way real movers do and beat the clock. Every job pays — buy better gear and bigger vans, from a small van all the way to an 18-tonne lorry, and grow into a big moving company.',
-  rules=['Tap a thing in the house and it drops into the truck, like falling blocks. Plan where it lands!',
-         '<b>Heavy things go low and near the cab</b>, light and fragile things on top. Too much weight on a fragile thing breaks it.',
-         '<b>Wrap everything</b> that needs protection — blankets, covers, bubble wrap, boxes. Things left bare can get scratched or break on the drive.',
-         'Stairs, lifts, narrow hallways and parking all matter. Hire helpers, rent a stair climber or a hoist when the job needs it.',
-         'Finish before the clock runs out. You get paid for the job, minus breakages, fuel and rent — then spend it in the shop and the garage.'],
-  keys='Your progress is saved in your browser, so you can come back and carry on.',
-  modes_cards=[('📦 20 jobs', 'From a tiny flat to an office, a hotel penthouse, a move abroad and the big city museum finale.'),
-               ('🚛 7 vehicles', 'From a rented van to an 18-tonne lorry. Hire a bigger one for a job, or buy your own.'),
-               ('📅 Job of the day', 'After your first 3 jobs there is a new random job every day, sized for your van.')],
-  extra_title='Real removal life',
-  extra_intro='Moving Day is full of things real movers deal with every day.',
-  extra_cards=[('🌧️ Rain', 'Things waiting outside on the pavement get wet if they aren’t wrapped.'),
-               ('🏬 Storage jobs', 'Some things go into storage and are delivered hours later — later you can build your own warehouse.'),
-               ('🔧 Breakdowns', 'Your own vans wear out. Service them in the garage or risk a breakdown on the road.'),
-               ('🚧 Surprises', 'Traffic jams, broken lifts, forgotten boxes and traffic wardens with parking tickets.')],
-  tips=['Load the heaviest things first, right behind the cab.',
-        'Wrap before you load — it is faster than paying for breakages.',
-        'Keep the bag the client needs first near the door.',
-        'Buy a sack truck and blankets early — they pay for themselves.'],
-  faq=[('Is Moving Day free?', 'Yes. Moving Day on joyjoy.gg is free, with no download and no account needed.'),
-       ('Is my progress saved?', 'Yes, your money, vans and finished jobs are saved in your browser on this device.'),
-       ('Is Moving Day realistic?', 'It was made with tips from an experienced removal worker: real loading rules, real protection, stairs, lifts, parking and helpers.'),
-       ('Does it work on phones?', 'Yes. Moving Day is light and loads fast on phones, tablets and computers.')]),
 }
 GAMES['rps-rivals'] = dict(
   name='RPS Rivals', emoji='✊✋✌️',
@@ -247,9 +217,9 @@ GAMES['extraction-raid'] = dict(
        ('Why does it say test version?', 'The game is still being built. Stats, enemies and the map can change, and your progress may be reset during testing.'),
        ('Does it work on phones?', 'Yes. Turn your phone sideways: a joystick on the left moves you and buttons on the right attack, aim and open the inventory. You can rearrange, resize and fade all buttons and the minimap in Settings → Customize controls.')])
 
-ORDER = ['extraction-raid', 'stunt-bike', 'moving-day', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+ORDER = ['extraction-raid', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'extraction-raid': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'moving-day': 'Pack the truck like a real mover.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'extraction-raid': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -263,8 +233,8 @@ AD_SLOTS = {'side': '', 'bottom': ''}
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
 MINW = {'rps-rivals': 900}
 NOINDEX = {'extraction-raid'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'moving-day': '🚚', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'extraction-raid': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'moving-day': 'Simulation · strategy · single player', 'dragon-blaze': 'Action · arena battle · online',
+ICON = {'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'extraction-raid': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 
