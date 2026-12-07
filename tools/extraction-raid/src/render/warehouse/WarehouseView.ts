@@ -27,7 +27,8 @@ const TILE: Record<string, [number, number]> = { concrete: [4, 4], floor: [4, 4]
 
 // Room light: ambient (r,g,b) — the rest comes from the lamps.
 const AMB: Record<Cell, V3> = {
-  out: [0.66, 0.68, 0.7], shop: [0.4, 0.38, 0.35], storage: [0.36, 0.355, 0.37], tunnel: [0.22, 0.2, 0.19], chamber: [0.3, 0.235, 0.215], ramp: [0.3, 0.28, 0.27],
+  // cartoon look (Dec 2026): bright, warm interiors; the boss chamber stays moodier but colourful
+  out: [0.66, 0.68, 0.7], shop: [0.72, 0.68, 0.6], storage: [0.6, 0.6, 0.64], tunnel: [0.4, 0.37, 0.34], chamber: [0.46, 0.32, 0.3], ramp: [0.46, 0.43, 0.4],
 };
 interface Lamp { p: V3; c: V3; R: number; k: number; boxes?: Box[] }
 /** Set window.__whDebug before a raid to label every quad with the code that made it (overlap audit). */
@@ -519,7 +520,7 @@ export class WarehouseView {
     const outer = th > 0.35 && th < 0.45 && (Math.abs((b.min.x + b.max.x) / 2 - W.min.x) < 0.05 || Math.abs((b.min.x + b.max.x) / 2 - W.max.x) < 0.05
       || Math.abs((b.min.z + b.max.z) / 2 - W.min.z) < 0.05 || Math.abs((b.min.z + b.max.z) / 2 - W.max.z) < 0.05);
     const conc: Record<Cell, V3> = { out: [1, 1, 1], shop: [1.02, 1, 0.97], storage: [0.95, 0.95, 0.98], tunnel: [0.8, 0.8, 0.8], chamber: [0.7, 0.62, 0.6], ramp: [0.8, 0.8, 0.8] };
-    const band: Record<Cell, V3> = { out: [1.12, 1.02, 0.76], shop: [1.32, 1.04, 0.42], storage: [0.82, 0.84, 0.88], tunnel: [0.7, 0.7, 0.7], chamber: [0.78, 0.6, 0.5], ramp: [0.7, 0.7, 0.7] };
+    const band: Record<Cell, V3> = { out: [1.3, 1.02, 0.42], shop: [1.32, 1.04, 0.42], storage: [0.6, 0.92, 1.12], tunnel: [0.8, 0.8, 0.8], chamber: [1.12, 0.56, 0.46], ramp: [0.8, 0.8, 0.8] }; // cartoon paint: yellow cladding, sky-blue storage, red chamber
     this.emitBox(b, ({ n, cell }) => {
       if (Math.abs(n[1]) > 0.5) return { mat: 'concrete', tint: conc[cell] };
       if (!outer) return { mat: 'concrete', tint: conc[cell] };

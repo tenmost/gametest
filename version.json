@@ -1,6 +1,18 @@
 {
-  "current": "1.113.0",
+  "current": "1.114.0",
   "releases": [
+    {
+      "v": "1.114.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Brighter main warehouse",
+      "new": [
+        "The main warehouse has bright yellow cladding outside",
+        "The shop, storage rooms and tunnel inside are much lighter and warmer; the Butcher's chamber is red and moody but easier to see",
+        "Old dirt and grime marks on the walls are much fainter"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.113.0",
       "game": "extraction-raid",

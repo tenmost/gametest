@@ -417,7 +417,9 @@ export function decalRect(t: number): [number, number, number, number] {
 function decals(N: number) {
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const ctx = cv.getContext('2d')!, T = N / 4, r = rng(91);
-  const at = (t: number, f: (c: CanvasRenderingContext2D) => void) => { ctx.save(); ctx.translate((t % 4) * T, Math.floor(t / 4) * T); ctx.beginPath(); ctx.rect(0, 0, T, T); ctx.clip(); f(ctx); ctx.restore(); };
+  // cartoon look: the dirty decals (dirt, grime, oil, stain, streaks) are drawn much fainter
+  const FAINT = new Set<number>([4, 5, 8, 9, 15]);
+  const at = (t: number, f: (c: CanvasRenderingContext2D) => void) => { ctx.save(); ctx.translate((t % 4) * T, Math.floor(t / 4) * T); ctx.beginPath(); ctx.rect(0, 0, T, T); ctx.clip(); if (FAINT.has(t)) ctx.globalAlpha = 0.35; f(ctx); ctx.restore(); };
   const text = (c: CanvasRenderingContext2D, s: string, color: string, size: number, y = T / 2) => {
     c.fillStyle = color; c.font = `900 ${size}px Impact, "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(s, T / 2, y, T * 0.94);
