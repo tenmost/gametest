@@ -9,6 +9,7 @@
 // Canopies are visual only.
 import { v3 } from './math';
 import type { Park } from './park';
+import type { Rec } from './recreation';
 import type { Box } from './mapData';
 import type { R2 } from './district';
 
@@ -268,8 +269,8 @@ export type Dir = 0 | 1 | 2 | 3;
 export type BushKind = 'low' | 'full' | 'tall' | 'spread';
 export type RockSize = 'small' | 'med' | 'big' | 'huge';
 export type TuftKind = 'grass' | 'flowers' | 'weeds';
-export interface Bench { x: number; z: number; dir: Dir }
-export interface Bin { x: number; z: number; dir: Dir }
+export interface Bench { x: number; z: number; dir: Dir; nat?: boolean }
+export interface Bin { x: number; z: number; dir: Dir; nat?: boolean }
 export interface Rock { x: number; z: number; size: RockSize; seed: number; yaw: number; nat?: boolean }
 export interface Bush { x: number; z: number; kind: BushKind; seed: number; s: number; nat?: boolean }
 export interface Tuft { x: number; z: number; kind: TuftKind; seed: number; s: number; nat?: boolean }
@@ -336,6 +337,8 @@ export interface VegCtx {
   boxes: Box[];
   /** the central park's built parts (gazebo, stone walls, flower beds) */
   park?: Park;
+  /** the southern recreation area's built parts */
+  rec?: Rec;
   /** Ground that must stay clear (roads, driveways, pavements, the car park, compounds, exits). */
   clear: R2[];
   /** Points that need open space around them: [x, z, radius] (spawns, enemy anchors, loot). */
@@ -382,6 +385,19 @@ export const PATHS: Path[] = [
   { w: 1.6, pts: [[20.8, 41.8], [20.5, 36], [19, 30.8]] },
   { w: 1.6, pts: [[6, 33.5], [-1, 32.6], [-7.5, 31.2], [-11.5, 27.6], [-15, 25], [-21, 24.7], [-27, 24.5], [-33, 24.3], [-39.85, 24.6]] },
   { w: 1.4, pts: [[10.6, 32], [10.5, 28.3]] },
+  // southern recreation area (v1.130.0, area C): S2 → pavement, pavement → playground / court, playground ↔ S2 path ↔
+  // court, court → round the north of exit D → picnic shelter → S3 and back to the end of the pavement, S1 → the
+  // construction site's broken panel and on to the playground's west gate
+  { w: 1.8, pts: [[-5.5, -82.5], [-4.2, -76], [-3.4, -70], [-1.9, -63], [-0.8, -57.6]] },
+  { w: 1.6, pts: [[-14.2, -57.6], [-14.2, -63.9]] },
+  { w: 1.6, pts: [[14.5, -57.6], [14.5, -64.2]] },
+  { w: 1.4, pts: [[-8.3, -70], [-3.4, -70]] },
+  { w: 1.4, pts: [[-3.4, -70], [4.8, -68.4]] },
+  { w: 1.5, pts: [[25.4, -68.4], [29.5, -63.6], [36, -61.4], [48, -61.2], [55.5, -63.2], [58.6, -64.6]] },
+  { w: 1.6, pts: [[60.5, -82.5], [59, -76], [59.4, -69.4]] },
+  { w: 1.6, pts: [[55.5, -63.2], [50, -60.2], [44.2, -57.6]] },
+  { w: 1.6, pts: [[-59.5, -83], [-60.5, -78.2], [-63.8, -77], [-64.2, -74]] },
+  { w: 1.4, pts: [[-60.5, -78.2], [-45, -78.6], [-30, -78], [-23, -76.5], [-21.3, -73]] },
 ];
 export const PATCHES: [number, number, number][] = [
   [-44, 74.8, 2.6], [-9, 67.6, 2.1], [9.4, 68.2, 2.3], [56.6, 74.2, 2.0], [-60, 91.5, 2.6], [24, 88, 3.0], [49, 96, 2.4], [-33, 95.5, 2.2],
@@ -418,25 +434,36 @@ const NATURE: NatItem[] = [
   ['giant', 18, 24.2, 0.95, 0.9], ['wide', -22, 31, 0.95, 1.7], ['tall', -21.5, 21.8, 0.95, 0], ['tall', -2.8, 21.6, 0.9, 0], ['tall', 13, 21.6, 0.95, 0],
   ['tall', 24, 22, 0.9, 0], ['curved', 4.5, 39, 0.9, 2.2], ['rock:big', 5.5, 28.5, 1, 0.4], ['rock:med', 4, 29.6, 1, 1.9],
   ['rock:med', -2.5, 36.8, 1, 0.8], ['stump', 26.5, 30, 0.85, 0],
+  // southern recreation area (kept open: lanes between the court, playground and shelter)
+  ['tall', 8, -79.5, 0.95, 0], ['tall', 13, -79.8, 0.9, 0], ['tall', 18, -79.5, 0.95, 0], ['tall', 23, -79.8, 0.9, 0], ['tall', -24.5, -82, 0.95, 0],
+  ['wide', -14, -79.5, 0.95, 2.1], ['giant', 35, -86, 0.95, 1.3], ['wide', 56, -80.5, 0.9, 0.6], ['curved', 68.5, -62.5, 0.9, 3.9], ['broken', 74, -70, 0.9, 1.1],
+  ['stump', 70, -76, 0.85, 0], ['rock:big', 30, -79.6, 1, 0.5], ['rock:med', 28.6, -77.4, 1, 2.2], ['rock:big', 73, -63, 1, 2.6], ['split', -36.5, -82, 0.9, 0.7],
+  ['curved', -7.5, -79.5, 0.85, 5.5], ['rock:med', -46, -81.5, 1, 1.0],
 ];
 /** Park benches + bins: [x, z, facing] (benches face a path; every bench gets a small paved pad). */
-const PARK_BENCH: [number, number, Dir][] = [[15.5, 33.5, 2], [-23.5, 22.4, 0], [22.35, 34.0, 3]];
-const PARK_BIN: [number, number, Dir][] = [[17.6, 33.5, 2], [-25.6, 22.4, 0], [22.35, 36.1, 3]];
+const PARK_BENCH: [number, number, Dir][] = [[15.5, 33.5, 2], [-23.5, 22.4, 0], [22.35, 34.0, 3],
+  /* recreation: by the court, in the playground, by the shelter */ [9.5, -62.9, 2], [20.5, -62.9, 2], [-11.8, -74.4, 0], [56.9, -72.2, 1]];
+const PARK_BIN: [number, number, Dir][] = [[17.6, 33.5, 2], [-25.6, 22.4, 0], [22.35, 36.1, 3],
+  [11.6, -62.9, 2], [-9.6, -74.4, 0], [59.5, -62.5, 1], [22.5, -62.9, 2]];
 
 export interface Vegetation {
   trees: Tree[]; benches: Bench[]; bins: Bin[]; rocks: Rock[]; bushes: Bush[]; tufts: Tuft[];
-  paths: Path[]; patches: Patch[]; mounds: Mound[]; park?: Park;
+  paths: Path[]; patches: Patch[]; mounds: Mound[]; park?: Park; rec?: Rec;
   boxes: Box[]; dropped: { what: string; x: number; z: number; why: string }[];
 }
 
 /** Builds every group; each item that would hit geometry, a road / pavement, an exit or an important point is left
  *  out on its own (the rest of the group stays). */
 export function buildVegetation(ctx: VegCtx): Vegetation {
-  const V: Vegetation = { trees: [], benches: [], bins: [], rocks: [], bushes: [], tufts: [], paths: PATHS, patches: [], mounds: MOUNDS, park: ctx.park, boxes: [], dropped: [] };
+  const V: Vegetation = { trees: [], benches: [], bins: [], rocks: [], bushes: [], tufts: [], paths: PATHS, patches: [], mounds: MOUNDS, park: ctx.park, rec: ctx.rec, boxes: [], dropped: [] };
   const pk = ctx.park, gz = pk?.gazebo;
   /** inside the gazebo (+ its eaves) or a flower bed: no random planting there */
-  const inPark = (x: number, z: number, r: number) => !!pk && ((gz && Math.abs(x - gz.x) < gz.half + 0.45 + r && Math.abs(z - gz.z) < gz.half + 0.45 + r)
-    || pk.beds.some((b) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r));
+  const rc = ctx.rec, inR = (x: number, z: number, r: number, q: { x0: number; z0: number; x1: number; z1: number }, m: number) => x > q.x0 - r - m && x < q.x1 + r + m && z > q.z0 - r - m && z < q.z1 + r + m;
+  const inPark = (x: number, z: number, r: number) => (!!pk && ((gz && Math.abs(x - gz.x) < gz.half + 0.45 + r && Math.abs(z - gz.z) < gz.half + 0.45 + r)
+    || pk.beds.some((b) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r)))
+    || (!!rc && (inR(x, z, r, rc.court, 1.2) || inR(x, z, r, rc.playground, 0.4)
+      || inR(x, z, r, { x0: rc.shelter.x - rc.shelter.hx, z0: rc.shelter.z - rc.shelter.hz, x1: rc.shelter.x + rc.shelter.hx, z1: rc.shelter.z + rc.shelter.hz }, 0.6)
+      || rc.tables.some((T) => inR(x, z, r, { x0: T.x - T.len / 2, z0: T.z - 0.8, x1: T.x + T.len / 2, z1: T.z + 0.8 }, 0.5))));
   const segs: [number, number, number, number, number][] = [];
   for (const p of PATHS) for (let i = 0; i < p.pts.length - 1; i++) segs.push([p.pts[i][0], p.pts[i][1], p.pts[i + 1][0], p.pts[i + 1][1], p.w / 2]);
   /** Distance from a point to the edge of the nearest footpath (negative = on the path). */
@@ -464,7 +491,7 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     else if (kp) why = 'keep ' + kp.join(',');
     else if (pd < (gap > 0 ? r + 0.35 : Math.min(r, 0.6) + 0.1)) why = 'path ' + pd.toFixed(2);
     else if (md) why = 'mound ' + md.x + ',' + md.z;
-    else if (inPark(x, z, r)) why = 'park structure';
+    else if (what !== 'bench' && what !== 'bin' && inPark(x, z, r)) why = 'park structure';
     else for (const b of [...solid, ...mine]) {
       const d = boxD(b, x, z), gp = mine.includes(b) ? gapMine : gap;
       if (d < r + gp || (tall && b.max.y > 2.5 && b !== undefined && d < tall)) { why = `box ${b.kind} ${b.min.x.toFixed(1)},${b.min.z.toFixed(1)}..${b.max.x.toFixed(1)},${b.max.z.toFixed(1)}`; break; }
@@ -568,8 +595,8 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     scatter(R, x, z, foot, t.kind === 'stump' ? 1 : 2 + ((R() * 2) | 0), t.kind === 'giant' || t.kind === 'wide' ? 7 : 4);
   });
   // park benches + bins, and the flower beds (dense flowers + low bushes inside the stone walls)
-  for (const [x, z, dir] of PARK_BENCH) { const bn: Bench = { x, z, dir }; if (fits('bench', x, z, 0.95, 0.35, 0.5)) { const bx = benchBoxes(bn); V.benches.push(bn); V.boxes.push(...bx); mine.push(...bx); } }
-  for (const [x, z, dir] of PARK_BIN) { const bn: Bin = { x, z, dir }; if (fits('bin', x, z, 0.35, 0.3, 0.4)) { const bx = binBox(bn); V.bins.push(bn); V.boxes.push(bx); mine.push(bx); } }
+  for (const [x, z, dir] of PARK_BENCH) { const bn: Bench = { x, z, dir, nat: true }; if (fits('bench', x, z, 0.95, 0.35, 0.5)) { const bx = benchBoxes(bn); V.benches.push(bn); V.boxes.push(...bx); mine.push(...bx); } }
+  for (const [x, z, dir] of PARK_BIN) { const bn: Bin = { x, z, dir, nat: true }; if (fits('bin', x, z, 0.35, 0.3, 0.4)) { const bx = binBox(bn); V.bins.push(bn); V.boxes.push(bx); mine.push(bx); } }
   pk?.beds.forEach((b, bi) => {
     const R = rng(bi * 6151 + 29), i0 = 0.45;
     for (let x = b.x0 + i0; x < b.x1 - i0 + 1e-6; x += 0.55) for (let z = b.z0 + i0; z < b.z1 - i0 + 1e-6; z += 0.55) {

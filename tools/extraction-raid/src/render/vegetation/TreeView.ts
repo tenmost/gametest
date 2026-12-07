@@ -4,6 +4,8 @@
 import type { Quality } from '../gfx/envTextures';
 import type { MapData } from '../../sim/mapData';
 import { treeShape, rng, rockRadii, BENCH, BIN, DIRV, type Tree, type Tube, type Lump, type P3, type Vegetation, type Bush, type Tuft, type Rock, type Bench, type Bin, type Path, type Patch } from '../../sim/vegetation';
+import type { Wall } from '../../sim/park';
+import type { Table } from '../../sim/recreation';
 import { type V, SUN, dot, makeKit } from '../toon/kit';
 import { toonMeshes } from '../toon/DepotView';
 
@@ -40,7 +42,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   const BRIGHT = 1.22;
   const light = (n: V): number => (0.7 + 0.42 * Math.max(0, dot(n, SUN)) + 0.1 * Math.max(0, n[1])) * BRIGHT;
   const K = makeKit((n) => light(n), 424242);
-  const { poly, bbox } = K;
+  const { poly, bbox, beam } = K;
   const sides = q === 0 ? 5 : 7;
 
   /** Quad / triangle with explicit UVs, wound so its normal points away from `ref` (the kit would flip the points but
@@ -220,9 +222,27 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     bbox('concrete', Math.min(p[0], q2[0]), -0.02, Math.min(p[1], q2[1]), Math.max(p[0], q2[0]), 0.05, Math.max(p[1], q2[1]), [1.08, 1.05, 0.98], 0.02);
   }
   // ------------------------------------------------------------------ central park: gazebo, stone walls, bed soil
+  const WOODC: V = [1.15, 0.78, 0.5], DARKW: V = [0.95, 0.62, 0.4];
+  /** Picnic table (top + two trestles) with its two benches; `base` = what it stands on. */
+  function picnicTable(T: Table, base = 0) {
+    const L2 = T.len / 2, W2 = T.w / 2;
+    bbox('wood', T.x - L2, T.top - 0.06, T.z - W2, T.x + L2, T.top, T.z + W2, WOODC, 0.02);
+    for (const sx of [-1, 1]) {
+      bbox('wood', T.x + sx * (L2 - 0.25) - 0.05, base, T.z - W2 + 0.08, T.x + sx * (L2 - 0.25) + 0.05, T.top - 0.06, T.z + W2 - 0.08, DARKW, 0.015);
+      for (const dz of T.seatZ) bbox('wood', T.x + sx * (L2 - 0.25) - 0.045, base, T.z + dz - 0.1, T.x + sx * (L2 - 0.25) + 0.045, T.seat - 0.05, T.z + dz + 0.1, DARKW, 0.012);
+    }
+    for (const dz of T.seatZ) bbox('wood', T.x - L2, T.seat - 0.05, T.z + dz - 0.16, T.x + L2, T.seat, T.z + dz + 0.16, WOODC, 0.015);
+  }
+  /** Low stone wall: rough stone body + a lighter cap stone (slightly wider). */
+  let wallN = 0;
+  function stoneWall(w: Wall) {
+    const k = 0.96 + ((wallN++ * 37) % 9) * 0.01;
+    bbox('concrete', w.x0, -0.02, w.z0, w.x1, w.h - 0.07, w.z1, [0.98 * k, 0.94 * k, 0.86 * k], 0.03);
+    bbox('concrete', w.x0 - 0.03, w.h - 0.07, w.z0 - 0.03, w.x1 + 0.03, w.h, w.z1 + 0.03, [1.12, 1.08, 1.0], 0.02);
+  }
   const pk = V.park;
   if (pk) {
-    const g = pk.gazebo, { x, z, half: h, eave, apex, post, rail } = g, ri = h - 0.15, WOODC: V = [1.15, 0.78, 0.5], DARKW: V = [0.95, 0.62, 0.4];
+    const g = pk.gazebo, { x, z, half: h, eave, apex, post, rail } = g, ri = h - 0.15;
     bbox('planks', x - h, -0.02, z - h, x + h, 0.06, z + h, [1.05, 0.88, 0.7], 0.03); // deck
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) bbox('wood', x + sx * ri - post, 0.06, z + sz * ri - post, x + sx * ri + post, eave - 0.15, z + sz * ri + post, WOODC, 0.02);
     // ring beam on top of the posts (wider than the posts: no shared planes)
@@ -250,25 +270,128 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
       poly('planks', [lo(a), lo(b), [x, apex - 0.16, z]] as V[], [0.95, 0.8, 0.62], [x, apex + 3, z]);
     }
     bbox('wood', x - 0.09, apex - 0.05, z - 0.09, x + 0.09, apex + 0.22, z + 0.09, DARKW, 0.03);
-    // picnic table (top + two trestles) and its benches
-    const T = pk.table, L2 = T.len / 2, W2 = T.w / 2;
-    bbox('wood', T.x - L2, T.top - 0.06, T.z - W2, T.x + L2, T.top, T.z + W2, WOODC, 0.02);
-    for (const sx of [-1, 1]) {
-      bbox('wood', T.x + sx * (L2 - 0.25) - 0.05, 0.06, T.z - W2 + 0.08, T.x + sx * (L2 - 0.25) + 0.05, T.top - 0.06, T.z + W2 - 0.08, DARKW, 0.015);
-      for (const dz of T.seatZ) bbox('wood', T.x + sx * (L2 - 0.25) - 0.045, 0.06, T.z + dz - 0.1, T.x + sx * (L2 - 0.25) + 0.045, T.seat - 0.05, T.z + dz + 0.1, DARKW, 0.012);
-    }
-    for (const dz of T.seatZ) bbox('wood', T.x - L2, T.seat - 0.05, T.z + dz - 0.16, T.x + L2, T.seat, T.z + dz + 0.16, WOODC, 0.015);
-    // low stone walls: rough stone body + a lighter cap stone (slightly wider)
-    pk.walls.forEach((w, wi) => {
-      const k = 0.96 + ((wi * 37) % 9) * 0.01;
-      bbox('concrete', w.x0, -0.02, w.z0, w.x1, w.h - 0.07, w.z1, [0.98 * k, 0.94 * k, 0.86 * k], 0.03);
-      bbox('concrete', w.x0 - 0.03, w.h - 0.07, w.z0 - 0.03, w.x1 + 0.03, w.h, w.z1 + 0.03, [1.12, 1.08, 1.0], 0.02);
-    });
+    picnicTable(pk.table, 0.06);
+    pk.walls.forEach(stoneWall);
     // dark soil in the flower beds
     for (const b of pk.beds) {
       const pts: P3[] = [[b.x0 + 0.2, 0.04, b.z0 + 0.2], [b.x1 - 0.2, 0.04, b.z0 + 0.2], [b.x1 - 0.2, 0.04, b.z1 - 0.2], [b.x0 + 0.2, 0.04, b.z1 - 0.2]];
       for (const t of [[0, 1, 2], [0, 2, 3]]) { const q = t.map((j) => pts[j]); tri(q, q.map((v) => [v[0] / 6, v[2] / 6] as [number, number]), [0.55, 0.42, 0.32], [(b.x0 + b.x1) / 2, -1, (b.z0 + b.z1) / 2], 'ground'); }
     }
+  }
+  // ------------------------------------------------------------------ southern recreation area
+  const rc = V.rec;
+  if (rc) {
+    const UP: V = [0, 1, 0], rr = rng(90210);
+    const flatQ = (m: 'flat' | 'concrete' | 'sand', x0: number, z0: number, x1: number, z1: number, y: number, col: V) => poly(m, [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], col, null, UP);
+    // --- basketball court: green surround, blue court, white lines (each line its own height: no shared planes)
+    const C = rc.court, cx = (C.x0 + C.x1) / 2, cz = (C.z0 + C.z1) / 2;
+    flatQ('concrete', C.x0 - 1.1, C.z0 - 1.1, C.x1 + 1.1, C.z1 + 1.1, 0.03, [0.62, 0.8, 0.6]);
+    flatQ('concrete', C.x0, C.z0, C.x1, C.z1, 0.036, [0.48, 0.72, 0.92]);
+    let ly = 0.042; const LW = 0.04, WH: V = [1.9, 1.9, 1.86];
+    const line = (x0: number, z0: number, x1: number, z1: number) => { flatQ('flat', Math.min(x0, x1) - LW, Math.min(z0, z1) - LW, Math.max(x0, x1) + LW, Math.max(z0, z1) + LW, ly, WH); ly += 0.0025; };
+    const arc = (ax: number, az: number, r: number, a0: number, a1: number) => {
+      const n = Math.max(6, Math.ceil((Math.abs(a1 - a0) * r) / 0.4));
+      for (let k = 0; k < n; k++) {
+        const t0 = a0 + ((a1 - a0) * k) / n, t1 = a0 + ((a1 - a0) * (k + 1)) / n, P = (t: number, rad: number): V => [ax + Math.cos(t) * rad, ly, az + Math.sin(t) * rad];
+        poly('flat', [P(t0, r - LW), P(t1, r - LW), P(t1, r + LW), P(t0, r + LW)], WH, null, UP);
+      }
+      ly += 0.0025;
+    };
+    line(C.x0, C.z0, C.x1, C.z0); line(C.x0, C.z1, C.x1, C.z1); line(C.x0, C.z0 + LW, C.x0, C.z1 - LW); line(C.x1, C.z0 + LW, C.x1, C.z1 - LW);
+    line(cx, C.z0 + LW, cx, C.z1 - LW); arc(cx, cz, 1.8, 0, Math.PI * 2);
+    for (const e of [-1, 1]) {
+      const bx = e < 0 ? C.x0 : C.x1, fx = bx - e * 5.2, rim = bx - e * 1.05;
+      line(bx, cz - 2.45, fx, cz - 2.45); line(bx, cz + 2.45, fx, cz + 2.45); line(fx, cz - 2.45 + LW, fx, cz + 2.45 - LW);
+      arc(fx, cz, 1.8, e < 0 ? -Math.PI / 2 : Math.PI / 2, e < 0 ? Math.PI / 2 : Math.PI * 1.5);
+      const A = (80 * Math.PI) / 180, R3 = 5.2;
+      arc(rim, cz, R3, e < 0 ? -A : Math.PI - A, e < 0 ? A : Math.PI + A);
+      const ex = rim - e * Math.cos(A) * R3 * -1 * -1, ez = Math.sin(A) * R3;
+      line(bx, cz - ez, rim + (e < 0 ? 1 : -1) * Math.cos(A) * R3, cz - ez); line(bx, cz + ez, rim + (e < 0 ? 1 : -1) * Math.cos(A) * R3, cz + ez); void ex;
+    }
+    // --- hoops: navy pole, arm, white backboard with an orange square, orange rim and a white net
+    for (const hp of rc.hoops) {
+      const d = hp.dir, NAVY: V = [0.3, 0.38, 0.62], OR: V = [1.6, 0.62, 0.22];
+      bbox('flat', hp.x - 0.09, 0, hp.z - 0.09, hp.x + 0.09, 3.25, hp.z + 0.09, NAVY, 0.02);
+      beam('flat', [hp.x, 3.05, hp.z], [hp.x + d * 1.0, 3.05, hp.z], 0.1, 0.12, NAVY, [0, 0, 1]);
+      const bf = hp.x + d * 1.0;
+      bbox('flat', Math.min(bf, bf + d * 0.06), 2.9, hp.z - 0.9, Math.max(bf, bf + d * 0.06), 3.95, hp.z + 0.9, [1.85, 1.85, 1.85], 0.015);
+      const ff = bf + d * 0.06;
+      const sq = (z0: number, y0: number, z1: number, y1: number, depth: number) => bbox('flat', Math.min(ff, ff + d * depth), y0, z0, Math.max(ff, ff + d * depth), y1, z1, OR, 0.004);
+      sq(hp.z - 0.3, 3.08, hp.z - 0.26, 3.5, 0.012); sq(hp.z + 0.26, 3.08, hp.z + 0.3, 3.5, 0.012);
+      sq(hp.z - 0.26, 3.08, hp.z + 0.26, 3.12, 0.016); sq(hp.z - 0.26, 3.46, hp.z + 0.26, 3.5, 0.016);
+      const rx = ff + d * 0.27, ry = 3.05, R0 = 0.215, R1 = 0.245, n = 12;
+      bbox('flat', Math.min(ff, rx - d * 0.22), ry - 0.05, hp.z - 0.06, Math.max(ff, rx - d * 0.22), ry - 0.01, hp.z + 0.06, OR, 0.005);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, b = ((k + 1) / n) * Math.PI * 2, P = (t: number, r: number, y: number): V => [rx + Math.cos(t) * r, y, hp.z + Math.sin(t) * r];
+        poly('flat', [P(a, R0, ry), P(b, R0, ry), P(b, R1, ry), P(a, R1, ry)], OR, null, UP);
+        poly('flat', [P(a, R1, ry), P(b, R1, ry), P(b, R1, ry - 0.03), P(a, R1, ry - 0.03)], mul(OR, 0.85) as V, null, [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)]);
+        if (k % 1 === 0) blade(P(a, 0.22, ry - 0.03), P(a + 0.4, 0.13, ry - 0.42), 0.01, [1.7, 1.7, 1.7], k * 0.37);
+      }
+    }
+    // --- playground: sand, colourful worn picket fence, swings, slide, climbing frame
+    const PG = rc.playground;
+    poly('sand', [[PG.x0 + 0.1, 0.03, PG.z0 + 0.1], [PG.x1 - 0.1, 0.03, PG.z0 + 0.1], [PG.x1 - 0.1, 0.03, PG.z1 - 0.1], [PG.x0 + 0.1, 0.03, PG.z1 - 0.1]], [1.02, 1.0, 0.98], null, UP);
+    const PAINT: V[] = [[1.3, 0.46, 0.36], [1.4, 1.12, 0.36], [0.5, 0.78, 1.3], [0.56, 1.08, 0.5]];
+    const worn = (c: V): V => { const k = 0.82 + rr() * 0.16; return [c[0] * k, c[1] * k, c[2] * k]; };
+    for (const f of rc.fence) {
+      const alongX = f.x1 - f.x0 > f.z1 - f.z0, L0 = alongX ? f.x0 : f.z0, L1 = alongX ? f.x1 : f.z1, c = alongX ? (f.z0 + f.z1) / 2 : (f.x0 + f.x1) / 2;
+      const box = (a0: number, a1: number, y0: number, y1: number, c0: number, c1: number, col: V, m: 'wood' | 'flat' = 'wood') => alongX ? bbox(m, a0, y0, c + c0, a1, y1, c + c1, col, 0.012) : bbox(m, c + c0, y0, a0, c + c1, y1, a1, col, 0.012);
+      const np = Math.max(1, Math.ceil((L1 - L0) / 1.6)), posts: number[] = [];
+      for (let i = 0; i <= np; i++) posts.push(L0 + ((L1 - L0) * i) / np);
+      for (const a of posts) box(a - 0.05, a + 0.05, 0, f.h + 0.12, -0.05, 0.05, [1.0, 0.72, 0.5]);
+      box(L0, L1, 0.28, 0.34, -0.025, 0.025, DARKW); box(L0, L1, 0.66, 0.72, -0.025, 0.025, DARKW);
+      for (let a = L0 + 0.12; a < L1 - 0.08; a += q === 0 ? 0.22 : 0.16) {
+        if (posts.some((p) => Math.abs(p - a) < 0.1)) continue;
+        box(a - 0.04, a + 0.04, 0.04, f.h - (rr() < 0.08 ? 0.18 : 0), 0.03, 0.055, worn(PAINT[(rr() * 4) | 0]), 'flat');
+      }
+    }
+    { // swings
+      const S = rc.swings, RED: V = [1.25, 0.42, 0.35];
+      for (const sx of [-1.75, 1.75]) for (const sz of [-0.8, 0.8]) { const ox = sz > 0 ? 0.02 : -0.02; beam('flat', [S.x + sx + ox, -0.02, S.z + sz], [S.x + sx + ox, 2.3, S.z], 0.1, 0.1, RED, [1, 0, 0]); } // the two legs of an A side: 4 cm apart, never in one plane
+      beam('flat', [S.x - 1.9, 2.32, S.z], [S.x + 1.9, 2.32, S.z], 0.13, 0.13, RED, [0, 0, 1]);
+      for (const ox of [-0.75, 0.75]) {
+        for (const cx2 of [-0.25, 0.25]) beam('flat', [S.x + ox + cx2, 2.28, S.z], [S.x + ox + cx2, 0.5, S.z], 0.025, 0.025, [0.35, 0.36, 0.4], [1, 0, 0]);
+        bbox('flat', S.x + ox - 0.3, 0.44, S.z - 0.12, S.x + ox + 0.3, 0.5, S.z + 0.12, [0.22, 0.24, 0.3], 0.02);
+      }
+    }
+    { // slide: tower, roof, ladder, chute
+      const L = rc.slide, YEL: V = [1.45, 1.15, 0.35], BLU: V = [0.4, 0.75, 1.3], GRN: V = [0.5, 1.05, 0.55];
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) bbox('flat', L.x + sx * 0.53 - 0.05, 0, L.z + sz * 0.53 - 0.05, L.x + sx * 0.53 + 0.05, 2.3, L.z + sz * 0.53 + 0.05, YEL, 0.015);
+      bbox('wood', L.x - 0.6, 1.45, L.z - 0.6, L.x + 0.6, 1.55, L.z + 0.6, WOODC, 0.02);
+      for (const sx of [-1, 1]) { bbox('flat', L.x + sx * 0.53 - 0.03, 1.95, L.z - 0.48, L.x + sx * 0.53 + 0.03, 2.0, L.z + 0.48, GRN, 0.01); bbox('flat', L.x + sx * 0.53 - 0.02, 1.55, L.z - 0.02, L.x + sx * 0.53 + 0.02, 1.95, L.z + 0.02, GRN, 0.005); }
+      const top: V = [L.x, 2.85, L.z], E = (sx: number, sz: number): V => [L.x + sx * 0.75, 2.3, L.z + sz * 0.75], ring = [E(-1, -1), E(1, -1), E(1, 1), E(-1, 1)];
+      for (let i = 0; i < 4; i++) { poly('flat', [ring[i], ring[(i + 1) % 4], top], i % 2 ? BLU : mul(BLU, 0.9) as V, [L.x, 1, L.z]); poly('flat', [ring[(i + 1) % 4], ring[i], [L.x, 2.75, L.z]], [0.3, 0.5, 0.8], [L.x, 4, L.z]); }
+      for (const sx of [-0.25, 0.25]) beam('flat', [L.x + sx, -0.02, L.z + 1.35], [L.x + sx, 1.58, L.z + 0.6], 0.06, 0.06, YEL, [1, 0, 0]);
+      for (let i = 1; i <= 5; i++) { const t = i / 6, y = t * 1.55, zz = L.z + 1.35 - t * 0.75; beam('flat', [L.x - 0.24, y, zz], [L.x + 0.24, y, zz], 0.04, 0.04, GRN, [0, 0, 1]); } // rungs end inside the rails
+      const z0 = L.z - 0.6, z1 = L.z - 3.6, y0 = 1.5, y1 = 0.38, hw = 0.33;
+      poly('flat', [[L.x - hw, y0, z0], [L.x + hw, y0, z0], [L.x + hw, y1, z1], [L.x - hw, y1, z1]], BLU, null, [0, 1, -0.4]);
+      poly('flat', [[L.x - hw, y0 - 0.05, z0], [L.x + hw, y0 - 0.05, z0], [L.x + hw, y1 - 0.05, z1], [L.x - hw, y1 - 0.05, z1]], [0.3, 0.5, 0.85], null, [0, -1, 0.4]);
+      for (const sx of [-1, 1]) beam('flat', [L.x + sx * (hw + 0.03), y0 + 0.1, z0], [L.x + sx * (hw + 0.03), y1 + 0.1, z1], 0.06, 0.3, YEL, [1, 0, 0]);
+      bbox('flat', L.x - 0.3, 0, z1 + 0.05, L.x + 0.3, y1 - 0.06, z1 + 0.15, YEL, 0.01);
+    }
+    { // climbing frame
+      const K2 = rc.climber, h2 = K2.s / 2, GRN: V = [0.5, 1.05, 0.55], ORG: V = [1.5, 0.75, 0.3];
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) beam('flat', [K2.x + sx * h2, -0.02, K2.z + sz * h2], [K2.x + sx * h2, K2.s + 0.04, K2.z + sz * h2], 0.1, 0.1, GRN, [1, 0, 0]);
+      for (const y of [0.7, 1.45, K2.s]) {
+        for (const sz of [-1, 1]) beam('flat', [K2.x - h2, y, K2.z + sz * h2], [K2.x + h2, y, K2.z + sz * h2], 0.05, 0.05, ORG, [0, 0, 1]);
+        for (const sx of [-1, 1]) beam('flat', [K2.x + sx * h2, y + 0.008, K2.z - h2], [K2.x + sx * h2, y + 0.008, K2.z + h2], 0.045, 0.045, ORG, [1, 0, 0]);
+      }
+      for (let i = 1; i < 4; i++) beam('flat', [K2.x - h2 + (i * K2.s) / 4, K2.s + 0.01, K2.z - h2], [K2.x - h2 + (i * K2.s) / 4, K2.s + 0.01, K2.z + h2], 0.04, 0.04, ORG, [1, 0, 0]);
+    }
+    // --- picnic shelter: concrete base, six posts, gable roof (ridge along x), tables
+    const SH = rc.shelter, o = 0.4;
+    bbox('concrete', SH.x - SH.hx - 0.3, -0.02, SH.z - SH.hz - 0.3, SH.x + SH.hx + 0.3, 0.07, SH.z + SH.hz + 0.3, [1.06, 1.04, 0.98], 0.02);
+    for (const px of [-1, 0, 1]) for (const pz of [-1, 1]) bbox('wood', SH.x + px * (SH.hx - 0.15) - 0.1, 0.07, SH.z + pz * (SH.hz - 0.15) - 0.1, SH.x + px * (SH.hx - 0.15) + 0.1, SH.eave - 0.16, SH.z + pz * (SH.hz - 0.15) + 0.1, WOODC, 0.02);
+    for (const pz of [-1, 1]) bbox('wood', SH.x - SH.hx, SH.eave - 0.18, SH.z + pz * (SH.hz - 0.15) - 0.12, SH.x + SH.hx, SH.eave, SH.z + pz * (SH.hz - 0.15) + 0.12, DARKW, 0.02);
+    const RF: V = [0.55, 0.92, 0.85], rx0 = SH.x - SH.hx - o, rx1 = SH.x + SH.hx + o;
+    for (const pz of [-1, 1]) {
+      const zE = SH.z + pz * (SH.hz + o);
+      poly('roof', [[rx0, SH.eave, zE], [rx1, SH.eave, zE], [rx1, SH.apex, SH.z], [rx0, SH.apex, SH.z]], RF, [SH.x, SH.eave - 2, SH.z]);
+      poly('planks', [[rx0 + 0.05, SH.eave - 0.1, SH.z + pz * (SH.hz + o - 0.05)], [rx1 - 0.05, SH.eave - 0.1, SH.z + pz * (SH.hz + o - 0.05)], [rx1 - 0.05, SH.apex - 0.12, SH.z], [rx0 + 0.05, SH.apex - 0.12, SH.z]], [0.95, 0.8, 0.62], [SH.x, SH.apex + 3, SH.z]);
+    }
+    for (const px of [-1, 1]) poly('planks', [[SH.x + px * (SH.hx + 0.02), SH.eave, SH.z - SH.hz - 0.02], [SH.x + px * (SH.hx + 0.02), SH.eave, SH.z + SH.hz + 0.02], [SH.x + px * (SH.hx + 0.02), SH.apex - 0.06, SH.z]], [1.0, 0.82, 0.62], [SH.x, SH.eave, SH.z]);
+    rc.tables.forEach((T, i) => picnicTable(T, i < 2 ? 0.07 : 0));
+    rc.walls.forEach(stoneWall);
   }
   /** Green slatted litter bin with a darker lid and an opening. */
   function bin(b: Bin) {

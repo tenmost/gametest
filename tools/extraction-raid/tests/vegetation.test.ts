@@ -24,8 +24,8 @@ const dist = (r: R, x: number, z: number) => Math.hypot(Math.max(r[0] - x, 0, x 
 const near: R[] = [...D.walks, ...D.road.rects, map.depot.yard, map.depot2.yard,
   [map.zones.warehouse.min.x, map.zones.warehouse.min.z, map.zones.warehouse.max.x, map.zones.warehouse.max.z]];
 // roadside groups only (the natural outskirts have their own rules: tests/outskirts.test.ts)
-const all: [string, number, number][] = [...V.trees.filter((t) => !t.nat).map((t) => ['tree', t.x, t.z] as [string, number, number]), ...V.benches.map((b) => ['bench', b.x, b.z] as [string, number, number]),
-  ...V.bins.map((b) => ['bin', b.x, b.z] as [string, number, number]), ...V.rocks.filter((b) => !b.nat).map((b) => ['rock', b.x, b.z] as [string, number, number]),
+const all: [string, number, number][] = [...V.trees.filter((t) => !t.nat).map((t) => ['tree', t.x, t.z] as [string, number, number]), ...V.benches.filter((b) => !b.nat).map((b) => ['bench', b.x, b.z] as [string, number, number]),
+  ...V.bins.filter((b) => !b.nat).map((b) => ['bin', b.x, b.z] as [string, number, number]), ...V.rocks.filter((b) => !b.nat).map((b) => ['rock', b.x, b.z] as [string, number, number]),
   ...V.bushes.filter((b) => !b.nat).map((b) => ['bush', b.x, b.z] as [string, number, number]), ...V.tufts.filter((b) => !b.nat).map((b) => ['plant', b.x, b.z] as [string, number, number])];
 const far = all.filter(([, x, z]) => Math.min(...near.map((r) => dist(r, x, z))) > 10);
 ok(far.length === 0, `everything stands within 10 m of a pavement, road or warehouse (${far.length} far) ${far.slice(0, 4).map((f) => f.join(' ')).join('; ')}`);

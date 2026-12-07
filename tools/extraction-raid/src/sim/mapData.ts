@@ -5,6 +5,7 @@ import { isFree } from './physics';
 import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildConstruction, type Construction } from './construction';
 import { buildPark } from './park';
+import { buildRecreation } from './recreation';
 import { buildVegetation, type Vegetation } from './vegetation';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
@@ -55,6 +56,8 @@ export interface MapData {
   aiAnchors: AiAnchor[];
   /** central park: gazebo, stone walls, flower beds (v1.129.0) */
   park: import('./park').Park;
+  /** southern recreation area: court, playground, picnic shelter (v1.130.0) */
+  rec: import('./recreation').Rec;
   /** Named guard areas: 'market' (boss + elites), 'shop', 'warehouse' (mini-bosses). */
   territories: Record<string, Territory>;
   /** Cover spots bosses can fall back to (inside their territory). */
@@ -414,6 +417,9 @@ export function buildRaidMap(): MapData {
   // ---- Central park (v1.129.0): gazebo with a picnic table (loot spot), low stone walls round flower beds
   const park = buildPark();
   boxes.push(...park.boxes); loot.push(...park.loot);
+  // ---- Southern recreation area (v1.130.0): basketball court, playground, picnic shelter + tables
+  const rec = buildRecreation();
+  boxes.push(...rec.boxes);
 
   // Keep only loot points that are not inside geometry.
   const lootPoints = loot.filter((l) => isFree(v3(l.pos.x, l.pos.y + 0.02, l.pos.z), 0.12, 0.25, boxes));
@@ -457,7 +463,7 @@ export function buildRaidMap(): MapData {
   // ---- City vegetation (v1.125.0): trees in natural groups on the grass; trunks are solid (render/vegetation)
   const ar = (a: { min: { x: number; z: number }; max: { x: number; z: number } }): [number, number, number, number] => [a.min.x, a.min.z, a.max.x, a.max.z];
   const vegetation = buildVegetation({
-    boxes, park,
+    boxes, park, rec,
     clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area),
       depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop)],
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 6] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
@@ -466,7 +472,7 @@ export function buildRaidMap(): MapData {
   boxes.push(...vegetation.boxes);
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, vegetation, park, depot, depot2, whProps,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, vegetation, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

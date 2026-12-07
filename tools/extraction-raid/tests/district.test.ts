@@ -48,7 +48,7 @@ for (const seed of [1, 2, 3]) {
 }
 
 // ---- collision: every vehicle / prop / post is solid, nothing cuts into walls or each other
-const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes, ...KS.boxes, ...map.depot.boxes, ...map.depot2.boxes, ...map.whProps.boxes, ...map.vegetation.boxes, ...map.park.boxes]);
+const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes, ...KS.boxes, ...map.depot.boxes, ...map.depot2.boxes, ...map.whProps.boxes, ...map.vegetation.boxes, ...map.park.boxes, ...map.rec.boxes]);
 const props = map.boxes.filter((b) => b.kind === 'prop' && !crashSet.has(b));
 ok(props.length === D.boxes.length && props.length > 30, `${props.length} collision boxes for vehicles, trolleys, bins, barriers, posts`);
 const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25) && !crashSet.has(b));
