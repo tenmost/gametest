@@ -2,9 +2,9 @@
 // FBI cordon tape. Region uv = [u0, v0 (bottom), u1, v1 (top)] for a texture with the default invertY.
 declare const BABYLON: any;
 
-const A = 1024;
+const A = 1024, AH = 2048; // 1024 wide × 2048 tall (rows below 1024 = military outpost, v1.102.0)
 /** canvas rect (x, y from top, w, h) → uv rect */
-const R = (x: number, y: number, w: number, h: number): [number, number, number, number] => [x / A, 1 - (y + h) / A, (x + w) / A, 1 - y / A];
+const R = (x: number, y: number, w: number, h: number): [number, number, number, number] => [x / A, 1 - (y + h) / AH, (x + w) / A, 1 - y / AH];
 export const LBL = {
   fuel: R(0, 0, 512, 128), fuelBurnt: R(512, 0, 512, 128), fuelTank: R(0, 128, 512, 128),
   fbi: R(512, 128, 256, 128), fbiTent: R(768, 128, 256, 128), shop: R(0, 256, 512, 256), screen: R(512, 256, 256, 128),
@@ -12,6 +12,9 @@ export const LBL = {
   repair: R(0, 512, 1024, 192), emblem: R(512, 384, 128, 128), garage: R(0, 704, 384, 128), num04: R(384, 704, 256, 128),
   hazard: R(640, 704, 384, 64), hazSq: R(640, 704, 64, 64), win: R(0, 832, 256, 192), peg: R(256, 832, 256, 192),
   parts: R(512, 832, 256, 192), cabinet: R(768, 832, 256, 192), stencil: R(640, 384, 384, 128),
+  // military outpost
+  milSign: R(0, 1024, 512, 320), command: R(512, 1024, 512, 128), a3: R(512, 1152, 256, 128), star: R(768, 1152, 128, 128), banner: R(896, 1152, 128, 256),
+  map: R(512, 1280, 384, 256), screens: R(0, 1344, 384, 128),
 };
 export type LabelKey = keyof typeof LBL;
 
@@ -114,6 +117,48 @@ function paintGarage(g: CanvasRenderingContext2D) {
     weather(g, x, y, w, h, 200, false); }
 }
 
+/** Five-point star (filled). */
+function starShape(g: CanvasRenderingContext2D, cx: number, cy: number, R1: number, col: string) {
+  g.fillStyle = col; g.beginPath();
+  for (let k = 0; k < 10; k++) { const r = k % 2 ? R1 * 0.4 : R1, a = -Math.PI / 2 + (k * Math.PI) / 5; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+  g.closePath(); g.fill();
+}
+function paintMilitary(g: CanvasRenderingContext2D) {
+  const txt = (t: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = 'center') => { g.fillStyle = col; g.font = `900 ${size}px Impact, Arial Black, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y); g.textAlign = 'left'; };
+  // MILITARY OUTPOST board: olive-grey steel, white star + stencil letters, bolts, weathering
+  { const x = 0, y = 1024, w = 512, h = 320;
+    g.fillStyle = '#2f3328'; g.fillRect(x, y, w, h); g.fillStyle = '#4f5641'; g.fillRect(x + 12, y + 12, w - 24, h - 24);
+    g.strokeStyle = '#c9c6b8'; g.lineWidth = 5; g.strokeRect(x + 26, y + 26, w - 52, h - 52);
+    starShape(g, x + w / 2, y + 82, 40, '#e8e4d6');
+    txt('MILITARY', x + w / 2, y + 168, 74, '#e8e4d6'); txt('OUTPOST A-3', x + w / 2, y + 250, 64, '#e8e4d6');
+    weather(g, x, y, w, h, 700);
+    for (const bx of [24, w - 24]) for (const by of [24, h - 24]) { g.fillStyle = '#7d7a6e'; g.beginPath(); g.arc(x + bx, y + by, 7, 0, Math.PI * 2); g.fill(); } }
+  // COMMAND sign: concrete-grey board, star box, letters
+  { const x = 512, y = 1024, w = 512, h = 128;
+    g.fillStyle = '#5c5f58'; g.fillRect(x, y, w, h); g.fillStyle = '#d9d6cc'; g.fillRect(x + 8, y + 8, w - 16, h - 16);
+    g.fillStyle = '#3b4030'; g.fillRect(x + 20, y + 18, 92, 92); starShape(g, x + 66, y + 64, 36, '#e8e4d6');
+    txt('COMMAND', x + 314, y + 68, 82, '#2d3028'); weather(g, x, y, w, h, 260, false); }
+  // A-3 stencil on concrete
+  { const x = 512, y = 1152, w = 256, h = 128; g.fillStyle = '#8d8b84'; g.fillRect(x, y, w, h); txt('A-3', x + w / 2, y + 70, 104, '#ecebe4'); weather(g, x, y, w, h, 240, false); }
+  // white star on olive drab
+  { const x = 768, y = 1152; g.fillStyle = '#4a5236'; g.fillRect(x, y, 128, 128); starShape(g, x + 64, y + 66, 52, '#ecebe2'); weather(g, x, y, 128, 128, 60, false); }
+  // hanging banner: dark navy cloth, gold edge, white star
+  { const x = 896, y = 1152, w = 128, h = 256;
+    g.fillStyle = '#1d2433'; g.fillRect(x, y, w, h); g.fillStyle = '#c9a13a'; g.fillRect(x, y, w, 10); g.fillRect(x + 6, y + h - 52, w - 12, 6);
+    starShape(g, x + 64, y + 110, 46, '#ecebe2'); weather(g, x, y, w, h, 120, false); }
+  // wall map: terrain colours, roads, red marks
+  { const x = 512, y = 1280, w = 384, h = 256;
+    g.fillStyle = '#d8cfa8'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 14; k++) { g.fillStyle = ['#a9c08b', '#c4b98c', '#9fb7c8'][k % 3]; g.beginPath(); g.ellipse(x + 30 + Math.random() * (w - 60), y + 30 + Math.random() * (h - 60), 20 + Math.random() * 50, 14 + Math.random() * 34, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#5b4a36'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 10, y + 140); g.bezierCurveTo(x + 120, y + 60, x + 240, y + 220, x + 374, y + 100); g.stroke();
+    g.strokeStyle = '#b8261d'; g.lineWidth = 5; for (const [a, b] of [[120, 90], [250, 170], [300, 60]]) { g.beginPath(); g.arc(x + a, y + b, 12, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = '#3a3a3a'; g.lineWidth = 6; g.strokeRect(x + 3, y + 3, w - 6, h - 6); }
+  // radio screens: green displays in a dark rack
+  { const x = 0, y = 1344, w = 384, h = 128; g.fillStyle = '#1e2220'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 3; k++) { const sx = x + 14 + k * 124; g.fillStyle = '#0d2b18'; g.fillRect(sx, y + 16, 106, 70); g.strokeStyle = '#59e07f'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 20; i++) g.lineTo(sx + 6 + i * 4.7, y + 52 + Math.sin(i * 0.9 + k) * 14); g.stroke();
+      for (let i = 0; i < 4; i++) { g.fillStyle = ['#d9a52c', '#8fbf62', '#c94a3a', '#d8d8d0'][i]; g.beginPath(); g.arc(sx + 16 + i * 24, y + 104, 6, 0, Math.PI * 2); g.fill(); } } }
+}
+
 let chainCanvas: HTMLCanvasElement | null = null;
 /** Chain-link fence (alpha): 128 px = 0.5 m, diamond mesh of galvanised wire with a little rust. */
 function paintChain(): HTMLCanvasElement {
@@ -134,9 +179,9 @@ export function chainTexture(scene: any) {
 }
 
 function paintAtlas(): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = c.height = A;
+  const c = document.createElement('canvas'); c.width = A; c.height = AH;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#777'; g.fillRect(0, 0, A, A);
+  g.fillStyle = '#777'; g.fillRect(0, 0, A, AH);
   fuelSign(g, 0, 0, false); fuelSign(g, 512, 0, true);
   // tank side: light paint, red band, red FUEL
   g.fillStyle = '#dcd8cf'; g.fillRect(0, 128, 512, 128);
@@ -164,6 +209,7 @@ function paintAtlas(): HTMLCanvasElement {
     g.fillStyle = '#9ff0ff'; for (let k = 0; k < 6; k++) g.fillRect(x + 130, y + 18 + k * 17, 40 + Math.random() * 70, 7);
     g.fillStyle = '#c86bff'; g.fillRect(x + 64, y + 44, 10, 10); }
   paintGarage(g);
+  paintMilitary(g);
   return c;
 }
 
@@ -177,7 +223,7 @@ function paintTape(): HTMLCanvasElement {
 
 export function crashLabelTexture(scene: any) {
   atlasCanvas ??= paintAtlas();
-  const t = new BABYLON.DynamicTexture('crashAtlas', { width: A, height: A }, scene, true);
+  const t = new BABYLON.DynamicTexture('crashAtlas', { width: A, height: AH }, scene, true);
   t.getContext().drawImage(atlasCanvas, 0, 0); t.update(); t.anisotropicFilteringLevel = 4;
   return t;
 }

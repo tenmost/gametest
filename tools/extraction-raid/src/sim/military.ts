@@ -17,7 +17,7 @@ import type { Box } from './mapData';
 import { type R2, toWorld, vehicleBoxes } from './district';
 import { type GWall, wallBoxes } from './garage';
 
-export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark';
+export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van';
 export interface MStack { x0: number; z0: number; x1: number; z1: number; h: number; kind: 'ammo' | 'crate' }
 /** Guard tower: square platform (centre, half size, deck height), roof height. No stairs (Dainis: nobody climbs them) — only the sentry stands up there. */
 export interface MTower { x: number; z: number; half: number; deck: number; roof: number }
@@ -31,6 +31,8 @@ export interface Military {
   fenceH: number;
   fence: R2[];
   jerseys: MJersey[];
+  sandbags: R2[];
+  rings: { x: number; z: number; r: number; h: number; gap: number; gw: number }[];
   /** Two-storey concrete building (north-west of the yard): garage bay with a minibus, stairs, balcony, roof antenna. */
   hq: { x0: number; z0: number; x1: number; z1: number; floor: number; slab: number; top: number; t: number; bay: [number, number]; bayTop: number;
     hole: R2; balcony: R2; van: { x: number; z: number; yaw: number } };
@@ -172,7 +174,7 @@ export function buildMilitary(hw: number): Military {
     add(B(bx0, H.floor, bz0, bx1, U, H.z0 - T / 2), 'concrete');
     add(B(bx0, U, bz0, bx1, U + 1.0, bz0 + 0.1), 'metal'); add(B(bx0, U, bz0, bx0 + 0.1, U + 1.0, H.z0), 'metal'); add(B(bx1 - 0.1, U, bz0, bx1, U + 1.0, H.z0), 'metal');
     // ground floor: the minibus, crates, a workbench; first floor: desks, radio, lockers, crates
-    for (const b of vehicleBoxes({ kind: 'van', x: H.van.x, z: H.van.z, yaw: H.van.yaw, color: [0.4, 0.44, 0.3], rust: 0.5 })) add(b, 'truck');
+    for (const b of vehicleBoxes({ kind: 'van', x: H.van.x, z: H.van.z, yaw: H.van.yaw, color: [0.4, 0.44, 0.3], rust: 0.5 })) add(b, 'van');
     add(B(-60.6, 0, 59.8, -59.3, 0.92, 62.6), 'wood'); // workbench (east wall)
     for (const r of [[-72.6, 65.4, -71.2, 66.6, 1.2], [-70.9, 65.6, -69.7, 66.6, 0.6], [-62.2, 54.0, -60.8, 55.0, 0.6]]) add(B(r[0], 0, r[1], r[2], r[4], r[3]), 'olive');
     for (const r of [[-63.4, 65.6, -60.8, 66.6, 0.76], [-71.6, 65.6, -69.2, 66.6, 0.76]]) add(B(r[0], U, r[1], r[2], U + r[4], r[3]), 'wood'); // desks
@@ -221,7 +223,7 @@ export function buildMilitary(hw: number): Military {
     { x: -62.6, z: 58.2, y: U, tier: 'high' as const }]; // upstairs
 
   return {
-    yard, post, towers, gate, backGap, fenceH, fence, jerseys, hq, net, trucks, stacks,
+    yard, post, towers, gate, backGap, fenceH, fence, jerseys, sandbags: [...sandbags, [-62.4, 68.4, -57.6, 69.0]], rings, hq, net, trucks, stacks,
     area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
   };
 }
