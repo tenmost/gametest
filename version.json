@@ -1,6 +1,22 @@
 {
-  "current": "1.138.5",
+  "current": "1.139.0",
   "releases": [
+    {
+      "v": "1.139.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "An abandoned city",
+      "new": [
+        "The city looks abandoned now: newspapers, cans, bottles, cardboard, trash bags and rubbish heaps lie everywhere",
+        "New cover to hide behind and jump over: oil drums, tyre stacks, cardboard boxes, pallets and crates all over the map",
+        "Ivy climbs up every building and vines hang from the roofs, with damp moss and dirty streaks on the walls",
+        "More abandoned cars, and two road blocks made of cars and barriers",
+        "Cars are rounder, and old wrecks are dusty",
+        "The forest floor has much more grass, small stones and fly agaric mushrooms — some of them big",
+        "Grass grows round the trees, weeds come up through the pavement and fallen leaves lie under the trees"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.138.5",
       "game": "site",

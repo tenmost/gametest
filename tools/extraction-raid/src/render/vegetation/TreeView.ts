@@ -143,19 +143,21 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   }
   const GRASS: V[] = [[0.5, 0.92, 0.3], [0.62, 0.96, 0.3], [0.42, 0.82, 0.3]];
   const FLOWER: V[] = [[1.5, 1.25, 0.25], [1.5, 0.75, 0.2], [1.45, 1.45, 1.35], [1.5, 1.0, 0.2]];
-  function tuft(t: Tuft) {
+  /** Small plant; `t.y` = the ground it grows from (weeds in a pavement crack). LOW graphics drops most decorative extras. */
+  function tuft(t: Tuft) { if (t.fx && q === 0 && (t.seed % 3) !== 0) return; tuftAt(t, t.y ?? 0); }
+  function tuftAt(t: Tuft, Y0: number) {
     const R = rng(t.seed), n = t.kind === 'grass' ? 8 + ((R() * 4) | 0) : t.kind === 'weeds' ? 6 : 4;
     const L0 = t.kind === 'weeds' ? 0.55 : t.kind === 'grass' ? 0.36 : 0.28;
     for (let i = 0; i < n; i++) {
       const a = R() * Math.PI * 2, o = R() * 0.14 * t.s, L = L0 * t.s * (0.7 + R() * 0.6), lean = 0.25 + R() * 0.45;
-      const root: P3 = [t.x + Math.cos(a) * o, -0.02, t.z + Math.sin(a) * o];
-      blade(root, add(root, [Math.cos(a) * L * lean, L, Math.sin(a) * L * lean]), 0.035 * t.s, GRASS[(R() * 3) | 0]);
+      const root: P3 = [t.x + Math.cos(a) * o, Y0 - 0.02, t.z + Math.sin(a) * o];
+      blade(root, add(root, [Math.cos(a) * L * lean, L, Math.sin(a) * L * lean]), 0.035 * t.s, GRASS[(R() * 3) | 0], i * 0.73); // each blade turned its own way
     }
     if (t.kind === 'flowers') {
       const m = 4 + ((R() * 3) | 0), fc = FLOWER[(R() * FLOWER.length) | 0];
       for (let i = 0; i < m; i++) {
         const a = R() * Math.PI * 2, o = 0.05 + R() * 0.22 * t.s, h = (0.25 + R() * 0.2) * t.s;
-        const root: P3 = [t.x + Math.cos(a) * o, -0.02, t.z + Math.sin(a) * o], top: P3 = [root[0] + Math.cos(a) * 0.05, h, root[2] + Math.sin(a) * 0.05];
+        const root: P3 = [t.x + Math.cos(a) * o, Y0 - 0.02, t.z + Math.sin(a) * o], top: P3 = [root[0] + Math.cos(a) * 0.05, Y0 + h, root[2] + Math.sin(a) * 0.05];
         blade(root, top, 0.015, [0.36, 0.7, 0.26]);
         bead(top, 0.055 * t.s, (R() < 0.75 ? fc : FLOWER[(R() * FLOWER.length) | 0]) as V); bead(add(top, [0, 0.015, 0]), 0.022 * t.s, [1.5, 1.2, 0.3]);
       }
@@ -163,8 +165,8 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     if (t.kind === 'mushroom') { // red cap with white spots on a pale stem (2–3 together)
       const m = 2 + ((R() * 2) | 0);
       for (let i = 0; i < m; i++) {
-        const a = R() * Math.PI * 2, o = i ? 0.12 + R() * 0.12 : 0, h = (i ? 0.1 + i * 0.015 : 0.17) * t.s, cr = (i ? 0.07 : 0.11) * t.s, cx2 = t.x + Math.cos(a) * o, cz2 = t.z + Math.sin(a) * o;
-        bbox('flat', cx2 - cr * 0.3, -0.01, cz2 - cr * 0.3, cx2 + cr * 0.3, h, cz2 + cr * 0.3, [1.6, 1.55, 1.4], 0.01);
+        const a = R() * Math.PI * 2, o = i ? 0.12 + R() * 0.12 : 0, h = Y0 + (i ? 0.1 + i * 0.015 : 0.17) * t.s, cr = (i ? 0.07 : 0.11) * t.s, cx2 = t.x + Math.cos(a) * o, cz2 = t.z + Math.sin(a) * o;
+        bbox('flat', cx2 - cr * 0.3, Y0 - 0.01, cz2 - cr * 0.3, cx2 + cr * 0.3, h, cz2 + cr * 0.3, [1.6, 1.55, 1.4], 0.01);
         const capC: P3 = [cx2, h, cz2], n = 8, ring: P3[] = [];
         for (let k = 0; k < n; k++) { const q2 = (k / n) * Math.PI * 2 + i; ring.push([cx2 + Math.cos(q2) * cr, h + 0.005, cz2 + Math.sin(q2) * cr]); }
         for (let k = 0; k < n; k++) poly('flat', [ring[k], ring[(k + 1) % n], add(capC, [0, cr * 0.75, 0])], [1.55, 0.32, 0.24], [cx2, h - 1, cz2]);
@@ -174,7 +176,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
       return;
     }
     if (t.kind === 'weeds') for (let i = 0; i < 2; i++) {
-      const a = R() * Math.PI * 2, root: P3 = [t.x + Math.cos(a) * 0.08, -0.02, t.z + Math.sin(a) * 0.08], top: P3 = [root[0] + Math.cos(a) * 0.12, (0.75 + R() * 0.25) * t.s, root[2] + Math.sin(a) * 0.12];
+      const a = R() * Math.PI * 2, root: P3 = [t.x + Math.cos(a) * 0.08, Y0 - 0.02, t.z + Math.sin(a) * 0.08], top: P3 = [root[0] + Math.cos(a) * 0.12, Y0 + (0.75 + R() * 0.25) * t.s, root[2] + Math.sin(a) * 0.12];
       blade(root, top, 0.018, [0.55, 0.7, 0.3]); blade(add(top, [0, -0.16, 0]), add(top, [0, 0.04, 0]), 0.035, [1.25, 0.62, 0.22], Math.PI / 3 + i * 0.7); // turned: never in a plane with the stalk or the other head
     }
   }

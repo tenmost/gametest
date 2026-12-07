@@ -29,11 +29,11 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const tint = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
-const TRIM: Record<string, { hw: number; hl: number; yb: number; yt: number; ax: number[]; r: number; bz: number; by: [number, number]; ly: number; hw2: number; mz: number; my: number; doors: number[] }> = {
-  car: { hw: 0.9, hl: 2.15, yb: 0.32, yt: 0.9, ax: [1.35, -1.35], r: 0.33, bz: 2.26, by: [0.28, 0.5], ly: 0.68, hw2: 0.84, mz: 0.72, my: 1.02, doors: [0.8, -0.25, -1.2] },
-  van: { hw: 0.97, hl: 2.45, yb: 0.32, yt: 1.0, ax: [1.6, -1.6], r: 0.36, bz: 2.56, by: [0.28, 0.52], ly: 0.76, hw2: 0.9, mz: 1.25, my: 1.5, doors: [1.02] },
-  suv: { hw: 0.98, hl: 2.4, yb: 0.42, yt: 1.12, ax: [1.55, -1.55], r: 0.4, bz: 2.52, by: [0.36, 0.62], ly: 0.86, hw2: 0.9, mz: 1.0, my: 1.3, doors: [0.95, -0.5] },
-  pickup: { hw: 0.95, hl: 2.6, yb: 0.42, yt: 1.05, ax: [1.65, -1.65], r: 0.42, bz: 2.72, by: [0.35, 0.6], ly: 0.8, hw2: 0.86, mz: 1.15, my: 1.3, doors: [1.25, -0.5] },
+const TRIM: Record<string, { ct: number; hw: number; hl: number; yb: number; yt: number; ax: number[]; r: number; bz: number; by: [number, number]; ly: number; hw2: number; mz: number; my: number; doors: number[] }> = {
+  car: { ct: 0.17, hw: 0.9, hl: 2.15, yb: 0.32, yt: 0.9, ax: [1.35, -1.35], r: 0.33, bz: 2.26, by: [0.28, 0.5], ly: 0.68, hw2: 0.84, mz: 0.72, my: 1.02, doors: [0.8, -0.25, -1.2] },
+  van: { ct: 0.05, hw: 0.97, hl: 2.45, yb: 0.32, yt: 1.0, ax: [1.6, -1.6], r: 0.36, bz: 2.56, by: [0.28, 0.52], ly: 0.76, hw2: 0.9, mz: 1.25, my: 1.5, doors: [1.02] },
+  suv: { ct: 0.1, hw: 0.98, hl: 2.4, yb: 0.42, yt: 1.12, ax: [1.55, -1.55], r: 0.4, bz: 2.52, by: [0.36, 0.62], ly: 0.86, hw2: 0.9, mz: 1.0, my: 1.3, doors: [0.95, -0.5] },
+  pickup: { ct: 0.1, hw: 0.95, hl: 2.6, yb: 0.42, yt: 1.05, ax: [1.65, -1.65], r: 0.42, bz: 2.72, by: [0.35, 0.6], ly: 0.8, hw2: 0.86, mz: 1.15, my: 1.3, doors: [1.25, -0.5] },
 };
 const PLATE: RGB = [1.2, 1.15, 0.85], CHROME: RGB = [0.75, 0.76, 0.78], HANDLE: RGB = [0.16, 0.16, 0.17];
 function rng(seed: number) {
@@ -151,6 +151,45 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     }
   };
 
+  /** Quad wound to face away from `ref` (local frame points), per-vertex colour = col × light × grime(local y). */
+  const oq = (m: DMat, P: V3[], L: V3[], col: RGB, ref: V3, g: (ly: number) => number) => {
+    let n = norm(cross(sub(P[1], P[0]), sub(P[P.length - 1], P[0])));
+    const c: V3 = [0, 0, 0]; for (const p of P) { c[0] += p[0] / P.length; c[1] += p[1] / P.length; c[2] += p[2] / P.length; }
+    if (n[0] * (c[0] - ref[0]) + n[1] * (c[1] - ref[1]) + n[2] * (c[2] - ref[2]) < 0) { P = P.slice().reverse(); L = L.slice().reverse(); n = [-n[0], -n[1], -n[2]]; }
+    const B = bufs.get(m)!, base = B.verts;
+    P.forEach((p, k) => { const [u, v] = uvOf(m, p, n), sh = shade(n, p[1]) * g(L[k][1]); B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(u, v); B.c.push(col[0] * sh, col[1] * sh, col[2] * sh, 1); });
+    for (let k = 1; k < P.length - 1; k++) B.i.push(base, base + k, base + k + 1);
+  };
+  /** Rounded (chamfered) box along local z: top edges chamfered by ct, bottom edges by cb, the two ends inset by ce.
+   *  `g` darkens by local height (a wreck's grime). Bottom face left out. */
+  const rbox = (xf: XF, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: RGB, ct: number, cb: number, ce: number, g: (ly: number) => number = () => 1, m: DMat = 'vehicle') => {
+    const ring = (e: number): [number, number][] => { const a0 = x0 + e, a1 = x1 - e, b0 = y0 + e * 0.4, b1 = y1 - e, t = Math.max(0.01, ct - e * 0.3), b = Math.max(0.005, cb);
+      return [[a0 + b, b0], [a0, b0 + b], [a0, b1 - t], [a0 + t, b1], [a1 - t, b1], [a1, b1 - t], [a1, b0 + b], [a1 - b, b0]]; };
+    const secs: [number, [number, number][]][] = [[z0, ring(ce)], [z0 + ce, ring(0)], [z1 - ce, ring(0)], [z1, ring(ce)]];
+    const ref: V3 = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], R3 = xf(ref[0], ref[1], ref[2]);
+    for (let si = 0; si < 3; si++) {
+      const [za, ra] = secs[si], [zb, rb] = secs[si + 1];
+      for (let k = 0; k < 7; k++) { // 7 = leave out the bottom strip (k 7 → 0)
+        const L: V3[] = [[ra[k][0], ra[k][1], za], [ra[k + 1][0], ra[k + 1][1], za], [rb[k + 1][0], rb[k + 1][1], zb], [rb[k][0], rb[k][1], zb]];
+        // local reference for the outward test: the box axis at this face's height (works for the chamfers too)
+        const lref: V3 = [ref[0], ref[1], (za + zb) / 2];
+        oq(m, L.map((q) => xf(q[0], q[1], q[2])), L, col, xf(lref[0], lref[1], lref[2]), g);
+      }
+    }
+    for (const [z, rr] of [secs[0], secs[3]] as [number, [number, number][]][]) { const L = rr.map(([a, b]) => [a, b, z] as V3); oq(m, L.map((q) => xf(q[0], q[1], q[2])), L, col, R3, g); }
+  };
+  /** Rounded cabin: rings from the waist up (rect [x0, x1, z0, z1] per ring), band colours per side (s n w e) + roof. */
+  const cabin = (xf: XF, rings: { y: number; r: number[] }[], bands: { s: RGB; n: RGB; w: RGB; e: RGB }[], roof: RGB, g: (ly: number) => number = () => 1) => {
+    const C = (r: number[], y: number): V3[] => [[r[0], y, r[2]], [r[1], y, r[2]], [r[1], y, r[3]], [r[0], y, r[3]]]; // sw se ne nw
+    const top = rings[rings.length - 1], ctr: V3 = [(top.r[0] + top.r[1]) / 2, (rings[0].y + top.y) / 2, (rings[0].r[2] + rings[0].r[3]) / 2];
+    for (let i = 0; i < rings.length - 1; i++) {
+      const A = C(rings[i].r, rings[i].y), B2 = C(rings[i + 1].r, rings[i + 1].y), bd = bands[i];
+      const side = [bd.s, bd.e, bd.n, bd.w]; // edges sw→se (south), se→ne (east), ne→nw (north), nw→sw (west)
+      for (let k = 0; k < 4; k++) { const L = [A[k], A[(k + 1) % 4], B2[(k + 1) % 4], B2[k]]; oq('vehicle', L.map((q) => xf(q[0], q[1], q[2])), L, side[k], xf(ctr[0], ctr[1] - 0.6, ctr[2]), g); }
+    }
+    const L = C(top.r, top.y); oq('vehicle', L.map((q) => xf(q[0], q[1], q[2])), L, roof, xf(ctr[0], ctr[1] - 5, ctr[2]), g);
+  };
+
   // ------------------------------------------------------------------ colours
   const G: RGB = GROUND_COL; // = the surroundings' ground ring (seamless at the map edge)
   const ASP: RGB = [ROAD_COL, ROAD_COL, ROAD_COL], LOT: RGB = [1.12, 1.12, 1.14];
@@ -251,19 +290,25 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     const body = (k = 1): Face => ({ m: 'vehicle', c: tint(v.color, k) });
     const glass = (): Face => ({ m: 'vehicle', c: v.smashed ? GLASS_X : GLASS });
     const dark: Face = { m: 'vehicle', c: DARK };
+    // a wreck is dusty: darker towards the sills, uneven
+    const gs = (v.x * 12.9898 + v.z * 78.233) % 1;
+    const grime = (ly: number) => v.wreck ? 0.74 + 0.26 * Math.min(1, Math.max(0, (ly - 0.3) / 0.55)) - 0.05 * Math.abs(Math.sin(ly * 23 + gs * 40)) : 1;
     const lights = (zf: number, zb: number, y: number, hw2: number) => {
       panel(xf, 'z', zf, 1, -hw2, -hw2 + 0.32, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]); panel(xf, 'z', zf, 1, hw2 - 0.32, hw2, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]);
       panel(xf, 'z', zb, -1, -hw2, -hw2 + 0.26, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]); panel(xf, 'z', zb, -1, hw2 - 0.26, hw2, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]);
     };
     if (v.kind === 'car') {
-      lbox(xf, -0.9, 0.32, -2.15, 0.9, 0.9, 2.15, all('vehicle', v.color));
-      lprism(xf, 0.9, [-0.84, 0.84, -1.3, 0.85], 1.42, [-0.7, 0.7, -0.98, 0.36], { s: glass(), n: glass(), w: glass(), e: glass(), t: body(0.95), b: null });
+      // v1.139.0 (Dainis: "less boxy cars"): rounded body + a rounded cabin with a painted waist and roof pillars
+      rbox(xf, -0.9, 0.32, -2.15, 0.9, 0.88, 2.15, v.color, 0.17, 0.05, 0.08, grime);
+      const gl = v.smashed ? GLASS_X : GLASS, bc = tint(v.color, 0.95);
+      cabin(xf, [{ y: 0.86, r: [-0.84, 0.84, -1.3, 0.85] }, { y: 0.98, r: [-0.81, 0.81, -1.24, 0.74] }, { y: 1.34, r: [-0.72, 0.72, -1.02, 0.42] }, { y: 1.42, r: [-0.64, 0.64, -0.94, 0.32] }],
+        [{ s: bc, n: bc, w: bc, e: bc }, { s: gl, n: GLASS, w: gl, e: GLASS }, { s: bc, n: bc, w: bc, e: bc }], tint(v.color, 1.02), grime);
       lbox(xf, -0.92, 0.28, 2.12, 0.92, 0.5, 2.26, all('vehicle', DARK)); lbox(xf, -0.92, 0.28, -2.26, 0.92, 0.5, -2.12, all('vehicle', DARK));
-      lights(2.15, -2.15, 0.68, 0.84);
-      for (const z of [1.35, -1.35]) for (const x of [-0.8, 0.8]) wheel(xf, x, 0.33, z, 0.33, 0.24);
+      lights(2.15, -2.15, 0.6, 0.78);
+      for (const z of [1.35, -1.35]) for (const x of [-0.8, 0.8]) wheel(xf, x, 0.33, z, 0.33, 0.24, quality === 0 ? 8 : 12);
     } else if (v.kind === 'van') {
-      lbox(xf, -0.97, 0.32, -2.45, 0.97, 1.0, 2.45, all('vehicle', v.color));
-      lbox(xf, -0.95, 1.0, -2.45, 0.95, 1.93, 1.05, { s: body(), n: null, w: body(), e: body(), t: body(0.97), b: null });
+      rbox(xf, -0.97, 0.32, -2.45, 0.97, 1.0, 2.45, v.color, 0.05, 0.05, 0.06, grime);
+      rbox(xf, -0.95, 1.0, -2.45, 0.95, 1.93, 1.05, v.color, 0.2, 0.001, 0.05, grime);
       lprism(xf, 1.0, [-0.94, 0.94, 1.05, 2.05], 1.93, [-0.9, 0.9, 1.05, 1.3], { s: null, n: glass(), w: glass(), e: glass(), t: body(0.97), b: null });
       for (const sd of [-1, 1] as (1 | -1)[]) {
         panel(xf, 'x', 0.95 * sd, sd, -2.15, -0.25, 1.22, 1.74, 'vehicle', v.smashed ? GLASS_X : GLASS);
@@ -273,25 +318,24 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       panel(xf, 'z', -2.45, -1, -0.8, 0.8, 1.28, 1.76, 'vehicle', GLASS);
       lbox(xf, -0.99, 0.28, 2.42, 0.99, 0.52, 2.56, all('vehicle', DARK)); lbox(xf, -0.99, 0.28, -2.56, 0.99, 0.52, -2.42, all('vehicle', DARK));
       lights(2.45, -2.45, 0.76, 0.9);
-      for (const z of [1.6, -1.6]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.36, z, 0.36, 0.26);
+      for (const z of [1.6, -1.6]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.36, z, 0.36, 0.26, quality === 0 ? 8 : 12);
     } else if (v.kind === 'suv') {
       // big black SUV (FBI): tall body, glass band, roof light bar base, FBI letters on the sides + bonnet
-      lbox(xf, -0.98, 0.42, -2.4, 0.98, 1.12, 2.4, all('vehicle', v.color));
+      rbox(xf, -0.98, 0.42, -2.4, 0.98, 1.12, 2.4, v.color, 0.1, 0.05, 0.06, grime);
       lprism(xf, 1.12, [-0.95, 0.95, -2.3, 1.15], 1.8, [-0.9, 0.9, -2.2, 0.62], { s: body(), n: glass(), w: body(), e: body(), t: body(1.1), b: null });
       for (const sd of [-1, 1] as (1 | -1)[]) {
         panel(xf, 'x', 0.95 * sd, sd, -2.0, -0.6, 1.24, 1.68, 'vehicle', GLASS);
         panel(xf, 'x', 0.94 * sd, sd, -0.45, 0.9, 1.24, 1.68, 'vehicle', v.smashed ? GLASS_X : GLASS);
-        sideLabel(xf, sd, 0.985, -1.6, 0.2, 0.6, 1.0, 'fbi');
+        if (!v.civil) sideLabel(xf, sd, 0.985, -1.6, 0.2, 0.6, 1.0, 'fbi');
       }
       panel(xf, 'z', -2.4, -1, -0.8, 0.8, 1.28, 1.7, 'vehicle', GLASS);
-      topLabel(xf, -0.55, 0.55, 1.45, 2.2, 1.125, 'fbi');
-      lbox(xf, -0.62, 1.8, -0.18, 0.62, 1.88, 0.12, all('metal', DARK)); // light bar base (lights: CrashView)
+      if (!v.civil) { topLabel(xf, -0.55, 0.55, 1.45, 2.2, 1.125, 'fbi'); lbox(xf, -0.62, 1.8, -0.18, 0.62, 1.88, 0.12, all('metal', DARK)); } // light bar base (lights: CrashView)
       lbox(xf, -1.0, 0.36, 2.38, 1.0, 0.62, 2.52, all('vehicle', DARK)); lbox(xf, -1.0, 0.36, -2.52, 1.0, 0.62, -2.38, all('vehicle', DARK));
       lights(2.4, -2.4, 0.86, 0.9);
-      for (const z of [1.55, -1.55]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.4, z, 0.4, 0.28);
+      for (const z of [1.55, -1.55]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.4, z, 0.4, 0.28, quality === 0 ? 8 : 12);
     } else if (v.kind === 'pickup') {
       // pickup: cab + open bed with low sides, bull bar
-      lbox(xf, -0.95, 0.42, -2.6, 0.95, 1.05, 2.6, all('vehicle', v.color));
+      rbox(xf, -0.95, 0.42, -2.6, 0.95, 1.05, 2.6, v.color, 0.1, 0.05, 0.06, grime);
       lprism(xf, 1.05, [-0.92, 0.92, -0.55, 1.3], 1.78, [-0.86, 0.86, -0.45, 0.72], { s: body(), n: glass(), w: glass(), e: glass(), t: body(1.05), b: null });
       for (const sd of [-1, 1] as (1 | -1)[]) lbox(xf, sd * 0.95 - (sd > 0 ? 0.07 : 0), 1.05, -2.6, sd * 0.95 + (sd < 0 ? 0.07 : 0), 1.42, -0.6, all('vehicle', tint(v.color, 0.92)));
       lbox(xf, -0.95, 1.05, -2.6, 0.95, 1.42, -2.52, all('vehicle', tint(v.color, 0.9)));
@@ -299,7 +343,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       panel(xf, 'z', -0.55, -1, -0.8, 0.8, 1.15, 1.68, 'vehicle', GLASS);
       lbox(xf, -0.85, 0.35, 2.6, 0.85, 0.95, 2.72, all('metal', DARK)); lbox(xf, -0.97, 0.3, -2.7, 0.97, 0.52, -2.6, all('vehicle', DARK));
       lights(2.6, -2.6, 0.8, 0.86);
-      for (const z of [1.65, -1.65]) for (const x of [-0.85, 0.85]) wheel(xf, x, 0.42, z, 0.42, 0.3);
+      for (const z of [1.65, -1.65]) for (const x of [-0.85, 0.85]) wheel(xf, x, 0.42, z, 0.42, 0.3, quality === 0 ? 8 : 12);
     } else if (v.kind === 'tanker') {
       const cab = v.cab ?? [0.6, 0.15, 0.12];
       lbox(xf, -1.0, 0.45, -4.7, 1.0, 0.92, 2.4, all('vehicle', DARK));
@@ -348,13 +392,14 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     if (t) {
       const hi = tint(v.color, 1.32), arch = tint(DARK, 0.55);
       for (const sd of [-1, 1] as (1 | -1)[]) {
-        panel(xf, 'x', t.hw * sd, sd, -t.hl + 0.05, t.hl - 0.05, t.yt - 0.05, t.yt, 'vehicle', hi); // painted highlight along the shoulder
-        for (const z of t.ax) panel(xf, 'x', (t.hw + 0.006) * sd, sd, z - t.r - 0.1, z + t.r + 0.1, t.yb - 0.04, Math.min(t.yt - 0.09, 0.33 + t.r * 1.2), 'vehicle', arch);
-        for (const z of t.doors) panel(xf, 'x', t.hw * sd, sd, z - 0.012, z + 0.012, t.yb + 0.1, t.yt - 0.08, 'vehicle', tint(v.color, 0.55));
-        for (const z of t.doors.slice(0, 2)) panel(xf, 'x', t.hw * sd, sd, z - 0.36, z - 0.18, t.yt - 0.2, t.yt - 0.14, 'vehicle', HANDLE);
+        // flat side ends where the rounded shoulder starts (yt − ct): everything painted stays on the flat part
+        const ys = t.yt - t.ct;
+        panel(xf, 'x', t.hw * sd, sd, -t.hl + 0.12, t.hl - 0.12, ys - 0.05, ys - 0.01, 'vehicle', hi); // painted highlight along the waist
+        for (const z of t.ax) panel(xf, 'x', (t.hw + 0.006) * sd, sd, z - t.r - 0.1, z + t.r + 0.1, t.yb + 0.04, Math.min(ys - 0.07, 0.33 + t.r * 1.2), 'vehicle', arch);
+        for (const z of t.doors) panel(xf, 'x', t.hw * sd, sd, z - 0.012, z + 0.012, t.yb + 0.1, ys - 0.07, 'vehicle', tint(v.color, 0.55));
+        for (const z of t.doors.slice(0, 2)) panel(xf, 'x', t.hw * sd, sd, z - 0.36, z - 0.18, ys - 0.17, ys - 0.11, 'vehicle', HANDLE);
         lbox(xf, sd > 0 ? t.hw : -t.hw - 0.16, t.my - 0.08, t.mz - 0.06, sd > 0 ? t.hw + 0.16 : -t.hw, t.my + 0.08, t.mz + 0.06, all('vehicle', tint(v.color, 0.85))); // mirror
       }
-      panel(xf, 'z', t.hl, 1, -t.hw + 0.04, t.hw - 0.04, t.yt - 0.05, t.yt, 'vehicle', hi);
       panel(xf, 'z', t.hl, 1, -t.hw2 + 0.38, t.hw2 - 0.38, t.ly - 0.08, t.ly + 0.12, 'vehicle', tint(DARK, 0.6)); // grille
       panel(xf, 'z', t.hl, 1, -t.hw2 + 0.38, t.hw2 - 0.38, t.ly + 0.13, t.ly + 0.15, 'vehicle', CHROME);
       panel(xf, 'z', t.bz, 1, -0.26, 0.26, t.by[0] + 0.06, t.by[1] - 0.06, 'vehicle', PLATE);

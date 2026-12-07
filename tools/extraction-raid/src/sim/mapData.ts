@@ -6,7 +6,8 @@ import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildConstruction, type Construction } from './construction';
 import { buildPark } from './park';
 import { buildRecreation } from './recreation';
-import { buildVegetation, type Vegetation } from './vegetation';
+import { buildVegetation, type Vegetation, PATHS } from './vegetation';
+import { buildClutter, type Clutter } from './clutter';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
@@ -84,6 +85,8 @@ export interface MapData {
   construction: Construction;
   /** Trees (v1.125.0; render/vegetation). Trunk boxes are in `boxes`. */
   vegetation: Vegetation;
+  /** Abandoned-city dressing (v1.139.0): cover groups (solid), litter, overgrowth on the buildings (render/clutter). */
+  clutter: Clutter;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
@@ -477,8 +480,33 @@ export function buildRaidMap(): MapData {
   });
   boxes.push(...vegetation.boxes);
 
+  // ---- Abandoned-city clutter (v1.139.0): cover groups, litter, ivy + moss on every building
+  const hq = military.hq as { x0: number; z0: number; x1: number; z1: number }, gh = garage.hall, go = garage.office, cs = crash.shop;
+  const clutter = buildClutter({
+    boxes, walks: district.walks, roads: district.road.rects, entries: district.road.entries, lot: district.lot,
+    noCover: [...district.road.rects, ...district.road.entries, district.road.crossing, district.doorGap, [district.doorGap[0] - 0.5, district.road.crossing[1] - 1, district.doorGap[2] + 0.5, zones.warehouse.min.z], ar(crash.area), ar(garage.area), ar(military.area),
+      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop), ar(zones.warehouse)],
+    noLitter: [...extracts.map((e) => ar(e))],
+    keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 8] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
+      ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number]), ...containers.map((c) => [c.pos.x, c.pos.z, 1.6] as [number, number, number]),
+      ...district.lamps.map((l) => [l.x, l.z, 0.8] as [number, number, number])],
+    buildings: [
+      { r: ar(zones.warehouse), h: 7, name: 'main warehouse' },
+      { r: [depot.hall.x0, depot.hall.z0, depot.hall.x1, depot.hall.z1], h: depot.hall.eave, name: 'warehouse 1' },
+      { r: [depot2.hall.x0, depot2.hall.z0, depot2.hall.x1, depot2.hall.z1], h: depot2.hall.eave, name: 'warehouse 2' },
+      { r: [gh.x0, gh.z0, gh.x1, gh.z1], h: gh.eave, name: 'garage' }, { r: [go.x0, go.z0, go.x1, go.z1], h: go.h, name: 'garage office' },
+      { r: [cs.x0, cs.z0, cs.x1, cs.z1], h: cs.h, name: 'petrol station shop' },
+      { r: [hq.x0, hq.z0, hq.x1, hq.z1], h: 7.2, name: 'military HQ' }, { r: [-57, 44, -45, 53], h: 3.4, name: 'command building' },
+    ],
+    lamps: district.lamps.map((l) => [l.x, l.z] as [number, number]),
+    trees: vegetation.trees.filter((t) => !t.nat && t.kind !== 'fallen' && t.kind !== 'stump').map((t) => [t.x, t.z, 2.4 * t.s] as [number, number, number]),
+    paths: PATHS, size: { w: W, d: D }, forestZ: 57,
+  });
+  boxes.push(...clutter.boxes);
+  vegetation.tufts.push(...clutter.tufts);
+
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, vegetation, park, rec, depot, depot2, whProps,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, vegetation, clutter, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

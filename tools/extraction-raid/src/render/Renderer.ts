@@ -16,6 +16,7 @@ import { DistrictView } from './district/DistrictView';
 import { DepotView } from './toon/DepotView';
 import { ConstructionView } from './construction/ConstructionView';
 import { TreeView } from './vegetation/TreeView';
+import { ClutterView } from './clutter/ClutterView';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import { applyFog, fogFromUrl, type FogConfig } from './fog';
@@ -125,6 +126,7 @@ export class Renderer {
   depot!: DepotView;
   site!: ConstructionView;
   trees!: TreeView;
+  clutter!: ClutterView;
   /** Crates / barrels you smash open for weapons + armour (v1.122.0). */
   breaks!: BreakableView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
@@ -192,6 +194,7 @@ export class Renderer {
     this.depot = new DepotView(this.scene, map, this.quality); // cartoon-style depot (new look test)
     this.site = new ConstructionView(this.scene, map, this.quality); // construction site (south-west corner)
     this.trees = new TreeView(this.scene, map, this.quality); // city trees (v1.125.0)
+    this.clutter = new ClutterView(this.scene, map, this.quality); // abandoned-city clutter + overgrowth (v1.139.0)
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);

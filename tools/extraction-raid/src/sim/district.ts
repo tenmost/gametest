@@ -8,7 +8,7 @@ import type { Box } from './mapData';
 /** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
 export type R2 = [number, number, number, number];
 export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker' | 'pickup';
-export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number }
+export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number; /** suv without the FBI letters + light bar */ civil?: boolean; /** abandoned wreck: dirty, a flat tyre, a door left open (render only) */ wreck?: boolean }
 export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
 export interface DLamp { x: number; z: number; yaw: number; lean?: number }
@@ -159,6 +159,19 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     { kind: 'car', x: -9.5, z: SZ + 0.6, yaw: 1.33, color: [0.45, 0.45, 0.47], rust: 1, smashed: true, flat: -0.07 },
     { kind: 'van', x: -LX + 0.8, z: -23, yaw: 0.22, color: [0.8, 0.6, 0.32], rust: 0.55 },
     { kind: 'lorry', x: 25, z: SZ - 1.0, yaw: -Math.PI / 2 - 0.12, color: [0.86, 0.86, 0.82], cab: [0.6, 0.18, 0.15], rust: 0.45 },
+    // v1.139.0 (Dainis: "more abandoned cars, different ones, a barricade made of cars"): more cars left in the car
+    // park and on the roads, and two road blocks (cars + barriers) that still leave a way through
+    { kind: 'car', x: -24.6, z: lotN - 2.6, yaw: 0.12, color: [0.36, 0.52, 0.72], rust: 0.6, wreck: true },
+    { kind: 'suv', x: 24.6, z: lotN - 7.4, yaw: 1.95, color: [0.78, 0.76, 0.7], rust: 0.5, civil: true, wreck: true, smashed: true },
+    { kind: 'pickup', x: LX + 1.6, z: -19.5, yaw: 0.12, color: [0.42, 0.56, 0.36], rust: 0.8, wreck: true, flat: 0.05 },
+    { kind: 'car', x: -71, z: RZ + 2.2, yaw: 1.72, color: [0.86, 0.84, 0.78], rust: 0.7, wreck: true, smashed: true },
+    { kind: 'van', x: 16, z: NZ + 1.4, yaw: 1.66, color: [0.38, 0.5, 0.62], rust: 0.6, wreck: true },
+    { kind: 'pickup', x: 73.5, z: RZ + 2.0, yaw: -1.85, color: [0.7, 0.42, 0.3], rust: 0.9, wreck: true, flat: -0.05 },
+    { kind: 'car', x: LX - 1.0, z: 18, yaw: 0.18, color: [0.55, 0.6, 0.48], rust: 0.8, wreck: true, flat: 0.06 },
+    // road block 1: north branch (two cars across, a barrier, a gap by the east kerb)
+    { kind: 'car', x: LX - 2.1, z: 31.0, yaw: Math.PI / 2 - 0.16, color: [0.7, 0.3, 0.26], rust: 0.8, wreck: true, smashed: true },
+    // road block 2: west side road south of Warehouse 1's gate (van across, barrier, gap by the inner kerb)
+    { kind: 'van', x: -LX - 1.3, z: -41.5, yaw: Math.PI / 2 + 0.12, color: [0.9, 0.88, 0.82], rust: 0.7, wreck: true },
   ];
   const props: DProp[] = [
     { kind: 'trolleyRow', x: doorX + 4.9, z: lotN - 1.2, yaw: Math.PI, n: 4 },
@@ -177,6 +190,8 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     { kind: 'jersey', x: -IN + 1.3, z: lotN - 11.6, yaw: Math.PI / 2 + 0.25 },
     { kind: 'jersey', x: LX + 1.6, z: -34, yaw: -0.35 },
     { kind: 'jersey', x: 36.5, z: SZ + 2.2, yaw: 0.6 },
+    { kind: 'jersey', x: LX + 3.0, z: 29.6, yaw: 0.1 }, { kind: 'jersey', x: LX - 2.4, z: 27.6, yaw: 0.25 },
+    { kind: 'jersey', x: -LX + 2.8, z: -42.6, yaw: -0.15 }, { kind: 'jersey', x: -LX - 1.6, z: -38.6, yaw: 0.2 },
   ];
   const lamps: DLamp[] = [];
   for (const x of [-30, -11, 9, 30]) lamps.push({ x, z: lotS - 1, yaw: Math.PI }); // over the front road, arm to the south

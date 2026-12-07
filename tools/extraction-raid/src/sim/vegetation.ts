@@ -341,7 +341,7 @@ export interface Bin { x: number; z: number; dir: Dir; nat?: boolean }
 /** r = explicit radii (x, height, z) for one-off boulders (the spawn rock walls) */
 export interface Rock { x: number; z: number; size: RockSize; seed: number; yaw: number; nat?: boolean; r?: [number, number, number] }
 export interface Bush { x: number; z: number; kind: BushKind; seed: number; s: number; nat?: boolean }
-export interface Tuft { x: number; z: number; kind: TuftKind; seed: number; s: number; nat?: boolean }
+export interface Tuft { x: number; z: number; kind: TuftKind; seed: number; s: number; nat?: boolean; /** ground height (pavement weeds) */ y?: number; /** decorative extra (thinned on LOW graphics) */ fx?: boolean }
 
 export const BENCH = { len: 1.8, depth: 0.62, seat: 0.46, back: 0.9 };
 export const BIN = { w: 0.6, h: 0.98 };
@@ -601,6 +601,9 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
       const foot = kind === 'split' ? 1.5 * k : kind === 'curved' ? 0.75 * k : 0.4 * k, crown = kind === 'split' ? 4.6 * k : kind === 'curved' ? 3.2 * k : 2.3 * k;
       if (!fits('tree', x, z, foot, foot, 1.0, crown * 0.75, foot + 0.5)) return;
       const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
+      // v1.139.0: a ring of grass + weeds round the foot of every city tree
+      for (let k = 0; k < 5; k++) { const a = R() * Math.PI * 2, d = foot + 0.25 + R() * 0.9, gx2 = x + Math.cos(a) * d, gz2 = z + Math.sin(a) * d;
+        if (fits('tuft', gx2, gz2, 0.15, 0.2, 0)) V.tufts.push({ x: gx2, z: gz2, kind: R() < 0.7 ? 'grass' : 'weeds', seed: (R() * 1e6) | 0, s: 0.8 + R() * 0.45, fx: true }); }
     };
     const bench = (a: number, b: number) => {
       const [x, z] = P(a, b), bn: Bench = { x, z, dir };
@@ -758,6 +761,25 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
       }
     }
   });
+  // FOREST FLOOR (v1.139.0, Dainis: "more grass, more fly agarics — some big ones too — small stones"): a jittered grid
+  // over the ancient forest; every piece checked on its own (never inside a trunk, root, rock or on a trail)
+  { const R = rng(70771);
+    for (let gx = -78; gx <= 78; gx += 2.4) for (let gz = 56; gz <= 99; gz += 2.4) {
+      const x = gx + (R() - 0.5) * 2.2, z = gz + (R() - 0.5) * 2.2, k = R();
+      if (k < 0.05) continue;
+      if (k < 0.12) { // small stone
+        const rk: Rock = { x, z, size: 'small', seed: (R() * 1e6) | 0, yaw: R() * 3, nat: true };
+        if (fits('rock', x, z, 0.3, 0.2, 0)) V.rocks.push(rk);
+        continue;
+      }
+      if (k < 0.24) { // fly agarics: mostly small clusters, now and then a big one
+        const big = R() < 0.2, s = big ? 2.2 + R() * 1.2 : 1 + R() * 0.8;
+        if (fits('tuft', x, z, big ? 0.35 : 0.18, 0.3, 0)) V.tufts.push({ x, z, kind: 'mushroom', seed: (R() * 1e6) | 0, s, nat: true });
+        continue;
+      }
+      const kind: TuftKind = k < 0.72 ? 'grass' : k < 0.9 ? 'weeds' : 'flowers';
+      if (fits('tuft', x, z, 0.15, 0.25, 0)) V.tufts.push({ x, z, kind, seed: (R() * 1e6) | 0, s: 0.9 + R() * 0.5, nat: true, fx: kind !== 'flowers' });
+    } }
   PATCHES.forEach(([x, z, r], i) => { if (!ctx.clear.some((q) => x + r > q[0] && x - r < q[2] && z + r > q[1] && z - r < q[3])) V.patches.push({ x, z, r, seed: i * 911 + 3 }); });
   return V;
 }
