@@ -13,6 +13,8 @@ interface Buf { p: number[]; n: number[]; uv: number[]; c: number[]; i: number[]
 
 /** Warm afternoon sun from the south-east, high. */
 const SUN: V = (() => { const v: V = [0.45, 0.82, -0.36]; const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; })();
+/** Materials with a direction (grain / corrugation) — their UVs follow each piece's length (bbox, beam). */
+const GRAIN = new Set<string>(['wood', 'planks']);
 const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1, brick: 1.2 };
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -21,6 +23,7 @@ const norm = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a
 
 export function buildDepotGeo(d: Depot, q: Quality) {
   const bufs = new Map<Mat, Buf>();
+  const faces: { m: Mat; n: V; pts: V[]; i0: number }[] = []; // every flat face, for tests/toon.test.ts (flicker + float checks)
   const buf = (m: Mat) => { let b = bufs.get(m); if (!b) bufs.set(m, (b = { p: [], n: [], uv: [], c: [], i: [] })); return b; };
   const H = d.hall, IN = [H.x0 + H.t, H.z0 + H.t, H.x1 - H.t, H.z1 - H.t];
   const inside = (p: V) => p[0] > IN[0] && p[0] < IN[2] && p[2] > IN[1] && p[2] < IN[3] && p[1] < H.ridge;
@@ -34,7 +37,10 @@ export function buildDepotGeo(d: Depot, q: Quality) {
   };
 
   /** Convex flat polygon; order is fixed so its normal points away from `ref` (or uses `want`). */
-  function poly(m: Mat, pts: V[], col: V, ref: V | null, want?: V, uvRot = false) {
+  /** UV rule for a face: `g` = grain direction (texture u runs along it, so wood grain / corrugation follows the
+   *  piece), `uv` = explicit coordinates, nothing = planar by the face's dominant axis (plaster, ground). */
+  type UVS = { g?: V; uv?: [number, number][] } | undefined;
+  function poly(m: Mat, pts: V[], col: V, ref: V | null, want?: V, uvs?: UVS) {
     let n = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
     const c: V = [0, 0, 0]; for (const p of pts) { c[0] += p[0] / pts.length; c[1] += p[1] / pts.length; c[2] += p[2] / pts.length; }
     const out = want ?? (ref ? sub(c, ref) : n);
@@ -42,12 +48,24 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const b = buf(m), s = SCALE[m], base = b.p.length / 3, ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
     const probe: V = [c[0] + n[0] * 0.12, c[1] + n[1] * 0.12, c[2] + n[2] * 0.12];
     const L = light(n, probe);
-    for (const p of pts) {
+    faces.push({ m, n, pts: pts.slice(), i0: base });
+    // grain axis projected into the face plane; an end face (grain ⟂ face) falls back to the planar rule
+    let G: V | null = null, Vv: V | null = null;
+    if (uvs?.g) {
+      const gp = sub(uvs.g, [n[0] * dot(uvs.g, n), n[1] * dot(uvs.g, n), n[2] * dot(uvs.g, n)]);
+      if (Math.hypot(...gp) > 0.95) G = norm(gp); // grain lies in this face
+      else { // end cap / bevel strip across the grain: run the texture along the face's longest edge
+        let best = 0; for (let k = 0; k < pts.length; k++) { const e = sub(pts[(k + 1) % pts.length], pts[k]), l = Math.hypot(...e); if (l > best) { best = l; G = norm(e); } }
+      }
+      if (G) Vv = norm(cross(n, G));
+    }
+    for (const [pi, p] of pts.entries()) {
       b.p.push(...p); b.n.push(...n);
       let u: number, v: number;
       if (ay >= ax && ay >= az) { u = p[0]; v = p[2]; } else if (ax >= az) { u = p[2]; v = p[1]; } else { u = p[0]; v = p[1]; }
-      if (uvRot) { const t = u; u = v; v = t; }
-      b.uv.push(u / s, v / s);
+      if (uvs?.uv) { [u, v] = uvs.uv[pi]; b.uv.push(u, v); }
+      else if (G && Vv) b.uv.push(dot(p, G) / s, dot(p, Vv) / s);
+      else b.uv.push(u / s, v / s);
       // a touch of contact darkening at the very bottom of walls / props
       const ao = p[1] < 0.35 && ay < 0.5 ? 0.86 + 0.4 * p[1] : 1;
       b.c.push(col[0] * L * ao, col[1] * L * ao, col[2] * L * ao, 1);
@@ -56,29 +74,32 @@ export function buildDepotGeo(d: Depot, q: Quality) {
   }
 
   /** Bevelled box: 6 inset faces, 12 edge strips, 8 corner triangles — each facet catches its own light. */
-  function bbox(m: Mat, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.06, skipBottom = true, mSide?: Mat, rot = false) {
+  function bbox(m: Mat, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.06, skipBottom = true, mSide?: Mat) {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
     const b = Math.min(bev, hx * 0.45, hy * 0.45, hz * 0.45), C: V = [cx, cy, cz];
+    // wood/planks: grain along the piece's longest side (a post grains up, a beam along its length)
+    const gAx: V = hy >= hx && hy >= hz ? [0, 1, 0] : hx >= hz ? [1, 0, 0] : [0, 0, 1];
+    const uvG = (mm: Mat): UVS => (GRAIN.has(mm) ? { g: gAx } : undefined);
     // corner (sx,sy,sz) → its vertex on the face of axis a
     const P = (sx: number, sy: number, sz: number, a: number): V => [
       cx + sx * (a === 0 ? hx : hx - b), cy + sy * (a === 1 ? hy : hy - b), cz + sz * (a === 2 ? hz : hz - b)];
     const S = [-1, 1];
     const side = mSide ?? m;
     for (const s of S) {
-      poly(side, [P(s, -1, -1, 0), P(s, 1, -1, 0), P(s, 1, 1, 0), P(s, -1, 1, 0)], col, C, undefined, rot);
-      if (!(skipBottom && s < 0 && y0 < 0.02)) poly(m, [P(-1, s, -1, 1), P(1, s, -1, 1), P(1, s, 1, 1), P(-1, s, 1, 1)], col, C, undefined, rot);
-      poly(side, [P(-1, -1, s, 2), P(1, -1, s, 2), P(1, 1, s, 2), P(-1, 1, s, 2)], col, C, undefined, rot);
+      poly(side, [P(s, -1, -1, 0), P(s, 1, -1, 0), P(s, 1, 1, 0), P(s, -1, 1, 0)], col, C, undefined, uvG(side));
+      if (!(skipBottom && s < 0 && y0 < 0.02)) poly(m, [P(-1, s, -1, 1), P(1, s, -1, 1), P(1, s, 1, 1), P(-1, s, 1, 1)], col, C, undefined, uvG(m));
+      poly(side, [P(-1, -1, s, 2), P(1, -1, s, 2), P(1, 1, s, 2), P(-1, 1, s, 2)], col, C, undefined, uvG(side));
     }
     if (b < 0.005) return;
     for (const a of S) for (const c of S) {
       // edges along x (y=a, z=c), along y (x=a, z=c), along z (x=a, y=c)
-      if (!(skipBottom && a < 0 && y0 < 0.02)) poly(side, [P(-1, a, c, 1), P(1, a, c, 1), P(1, a, c, 2), P(-1, a, c, 2)], col, C, undefined, rot);
-      poly(side, [P(a, -1, c, 0), P(a, 1, c, 0), P(a, 1, c, 2), P(a, -1, c, 2)], col, C, undefined, rot);
-      if (!(skipBottom && c < 0 && y0 < 0.02)) poly(side, [P(a, c, -1, 0), P(a, c, 1, 0), P(a, c, 1, 1), P(a, c, -1, 1)], col, C, undefined, rot);
+      if (!(skipBottom && a < 0 && y0 < 0.02)) poly(side, [P(-1, a, c, 1), P(1, a, c, 1), P(1, a, c, 2), P(-1, a, c, 2)], col, C, undefined, uvG(side));
+      poly(side, [P(a, -1, c, 0), P(a, 1, c, 0), P(a, 1, c, 2), P(a, -1, c, 2)], col, C, undefined, uvG(side));
+      if (!(skipBottom && c < 0 && y0 < 0.02)) poly(side, [P(a, c, -1, 0), P(a, c, 1, 0), P(a, c, 1, 1), P(a, c, -1, 1)], col, C, undefined, uvG(side));
     }
     for (const sx of S) for (const sy of S) for (const sz of S) {
       if (skipBottom && sy < 0 && y0 < 0.02) continue;
-      poly(side, [P(sx, sy, sz, 0), P(sx, sy, sz, 1), P(sx, sy, sz, 2)], col, C, undefined, rot);
+      poly(side, [P(sx, sy, sz, 0), P(sx, sy, sz, 1), P(sx, sy, sz, 2)], col, C, undefined, uvG(side));
     }
   }
 
@@ -97,7 +118,8 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const corner = (P: V, sw: number, sh: number): V => [P[0] + side[0] * sw * w / 2 + up[0] * sh * h / 2, P[1] + side[1] * sw * w / 2 + up[1] * sh * h / 2, P[2] + side[2] * sw * w / 2 + up[2] * sh * h / 2];
     const q = (s1: number, s2: number) => [corner(A, s1, s2), corner(Bp, s1, s2)];
     const [a00, b00] = q(-1, -1), [a10, b10] = q(1, -1), [a11, b11] = q(1, 1), [a01, b01] = q(-1, 1);
-    poly(m, [a00, b00, b10, a10], col, C); poly(m, [a01, a11, b11, b01], col, C); poly(m, [a00, a01, b01, b00], col, C); poly(m, [a10, b10, b11, a11], col, C);
+    const g = { g: d };
+    poly(m, [a00, b00, b10, a10], col, C, undefined, g); poly(m, [a01, a11, b11, b01], col, C, undefined, g); poly(m, [a00, a01, b01, b00], col, C, undefined, g); poly(m, [a10, b10, b11, a11], col, C, undefined, g);
     poly(m, [a00, a10, a11, a01], col, C); poly(m, [b00, b01, b11, b10], col, C);
   }
   /** Lathe ring band from radius r0 at y0 to r1 at y1 around (cx, cz); outward unless `inner`. */
@@ -106,7 +128,8 @@ export function buildDepotGeo(d: Depot, q: Quality) {
       const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2, am = (a + b) / 2;
       const P = (r: number, y: number, t: number): V => [cx + Math.cos(t) * r, y, cz + Math.sin(t) * r];
       const out: V = [Math.cos(am) * (inner ? -1 : 1), 0, Math.sin(am) * (inner ? -1 : 1)];
-      poly(m, [P(r0, y0, a), P(r0, y0, b), P(r1, y1, b), P(r1, y1, a)], col, null, out, true);
+      const S2 = SCALE[m], va = (a * (r0 + r1)) / 2 / S2, vb = (b * (r0 + r1)) / 2 / S2;
+      poly(m, [P(r0, y0, a), P(r0, y0, b), P(r1, y1, b), P(r1, y1, a)], col, null, out, { uv: [[y0 / S2, va], [y0 / S2, vb], [y1 / S2, vb], [y1 / S2, va]] });
     }
   }
 
@@ -158,7 +181,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     poly('plaster', [[xi, eave, z0], [xi, eave, z1], [xi, ridge - 0.05, zm]], WHITE, null, [xi === x ? o : -o, 0, 0]);
   }
   // ---- timber frame: chunky corner posts, eave beams, a base plinth
-  for (const x of [x0, x1]) for (const z of [z0, z1]) bbox('wood', x - 0.32, 0, z - 0.32, x + 0.32, eave + 0.15, z + 0.32, WOOD, 0.09, true, undefined, true);
+  for (const x of [x0, x1]) for (const z of [z0, z1]) bbox('wood', x - 0.32, 0, z - 0.32, x + 0.32, eave + 0.15, z + 0.32, WOOD, 0.09, true);
   bbox('wood', x0 - 0.2, eave - 0.35, z0 - 0.2, x1 + 0.2, eave + 0.02, z0 + 0.12, WOOD, 0.07);
   bbox('wood', x0 - 0.2, eave - 0.35, z1 - 0.12, x1 + 0.2, eave + 0.02, z1 + 0.2, WOOD, 0.07);
   bbox('wood', x0 - 0.2, eave - 0.35, z0, x0 + 0.12, eave + 0.02, z1, WOOD, 0.07);
@@ -169,24 +192,24 @@ export function buildDepotGeo(d: Depot, q: Quality) {
 
   // ---- big east door: frame + two open red leaves folded against the wall
   const [d0, d1, dt] = d.door;
-  bbox('wood', x1 - 0.28, 0, d0 - 0.38, x1 + 0.22, dt + 0.45, d0, WOOD, 0.08);
-  bbox('wood', x1 - 0.28, 0, d1, x1 + 0.22, dt + 0.45, d1 + 0.38, WOOD, 0.08);
-  bbox('wood', x1 - 0.28, dt, d0 - 0.38, x1 + 0.24, dt + 0.5, d1 + 0.38, WOOD, 0.08);
+  bbox('wood', x1 - 0.28, 0, d0 - 0.38, x1 + 0.22, dt, d0 + 0.02, WOOD, 0.08);
+  bbox('wood', x1 - 0.28, 0, d1 - 0.02, x1 + 0.22, dt, d1 + 0.38, WOOD, 0.08);
+  bbox('wood', x1 - 0.31, dt - 0.03, d0 - 0.42, x1 + 0.25, dt + 0.5, d1 + 0.42, WOOD, 0.08);
   const leafW = (d1 - d0) / 2;
   for (const [za, zb] of [[d0 - 0.4 - leafW, d0 - 0.4], [d1 + 0.4, d1 + 0.4 + leafW]] as [number, number][]) {
     bbox('planks', x1 + 0.24, 0.08, za, x1 + 0.4, dt - 0.1, zb, RED, 0.04, true);
     // white X brace + frame, the barn-door look
     const xo = x1 + 0.42, W2: V = [1.25, 1.2, 1.12];
     bbox('flat', xo - 0.03, 0.08, za, xo + 0.06, 0.32, zb, W2, 0.03); bbox('flat', xo - 0.03, dt - 0.34, za, xo + 0.06, dt - 0.1, zb, W2, 0.03);
-    bbox('flat', xo - 0.03, 0.08, za, xo + 0.06, dt - 0.1, za + 0.22, W2, 0.03); bbox('flat', xo - 0.03, 0.08, zb - 0.22, xo + 0.06, dt - 0.1, zb, W2, 0.03);
+    bbox('flat', xo - 0.03, 0.32, za, xo + 0.06, dt - 0.34, za + 0.22, W2, 0.03); bbox('flat', xo - 0.03, 0.32, zb - 0.22, xo + 0.06, dt - 0.34, zb, W2, 0.03);
     const y0 = 0.32, y1 = dt - 0.34, hw = 0.11;
-    for (const [ya, yb] of [[y0, y1], [y1, y0]]) poly('flat', [[xo + 0.07, ya, za + 0.22], [xo + 0.07, ya, za + 0.22 + 2 * hw], [xo + 0.07, yb, zb - 0.22], [xo + 0.07, yb, zb - 0.22 - 2 * hw]], W2, null, [1, 0, 0]);
+    for (const [ya, yb, xx] of [[y0, y1, xo + 0.07], [y1, y0, xo + 0.085]]) poly('flat', [[xx, ya, za + 0.22], [xx, ya, za + 0.22 + 2 * hw], [xx, yb, zb - 0.22], [xx, yb, zb - 0.22 - 2 * hw]], W2, null, [1, 0, 0]); // the two X strokes on different layers
   }
   // back door: frame + closed-looking door pulled open inwards (leaf flat against the inner wall)
   const [b0, b1, bt] = d.back;
-  bbox('wood', b0 - 0.3, 0, z1 - 0.26, b0, bt + 0.35, z1 + 0.18, WOOD, 0.06);
-  bbox('wood', b1, 0, z1 - 0.26, b1 + 0.3, bt + 0.35, z1 + 0.18, WOOD, 0.06);
-  bbox('wood', b0 - 0.3, bt, z1 - 0.26, b1 + 0.3, bt + 0.4, z1 + 0.2, WOOD, 0.06);
+  bbox('wood', b0 - 0.3, 0, z1 - 0.26, b0 + 0.02, bt, z1 + 0.18, WOOD, 0.06);
+  bbox('wood', b1 - 0.02, 0, z1 - 0.26, b1 + 0.3, bt, z1 + 0.18, WOOD, 0.06);
+  bbox('wood', b0 - 0.33, bt - 0.03, z1 - 0.29, b1 + 0.33, bt + 0.4, z1 + 0.21, WOOD, 0.06);
   bbox('planks', b1 + 0.32, 0.05, z1 - t - 0.12, b1 + 0.32 + (b1 - b0), bt - 0.05, z1 - t, RED, 0.03);
 
   // ---- windows: chunky frames, sills, dark glass with a sky glint, open shutters
@@ -197,14 +220,14 @@ export function buildDepotGeo(d: Depot, q: Quality) {
       ? bbox(m, u0, v0, Math.min(face + o * n0, face + o * n1), u1, v1, Math.max(face + o * n0, face + o * n1), col, bev)
       : bbox(m, Math.min(face + o * n0, face + o * n1), v0, u0, Math.max(face + o * n0, face + o * n1), v1, u1, col, bev);
     R(a - 0.14, y0 - 0.12, b + 0.14, y0 + 0.02, -0.05, 0.22, 'wood', WOOD); // sill
-    R(a - 0.14, y1 - 0.02, b + 0.14, y1 + 0.14, -0.05, 0.12, 'wood', WOOD);
-    R(a - 0.14, y0, a + 0.02, y1, -0.05, 0.12, 'wood', WOOD); R(b - 0.02, y0, b + 0.14, y1, -0.05, 0.12, 'wood', WOOD);
+    R(a - 0.16, y1, b + 0.16, y1 + 0.14, -0.07, 0.14, 'wood', WOOD);
+    R(a - 0.14, y0 + 0.02, a + 0.02, y1, -0.05, 0.12, 'wood', WOOD); R(b - 0.02, y0 + 0.02, b + 0.14, y1, -0.05, 0.12, 'wood', WOOD);
     R(a, y0, b, y1, -t, -t + 0.05, 'flat', [0.28, 0.42, 0.56], 0.01); // glass (set back)
     R(a + 0.1, (y0 + y1) / 2 + 0.05, a + 0.35, y1 - 0.1, -t + 0.06, -t + 0.07, 'flat', [0.9, 1.0, 1.1], 0); // glint
     R((a + b) / 2 - 0.04, y0, (a + b) / 2 + 0.04, y1, -t + 0.05, -t + 0.12, 'wood', WOOD, 0.015); // mullion cross
-    R(a, (y0 + y1) / 2 - 0.04, b, (y0 + y1) / 2 + 0.04, -t + 0.05, -t + 0.12, 'wood', WOOD, 0.015);
-    R(a - 0.12, y0 - 0.1, b + 0.12, y0 + 0.02, -t - 0.16, -t + 0.02, 'wood', WOOD); R(a - 0.12, y1 - 0.02, b + 0.12, y1 + 0.1, -t - 0.1, -t + 0.02, 'wood', WOOD); // inner frame
-    R(a - 0.12, y0, a + 0.02, y1, -t - 0.1, -t + 0.02, 'wood', WOOD); R(b - 0.02, y0, b + 0.12, y1, -t - 0.1, -t + 0.02, 'wood', WOOD);
+    R(a, (y0 + y1) / 2 - 0.04, b, (y0 + y1) / 2 + 0.04, -t + 0.04, -t + 0.13, 'wood', WOOD, 0.015);
+    R(a - 0.12, y0 - 0.1, b + 0.12, y0 + 0.02, -t - 0.16, -t + 0.02, 'wood', WOOD); R(a - 0.14, y1 - 0.02, b + 0.14, y1 + 0.1, -t - 0.12, -t + 0.02, 'wood', WOOD); // inner frame
+    R(a - 0.12, y0 + 0.02, a + 0.02, y1 - 0.02, -t - 0.1, -t + 0.02, 'wood', WOOD); R(b - 0.02, y0 + 0.02, b + 0.12, y1 - 0.02, -t - 0.1, -t + 0.02, 'wood', WOOD);
     R(a - 0.75, y0 - 0.02, a - 0.16, y1 + 0.02, 0.02, 0.09, 'planks', [0.7, 0.9, 1.15], 0.03); // shutters (soft blue)
     R(b + 0.16, y0 - 0.02, b + 0.75, y1 + 0.02, 0.02, 0.09, 'planks', [0.7, 0.9, 1.15], 0.03);
   }
@@ -230,9 +253,9 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const ze = s < 0 ? z0 - ov : z1 + ov, ye = eave + 0.1 - slope * ov;
     const top: V[] = [[rx0, ye, ze], [rx1, ye, ze], [rx1, ridge + 0.1, zm], [rx0, ridge + 0.1, zm]];
     const up = norm([0, 1, s * slope]);
-    poly('roof', top, WHITE, null, up, true);
+    poly('roof', top, WHITE, null, up);
     const bot = top.map((p) => [p[0], p[1] - th, p[2]] as V);
-    poly('roof', bot, [0.72, 0.72, 0.74], null, [-up[0], -up[1], -up[2]], true);
+    poly('roof', bot, [0.72, 0.72, 0.74], null, [-up[0], -up[1], -up[2]]);
     poly('roof', [top[0], top[1], bot[1], bot[0]], [0.9, 0.9, 0.9], null, [0, 0, s]);
     for (const [i, j, nx] of [[0, 3, -1], [1, 2, 1]] as [number, number, number][]) poly('roof', [top[i], top[j], bot[j], bot[i]], [0.9, 0.9, 0.9], null, [nx, 0, 0]);
     // fascia board along the eave
@@ -262,32 +285,36 @@ export function buildDepotGeo(d: Depot, q: Quality) {
         poly(m, [[x0p, y, z0p], [x0p, y, z1p], [x0p, y + tip, mz]], col, C2); poly(m, [[x1p, y, z0p], [x1p, y, z1p], [x1p, y + tip, mz]], col, C2);
       }
     };
+    const posts = new Set<string>();
     const post = (x: number, z: number, h: number, w = 0.2) => {
-      bbox('wood', x - w, 0, z - w, x + w, h, z + w, [0.86, 0.8, 0.76], 0.05, true, undefined, true);
+      const k = x.toFixed(2) + ',' + z.toFixed(2); if (posts.has(k)) return; posts.add(k); // runs share their corner posts
+      bbox('wood', x - w, 0, z - w, x + w, h, z + w, [0.86, 0.8, 0.76], 0.05, true);
       bbox('wood', x - w - 0.05, h, z - w - 0.05, x + w + 0.05, h + 0.12, z + w + 0.05, [1.05, 1, 0.95], 0.05); // cap
     };
     for (const [ax, az, bx, bz] of d.fence) {
       const alongX = az === bz, len = alongX ? bx - ax : bz - az, sgn = Math.sign(len), L = Math.abs(len);
       // rails (on the yard side of the planks)
       for (const y of [0.45, FH - 0.5]) {
-        if (alongX) { const zz = az + (az > -30 ? -0.12 : 0.12); bbox('wood', Math.min(ax, bx), y, zz - 0.05, Math.max(ax, bx), y + 0.14, zz + 0.05, [0.8, 0.74, 0.7], 0.03); }
-        else { const xx = ax + (ax > -64 ? -0.12 : 0.12); bbox('wood', xx - 0.05, y, Math.min(az, bz), xx + 0.05, y + 0.14, Math.max(az, bz), [0.8, 0.74, 0.7], 0.03); }
+        if (alongX) { const zz = az + (az > -30 ? -0.12 : 0.12); bbox('wood', Math.min(ax, bx) + 0.18, y, zz - 0.05, Math.max(ax, bx) - 0.18, y + 0.14, zz + 0.05, [0.8, 0.74, 0.7], 0.03); } // rails stop inside the end posts
+        else { const xx = ax + (ax > -64 ? -0.12 : 0.12); bbox('wood', xx - 0.05, y, Math.min(az, bz) + 0.18, xx + 0.05, y + 0.14, Math.max(az, bz) - 0.18, [0.8, 0.74, 0.7], 0.03); }
       }
+      // posts every ~2.6 m + both ends (planks stop at the posts instead of running through them)
+      const np = Math.max(1, Math.round(L / 2.6)), postAt = Array.from({ length: np + 1 }, (_, k) => Math.min(alongX ? ax : az, alongX ? bx : bz) + (L * k) / np);
       // planks
       const pw = 0.24, gap = 0.05, n = Math.floor(L / (pw + gap));
       for (let k = 0; k < n; k++) {
         const a = Math.min(0, len) + k * (pw + gap) + gap / 2 + (L - n * (pw + gap)) / 2 + (sgn < 0 ? 0 : 0), b = a + pw;
         const h = FH - 0.22 + rnd() * 0.16, t2 = 0.9 + rnd() * 0.18, col: V = [t2, t2 * 0.97, t2 * 0.92];
-        if (alongX) { const x0p = Math.min(ax, bx) + (a - Math.min(0, len)), x1p = x0p + pw; bbox('planks', x0p, 0.02, az - 0.035, x1p, h, az + 0.035, col, pb, true, undefined, true); plankTop('planks', x0p, az - 0.035, x1p, az + 0.035, h, 0.14, col, true); }
-        else { const z0p = Math.min(az, bz) + (a - Math.min(0, len)), z1p = z0p + pw; bbox('planks', ax - 0.035, 0.02, z0p, ax + 0.035, h, z1p, col, pb, true, undefined, true); plankTop('planks', ax - 0.035, z0p, ax + 0.035, z1p, h, 0.14, col, false); }
+        const p0 = Math.min(alongX ? ax : az, alongX ? bx : bz) + (a - Math.min(0, len));
+        if (postAt.some((pp) => p0 < pp + 0.22 && p0 + pw > pp - 0.22)) continue;
+        if (alongX) { const x0p = Math.min(ax, bx) + (a - Math.min(0, len)), x1p = x0p + pw; bbox('planks', x0p, 0.02, az - 0.035, x1p, h, az + 0.035, col, pb, true); plankTop('planks', x0p, az - 0.035, x1p, az + 0.035, h, 0.14, col, true); }
+        else { const z0p = Math.min(az, bz) + (a - Math.min(0, len)), z1p = z0p + pw; bbox('planks', ax - 0.035, 0.02, z0p, ax + 0.035, h, z1p, col, pb, true); plankTop('planks', ax - 0.035, z0p, ax + 0.035, z1p, h, 0.14, col, false); }
       }
-      // posts every ~2.6 m + both ends
-      const np = Math.max(1, Math.round(L / 2.6));
       for (let k = 0; k <= np; k++) { const f = k / np; post(alongX ? ax + (bx - ax) * f : ax, alongX ? az : az + (bz - az) * f, FH + 0.05); }
     }
     // gate: big posts with a crossbar sign board over the opening
     const gx = d.yard[2];
-    for (const z of d.gate) { bbox('wood', gx - 0.32, 0, z - 0.32, gx + 0.32, 3.4, z + 0.32, [0.95, 0.88, 0.82], 0.08, true, undefined, true); bbox('roof', gx - 0.4, 3.4, z - 0.4, gx + 0.4, 3.62, z + 0.4, [1, 1, 1], 0.06); }
+    for (const z of d.gate) { bbox('wood', gx - 0.32, 0, z - 0.32, gx + 0.32, 3.4, z + 0.32, [0.95, 0.88, 0.82], 0.08, true); bbox('roof', gx - 0.4, 3.4, z - 0.4, gx + 0.4, 3.62, z + 0.4, [1, 1, 1], 0.06); }
     bbox('wood', gx - 0.2, 2.75, d.gate[0], gx + 0.2, 3.1, d.gate[1], [0.95, 0.88, 0.82], 0.06);
     bbox('planks', gx + 0.2, 2.25, -31.4, gx + 0.32, 2.75, -28.6, [1.15, 0.55, 0.45], 0.04); // red sign board
   }
@@ -298,10 +325,10 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const TW: V = [0.9, 0.82, 0.76];
     for (const x of [-69.5, -66, -62.5, -59]) {
       bbox('wood', x - 0.14, eave - 0.42, z0 + t, x + 0.14, eave - 0.12, z1 - t, TW, 0.04); // tie beam
-      bbox('wood', x - 0.12, eave - 0.12, zm - 0.12, x + 0.12, ridge - 0.3, zm + 0.12, TW, 0.035, false, undefined, true); // king post
+      bbox('wood', x - 0.12, eave - 0.12, zm - 0.12, x + 0.12, ridge - 0.3, zm + 0.12, TW, 0.035, false); // king post
       for (const s2 of [-1, 1]) {
         const ze = s2 < 0 ? z0 + t : z1 - t;
-        beam('wood', [x, under(ze), ze], [x, under(zm) , zm], 0.22, 0.26, TW, [1, 0, 0]); // rafter
+        beam('wood', [x, under(ze), ze], [x, under(zm + s2 * 0.12), zm + s2 * 0.12], 0.22, 0.26, TW, [1, 0, 0]); // rafter (stops at the king post)
         const zh = zm + s2 * (zm - z0) * 0.5; beam('wood', [x, eave - 0.12, zm + s2 * 0.12], [x, under(zh), zh], 0.18, 0.18, TW, [1, 0, 0]); // strut
       }
     }
@@ -323,7 +350,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     for (const x of [a, c - 0.1]) for (const z of [b, e - 0.1]) bbox('flat', x, 0, z, x + 0.1, h, z + 0.1, UP, 0.02);
     const levels = [0.12, h * 0.4, h * 0.75, h - 0.06];
     for (const y of levels) {
-      bbox('flat', a, y, b, c, y + 0.08, b + 0.08, BEAM, 0.015); bbox('flat', a, y, e - 0.08, c, y + 0.08, e, BEAM, 0.015);
+      bbox('flat', a + 0.012, y, b + 0.012, c - 0.012, y + 0.08, b + 0.092, BEAM, 0.015); bbox('flat', a + 0.012, y, e - 0.092, c - 0.012, y + 0.08, e - 0.012, BEAM, 0.015);
       bbox('planks', a + 0.05, y + 0.08, b + 0.05, c - 0.05, y + 0.12, e - 0.05, [1, 0.95, 0.9], 0.01, false);
     }
     // stock: small boxes and paint tins on the lower three shelves (seeded)
@@ -344,7 +371,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
   for (const p of d.pallets) for (let k = 0; k < p.n; k++) {
     const y = k * 0.15, tn = 0.9 + rnd() * 0.15, PC: V = [tn, tn * 0.93, tn * 0.85];
     for (const dz of [-0.42, 0, 0.42]) bbox('wood', p.x - 0.6, y, p.z + dz - 0.06, p.x + 0.6, y + 0.1, p.z + dz + 0.06, PC, 0.015);
-    for (let i = 0; i < 5; i++) { const x = p.x - 0.6 + 0.04 + i * 0.27; bbox('planks', x, y + 0.1, p.z - 0.5, x + 0.2, y + 0.15, p.z + 0.5, PC, 0.012, false, undefined, true); }
+    for (let i = 0; i < 5; i++) { const x = p.x - 0.6 + 0.04 + i * 0.27; bbox('planks', x, y + 0.1, p.z - 0.5, x + 0.2, y + 0.15, p.z + 0.5, PC, 0.012, false); }
   }
   // ---- wooden barrels: bulging staves, dark iron hoops, plank lid
   for (const [bi, br] of d.barrels.entries()) {
@@ -368,12 +395,12 @@ export function buildDepotGeo(d: Depot, q: Quality) {
       bbox('wood', x0c, y, z0c, x1c, y + e, z0c + e, F, 0.025); bbox('wood', x0c, y, z1c - e, x1c, y + e, z1c, F, 0.025);
       bbox('wood', x0c, y, z0c + e, x0c + e, y + e, z1c - e, F, 0.025); bbox('wood', x1c - e, y, z0c + e, x1c, y + e, z1c - e, F, 0.025);
     }
-    for (const x of [x0c, x1c - e]) for (const z of [z0c, z1c - e]) bbox('wood', x, y0c + e, z, x + e, y1c - e, z + e, F, 0.025, true, undefined, true);
+    for (const x of [x0c, x1c - e]) for (const z of [z0c, z1c - e]) bbox('wood', x, y0c + e, z, x + e, y1c - e, z + e, F, 0.025, true);
     // diagonal braces on the four sides (flat strips just outside the panels)
     const bw = e * 0.55, o = 0.035;
     const diag = (A: V, Bv: V, perp: V, out: V) => poly('wood', [
       [A[0] - perp[0] * bw, A[1] - perp[1] * bw, A[2] - perp[2] * bw], [A[0] + perp[0] * bw, A[1] + perp[1] * bw, A[2] + perp[2] * bw],
-      [Bv[0] + perp[0] * bw, Bv[1] + perp[1] * bw, Bv[2] + perp[2] * bw], [Bv[0] - perp[0] * bw, Bv[1] - perp[1] * bw, Bv[2] - perp[2] * bw]], F, null, out);
+      [Bv[0] + perp[0] * bw, Bv[1] + perp[1] * bw, Bv[2] + perp[2] * bw], [Bv[0] - perp[0] * bw, Bv[1] - perp[1] * bw, Bv[2] - perp[2] * bw]], F, null, out, { g: norm(sub(Bv, A)) });
     const ya = y0c + e, yb = y1c - e, k = 0.7071;
     for (const [z, sz] of [[z0c - o + 0.03, -1], [z1c + o - 0.03, 1]] as [number, number][]) diag([x0c + e, ya, z], [x1c - e, yb, z], [k, -k, 0], [0, 0, sz]);
     for (const [x, sx] of [[x0c - o + 0.03, -1], [x1c + o - 0.03, 1]] as [number, number][]) diag([x, ya, z1c - e], [x, yb, z0c + e], [0, -k, -k], [sx, 0, 0]);
@@ -409,7 +436,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     if (mx > IN[0] && mx < IN[2] && mz > IN[1] && mz < IN[3]) continue; // the plank floor covers the inside
     gb.i.push(a, c, b, b, c, e); // counter-clockwise seen from above
   }
-  return bufs;
+  return { bufs, faces };
 }
 
 /** layout writes counter-clockwise triangles; Babylon's front face is the other order. */
@@ -421,7 +448,7 @@ export class DepotView {
   constructor(scene: any, map: MapData, q: Quality) {
     const BB = BABYLON;
     if (!map.depot) return;
-    for (const [m, b] of buildDepotGeo(map.depot, q)) {
+    for (const [m, b] of buildDepotGeo(map.depot, q).bufs) {
       if (!b.i.length) continue;
       const mesh = new BB.Mesh('toon_' + m, scene), vd = new BB.VertexData();
       vd.positions = b.p; vd.normals = b.n; vd.uvs = b.uv; vd.colors = b.c; vd.indices = flip(b.i);

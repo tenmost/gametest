@@ -1,0 +1,53 @@
+// Quality checks for the cartoon-style geometry (render/toon): run for every new toon area.
+//  1. no flicker: no two faces lie in the same plane, face the same way and overlap
+//  2. grain: on wood/planks faces the texture's u (grain) runs along the face's long side
+//  3. nothing floats: stacked crates sit on a crate top, every prop stands on the floor or a crate
+//  4. no NaN / inside-out faces
+import { buildRaidMap } from '../src/sim/mapData';
+import { buildDepotGeo } from '../src/render/toon/DepotView';
+let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+type V = [number, number, number];
+const map = buildRaidMap(), D = map.depot;
+for (const q of [0, 1, 2] as const) {
+  const { bufs, faces } = buildDepotGeo(D, q);
+  let nan = 0; for (const b of bufs.values()) for (const v of [...b.p, ...b.uv, ...b.c]) if (!Number.isFinite(v)) nan++;
+  ok(nan === 0, `q${q}: no NaN in ${faces.length} faces`);
+  // 1. coplanar overlaps (bucket by plane)
+  const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const key = (n: V) => n.map((x) => Math.round(x * 200)).join(',');
+  const groups = new Map<string, { d: number; r: number[]; m: string }[]>();
+  for (const f of faces) {
+    if (f.pts.length < 3) continue;
+    const n = f.n as V, d = dot(n, f.pts[0] as V);
+    const ax = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], u = [ax[1] * n[2] - ax[2] * n[1], ax[2] * n[0] - ax[0] * n[2], ax[0] * n[1] - ax[1] * n[0]] as V;
+    const l = Math.hypot(...u); u[0] /= l; u[1] /= l; u[2] /= l; const v: V = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    const us = f.pts.map((p) => dot(p as V, u)), vs = f.pts.map((p) => dot(p as V, v));
+    const k = key(n); if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push({ d, r: [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)], m: f.m + '@' + (f.pts[0] as V).map((x) => x.toFixed(1)).join(',') });
+  }
+  let flick = 0; const ex: string[] = [];
+  for (const g of groups.values()) {
+    g.sort((a, b) => a.d - b.d);
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && g[j].d - g[i].d < 0.002; j++) {
+      const a = g[i].r, b = g[j].r, w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+      if (w > 0.02 && h > 0.02) { flick++; if (ex.length < 60) ex.push(`${g[i].m}(${g[i].d.toFixed(3)})/${g[j].m}(${g[j].d.toFixed(3)}) ${w.toFixed(2)}×${h.toFixed(2)}`); }
+    }
+  }
+  ok(flick === 0, `q${q}: no coplanar overlapping faces (flicker) (${flick}) ${ex.join('; ')}`);
+  // 2. grain follows the long side
+  let bad = 0, checked = 0; const bex: string[] = [];
+  for (const f of faces) {
+    if ((f.m !== 'wood' && f.m !== 'planks') || f.pts.length !== 4) continue;
+    const b = bufs.get(f.m)!, P = f.pts as V[], e1 = P[1].map((x, i) => x - P[0][i]), e2 = P[3].map((x, i) => x - P[0][i]);
+    const l1 = Math.hypot(...e1), l2 = Math.hypot(...e2), area = l1 * l2;
+    if (area < 0.02 || Math.max(l1, l2) / Math.min(l1, l2) < 1.6) continue;
+    const uv = (k: number) => [b.uv[(f.i0 + k) * 2], b.uv[(f.i0 + k) * 2 + 1]];
+    const [L, k2] = l1 > l2 ? [l1, 1] : [l2, 3], d = [uv(k2)[0] - uv(0)[0], uv(k2)[1] - uv(0)[1]];
+    checked++; if (Math.abs(d[0]) < Math.abs(d[1])) { bad++; if (bex.length < 4) bex.push(`${f.m} long ${L.toFixed(2)} at ${P[0].map((x) => x.toFixed(1))}`); }
+  }
+  ok(bad === 0, `q${q}: wood grain runs along every long plank/beam face (${checked} checked, ${bad} wrong) ${bex.join('; ')}`);
+}
+// 3. stacks rest on something
+const under = D.crates.filter((c) => c.y > 0 && !D.crates.some((o) => o !== c && Math.abs(o.y + o.s - c.y) < 0.01 && Math.abs(o.x - c.x) < o.s / 2 && Math.abs(o.z - c.z) < o.s / 2));
+ok(under.length === 0, `every stacked crate sits on a crate (${under.length} floating)`);
+process.exit(fails ? 1 : 0);

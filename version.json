@@ -1,6 +1,19 @@
 {
-  "current": "1.107.0",
+  "current": "1.107.1",
   "releases": [
+    {
+      "v": "1.107.1",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Depot polish",
+      "new": [],
+      "fixed": [
+        "Wood grain now runs along every plank, beam, post, brace and barrel stave in the cartoon depot",
+        "The tin roof ridges now run down the slope like a real roof",
+        "Removed flickering where door frames, roof beams, racks, fence rails and window bars met",
+        "Fence corner posts are no longer doubled, and fence planks stop at the posts"
+      ]
+    },
     {
       "v": "1.107.0",
       "game": "extraction-raid",
