@@ -197,13 +197,16 @@ for (const seed of [1, 2, 3]) {
   ok(p.hp === 100, 'moving out of the ring during the windup avoids the slam');
 }
 {
-  const { w, p, run, put } = setup(10, (e) => e.kind === 'boss');
+  // Pick a raid where the boss has an open 10 m lane (the chamber's crates block some directions).
+  let S: ReturnType<typeof setup> | null = null, dirs: number[][] = [];
+  for (let seed = 10; seed < 40 && !dirs.length; seed++) {
+    S = setup(seed, (e) => e.kind === 'boss'); const bb = S.w.ai.enemies[0], nv = (S.w.ai as any).nav;
+    dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => nv.lineWalkable(bb.pos, { x: bb.pos.x + dx * 10, y: 0, z: bb.pos.z + dz * 10 }));
+  }
+  const { w, p, run, put } = S!;
   const b = w.ai.enemies[0];
-  // Pick an open 10 m lane from the boss (market shelves block some directions).
-  const nav = (w.ai as any).nav;
-  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => nav.lineWalkable(b.pos, { x: b.pos.x + dx * 10, y: 0, z: b.pos.z + dz * 10 }));
   const [dx, dz] = dirs[0];
-  b.state = 'chase'; b.target = 1; b.seesTarget = true; b.awareness = 1.2; b.cds = { volley: 1e9, slam: 1e9 }; b.lastSeen = 0; b.yaw = Math.atan2(dx, dz);
+  b.state = 'chase'; b.target = 1; b.seesTarget = true; b.awareness = 1.2; b.cds = { volley: 1e9, slam: 1e9, weapon: 1e9 }; b.lastSeen = 0; b.yaw = Math.atan2(dx, dz);
   put(b.pos.x + dx * 10, b.pos.z + dz * 10);
   let waited = 0; while (!b.attack && waited < 1.5) { run(0.05); waited += 0.05; }
   const charging = b.attack?.def.id === 'charge';

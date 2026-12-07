@@ -542,11 +542,22 @@ export class EnemySystem {
     const res = moveBody(e.pos, r, h, v3(dx, -0.05, dz), near);
     // Keep enemies out of extraction zones even if pushed.
     if (!this.nav.walkableAt(e.pos.x, e.pos.z) && this.nav.walkableAt(e.prevPos.x, e.prevPos.z)) { e.pos.x = e.prevPos.x; e.pos.z = e.prevPos.z; return true; }
-    // Soft separation from players.
-    for (const p of this.w.players.values()) {
-      if (p.status !== 'alive') continue;
-      const d = d2(p.pos, e.pos), min = r + 0.35;
-      if (d < min && d > 0.001) { e.pos.x += ((e.pos.x - p.pos.x) / d) * (min - d); e.pos.z += ((e.pos.z - p.pos.z) / d) * (min - d); }
+    // Bodies are solid: players can't be walked through (full push), other enemies share the push.
+    // The push goes through the wall collision too, so nobody is shoved into a wall.
+    let px = 0, pz = 0;
+    const sep = (x: number, z: number, y: number, hh: number, min: number, share: number) => {
+      if (y > e.pos.y + h - 0.1 || e.pos.y > y + hh - 0.1) return; // one stands on top of the other
+      const dx = e.pos.x - x, dz = e.pos.z - z, d = Math.hypot(dx, dz);
+      if (d >= min) return;
+      if (d < 1e-3) { px += Math.sin(e.id) * (min - d) * share; pz += Math.cos(e.id) * (min - d) * share; return; }
+      px += (dx / d) * (min - d) * share; pz += (dz / d) * (min - d) * share;
+    };
+    for (const p of this.w.players.values()) if (p.status === 'alive') sep(p.pos.x, p.pos.z, p.pos.y, this.w.height(p), r + 0.3 + 0.02, 1);
+    for (const o of this.enemies) if (o !== e && o.state !== 'dead' && Math.abs(o.pos.x - e.pos.x) < 2 && Math.abs(o.pos.z - e.pos.z) < 2) sep(o.pos.x, o.pos.z, o.pos.y, this.height(o), r + 0.38 * o.type.scale, 0.5);
+    if (px || pz) {
+      const bx = e.pos.x, bz = e.pos.z;
+      moveBody(e.pos, r, h, v3(px, 0, pz), near);
+      if (!this.nav.walkableAt(e.pos.x, e.pos.z) && this.nav.walkableAt(bx, bz)) { e.pos.x = bx; e.pos.z = bz; }
     }
     return res.hitX || res.hitZ;
   }

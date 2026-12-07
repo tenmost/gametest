@@ -11,7 +11,7 @@ import { ExtractInfo, consumeRequirements, insideZone, requirementsMet } from '.
 import * as Inv from './inventory';
 import type { InvAction, Inventory, SlotRef } from './inventory';
 import { Rng, makeRng } from './rng';
-import type { ExtractPoint, LootTier, MapData } from './mapData';
+import type { Box, ExtractPoint, LootTier, MapData } from './mapData';
 import { V3, clamp, copy, forward, segBox, v3 } from './math';
 import { BoxGrid, isFree, moveBody } from './physics';
 import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
@@ -537,7 +537,31 @@ export class World {
     if (r.hitCeiling && p.vel.y > 0) p.vel.y = 0;
     if (r.hitX) p.vel.x = 0;
     if (r.hitZ) p.vel.z = 0;
+    this.bodyBlock(p, H, boxes);
     this.footsteps(p, held, cmd.moveZ);
+  }
+
+  /** Living enemies and other players are solid: walking into one pushes you back out (through the wall
+   *  collision, so never into a wall). Runs on the online guest's own body too, so it bumps the same way. */
+  bodyBlock(p: PlayerState, H: number, boxes: Box[]) {
+    let px = 0, pz = 0;
+    const sep = (x: number, z: number, y: number, hh: number, min: number) => {
+      if (p.pos.y > y + hh - 0.15 || y > p.pos.y + H - 0.1) return; // standing on top / passing over
+      const dx = p.pos.x - x, dz = p.pos.z - z, d = Math.hypot(dx, dz);
+      if (d >= min) return;
+      if (d < 1e-3) { px -= Math.sin(p.yaw) * (min - d); pz -= Math.cos(p.yaw) * (min - d); return; }
+      px += (dx / d) * (min - d); pz += (dz / d) * (min - d);
+    };
+    for (const e of this.ai?.enemies ?? []) {
+      if (e.state === 'dead' || Math.abs(e.pos.x - p.pos.x) > 2.5 || Math.abs(e.pos.z - p.pos.z) > 2.5) continue;
+      sep(e.pos.x, e.pos.z, e.pos.y, 1.8 * e.type.scale, PLAYER.radius + 0.38 * e.type.scale);
+    }
+    for (const o of this.players.values()) if (o !== p && o.status === 'alive') sep(o.pos.x, o.pos.z, o.pos.y, this.height(o), PLAYER.radius * 2);
+    if (!px && !pz) return;
+    moveBody(p.pos, PLAYER.radius, H, v3(px, 0, pz), boxes);
+    // stop pushing into the body you bumped (no sliding speed build-up)
+    const L = Math.hypot(px, pz), nx = px / L, nz = pz / L, into = p.vel.x * nx + p.vel.z * nz;
+    if (into < 0) { p.vel.x -= into * nx; p.vel.z -= into * nz; }
   }
 
   private footsteps(p: PlayerState, held: number, mz: number) {

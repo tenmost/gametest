@@ -1,6 +1,20 @@
 {
-  "current": "1.95.0",
+  "current": "1.96.0",
   "releases": [
+    {
+      "v": "1.96.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: solid bodies",
+      "new": [
+        "Players and enemies are solid now: you bump into them instead of running through them, and they can block a doorway",
+        "Friends in online raids bump into each other too",
+        "Enemies no longer stack on top of each other when they chase you in a group"
+      ],
+      "fixed": [
+        "You could run straight through enemies and other players"
+      ]
+    },
     {
       "v": "1.95.0",
       "game": "extraction-raid",
