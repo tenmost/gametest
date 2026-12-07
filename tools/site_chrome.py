@@ -47,7 +47,7 @@ def chrome():
             '<button class="jjBurger" id="jjBurger" type="button" aria-label="Menu" aria-controls="jjSide" aria-expanded="false"><span></span><span></span><span></span></button>'
             '<a class="jjLogo jjKeep" href="/" aria-label="joyjoy.gg home"><b>JOYJOY<i>.gg</i></b>'
             '<small>ENJOY GOOD GAMES</small></a>'
-            '<nav class="jjNav" aria-label="Main"><a href="/">Games</a><a href="/#top3">Leaderboard</a><a href="/about/">About</a></nav>'
+            '<nav class="jjNav" aria-label="Main"><a href="/">Games</a><a href="/about/">About</a></nav>'
             '<span class="jjTheme" data-theme-slot></span><span class="jjSp"></span>'
             '<span class="jjMe" id="jjMe"><a class="jjLogin" href="/account/">LOG IN</a></span>'
             '</div></header>\n'

@@ -1,6 +1,19 @@
 {
-  "current": "1.136.0",
+  "current": "1.136.1",
   "releases": [
+    {
+      "v": "1.136.1",
+      "game": "site",
+      "date": "2026-12-07",
+      "title": "Simpler start page",
+      "new": [
+        "The start page is simpler: a short title, the game categories and all games"
+      ],
+      "fixed": [
+        "The start page no longer shows a log in box when you are already logged in",
+        "No more single-game spotlight or leaderboard on the start page — every game is shown equally"
+      ]
+    },
     {
       "v": "1.136.0",
       "game": "extraction-raid",
