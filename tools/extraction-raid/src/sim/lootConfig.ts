@@ -28,14 +28,13 @@ const WEAPON_BONUS = { critChance: [0.03, 0.15], critMult: [1.4, 2.0], armorPen:
 export const STAT_RANGES: Record<string, StatRanges> = {
   // Melee: no projectile stats.
   axe: { core: { damage: [30, 46], speed: [0.9, 1.2], recovery: [0.9, 1.25], durability: [70, 150] }, bonus: { ...WEAPON_BONUS } },
-  // Bow vs Stone Shooter: similar damage / velocity / range / accuracy. The bow is drawn (hold + release);
-  // the shooter fires the moment you tap, then needs `fireDelay` seconds before the next shot
-  // (1.0 s on a weak roll, 0.7 s at best — never full-auto). It hits slightly softer and is a touch
-  // less accurate, so damage per second ends up about equal.
-  bow: { core: { damage: [32, 48], speed: [0.9, 1.15], velocity: [46, 58], accuracy: [0.86, 0.98], range: [32, 50], durability: [70, 150] },
-    bonus: { ...WEAPON_BONUS, recovery: [0.9, 1.25] } },
+  // Arrow Thrower (id 'bow') vs Stone Shooter: both fire the moment you tap, then need `fireDelay` seconds
+  // ("Time between shots") before the next one — never full-auto. Stone Shooter 1.0 s → 0.7 s at best;
+  // the Arrow Thrower hits harder and is more accurate but waits 1.1 s → 0.8 s, so damage per second is about equal.
+  bow: { core: { damage: [32, 48], fireDelay: [0.8, 1.1], velocity: [46, 58], accuracy: [0.86, 0.98], range: [32, 50], durability: [70, 150] },
+    bonus: { ...WEAPON_BONUS } },
   stone_shooter: { core: { damage: [28, 43], fireDelay: [0.7, 1.0], velocity: [45, 56], accuracy: [0.84, 0.96], range: [30, 48], durability: [60, 140] },
-    bonus: { ...WEAPON_BONUS, recovery: [0.9, 1.25] } },
+    bonus: { ...WEAPON_BONUS } },
   // Armour: reduction applies to all damage on its zone; projectile / melee protection add on top.
   wood_armor: { core: { reduction: [0.1, 0.18], durability: [50, 100], weight: [6, 9], moveMod: [-0.03, -0.01] }, bonus: { projProt: [0.04, 0.1], meleeProt: [0, 0.04] } },
   leather_armor: { core: { reduction: [0.12, 0.2], durability: [70, 130], weight: [3, 5], moveMod: [-0.01, 0] }, bonus: { projProt: [0, 0.05], meleeProt: [0.05, 0.11] } },

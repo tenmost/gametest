@@ -2,12 +2,12 @@
 // bracers of the armour you wear). Rebuilt only when the weapon or armour changes. Everything is parented
 // to the camera and drawn in the viewmodel rendering group (never clips into walls).
 //  • Axe: right hand on the haft, windup → strike → recover from the sim's swing timer.
-//  • Bow: left hand on the grip, right hand pulls the string back with the draw, arrow on the string.
-//  • Stone Thrower: both hands (rear grip + front peg); drawing cranks the lever back and turns the gear
-//    wheels; firing snaps the lever, whirls the wheels and kicks the body back.
+//  • Arrow Thrower + Stone Thrower: both hands (rear grip + front peg); a tap fires at once: the body kicks
+//    back, the side lever / crank whirls and the Stone Thrower's gear wheels spin; the Arrow Thrower's drum
+//    turns one notch and the next arrow appears on the rail when it is ready to fire again.
 import { Geo } from './geo';
 import { T, atlasMaterial } from './atlas';
-import { buildWeapon, THROWER_PIVOTS, type WeaponId } from './weapons';
+import { buildWeapon, PIVOTS, type WeaponId } from './weapons';
 import { gearOf } from './character';
 import { RARITY_ACCENT, tierOf } from './outfits';
 import type { ItemStack } from '../../sim/items';
@@ -53,9 +53,10 @@ export interface FPState {
 export class FirstPerson {
   private root: any; private key = '';
   private meshes: any[] = [];
-  private w: any = null; private spin: any = null; private lever: any = null; private string: any = null;
-  private armR: any = null; private armL: any = null; private arrow: any = null; private str: any = null;
+  private w: any = null; private spin: any = null; private lever: any = null;
+  private armR: any = null; private armL: any = null; private arrow: any = null;
   private spinV = 0; private spinA = 0; private kick = 0; private leverK = 0; private prevCd = 0;
+  private drum = 0; private drumT = 0;
 
   constructor(private scene: any, camera: any, private layer: number, private arrowTemplate: any, private keyLight?: any) {
     this.root = new BABYLON.TransformNode('fpRoot', scene);
@@ -72,7 +73,7 @@ export class FirstPerson {
     if (this.keyLight) this.keyLight.includedOnlyMeshes = this.keyLight.includedOnlyMeshes.filter((m: any) => !this.meshes.includes(m));
     for (const m of this.meshes) m.dispose();
     for (const n of [this.w, this.armR, this.armL]) n?.dispose();
-    this.meshes = []; this.w = this.spin = this.lever = this.string = this.armR = this.armL = this.arrow = this.str = null;
+    this.meshes = []; this.w = this.spin = this.lever = this.armR = this.armL = this.arrow = null;
   }
 
   private rebuild(s: FPState) {
@@ -86,14 +87,12 @@ export class FirstPerson {
     const p = buildWeapon(id, tier);
     this.w = new BB.TransformNode('fpW', sc); this.w.parent = this.root;
     const body = this.add(p.body.toMesh('fpBody', sc, mat)); body.parent = this.w;
-    if (p.spin) { this.spin = this.add(p.spin.toMesh('fpSpin', sc, mat)); this.spin.parent = this.w; this.spin.position.set(...THROWER_PIVOTS.spin); }
-    if (p.lever) { this.lever = this.add(p.lever.toMesh('fpLever', sc, mat)); this.lever.parent = this.w; this.lever.position.set(...THROWER_PIVOTS.lever); }
-    if (p.string) {
-      this.str = p.string;
-      this.string = this.add(BB.MeshBuilder.CreateLines('fpString', { points: this.stringPts(0), updatable: true }, sc));
-      this.string.color = new BB.Color3(0.92, 0.9, 0.82); this.string.parent = this.w;
+    const pv = PIVOTS[id];
+    if (p.spin && pv) { this.spin = this.add(p.spin.toMesh('fpSpin', sc, mat)); this.spin.parent = this.w; this.spin.position.set(...pv.spin); }
+    if (p.lever && pv) { this.lever = this.add(p.lever.toMesh('fpLever', sc, mat)); this.lever.parent = this.w; this.lever.position.set(...pv.lever); }
+    if (s.kind === 'bow') { // the next arrow lies in the groove (tip at the front, scaled to the weapon)
       this.arrow = this.add(this.arrowTemplate.clone('fpArrow')); this.arrow.isVisible = true; this.arrow.parent = this.w;
-      this.arrow.position.x = 0.014;
+      this.arrow.position.set(0, 0.135, 0.5); this.arrow.scaling.setAll(0.55);
     }
     const arm = (left: boolean) => {
       const n = new BB.TransformNode(left ? 'fpArmL' : 'fpArmR', sc);
@@ -105,8 +104,6 @@ export class FirstPerson {
     if (s.kind === 'axe') {
       this.place(this.armR, [0, -0.03, 0], [0.25, -0.6, -0.75]);
       this.armL.setEnabled(false);
-    } else if (s.kind === 'bow') {
-      this.place(this.armL, [0, -0.01, -0.015], [-0.45, -0.35, -0.85]);
     } else {
       this.place(this.armR, [0, -0.06, -0.03], [0.3, -0.55, -0.8]);
       this.place(this.armL, [0, -0.1, 0.27], [-0.55, -0.55, -0.65]);
@@ -119,11 +116,6 @@ export class FirstPerson {
     n.position.set(...p);
     if (!n.rotationQuaternion) n.rotationQuaternion = BB.Quaternion.Identity();
     BB.Quaternion.FromUnitVectorsToRef(BB.Vector3.Up(), d, n.rotationQuaternion);
-  }
-
-  private stringPts(pull: number) {
-    const BB = BABYLON, s = this.str!;
-    return [new BB.Vector3(...s.top), new BB.Vector3(s.nock[0], s.nock[1], s.nock[2] - pull), new BB.Vector3(...s.bottom)];
   }
 
   /** Call every frame. Returns true while something is shown. */
@@ -140,26 +132,25 @@ export class FirstPerson {
       w.position.set(0.3 - 0.14 * strike, -0.33 + bob + (t < 0.25 ? 0.06 * ease(t / 0.25) : 0), 0.5);
       w.rotation.set(rx, -0.35, 0.3 + 0.4 * strike);
       w.scaling.setAll(0.6);
-    } else if (s.kind === 'bow') {
-      const k = Math.max(Math.min(1, s.draw * 2), s.aim);
-      w.position.set(lerp(0.24, 0.03, k), lerp(-0.16, -0.1, k) + bob, lerp(0.72, 0.6, k));
-      w.rotation.set(0, lerp(0.15, 0.04, k), lerp(-0.4, -0.08, k));
-      w.scaling.setAll(0.7);
-      const pull = ease(s.draw) * 0.5;
-      BABYLON.MeshBuilder.CreateLines('fpString', { points: this.stringPts(pull), instance: this.string });
-      this.arrow.isVisible = s.hasAmmo && s.cooldown === 0;
-      this.arrow.position.z = this.str.nock[2] - pull + 0.8;
-      this.place(this.armR, [0.02, -0.01, this.str.nock[2] - pull - 0.03], [0.55, -0.15, -0.82]);
     } else {
       const k = Math.max(Math.min(1, s.draw * 2), s.aim);
-      if (s.cooldown > this.prevCd + 0.01) { this.spinV = 28; this.kick = 1; this.leverK = 0; } // fired
+      const fired = s.cooldown > this.prevCd + 0.01;
+      if (fired) { this.spinV = 28; this.kick = 1; this.leverK = 0; this.drumT += Math.PI / 3; }
       this.prevCd = s.cooldown;
       this.kick = Math.max(0, this.kick - dt * 5);
-      this.leverK = s.draw > 0 ? lerp(this.leverK, ease(s.draw), Math.min(1, dt * 12)) : Math.max(0, this.leverK - dt * 9);
-      this.spinV += ((s.draw > 0 ? 3 + 5 * s.draw : 0) - this.spinV) * Math.min(1, dt * 2.5);
+      this.spinV += (0 - this.spinV) * Math.min(1, dt * 2.5);
       this.spinA += this.spinV * dt;
-      this.spin.rotation.x = this.spinA;
-      this.lever.rotation.x = -1.4 * this.leverK + 0.5 * this.kick;
+      if (s.kind === 'bow') {
+        // drum clicks round one notch, the crank wheel whirls; the next arrow shows once it can fire again
+        this.drum += (this.drumT - this.drum) * Math.min(1, dt * 10);
+        this.spin.rotation.z = this.drum;
+        this.lever.rotation.x = this.spinA * 0.6;
+        if (this.arrow) this.arrow.isVisible = s.hasAmmo && s.cooldown === 0;
+      } else {
+        this.leverK = Math.max(0, this.leverK - dt * 9);
+        this.spin.rotation.x = this.spinA;
+        this.lever.rotation.x = -1.4 * this.leverK + 0.5 * this.kick;
+      }
       const kb = ease(this.kick);
       w.position.set(lerp(0.27, 0.1, k), lerp(-0.3, -0.29, k) + bob + kb * 0.02, lerp(0.62, 0.55, k) - kb * 0.07);
       w.rotation.set(lerp(-0.32, -0.08, k) + kb * 0.18, lerp(-0.32, -0.06, k), lerp(-0.08, 0, k));

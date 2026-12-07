@@ -628,21 +628,11 @@ export class World {
       this.noise(p.pos, NOISE.meleeSwing, p.id);
     }
 
-    // Stone Shooter: fires the moment you press (one shot per tap, no draw bar, never full-auto),
-    // then waits its rolled "time between shots". Bow: hold to draw, release to shoot.
+    // Arrow Thrower + Stone Shooter: fire the moment you press (one shot per tap, no draw bar, never
+    // full-auto), then wait the weapon's rolled "time between shots".
     const ammoDef = this.ammoFor(p);
-    if (!ammoDef) { p.drawing = false; p.draw = 0; }
-    else if (weapon === 'shooter') {
-      p.drawing = false; p.draw = 0;
-      if ((pressed & Btn.Fire) && p.cooldown === 0 && this.count(p, ammoDef) > 0) this.shoot(p, 1);
-    }
-    else if (fire && this.count(p, ammoDef) > 0 && p.cooldown === 0) {
-      p.drawing = true;
-      p.draw = Math.min(1, p.draw + (dt / BOW.drawTime) * this.weaponStats(p).speed);
-    } else if (p.drawing) {
-      if (!fire && p.draw >= BOW.minDraw) this.shoot(p);
-      p.drawing = false; p.draw = 0;
-    }
+    p.drawing = false; p.draw = 0;
+    if (ammoDef && (pressed & Btn.Fire) && p.cooldown === 0 && this.count(p, ammoDef) > 0) this.shoot(p, 1);
 
     // Pick up stuck arrows by walking over them.
     for (let i = this.arrows.length - 1; i >= 0; i--) {
@@ -680,7 +670,7 @@ export class World {
     };
     this.arrows.push(a);
     this.removeItem(p, ammoDef, 1);
-    p.cooldown = ITEMS[w.def].weapon === 'shooter' ? stat(w, 'fireDelay') : BOW.cooldown / stat(w, 'recovery');
+    p.cooldown = stat(w, 'fireDelay');
     this.wearWeapon(p);
     this.events.push({ type: 'arrowFired', owner: p.id, arrow: a.id, power: drawn });
   }

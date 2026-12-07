@@ -30,7 +30,7 @@ export function weaponIdOf(st: ItemStack | null | undefined): WeaponId | null {
 /** How each weapon sits in the hand (relative to the hand bone). */
 const HOLD: Record<WeaponId, { hand: 'handL' | 'handR'; p: [number, number, number]; r: [number, number, number] }> = {
   axe: { hand: 'handR', p: [0, -0.085, 0.01], r: [Math.PI / 2, 0, 0] },
-  bow: { hand: 'handL', p: [0, -0.08, 0.0], r: [Math.PI / 2, 0, 0] },
+  bow: { hand: 'handR', p: [0, -0.085, 0.02], r: [Math.PI / 2, 0, 0] }, // Arrow Thrower: held like the Stone Thrower
   stone_shooter: { hand: 'handR', p: [0, -0.085, 0.02], r: [Math.PI / 2, 0, 0] },
 };
 
@@ -52,7 +52,7 @@ export class CharacterView {
   setWeapon(st: ItemStack | null) {
     if (this.weaponMesh) { this.keyLight && (this.keyLight.includedOnlyMeshes = this.keyLight.includedOnlyMeshes.filter((m: any) => m !== this.weaponMesh)); this.weaponMesh.dispose(); this.weaponMesh = null; }
     const id = weaponIdOf(st);
-    this.weaponKind = !id ? 'none' : id === 'axe' ? (this.opt.heavy ? 'heavy' : 'axe') : id === 'bow' ? 'bow' : 'shooter';
+    this.weaponKind = !id ? 'none' : id === 'axe' ? (this.opt.heavy ? 'heavy' : 'axe') : 'shooter'; // both ranged weapons: two-handed, shoulder-aimed
     if (!id || !st) return;
     const tier = tierOf(st.rarity);
     const m = weaponSolid(id, tier).toMesh('wpn', this.scene, atlasMaterial(this.scene, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]));

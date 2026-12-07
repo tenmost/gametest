@@ -94,13 +94,14 @@ export function stat(st: ItemStack | null | undefined, k: StatKey): number {
   if (v === undefined && k === 'fireDelay') return fireDelayOf(st);
   return v ?? DEFAULTS[k] ?? 0;
 }
-/** Shooters made before v1.97.0 have an "attack speed" (1.12–1.4) instead of a time between shots:
- *  the same roll quality maps onto 1.0 s … 0.7 s. Other weapons: 1 s. */
+/** Ranged weapons made before v1.97.0 / v1.98.0 have an "attack speed" instead of a time between shots:
+ *  the same roll quality maps onto the new range (shooter speed 1.12–1.4 → 1.0–0.7 s, bow 0.9–1.15 → 1.1–0.8 s). */
+const OLD_SPEED: Record<string, [number, number]> = { stone_shooter: [1.12, 1.4], bow: [0.9, 1.15] };
 function fireDelayOf(st: ItemStack) {
-  const sp = st.stats?.speed;
-  if (st.def !== 'stone_shooter' || sp === undefined) return 1;
-  const q = Math.min(1, Math.max(0, (sp - 1.12) / 0.28));
-  return Math.round((1 - 0.3 * q) * 1000) / 1000;
+  const sp = st.stats?.speed, old = OLD_SPEED[st.def], r = STAT_RANGES[st.def]?.core.fireDelay;
+  if (sp === undefined || !old || !r) return r ? r[1] : 1;
+  const q = Math.min(1, Math.max(0, (sp - old[0]) / (old[1] - old[0])));
+  return Math.round((r[1] - (r[1] - r[0]) * q) * 1000) / 1000;
 }
 export const maxDurability = (st: ItemStack) => st.stats?.durability ?? 0;
 export const isBroken = (st: ItemStack) => !!st.stats && (st.dur ?? 0) <= 0;
@@ -158,7 +159,7 @@ export function compareStats(st: ItemStack, other: ItemStack | null): StatLine[]
 export function summary(st: ItemStack) {
   if (!st.stats) return '';
   const d = ITEMS[st.def];
-  if (d.weapon === 'shooter') return `${stat(st, 'damage').toFixed(0)} dmg · ${stat(st, 'fireDelay').toFixed(2)} s/shot`;
+  if (d.weapon === 'shooter' || d.weapon === 'bow') return `${stat(st, 'damage').toFixed(0)} dmg · ${stat(st, 'fireDelay').toFixed(2)} s/shot`;
   if (d.weapon) return `${stat(st, 'damage').toFixed(0)} dmg · ×${stat(st, 'speed').toFixed(2)} speed`;
   if (d.material) return `${(stat(st, 'reduction') * 100).toFixed(0)}% reduction · ${stat(st, 'weight').toFixed(1)} kg`;
   return '';

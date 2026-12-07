@@ -2,9 +2,14 @@
 const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 
 export const ITEM_ICONS: Record<string, string> = {
-  bow: svg(`<path d="M15 5 C38 14 38 34 15 43" fill="none" stroke="#a8703a" stroke-width="4" stroke-linecap="round"/>
-    <line x1="15" y1="5" x2="15" y2="43" stroke="#e8e2d0" stroke-width="1.4"/>
-    <rect x="25" y="20" width="6" height="8" rx="2" fill="#3a2a1c"/>`),
+  // Arrow Thrower (id 'bow'): stock pointing up-right, short prod across the front, revolving arrow drum on top.
+  bow: svg(`<path d="M9 41 L35 15" stroke="#8a5a34" stroke-width="6" stroke-linecap="round"/>
+    <path d="M24 6 Q36 14 44 26" fill="none" stroke="#b0825a" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M24 6 L29 21 L44 26" fill="none" stroke="#e8e2d0" stroke-width="1.3"/>
+    <circle cx="24" cy="24" r="6.5" fill="#6a4226" stroke="#9aa0a6" stroke-width="2"/>
+    <circle cx="24" cy="24" r="1.8" fill="#d6b37a"/>
+    <path d="M33 17 L41 9" stroke="#d6b37a" stroke-width="1.8"/><path d="M39 7 L43 7 L43 11 Z" fill="#c9ced3"/>
+    <path d="M12 37 l-3 7" stroke="#3f2a1a" stroke-width="4" stroke-linecap="round"/>`),
   axe: svg(`<line x1="13" y1="41" x2="31" y2="15" stroke="#a8703a" stroke-width="4.5" stroke-linecap="round"/>
     <path d="M26 8 L40 14 L35 25 L23 19 Z" fill="#b9c2ca" stroke="#6f7880" stroke-width="1.5"/>`),
   arrows: svg([14, 24, 34].map((x) => `<line x1="${x}" y1="12" x2="${x}" y2="42" stroke="#d6b37a" stroke-width="2.6"/>

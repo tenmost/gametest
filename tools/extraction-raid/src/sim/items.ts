@@ -57,12 +57,13 @@ const def = (d: Omit<ItemDef, 'w' | 'h' | 'rarity'> & Partial<Pick<ItemDef, 'w' 
   ({ w: 1, h: 1, rarity: 'common', ...d });
 
 export const ITEMS: Record<string, ItemDef> = {
-  bow: def({ id: 'bow', name: 'Bow', short: 'BOW', category: 'weapon', maxStack: 1, color: '#8b5a2b', shape: 'bow',
-    equip: ['primary', 'secondary'], weapon: 'bow', ammo: 'arrows', equipment: true, h: 4,
-    description: 'Recurve bow. Hold to draw, release to shoot. Hard-hitting, best for headshots. Uses arrows.' }),
+  // id stays 'bow' so saved items keep working; it looks and handles like a small crossbow now.
+  bow: def({ id: 'bow', name: 'Arrow Thrower', short: 'ATH', category: 'weapon', maxStack: 1, color: '#8b5a2b', shape: 'shooter',
+    equip: ['primary', 'secondary'], weapon: 'bow', ammo: 'arrows', equipment: true, h: 3,
+    description: 'Handmade crossbow with a revolving arrow drum. Tap to shoot. Hits harder than the Stone Shooter, a little slower between shots. Uses arrows.' }),
   stone_shooter: def({ id: 'stone_shooter', name: 'Stone Shooter', short: 'STN', category: 'weapon', maxStack: 1, color: '#9a6a3c', shape: 'shooter',
     equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'stones', equipment: true, h: 3,
-    description: 'Handmade wooden launcher with a twisted-sinew band. Quicker to reload than a bow, slightly less punch. Uses stones.' }),
+    description: 'Handmade wooden launcher with a twisted-sinew band. Tap to shoot. Quicker between shots than the Arrow Thrower, slightly less punch. Uses stones.' }),
   axe: def({ id: 'axe', name: 'Axe', short: 'AXE', category: 'weapon', maxStack: 1, color: '#9aa3ab', shape: 'axe',
     equip: ['melee', 'primary', 'secondary'], weapon: 'axe', equipment: true, h: 3,
     description: 'Hatchet. Short-range swings, strongest to the head.' }),

@@ -60,13 +60,13 @@ for (const [name, vp] of [['phone', { width: 844, height: 390 }], ['tablet', { w
   const s1 = await me(pg);
   ok(s1.mz > 0.5 && Math.hypot(s1.x - s0.x, s1.z - s0.z) > 0.5, `joystick moves player (${Math.hypot(s1.x - s0.x, s1.z - s0.z).toFixed(2)} m)`);
   ok(Math.abs(s1.yaw - s0.yaw) > 0.2, `swipe rotates camera while moving (Δyaw ${(s1.yaw - s0.yaw).toFixed(2)})`);
-  ok(s1.fire && s1.draw > 0.3, `fire held draws the bow while moving + looking (draw ${s1.draw.toFixed(2)})`);
+  ok(s1.fire && s1.arrows === s0.arrows - 1 && s1.draw === 0, `FIRE tap shoots at once while moving + looking (arrows ${s0.arrows}→${s1.arrows}, no draw bar)`);
   await touch('touchEnd', [{ x: joy.x, y: joy.y - 50, id: 1 }, { x: lookP.x + 80, y: lookP.y, id: 2 }]);
   await pg.waitForTimeout(50);
   await touch('touchEnd', []);
   await pg.waitForTimeout(200);
   const s2 = await me(pg);
-  ok(s2.arrows === s0.arrows - 1 && !s2.fire && s2.mz === 0, `release shoots one arrow, movement stops (arrows ${s0.arrows}→${s2.arrows})`);
+  ok(s2.arrows === s0.arrows - 1 && !s2.fire && s2.mz === 0, `holding FIRE did not keep shooting; release stops movement (arrows ${s0.arrows}→${s2.arrows})`);
 
   // 2. Finger on a button does not rotate camera
   const jump = await center(pg, '#touch .tb.jump');

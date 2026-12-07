@@ -60,13 +60,13 @@ const N = 200000;
     let t = 0; const M = 20000;
     for (let i = 0; i < M; i++) {
       const s = rollItem(def, RARITIES[i % 5], rng);
-      const cycle = def === 'stone_shooter' ? stat(s, 'fireDelay') : BOW.drawTime / stat(s, 'speed') + BOW.cooldown / stat(s, 'recovery');
+      const cycle = stat(s, 'fireDelay');
       t += (stat(s, 'damage') * stat(s, 'accuracy')) / cycle;
     }
     return t / M;
   };
   const b = dps('bow'), s = dps('stone_shooter');
-  const cyc = (def: string) => def === 'bow' ? BOW.drawTime + BOW.cooldown : STAT_RANGES[def].core.fireDelay!.reduce((a, c) => a + c) / 2;
+  const cyc = (def: string) => STAT_RANGES[def].core.fireDelay!.reduce((a, c) => a + c) / 2;
   const rof = (def: string) => 1 / cyc(def);
   ok(Math.abs(b - s) / b < 0.08, `bow and stone shooter are closely balanced (expected DPS ${b.toFixed(1)} vs ${s.toFixed(1)})`);
   ok(rof('stone_shooter') > rof('bow') && STAT_RANGES.stone_shooter.core.damage![1] < STAT_RANGES.bow.core.damage![1], 'shooter fires a bit faster, bow hits a bit harder');

@@ -58,7 +58,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await pg.waitForTimeout(2200);
   ok(await pg.isVisible('#results.show') && /Successfully extracted/i.test(await pg.textContent('#results h1')), `results: "${await pg.textContent('#results h1')}"`);
   const rsTxt = (await pg.textContent('#results .rs-card')).replace(/\s+/g, ' ');
-  ok(/Extracted equipment/.test(rsTxt) && /Bow/.test(rsTxt) && !/Gold watch/.test(rsTxt) && !/Total earnings/.test(rsTxt), `results list extracted gear, no money: ${rsTxt.slice(0, 160)}`);
+  ok(/Extracted equipment/.test(rsTxt) && /Arrow Thrower/.test(rsTxt) && !/Gold watch/.test(rsTxt) && !/Total earnings/.test(rsTxt), `results list extracted gear, no money: ${rsTxt.slice(0, 160)}`);
   await pg.screenshot({ path: `/tmp/uitest/${name}-results-extracted.png` });
   await tap('.rs-go'); await pg.waitForTimeout(200); await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(300);
   const kit = await G(() => { const g = window.__game; return { watch: g.world.count(g.me, 'watch'), bow: !!g.me.inv.equip.primary, time: g.world.raidTimeLeft }; });

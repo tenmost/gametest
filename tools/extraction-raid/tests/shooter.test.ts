@@ -1,4 +1,4 @@
-// Stone Shooter fire rate (Dec 2026, Dainis): no draw bar — a tap fires at once, one shot per tap (never full-auto),
+// Arrow Thrower + Stone Shooter fire rate (Dec 2026, Dainis): no draw bar — a tap fires at once, one shot per tap (never full-auto),
 // then the rolled "time between shots" (1.0 s weak … 0.7 s best) must pass before the next tap fires.
 import { buildRaidMap } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
@@ -46,3 +46,20 @@ ok(stat(old, 'fireDelay') === 0.7 && !compareStats(old, null).some((l) => l.key 
 // faster shooter wins against slower in the comparison
 const slow = { ...gun, stats: { ...gun.stats!, fireDelay: 0.95 } };
 ok(compareStats(gun, slow).find((l) => l.key === 'fireDelay')!.delta > 0, 'a shorter time between shots is marked better');
+
+// Arrow Thrower (item id 'bow'): same tap-to-fire, 1.1 s → 0.8 s, renamed, no "draw"
+{
+  const w2 = new World(map, 5); w2.ai.enemies = []; (w2.ai as any).update = () => {};
+  const q = w2.addPlayer(1, 4)!;
+  const at = rollItem('bow', 'common', rng); at.stats!.fireDelay = 1.0; q.inv.equip.primary = at; w2.addItem(q, 'arrows', 10);
+  const st2 = (n: number, buttons = 0) => { for (let i = 0; i < n; i++) w2.step(SIM_DT, new Map([[1, { seq: ++seq, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons, weapon: 0 }]])); };
+  const fired = () => w2.drainEvents().filter((e) => e.type === 'arrowFired').length;
+  st2(5); fired();
+  st2(1, Btn.Fire); ok(fired() === 1 && q.draw === 0, 'Arrow Thrower: one tap shoots an arrow at once');
+  st2(Math.round(2 / SIM_DT), Btn.Fire); ok(fired() === 0, 'Arrow Thrower: holding does not keep firing');
+  st2(1); st2(1, Btn.Fire); ok(fired() === 1 && w2.count(q, 'arrows') === 8, 'Arrow Thrower: next tap after the delay fires, uses arrows');
+  let lo2 = 9, hi2 = 0; for (let i = 0; i < 20000; i++) { const v = stat(rollItem('bow', RARITIES[i % 5], rng), 'fireDelay'); lo2 = Math.min(lo2, v); hi2 = Math.max(hi2, v); }
+  ok(lo2 >= 0.8 && hi2 <= 1.1, `Arrow Thrower time between shots 0.80–1.10 s (rolled ${lo2.toFixed(2)}–${hi2.toFixed(2)})`);
+  const oldBow = { def: 'bow', qty: 1, uid: 'ob', rarity: 'epic' as const, stats: { damage: 40, speed: 0.9, velocity: 50, accuracy: 0.9, range: 40, durability: 100, recovery: 1.2 }, dur: 100 };
+  ok(stat(oldBow, 'fireDelay') === 1.1 && !compareStats(oldBow, null).some((l) => l.key === 'speed' || l.key === 'recovery'), 'old bows: slowest draw → 1.10 s, old draw/recovery stats hidden');
+}

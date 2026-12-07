@@ -1,6 +1,21 @@
 {
-  "current": "1.97.0",
+  "current": "1.98.0",
   "releases": [
+    {
+      "v": "1.98.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: the bow is now the Arrow Thrower",
+      "new": [
+        "The bow is now the Arrow Thrower: a handmade crossbow with a revolving arrow drum and a crank wheel that turn when you shoot",
+        "It fires the moment you tap, one arrow per tap — no more holding to draw",
+        "Its \"Time between shots\" is rolled per weapon: 1.1 s on a weak one, down to 0.8 s on the best. It hits harder than the Stone Shooter",
+        "The FIRE button on phones says FIRE for both ranged weapons"
+      ],
+      "fixed": [
+        "Bows you already own become Arrow Throwers and keep their stats"
+      ]
+    },
     {
       "v": "1.97.0",
       "game": "extraction-raid",

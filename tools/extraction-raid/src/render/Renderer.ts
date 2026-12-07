@@ -288,8 +288,9 @@ export class Renderer {
     if (d.weapon) {
       const id = d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
       t = weaponSolid(id as any, tier).toMesh('lt_' + key, sc, mat);
-      t.rotation.set(d.weapon === 'shooter' ? 0 : Math.PI / 2, 0, d.weapon === 'shooter' ? 0 : Math.PI / 2); // lie flat
-      t.position.y = d.weapon === 'shooter' ? 0.1 : 0.04;
+      const ranged = d.weapon === 'shooter' || d.weapon === 'bow';
+      t.rotation.set(ranged ? 0 : Math.PI / 2, 0, ranged ? 0 : Math.PI / 2); // lie flat
+      t.position.y = ranged ? 0.1 : 0.04;
     } else {
       const kind = d.category === 'helmet' ? 'helmet' : 'armor';
       t = gearSolid(kind, { material: d.material as any, tier }).toMesh('lt_' + key, sc, mat);

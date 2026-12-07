@@ -129,8 +129,8 @@ for (const wd of WEAPONS) {
   const w = new World(map, 31); const e = w.ai.enemies.find((x) => x.kind === 'bandit')!;
   const weak = copyWeapon('bow', 'weak'); weak.stats!.damage = 32; w.ai.equipWeapon(e, weak); const d1 = e.attacks[0].damage;
   const strong = copyWeapon('bow', 'strong'); strong.stats!.damage = 48; w.ai.equipWeapon(e, strong); const dB = e.attacks[0].damage;
-  const fast = copyWeapon('bow', 'fast'); fast.stats!.speed = 1.15; w.ai.equipWeapon(e, fast); const wf = e.attacks[0].windup;
-  const slow = copyWeapon('bow', 'slow'); slow.stats!.speed = 0.9; w.ai.equipWeapon(e, slow); const ws = e.attacks[0].windup;
+  const fast = copyWeapon('bow', 'fast'); fast.stats!.fireDelay = 0.8; w.ai.equipWeapon(e, fast); const wf = e.attacks[0].windup;
+  const slow = copyWeapon('bow', 'slow'); slow.stats!.fireDelay = 1.1; w.ai.equipWeapon(e, slow); const ws = e.attacks[0].windup;
   ok(dB > d1 && wf < ws, `rolled stats change enemy attacks (damage ${d1} → ${dB}, draw ${ws.toFixed(2)} s → ${wf.toFixed(2)} s)`);
 }
 

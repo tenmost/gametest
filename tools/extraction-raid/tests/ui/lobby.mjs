@@ -44,7 +44,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await pg.evaluate(() => window.__dev.gear(['bow', 'stone_shooter', 'leather_armor', 'steel_armor'])); await pg.waitForTimeout(80);
   let pr = await P();
   const ids = all(pr).filter((s) => s.uid).map((s) => s.uid);
-  ok(new Set(ids).size === ids.length && pr.stash.filter(Boolean).every((s) => s.rarity === 'common' && s.stats), 'every stash item is a unique Common instance with stats');
+  ok(new Set(ids).size === ids.length && pr.stash.filter(Boolean).every((s) => s.def === 'bandage' || (s.rarity === 'common' && s.stats)), 'every stash item is a unique Common instance with stats');
   // Stash: equip bow (drag on PC / tap on touch) + steel armour (double-click / tap), pack the shooter
   await tap('[data-sec=stash]'); await pg.waitForTimeout(80);
   const si = async (def) => (await P()).stash.findIndex((s) => s && s.def === def);
@@ -71,7 +71,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await pg.screenshot({ path: `/tmp/uitest/${name}-stash.png` });
   // Play → enter raid
   await tap('[data-sec=play]'); await pg.waitForTimeout(60);
-  ok(/Primary weapon\s*Bow/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')), 'Play screen shows the bow in the loadout');
+  ok(/Primary weapon\s*Arrow Thrower/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')), 'Play screen shows the bow in the loadout');
   await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(300);
   const g = await pg.evaluate(() => { const g = window.__game; return { bow: g.me.inv.equip.primary?.uid, armor: g.me.inv.equip.armor?.def, arrows: g.world.count(g.me, 'arrows'), stones: g.world.count(g.me, 'stones'), lobby: document.getElementById('lobby').classList.contains('show') }; });
   ok(g.bow === bowUid && g.armor === 'steel_armor' && g.arrows === 20 && g.stones === 24 && !g.lobby, 'raid starts with the prepared loadout + 20 arrows + 24 stones');
@@ -83,7 +83,7 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   await pg.evaluate(() => { window.__game.me.extracting.t = 14.6; });
   await pg.waitForTimeout(2000);
   const txt = (await pg.textContent('#results')).replace(/\s+/g, ' ');
-  ok(/Successfully extracted/i.test(txt) && /Extracted equipment/.test(txt) && /Bow/.test(txt) && !/Gold watch/.test(txt) && !/Total earnings/.test(txt), `results list gear, no money, no legacy items: ${txt.slice(0, 150)}…`);
+  ok(/Successfully extracted/i.test(txt) && /Extracted equipment/.test(txt) && /Arrow Thrower/.test(txt) && !/Gold watch/.test(txt) && !/Total earnings/.test(txt), `results list gear, no money, no legacy items: ${txt.slice(0, 150)}…`);
   await pg.screenshot({ path: `/tmp/uitest/${name}-results.png` });
   await tap('.rs-go'); await pg.waitForTimeout(200);
   pr = await P();
@@ -94,12 +94,12 @@ for (const [name, opts] of [['pc', { viewport: { width: 1280, height: 720 } }], 
   ok(!again.ok && all(await P()).filter((s) => s.uid === loot.uid).length === 1, 'no second settlement possible (no duplication)');
   // Persistence across reload
   await pg.reload(); await pg.waitForTimeout(300);
-  ok(/Primary weapon\s*Bow/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')) && JSON.stringify(all(await P()).find((s) => s.uid === loot.uid)) === JSON.stringify(loot), 'loadout and item stats survive a page reload');
+  ok(/Primary weapon\s*Arrow Thrower/.test((await pg.textContent('.lb-lo')).replace(/\s+/g, ' ')) && JSON.stringify(all(await P()).find((s) => s.uid === loot.uid)) === JSON.stringify(loot), 'loadout and item stats survive a page reload');
   // Death: loadout lost, stash safe
   const stashBefore = JSON.stringify((await P()).stash);
   await tap('[data-act=enter]'); await pg.waitForTimeout(150); await pg.evaluate(() => { if (window.__game) window.__game.world.ai.enemies.length = 0; }); await pg.waitForTimeout(200);
   await pg.evaluate(() => window.__game.world.devKill(1)); await pg.waitForTimeout(1600);
-  ok(/Killed in action/i.test(await pg.textContent('#results h1')) && /Bow/.test(await pg.textContent('#results')), 'death results list lost bow');
+  ok(/Killed in action/i.test(await pg.textContent('#results h1')) && /Arrow Thrower/.test(await pg.textContent('#results')), 'death results list lost bow');
   await tap('.rs-go'); await pg.waitForTimeout(150);
   pr = await P();
   ok(!pr.loadout.equip.primary && !pr.loadout.equip.armor && !pr.loadout.equip.melee && JSON.stringify(pr.stash) === stashBefore, 'death: loadout gone, stash untouched');

@@ -1,16 +1,16 @@
 // WEAPON MODELS built in code, one look per rarity tier (0 common … 4 legendary):
 //  • Axe: tapered wooden haft, wrapped grip, bearded steel head; rare+ back spike, epic double bit + runes,
 //    legendary gold inlay + glowing edge.
-//  • Bow: recurve limbs, leather grip, nocks; epic horn layers, legendary gold tips + glowing runes.
+//  • Arrow Thrower (item id 'bow'): crossbow-like stock + short recurve prod, revolving arrow drum, crank wheel.
 //  • Stone Thrower: chunky handcrafted wooden body, open hopper full of stones, leather bindings, iron bands
 //    and rivets, two-handed grips, a launch tube, and decorative WOODEN GEAR WHEELS underneath + a side lever
 //    that move when it fires (separate parts so they can animate).
-// Local space: grip at the origin. Axe/bow: +Y up the handle / bow; Stone Thrower: +Z forward (muzzle).
+// Local space: grip at the origin. Axe: +Y up the handle; Arrow / Stone Thrower: +Z forward (muzzle).
 import { Geo, type V3, shade } from './geo';
 import { T } from './atlas';
 
 export type WeaponId = 'axe' | 'bow' | 'stone_shooter';
-export interface WeaponParts { body: Geo; spin?: Geo; lever?: Geo; string?: { top: V3; bottom: V3; nock: V3 } }
+export interface WeaponParts { body: Geo; spin?: Geo; lever?: Geo }
 
 const TIER = {
   wood: ['#b0825a', '#8a5a34', '#6a4226', '#4a2e1c', '#5a2016'],
@@ -23,7 +23,7 @@ const TIER = {
 export function buildWeapon(id: WeaponId, tier: number): WeaponParts {
   tier = Math.max(0, Math.min(4, tier | 0));
   if (id === 'axe') return { body: axe(tier) };
-  if (id === 'bow') return bow(tier);
+  if (id === 'bow') return arrowThrower(tier);
   return thrower(tier);
 }
 
@@ -55,22 +55,69 @@ function axe(t: number) {
   return g;
 }
 
-// ---------------------------------------------------------------- BOW
-function bow(t: number): WeaponParts {
-  const g = new Geo(), wood = TIER.wood[t], grip = TIER.grip[t], trim = TIER.trim[t];
-  // recurve limb profile (y up, z = toward the target is +Z; limbs bend back toward the archer (−Z) then recurve)
-  const limb = (s: 1 | -1): V3[] => [[0, s * 0.07, 0.0], [0, s * 0.2, -0.04], [0, s * 0.33, -0.075], [0, s * 0.45, -0.07], [0, s * 0.53, -0.03], [0, s * 0.57, 0.02]];
-  const radii = [0.024, 0.021, 0.017, 0.013, 0.01, 0.008];
+// ---------------------------------------------------------------- ARROW THROWER (fictional, handcrafted crossbow-ish)
+// Wooden stock along +Z, a short recurve "prod" across the front with its string cocked back, an arrow groove on
+// top and a REVOLVING DRUM of arrows above the stock (spin: turns one notch per shot, around Z) + a side crank
+// wheel (lever: whirls when firing, around X). Same grips as the Stone Thrower (rear pistol grip + front peg).
+function arrowThrower(t: number): WeaponParts {
+  const g = new Geo(), wood = TIER.wood[t], dark = shade(wood, 0.7), strap = t === 0 ? '#5a4030' : TIER.grip[t];
+  const iron = t >= 4 ? '#e0b040' : t >= 2 ? TIER.metal[t] : '#7a7066', ironT = t >= 2 ? T.METAL : T.RUST, trim = TIER.trim[t];
+  // stock + butt + groove rail
+  g.box(0.075, 0.085, 0.6, { p: [0, 0.075, 0.12] }, { c: wood, t: T.PLANK, uv: [1, 1] }, { bev: 0.02, top: [0.9, 0.9] });
+  g.box(0.1, 0.15, 0.09, { p: [0, 0.055, -0.19], r: [0.12, 0, 0] }, { c: dark, t: T.WOOD }, { bev: 0.025 });
+  g.box(0.03, 0.014, 0.5, { p: [0, 0.122, 0.17] }, { c: shade(dark, 0.8), t: T.WOOD }, { bev: 0.004 });
+  for (const s of [-1, 1]) g.box(0.012, 0.02, 0.5, { p: [s * 0.022, 0.125, 0.17] }, { c: iron, t: ironT }, { bev: 0.004 }); // groove edges
+  // front block + prod (recurve limbs across X, swept back, metal tips)
+  g.box(0.11, 0.1, 0.07, { p: [0, 0.085, 0.44] }, { c: dark, t: T.WOOD }, { bev: 0.02 });
+  const limb = (s: 1 | -1): V3[] => [[s * 0.04, 0.1, 0.44], [s * 0.13, 0.1, 0.43], [s * 0.22, 0.1, 0.395], [s * 0.29, 0.1, 0.35], [s * 0.325, 0.1, 0.335], [s * 0.345, 0.1, 0.35]];
   for (const s of [-1, 1] as const) {
-    g.tube(limb(s), radii, {}, { c: wood, t: T.WOOD, uv: [1, 2] });
-    if (t >= 3) g.tube(limb(s).map((p) => [0, p[1] * 0.98, p[2] + 0.012] as V3).slice(0, 4), [0.012, 0.012, 0.01, 0.008], {}, { c: '#e8dcc0', t: T.PLAIN }); // horn belly
-    if (t >= 1) g.box(0.026, 0.03, 0.026, { p: [0, s * 0.565, 0.018] }, { c: t >= 4 ? '#e0b040' : trim, t: T.METAL }, { bev: 0.006 }); // nock
-    if (t >= 4) g.box(0.012, 0.05, 0.006, { p: [0.016, s * 0.3, -0.07] }, { c: TIER.glow[t], t: T.GLOW }, { bev: 0.002 });
+    g.tube(limb(s), [0.024, 0.021, 0.017, 0.013, 0.011, 0.009], {}, { c: shade(wood, 1.12), t: T.WOOD, uv: [1, 2] });
+    g.box(0.028, 0.028, 0.03, { p: [s * 0.335, 0.1, 0.34] }, { c: t >= 4 ? '#e0b040' : trim, t: T.METAL }, { bev: 0.006 });
+    g.tube([[s * 0.33, 0.1, 0.335], [s * 0.15, 0.115, 0.17], [0, 0.125, 0.07]], [0.0045, 0.0045, 0.0045], {}, { c: '#e8e2d0', t: T.PLAIN }, { sides: 4 }); // cocked string
+    g.box(0.016, 0.06, 0.02, { p: [s * 0.06, 0.1, 0.44] }, { c: strap, t: T.LEATHER }, { bev: 0.005 }); // limb lashing
+    if (t >= 4) g.box(0.06, 0.012, 0.006, { p: [s * 0.2, 0.125, 0.395], r: [0, s * 0.35, 0] }, { c: TIER.glow[t], t: T.GLOW }, { bev: 0.002 });
   }
-  g.box(0.046, 0.17, 0.05, { p: [0, 0, 0] }, { c: grip, t: T.WRAP, uv: [1, 2] }, { bev: 0.014 });
-  g.box(0.02, 0.02, 0.035, { p: [0.02, 0.07, 0.02] }, { c: trim, t: T.METAL }, { bev: 0.005 }); // arrow rest
-  if (t >= 2) for (const y of [-0.09, 0.09]) g.cyl(0.03, 0.03, 0.018, { p: [0, y, 0] }, { c: trim, t: T.METAL }, { sides: 8 });
-  return { body: g, string: { top: [0, 0.57, 0.02], bottom: [0, -0.57, 0.02], nock: [0, 0, 0.02] } };
+  g.box(0.05, 0.03, 0.03, { p: [0, 0.13, 0.065] }, { c: iron, t: ironT }, { bev: 0.006 }); // string catch
+  // drum bracket (the drum itself spins) + front sight
+  for (const z of [0.09, 0.27]) g.box(0.02, 0.07, 0.02, { p: [0, 0.155, z] }, { c: iron, t: ironT }, { bev: 0.005 });
+  g.box(0.012, 0.035, 0.012, { p: [0, 0.155, 0.47] }, { c: iron, t: ironT }, { bev: 0.003 });
+  // leather bindings, iron bands + rivets
+  for (const z of [-0.08, 0.2]) g.box(0.085, 0.1, 0.026, { p: [0, 0.075, z] }, { c: strap, t: T.LEATHER }, { bev: 0.008 });
+  for (const s of [-1, 1]) for (const z of [0.0, 0.36]) {
+    g.box(0.01, 0.075, 0.05, { p: [s * 0.04, 0.075, z] }, { c: iron, t: ironT }, { bev: 0.003 });
+    g.ball(0.008, 0.008, 0.008, { p: [s * 0.046, 0.075, z] }, { c: shade(iron, 1.2), t: T.METAL }, { seg: 5 });
+  }
+  // grips: rear pistol grip + trigger guard, front peg
+  g.box(0.042, 0.14, 0.055, { p: [0, -0.05, -0.02], r: [-0.28, 0, 0] }, { c: dark, t: T.WRAP, uv: [1, 2] }, { bev: 0.014 });
+  g.box(0.012, 0.012, 0.07, { p: [0, -0.02, 0.05] }, { c: iron, t: ironT }, { bev: 0.003 });
+  g.cyl(0.021, 0.025, 0.12, { p: [0, -0.04, 0.27] }, { c: wood, t: T.WOOD }, { sides: 8 });
+  g.ball(0.028, 0.02, 0.028, { p: [0, -0.105, 0.27] }, { c: iron, t: ironT }, { seg: 6 });
+  g.box(0.03, 0.03, 0.03, { p: [0.05, 0.06, 0.02] }, { c: iron, t: ironT }, { bev: 0.006 }); // crank hub
+  // rarity details
+  if (t >= 1) g.box(0.012, 0.06, 0.05, { p: [-0.05, 0.06, -0.19] }, { c: TIER.grip[t], t: T.CLOTH }, { bev: 0.004 }); // painted badge
+  if (t >= 3) for (const z of [0.12, 0.3]) g.box(0.082, 0.01, 0.03, { p: [0, 0.112, z] }, { c: '#c0c4e0', t: T.METAL }, { bev: 0.003 });
+  if (t >= 4) g.ball(0.02, 0.02, 0.014, { p: [0, 0.09, 0.478] }, { c: '#ff6a3a', t: T.GLOW }, { seg: 6 });
+
+  // ---- SPIN: revolving drum of 6 arrows (axis = Z through the origin)
+  const spin = new Geo(), L = 0.16;
+  spin.cyl(0.03, 0.03, L, { r: [Math.PI / 2, 0, 0] }, { c: shade(wood, 1.05), t: T.WOOD }, { sides: 8 });
+  for (const z of [-L / 2, L / 2]) {
+    spin.cyl(0.058, 0.058, 0.016, { p: [0, 0, z], r: [Math.PI / 2, 0, 0] }, { c: iron, t: ironT }, { sides: 12 });
+    if (t >= 4) spin.cyl(0.06, 0.06, 0.006, { p: [0, 0, z + Math.sign(z) * 0.01], r: [Math.PI / 2, 0, 0] }, { c: '#ffcf5a', t: T.GLOW }, { sides: 12 });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2, x = Math.cos(a) * 0.043, y = Math.sin(a) * 0.043;
+    spin.cyl(0.006, 0.006, L + 0.06, { p: [x, y, 0.01], r: [Math.PI / 2, 0, 0] }, { c: '#d6b37a', t: T.WOOD }, { sides: 4 });
+    spin.cyl(0.011, 0, 0.03, { p: [x, y, L / 2 + 0.055], r: [Math.PI / 2, 0, 0] }, { c: '#7d848b', t: T.METAL }, { sides: 4 });
+    spin.box(0.004, 0.022, 0.03, { p: [x, y, -L / 2 - 0.025], r: [0, 0, a] }, { c: '#f1f1f1', t: T.PLAIN });
+  }
+  // ---- LEVER: side crank wheel with a handle (axis = X through the origin)
+  const lever = new Geo();
+  lever.cyl(0.045, 0.045, 0.014, { r: [0, 0, Math.PI / 2] }, { c: shade(wood, 1.08), t: T.WOOD }, { sides: 10 });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; lever.box(0.016, 0.016, 0.016, { p: [0, Math.cos(a) * 0.05, Math.sin(a) * 0.05], r: [a, 0, 0] }, { c: dark, t: T.WOOD }, { bev: 0.004 }); }
+  lever.box(0.01, 0.012, 0.06, { p: [0.012, 0, 0.03] }, { c: iron, t: ironT }, { bev: 0.003 });
+  lever.cyl(0.009, 0.009, 0.035, { p: [0.03, 0, 0.058], r: [0, 0, Math.PI / 2] }, { c: dark, t: T.WOOD }, { sides: 6 });
+  return { body: g, spin, lever };
 }
 
 // ---------------------------------------------------------------- STONE THROWER (fictional, handcrafted)
@@ -132,16 +179,19 @@ function thrower(t: number): WeaponParts {
   lever.ball(0.02, 0.02, 0.02, { p: [0.01, 0.1, 0] }, { c: dark, t: T.WOOD }, { seg: 6 });
   return { body: g, spin, lever };
 }
-/** Where the animated parts sit on the Stone Thrower body. */
+/** Where the animated parts sit on the body. Stone Thrower: gear wheels spin around X; Arrow Thrower: the drum
+ *  turns around Z (one notch per shot), the crank wheel around X. */
 export const THROWER_PIVOTS = { spin: [0, -0.06, 0.115] as V3, lever: [0.085, 0.09, 0.0] as V3, muzzle: [0, 0.1, 0.57] as V3 };
+export const ARROW_PIVOTS = { spin: [0, 0.205, 0.18] as V3, lever: [0.065, 0.06, 0.02] as V3, muzzle: [0, 0.125, 0.5] as V3 };
+export const PIVOTS: Partial<Record<WeaponId, { spin: V3; lever: V3; muzzle: V3 }>> = { stone_shooter: THROWER_PIVOTS, bow: ARROW_PIVOTS };
 
 /** Merge parts into one geometry (held by NPCs / loot: no moving parts needed). */
 export function weaponSolid(id: WeaponId, tier: number): Geo {
   const p = buildWeapon(id, tier), g = new Geo();
   g.merge(p.body);
-  if (p.spin) { const s = new Geo(); s.merge(p.spin); offset(s, THROWER_PIVOTS.spin); g.merge(s); }
-  if (p.lever) { const s = new Geo(); s.merge(p.lever); offset(s, THROWER_PIVOTS.lever); g.merge(s); }
-  if (p.string) g.box(0.006, 1.14, 0.006, { p: [0, 0, 0.02] }, { c: '#e8e2d0', t: T.PLAIN }, { bev: 0.002 });
+  const pv = PIVOTS[id];
+  if (p.spin && pv) { const s = new Geo(); s.merge(p.spin); offset(s, pv.spin); g.merge(s); }
+  if (p.lever && pv) { const s = new Geo(); s.merge(p.lever); offset(s, pv.lever); g.merge(s); }
   return g;
 }
 function offset(g: Geo, o: V3) { for (let i = 0; i < g.pos.length; i += 3) { g.pos[i] += o[0]; g.pos[i + 1] += o[1]; g.pos[i + 2] += o[2]; } }

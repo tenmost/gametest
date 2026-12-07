@@ -378,7 +378,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     touch.setReload(world.canReload(me));
     touch.setAimAvailable(!!weapon);
     touch.syncToggles();
-    touch.setFireLabel(weapon === 'bow' ? 'DRAW' : weapon === 'shooter' ? 'PULL' : 'ATTACK');
+    touch.setFireLabel(weapon === 'bow' || weapon === 'shooter' ? 'FIRE' : 'ATTACK');
     const it = alive ? world.findInteractable(me) : null;
     hud.setPrompt(it ? `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
