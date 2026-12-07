@@ -1,6 +1,16 @@
 {
-  "current": "1.140.0",
+  "current": "1.140.1",
   "releases": [
+    {
+      "v": "1.140.1",
+      "game": "needle-drop",
+      "date": "2026-12-07",
+      "title": "Needle Drop: gentler wind",
+      "new": [],
+      "fixed": [
+        "The wind in Needle Drop is much softer now, and about every third needle there is no wind at all"
+      ]
+    },
     {
       "v": "1.140.0",
       "game": "needle-drop",

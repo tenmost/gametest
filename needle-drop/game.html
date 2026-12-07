@@ -161,7 +161,13 @@ function targets(){
 function newNeedle(){
   G.state = "lower"; G.stT = 0; G.needle = null;
   G.lv = G.mode==="ten" ? G.thrown*.78 : G.mode==="lives" ? G.hits*.38 : 1.2;
-  G.wind = G.lv >= 5.5 ? (Math.random()<.5?-1:1) * Math.min(520, 160 + (G.lv-5.5)*110) : 0;
+  // wind (v1.140.1, Dainis: "too strong later, does it ever calm down?"): about 1 needle in 3 is calm,
+  // the rest blow softly to medium (max ~260, was 520 and every needle)
+  G.wind = 0;
+  if(G.lv >= 5.5 && Math.random() > .35){
+    const max = 90 + Math.min(1, (G.lv-5.5)/6)*170;
+    G.wind = (Math.random()<.5?-1:1) * max * (.55 + .45*Math.random());
+  }
   layoutHoles(true);
   updHud();
 }
