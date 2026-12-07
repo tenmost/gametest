@@ -31,7 +31,8 @@ const stray = map.boxes.filter((b) => b.kind === 'shipping' && !inWH({ x: (b.min
 ok(stray.length === 0, `shipping containers outside only as extraction cover (${stray.length} stray)`);
 const berms = map.boxes.filter((b) => b.kind === 'berm' && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
 ok(berms.every((b) => Math.abs((b.min.z + b.max.z) / 2) > 70), `outside berms are only the spawn shields/dividers at the map ends (${berms.length})`);
-ok(map.lootPoints.every((l) => inWH(l.pos) || inCrash(l.pos)) && map.containers.every((c) => inWH(c.pos) || inCrash(c.pos)), `all loot + loot boxes inside the warehouse or at the UFO crash site (${map.lootPoints.length} spots, ${map.containers.length} boxes)`);
+const onTable = (p: { x: number; z: number }) => map.park.loot.some((l) => Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 0.01);
+ok(map.lootPoints.every((l) => inWH(l.pos) || inCrash(l.pos) || onTable(l.pos)) && map.containers.every((c) => inWH(c.pos) || inCrash(c.pos)), `all loot + loot boxes inside the warehouse, at the UFO crash site or on the park's picnic table (${map.lootPoints.length} spots, ${map.containers.length} boxes)`);
 
 // ---- enemies: only those inside the warehouse
 for (const seed of [1, 2, 3]) {
@@ -47,7 +48,7 @@ for (const seed of [1, 2, 3]) {
 }
 
 // ---- collision: every vehicle / prop / post is solid, nothing cuts into walls or each other
-const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes, ...KS.boxes, ...map.depot.boxes, ...map.depot2.boxes, ...map.whProps.boxes, ...map.vegetation.boxes]);
+const crashSet = new Set([...C.boxes, ...G.boxes, ...MI.boxes, ...KS.boxes, ...map.depot.boxes, ...map.depot2.boxes, ...map.whProps.boxes, ...map.vegetation.boxes, ...map.park.boxes]);
 const props = map.boxes.filter((b) => b.kind === 'prop' && !crashSet.has(b));
 ok(props.length === D.boxes.length && props.length > 30, `${props.length} collision boxes for vehicles, trolleys, bins, barriers, posts`);
 const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25) && !crashSet.has(b));

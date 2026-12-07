@@ -8,6 +8,7 @@
 // Trunks (and the low part of the big limbs) are solid 'prop' boxes: they stop players, enemies and projectiles.
 // Canopies are visual only.
 import { v3 } from './math';
+import type { Park } from './park';
 import type { Box } from './mapData';
 import type { R2 } from './district';
 
@@ -333,6 +334,8 @@ const GROUPS: [GroupKind, number, number, Dir][] = [
 
 export interface VegCtx {
   boxes: Box[];
+  /** the central park's built parts (gazebo, stone walls, flower beds) */
+  park?: Park;
   /** Ground that must stay clear (roads, driveways, pavements, the car park, compounds, exits). */
   clear: R2[];
   /** Points that need open space around them: [x, z, radius] (spawns, enemy anchors, loot). */
@@ -373,6 +376,12 @@ export const PATHS: Path[] = [
   // cross links: N1 path ↔ N2 path ↔ round the north of exit B ↔ N3 path
   { w: 1.5, pts: [[-9, 67.6], [-1, 69.6], [9.4, 68.2]] },
   { w: 1.5, pts: [[9.4, 68.2], [19, 70.8], [27.5, 75.2], [36, 78.8], [46, 79.3], [56.6, 74.2]] },
+  // central park (v1.129.0, area B): from the branch-road pavement to the east pavement, a north spur, the gazebo
+  // spur, and west past the bench south of Warehouse 2 to the gap path
+  { w: 1.8, pts: [[1.5, 41.8], [2.5, 37], [6, 33.5], [12, 31.6], [19, 30.8], [25, 27.5], [29, 24], [33.8, 23.2]] },
+  { w: 1.6, pts: [[20.8, 41.8], [20.5, 36], [19, 30.8]] },
+  { w: 1.6, pts: [[6, 33.5], [-1, 32.6], [-7.5, 31.2], [-11.5, 27.6], [-15, 25], [-21, 24.7], [-27, 24.5], [-33, 24.3], [-39.85, 24.6]] },
+  { w: 1.4, pts: [[10.6, 32], [10.5, 28.3]] },
 ];
 export const PATCHES: [number, number, number][] = [
   [-44, 74.8, 2.6], [-9, 67.6, 2.1], [9.4, 68.2, 2.3], [56.6, 74.2, 2.0], [-60, 91.5, 2.6], [24, 88, 3.0], [49, 96, 2.4], [-33, 95.5, 2.2],
@@ -405,18 +414,29 @@ const NATURE: NatItem[] = [
   // between Warehouse 2, exit B and the crash site
   ['split', 21, 63.5, 0.95, 0.5], ['rock:big', 27.5, 66, 1, 0.8], ['rock:med', 29.6, 63.8, 1, 2.1], ['curved', 1.5, 63.5, 0.9, 5.1], ['stump', 30.5, 58, 0.9, 0],
   ['tall', 72.5, 66.5, 1, 0], ['rock:big', 75.6, 61.5, 1, 1.7], ['wide', 60, 64, 0.95, 0.2], ['fallen', 64.5, 58.5, 0.9, 1.4], ['stump', 77, 57, 0.9, 0],
+  // central park (between the main shop and the branch road)
+  ['giant', 18, 24.2, 0.95, 0.9], ['wide', -22, 31, 0.95, 1.7], ['tall', -21.5, 21.8, 0.95, 0], ['tall', -2.8, 21.6, 0.9, 0], ['tall', 13, 21.6, 0.95, 0],
+  ['tall', 24, 22, 0.9, 0], ['curved', 4.5, 39, 0.9, 2.2], ['rock:big', 5.5, 28.5, 1, 0.4], ['rock:med', 4, 29.6, 1, 1.9],
+  ['rock:med', -2.5, 36.8, 1, 0.8], ['stump', 26.5, 30, 0.85, 0],
 ];
+/** Park benches + bins: [x, z, facing] (benches face a path; every bench gets a small paved pad). */
+const PARK_BENCH: [number, number, Dir][] = [[15.5, 33.5, 2], [-23.5, 22.4, 0], [22.35, 34.0, 3]];
+const PARK_BIN: [number, number, Dir][] = [[17.6, 33.5, 2], [-25.6, 22.4, 0], [22.35, 36.1, 3]];
 
 export interface Vegetation {
   trees: Tree[]; benches: Bench[]; bins: Bin[]; rocks: Rock[]; bushes: Bush[]; tufts: Tuft[];
-  paths: Path[]; patches: Patch[]; mounds: Mound[];
+  paths: Path[]; patches: Patch[]; mounds: Mound[]; park?: Park;
   boxes: Box[]; dropped: { what: string; x: number; z: number; why: string }[];
 }
 
 /** Builds every group; each item that would hit geometry, a road / pavement, an exit or an important point is left
  *  out on its own (the rest of the group stays). */
 export function buildVegetation(ctx: VegCtx): Vegetation {
-  const V: Vegetation = { trees: [], benches: [], bins: [], rocks: [], bushes: [], tufts: [], paths: PATHS, patches: [], mounds: MOUNDS, boxes: [], dropped: [] };
+  const V: Vegetation = { trees: [], benches: [], bins: [], rocks: [], bushes: [], tufts: [], paths: PATHS, patches: [], mounds: MOUNDS, park: ctx.park, boxes: [], dropped: [] };
+  const pk = ctx.park, gz = pk?.gazebo;
+  /** inside the gazebo (+ its eaves) or a flower bed: no random planting there */
+  const inPark = (x: number, z: number, r: number) => !!pk && ((gz && Math.abs(x - gz.x) < gz.half + 0.45 + r && Math.abs(z - gz.z) < gz.half + 0.45 + r)
+    || pk.beds.some((b) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r));
   const segs: [number, number, number, number, number][] = [];
   for (const p of PATHS) for (let i = 0; i < p.pts.length - 1; i++) segs.push([p.pts[i][0], p.pts[i][1], p.pts[i + 1][0], p.pts[i + 1][1], p.w / 2]);
   /** Distance from a point to the edge of the nearest footpath (negative = on the path). */
@@ -444,6 +464,7 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     else if (kp) why = 'keep ' + kp.join(',');
     else if (pd < (gap > 0 ? r + 0.35 : Math.min(r, 0.6) + 0.1)) why = 'path ' + pd.toFixed(2);
     else if (md) why = 'mound ' + md.x + ',' + md.z;
+    else if (inPark(x, z, r)) why = 'park structure';
     else for (const b of [...solid, ...mine]) {
       const d = boxD(b, x, z), gp = mine.includes(b) ? gapMine : gap;
       if (d < r + gp || (tall && b.max.y > 2.5 && b !== undefined && d < tall)) { why = `box ${b.kind} ${b.min.x.toFixed(1)},${b.min.z.toFixed(1)}..${b.max.x.toFixed(1)},${b.max.z.toFixed(1)}`; break; }
@@ -545,6 +566,17 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     if (!fits(t.kind, x, z, foot, foot, 1.0, c0 * k * 0.75, foot + 0.5)) return;
     const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
     scatter(R, x, z, foot, t.kind === 'stump' ? 1 : 2 + ((R() * 2) | 0), t.kind === 'giant' || t.kind === 'wide' ? 7 : 4);
+  });
+  // park benches + bins, and the flower beds (dense flowers + low bushes inside the stone walls)
+  for (const [x, z, dir] of PARK_BENCH) { const bn: Bench = { x, z, dir }; if (fits('bench', x, z, 0.95, 0.35, 0.5)) { const bx = benchBoxes(bn); V.benches.push(bn); V.boxes.push(...bx); mine.push(...bx); } }
+  for (const [x, z, dir] of PARK_BIN) { const bn: Bin = { x, z, dir }; if (fits('bin', x, z, 0.35, 0.3, 0.4)) { const bx = binBox(bn); V.bins.push(bn); V.boxes.push(bx); mine.push(bx); } }
+  pk?.beds.forEach((b, bi) => {
+    const R = rng(bi * 6151 + 29), i0 = 0.45;
+    for (let x = b.x0 + i0; x < b.x1 - i0 + 1e-6; x += 0.55) for (let z = b.z0 + i0; z < b.z1 - i0 + 1e-6; z += 0.55) {
+      const jx = x + (R() - 0.5) * 0.2, jz = z + (R() - 0.5) * 0.2;
+      if (R() < 0.18) V.bushes.push({ x: jx, z: jz, kind: 'low', seed: (R() * 1e6) | 0, s: 0.6 + R() * 0.15, nat: true });
+      else V.tufts.push({ x: jx, z: jz, kind: R() < 0.8 ? 'flowers' : 'grass', seed: (R() * 1e6) | 0, s: 0.95 + R() * 0.3, nat: true });
+    }
   });
   // grass, weeds and a few flowers along the edges of the footpaths
   PATHS.forEach((p, pi) => {

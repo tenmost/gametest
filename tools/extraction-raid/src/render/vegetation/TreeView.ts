@@ -213,6 +213,63 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
       box('flat', a - 0.032, D - 0.1, 0.4, a + 0.032, D - 0.04, 0.58, STEEL, 0.01); // arm post
     }
   }
+  /** Small paved pad under a bench (light concrete slab), so it doesn't stand on bare grass. */
+  function benchPad(b: Bench) {
+    const { f, u } = DIRV[b.dir], L = BENCH.len / 2 + 0.3, D0 = BENCH.depth / 2 + 0.12, D1 = BENCH.depth / 2 + 0.45;
+    const p = [b.x + u[0] * -L + f[0] * -D0, b.z + u[1] * -L + f[1] * -D0], q2 = [b.x + u[0] * L + f[0] * D1, b.z + u[1] * L + f[1] * D1];
+    bbox('concrete', Math.min(p[0], q2[0]), -0.02, Math.min(p[1], q2[1]), Math.max(p[0], q2[0]), 0.05, Math.max(p[1], q2[1]), [1.08, 1.05, 0.98], 0.02);
+  }
+  // ------------------------------------------------------------------ central park: gazebo, stone walls, bed soil
+  const pk = V.park;
+  if (pk) {
+    const g = pk.gazebo, { x, z, half: h, eave, apex, post, rail } = g, ri = h - 0.15, WOODC: V = [1.15, 0.78, 0.5], DARKW: V = [0.95, 0.62, 0.4];
+    bbox('planks', x - h, -0.02, z - h, x + h, 0.06, z + h, [1.05, 0.88, 0.7], 0.03); // deck
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bbox('wood', x + sx * ri - post, 0.06, z + sz * ri - post, x + sx * ri + post, eave - 0.15, z + sz * ri + post, WOODC, 0.02);
+    // ring beam on top of the posts (wider than the posts: no shared planes)
+    const bw = 0.13;
+    bbox('wood', x - ri - bw, eave - 0.17, z - ri - bw, x + ri + bw, eave, z - ri + bw, DARKW, 0.02);
+    bbox('wood', x - ri - bw, eave - 0.17, z + ri - bw, x + ri + bw, eave, z + ri + bw, DARKW, 0.02);
+    bbox('wood', x - ri - bw + 0.01, eave - 0.16, z - ri + bw, x - ri + bw - 0.01, eave - 0.01, z + ri - bw, DARKW, 0.02);
+    bbox('wood', x + ri - bw + 0.01, eave - 0.16, z - ri + bw, x + ri + bw - 0.01, eave - 0.01, z + ri - bw, DARKW, 0.02);
+    // rails W, E, S: top + bottom rail and balusters
+    const railRun = (along: 'x' | 'z', c: number) => {
+      const a0 = (along === 'x' ? x : z) - ri + post, a1 = (along === 'x' ? x : z) + ri - post, t = 0.05;
+      const bx = (p0: number, p1: number, y0: number, y1: number, th: number) => along === 'x'
+        ? bbox('wood', p0, y0, c - th, p1, y1, c + th, WOODC, 0.012) : bbox('wood', c - th, y0, p0, c + th, y1, p1, WOODC, 0.012);
+      bx(a0, a1, rail - 0.08, rail, t); bx(a0, a1, 0.3, 0.37, t - 0.01);
+      for (let a = a0 + 0.22; a < a1 - 0.12; a += 0.26) bx(a - 0.025, a + 0.025, 0.37, rail - 0.08, t - 0.02);
+    };
+    railRun('z', x - ri); railRun('z', x + ri); railRun('x', z - ri);
+    // pyramid roof: shingles on top, boards underneath, a finial at the top
+    const o = h + 0.35, C: P3 = [x, apex, z], E = (sx: number, sz: number): P3 => [x + sx * o, eave, z + sz * o];
+    const ring = [E(-1, -1), E(1, -1), E(1, 1), E(-1, 1)];
+    for (let i = 0; i < 4; i++) {
+      const a = ring[i], b = ring[(i + 1) % 4];
+      poly('roof', [a, b, C] as V[], [1.12, 0.62, 0.48], [x, eave - 1, z]);
+      const lo = (p: P3): P3 => [x + (p[0] - x) * 0.97, p[1] - 0.1, z + (p[2] - z) * 0.97];
+      poly('planks', [lo(a), lo(b), [x, apex - 0.16, z]] as V[], [0.95, 0.8, 0.62], [x, apex + 3, z]);
+    }
+    bbox('wood', x - 0.09, apex - 0.05, z - 0.09, x + 0.09, apex + 0.22, z + 0.09, DARKW, 0.03);
+    // picnic table (top + two trestles) and its benches
+    const T = pk.table, L2 = T.len / 2, W2 = T.w / 2;
+    bbox('wood', T.x - L2, T.top - 0.06, T.z - W2, T.x + L2, T.top, T.z + W2, WOODC, 0.02);
+    for (const sx of [-1, 1]) {
+      bbox('wood', T.x + sx * (L2 - 0.25) - 0.05, 0.06, T.z - W2 + 0.08, T.x + sx * (L2 - 0.25) + 0.05, T.top - 0.06, T.z + W2 - 0.08, DARKW, 0.015);
+      for (const dz of T.seatZ) bbox('wood', T.x + sx * (L2 - 0.25) - 0.045, 0.06, T.z + dz - 0.1, T.x + sx * (L2 - 0.25) + 0.045, T.seat - 0.05, T.z + dz + 0.1, DARKW, 0.012);
+    }
+    for (const dz of T.seatZ) bbox('wood', T.x - L2, T.seat - 0.05, T.z + dz - 0.16, T.x + L2, T.seat, T.z + dz + 0.16, WOODC, 0.015);
+    // low stone walls: rough stone body + a lighter cap stone (slightly wider)
+    pk.walls.forEach((w, wi) => {
+      const k = 0.96 + ((wi * 37) % 9) * 0.01;
+      bbox('concrete', w.x0, -0.02, w.z0, w.x1, w.h - 0.07, w.z1, [0.98 * k, 0.94 * k, 0.86 * k], 0.03);
+      bbox('concrete', w.x0 - 0.03, w.h - 0.07, w.z0 - 0.03, w.x1 + 0.03, w.h, w.z1 + 0.03, [1.12, 1.08, 1.0], 0.02);
+    });
+    // dark soil in the flower beds
+    for (const b of pk.beds) {
+      const pts: P3[] = [[b.x0 + 0.2, 0.04, b.z0 + 0.2], [b.x1 - 0.2, 0.04, b.z0 + 0.2], [b.x1 - 0.2, 0.04, b.z1 - 0.2], [b.x0 + 0.2, 0.04, b.z1 - 0.2]];
+      for (const t of [[0, 1, 2], [0, 2, 3]]) { const q = t.map((j) => pts[j]); tri(q, q.map((v) => [v[0] / 6, v[2] / 6] as [number, number]), [0.55, 0.42, 0.32], [(b.x0 + b.x1) / 2, -1, (b.z0 + b.z1) / 2], 'ground'); }
+    }
+  }
   /** Green slatted litter bin with a darker lid and an opening. */
   function bin(b: Bin) {
     const h = BIN.w / 2, G: V = [0.3, 0.74, 0.52], GD: V = [0.2, 0.5, 0.38];
@@ -267,7 +324,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   for (const r of V.rocks ?? []) rock(r);
   for (const b of V.bushes ?? []) bush(b);
   for (const t of V.tufts ?? []) tuft(t);
-  for (const b of V.benches ?? []) bench(b);
+  for (const b of V.benches ?? []) { benchPad(b); bench(b); }
   for (const b of V.bins ?? []) bin(b);
   return { bufs: K.bufs, faces: K.faces };
 }
