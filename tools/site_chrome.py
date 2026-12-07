@@ -9,6 +9,7 @@ The CSS is /site.css, the behaviour /site.js — both linked by head_links()."""
 import re, os
 
 GAMES_MENU = [  # (slug, icon, name, new? — True = NEW pill, 'TEST' = TEST pill)
+    ('needle-drop', '🪡', 'Needle Drop', 'TEST'),
     ('extraction-raid', '🏹', 'Extraction Raid', 'TEST'),
     ('stunt-bike', '🏍️', 'Stunt Bike', True),
     ('dragon-blaze', '🐉', 'Dragon Blaze', False),
@@ -18,7 +19,7 @@ GAMES_MENU = [  # (slug, icon, name, new? — True = NEW pill, 'TEST' = TEST pil
 ]
 CATS = [  # (hash, icon, name, games) — the catalog filters its grid by #hash
     ('racing', '🏍️', 'Racing', ['stunt-bike']),
-    ('action', '🔥', 'Action', ['extraction-raid', 'dragon-blaze', 'stunt-bike']),
+    ('action', '🔥', 'Action', ['needle-drop', 'extraction-raid', 'dragon-blaze', 'stunt-bike']),
     ('board', '🎲', 'Board games', ['four-in-a-row', 'sea-battle']),
     ('puzzle', '🧩', 'Puzzle & strategy', ['four-in-a-row', 'sea-battle', 'rps-rivals']),
     ('online', '👥', 'Play online', ['dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']),

@@ -217,9 +217,41 @@ GAMES['extraction-raid'] = dict(
        ('Why does it say test version?', 'The game is still being built. Stats, enemies and the map can change, and your progress may be reset during testing.'),
        ('Does it work on phones?', 'Yes. Turn your phone sideways: a joystick on the left moves you and buttons on the right attack, aim and open the inventory. You can rearrange, resize and fade all buttons and the minimap in Settings → Customize controls.')])
 
-ORDER = ['extraction-raid', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+GAMES['needle-drop'] = dict(
+  name='Needle Drop', emoji='🪡',
+  title='Needle Drop (test) — Timing Game Online | joyjoy.gg',
+  desc='Needle Drop is a quick timing game in your browser: a needle swings on a thread, tap at the right moment and drop it into a hole. The smaller the hole, the more points. Test version.',
+  sub='ONE-TAP TIMING GAME · TEST VERSION',
+  genre=['Arcade', 'Casual', 'Skill'], modes=['SinglePlayer'],
+  lead='Needle Drop is a one-tap timing game. A needle hangs on a red thread and swings from side to side. Tap at just the right moment: the thread snaps and the needle flies off with the speed it had, then falls. Get its point into one of the holes below — the smaller the hole, the more points, and the very middle of a hole counts double. It gets faster and wilder as you go: the needle slides along a rail, the holes start to move and the wind blows. This is an early <b>test version</b> — things will change.',
+  rules=['Tap anywhere (or press <b>Space</b>) to <b>drop the needle</b>. You can drop it once per needle.',
+         'The needle keeps the speed of its swing, so it flies in an arc — let go a little <b>before</b> it is above the hole.',
+         'Holes give <b>10</b>, <b>25</b>, <b>50</b> or <b>100</b> points — the smaller the hole, the more points. The very middle is <b>PERFECT</b> and counts double.',
+         'Hits in a row build a <b>combo</b>: ×2, ×3, up to ×5.',
+         'If the needle clips the edge of a hole it bounces — and can still fall into another hole.'],
+  keys='Tap or click anywhere, or press Space / Enter / ↓ to drop the needle. Esc goes back to the menu.',
+  modes_cards=[('🪡 10 needles', 'Ten needles — score as many points as you can.'),
+               ('❤️ 3 lives', 'Play until you miss three times. It keeps getting harder.'),
+               ('🎯 Perfect ×2', 'Hit the very middle of a hole for double points.'),
+               ('🔥 Combo', 'Hits in a row multiply your points, up to ×5.')],
+  extra_title='It gets harder',
+  extra_intro='Every few needles something new starts moving.',
+  extra_cards=[('↔️ Faster swing', 'The needle swings faster and wider.'),
+               ('🛤️ Moving rail', 'The wheel the needle hangs from slides along a rail.'),
+               ('🕳️ Moving holes', 'The holes slide from side to side — the 100 hole moves on its own.'),
+               ('🚩 Wind', 'Wind pushes the falling needle. Watch the flag.')],
+  tips=['Watch where the needle lands and adjust your timing a little each time.',
+        'Dropping at the bottom of the swing sends the needle furthest.',
+        'Dropping at the very end of a swing makes it fall almost straight down.',
+        'The big 10 hole is safe — go for it when your combo is high.'],
+  faq=[('Is Needle Drop free?', 'Yes, it is free in your browser with no download.'),
+       ('Is my best score saved?', 'Yes, your best scores are saved in your browser on this device.'),
+       ('Why does it say test version?', 'The game is new and still being built. Levels, points and the look can change.'),
+       ('Does it work on phones?', 'Yes — one tap anywhere on the screen. It works held upright or sideways.')])
+
+ORDER = ['needle-drop', 'extraction-raid', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'extraction-raid': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'extraction-raid': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -232,9 +264,9 @@ AD_SLOTS = {'side': '', 'bottom': ''}
 
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
 MINW = {'rps-rivals': 900}
-NOINDEX = {'extraction-raid'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'extraction-raid': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
+NOINDEX = {'extraction-raid', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
+ICON = {'needle-drop': '🪡', 'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'needle-drop': 'Arcade · one-tap timing · test version', 'extraction-raid': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 

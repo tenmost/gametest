@@ -1,6 +1,17 @@
 {
-  "current": "1.139.0",
+  "current": "1.140.0",
   "releases": [
+    {
+      "v": "1.140.0",
+      "game": "needle-drop",
+      "date": "2026-12-07",
+      "title": "New game: Needle Drop (test)",
+      "new": [
+        "New test game Needle Drop: tap at the right moment to drop the swinging needle into a hole — the smaller the hole, the more points",
+        "Two modes: 10 needles and 3 lives, with perfect hits, combos, moving holes and wind"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.139.0",
       "game": "extraction-raid",
