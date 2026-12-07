@@ -15,7 +15,7 @@ const map = buildRaidMap();
 
 // ---------- Map structure ----------
 ok(map.spawns.length === 6 && map.spawns.filter((s) => s.side === 'north').length === 3, '6 spawns: 3 north, 3 south');
-ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Ans,Bnb,Css,Dsb', 'A/B north, C/D south; A,C standard; B,D bunker');
+ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Bnb,Css,Dsb', 'B north, C/D south; C standard; B,D bunker (A was deleted for the military outpost)');
 ok(map.spawns.every((s) => isFree(s.pos, 0.3, 1.8, map.boxes)), 'spawns not inside geometry');
 // No direct line of sight between any two spawns (eye height, solid boxes only).
 let visible = 0, minDist = 1e9;
@@ -34,9 +34,6 @@ for (const e of map.extracts) {
   for (const c of targets) for (let i = 0; i < 72; i++) for (const R of [30, 40]) {
     const a = (i / 72) * Math.PI * 2, p = { x: c.x + Math.sin(a) * R, y: 1.6, z: c.z + Math.cos(a) * R };
     if (Math.abs(p.x) > map.size.w / 2 - 0.5 || Math.abs(p.z) > map.size.d / 2 - 0.5) continue;
-    // A sits on the helipad inside the fenced military outpost: only lines from OUTSIDE its fence count
-    const Y = map.military.yard;
-    if (e.id === 'A' && p.x > Y[0] && p.x < Y[2] && p.z > Y[1] && p.z < Y[3]) continue;
     const d = { x: c.x - p.x, y: 0, z: c.z - p.z };
     if (!map.boxes.some((bx) => bx.kind !== 'floor' && segBox(p, d, bx.min, bx.max) >= 0)) open++;
   }
@@ -67,7 +64,7 @@ for (const e of map.extracts) {
   for (const p of w.players.values()) {
     const ids = w.allowedExtracts(p).map((e) => e.id).join('');
     const side = w.spawnOf(p).side;
-    ok(side === 'north' ? ids === 'CD' : ids === 'AB', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
+    ok(side === 'north' ? ids === 'CD' : ids === 'B', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
   }
 }
 
@@ -86,9 +83,9 @@ const mk = (slot: number) => {
 const ST = EXTRACT_TYPES.standard, BU = EXTRACT_TYPES.bunker;
 {
   const { w, p, step, put, ev } = mk(0); // N1 → may use C (standard) and D (bunker)
-  put('A'); step(5); ok(!p.extracting, 'own-side exit A does nothing for a north spawn');
+  put('B'); step(5); ok(!p.extracting, 'own-side exit B does nothing for a north spawn');
   put('C'); step(5);
-  ok(w.extractInfo(p, map.extracts[2]).status === 'locked' && !p.extracting, 'standard C locked at raid start');
+  ok(w.extractInfo(p, map.extracts.find((x) => x.id === 'C')!).status === 'locked' && !p.extracting, 'standard C locked at raid start');
   ok(ev().some((e) => e.type === 'extractBlocked'), 'entering a locked zone tells the player why');
   w.raidTimeLeft = w.duration - ST.opensAt; // jump to 5:00 elapsed
   step(2);
@@ -104,10 +101,10 @@ const ST = EXTRACT_TYPES.standard, BU = EXTRACT_TYPES.bunker;
 {
   const { w, p, step, put } = mk(3); // S1 → A (standard), B (bunker)
   put('B'); step(3);
-  ok(w.extractInfo(p, map.extracts[1]).status === 'requirement' && !p.extracting, 'bunker B without key: key required');
+  ok(w.extractInfo(p, map.extracts.find((x) => x.id === 'B')!).status === 'requirement' && !p.extracting, 'bunker B without key: key required');
   w.addItem(p, 'bunker_key', 1);
   step(2);
-  ok(!!p.extracting && w.extractInfo(p, map.extracts[1]).status === 'extracting', 'bunker open from start; key starts countdown');
+  ok(!!p.extracting && w.extractInfo(p, map.extracts.find((x) => x.id === 'B')!).status === 'extracting', 'bunker open from start; key starts countdown');
   step(Math.round(5 / SIM_DT)); put('B', false); step(2);
   ok(w.count(p, 'bunker_key') === 1, 'cancelled bunker extraction keeps the key');
   put('B'); step(Math.round((BU.countdown + 0.3) / SIM_DT));

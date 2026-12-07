@@ -1,25 +1,26 @@
-// MILITARY OUTPOST (Dec 2026, Dainis's reference picture "Military Corner – Updated Design"): a fortified compound in the
-// north-west corner, where extraction A's walls used to be. Extraction A now sits INSIDE it on a helipad, so south-side
-// players still have a standard exit on the north side — but it is a higher-risk place to reach.
+// MILITARY OUTPOST (Dec 2026, Dainis's reference pictures "Military Corner – Updated Design"): a fortified compound in
+// the north-west corner, where extraction A used to be. v1.99.1 (Dainis): extraction A is DELETED; a two-storey concrete
+// building stands there (garage bay with a minibus + loot boxes, stairs, first floor, balcony, roof antenna) and the
+// towers have no stairs any more (only their sentries stand up there).
 //  • Solid 3.6 m security fence (blocks walking, jumping, arrows and sight).
 //  • One controlled main gate (south, from the west road): gate pillars, concrete barriers outside, sandbag walls
 //    inside; plus one narrow sandbagged gap at the back (north).
 //  • An accessible concrete command building (desks, cabinets, radio equipment, map table, supply boxes) = best loot.
-//  • Two guard towers in opposite corners with real STAIRS, a walkable platform, railings and a roof; one armed sentry
-//    on each platform (EnemySystem: `post` enemies hold their spot and shoot).
+//  • Two guard towers with a platform, railings and a roof (no stairs); one armed sentry on each platform
+//    (EnemySystem: `post` enemies hold their spot and shoot).
 //  • A military transport truck, a camouflage-net canopy over supply crates, sandbag fighting positions, concrete
 //    barriers, ammo boxes and barrels as cover.
 // Pure data (no Babylon): collision, loot spots, enemy anchors + `vis` (every collision box with its look) that
 // render/military draws.
 import { v3, type V3 } from './math';
 import type { Box } from './mapData';
-import { type R2, toWorld } from './district';
+import { type R2, toWorld, vehicleBoxes } from './district';
 import { type GWall, wallBoxes } from './garage';
 
 export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark';
 export interface MStack { x0: number; z0: number; x1: number; z1: number; h: number; kind: 'ammo' | 'crate' }
-/** Guard tower: square platform (centre, half size, deck height), roof height; stairs climb from (dx, dz) side. */
-export interface MTower { x: number; z: number; half: number; deck: number; roof: number; stair: { dx: number; dz: number; n: number; tread: number; w: number } }
+/** Guard tower: square platform (centre, half size, deck height), roof height. No stairs (Dainis: nobody climbs them) — only the sentry stands up there. */
+export interface MTower { x: number; z: number; half: number; deck: number; roof: number }
 export interface MJersey { x: number; z: number; yaw: number }
 export interface Military {
   yard: R2;
@@ -30,18 +31,19 @@ export interface Military {
   fenceH: number;
   fence: R2[];
   jerseys: MJersey[];
-  pad: R2;
+  /** Two-storey concrete building (north-west of the yard): garage bay with a minibus, stairs, balcony, roof antenna. */
+  hq: { x0: number; z0: number; x1: number; z1: number; floor: number; slab: number; top: number; t: number; bay: [number, number]; bayTop: number;
+    hole: R2; balcony: R2; van: { x: number; z: number; yaw: number } };
   net: { x0: number; z0: number; x1: number; z1: number; y: number };
-  truck: { x: number; z: number; yaw: number };
+  trucks: { x: number; z: number; yaw: number }[];
   stacks: MStack[];
-  extract: { min: V3; max: V3 };
   area: { min: V3; max: V3 };
   scav: V3[];
   guards: V3[];
   /** Sentries standing on the tower platforms (y = deck height). */
   sentries: V3[];
   loot: { pos: V3; tier: 'mid' | 'high' }[];
-  cases: { x: number; z: number; tier: 'mid' | 'high' }[];
+  cases: { x: number; z: number; y?: number; tier: 'mid' | 'high' }[];
   boxes: Box[];
   /** Every collision box with how it should look (the first, plain visual pass draws exactly these). */
   vis: { b: Box; look: MLook }[];
@@ -57,14 +59,23 @@ export function obb(x: number, z: number, hw: number, hl: number, yaw: number, y
 }
 /** Military truck (local +z = bonnet). */
 export const TRUCK = { hw: 1.2, cargo: { z0: -3.8, z1: 1.0, top: 3.25 }, cab: { z0: 1.05, z1: 2.55, top: 2.75 }, bonnet: { z0: 2.55, z1: 3.8, top: 1.85 } };
-/** Step boxes of a tower stair (solid from the ground up, like the warehouse stairs). The top step is at deck height. */
-export function stairSteps(t: MTower) {
-  const s = t.stair, rise = t.deck / s.n, out: { x0: number; z0: number; x1: number; z1: number; top: number }[] = [];
-  for (let i = 0; i < s.n; i++) {
-    const top = t.deck - rise * i, d0 = t.half + i * s.tread, d1 = d0 + s.tread;
-    if (s.dx !== 0) { const xa = t.x + s.dx * d0, xb = t.x + s.dx * d1; out.push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: t.z - s.w / 2, z1: t.z + s.w / 2, top }); }
-    else { const za = t.z + s.dz * d0, zb = t.z + s.dz * d1; out.push({ z0: Math.min(za, zb), z1: Math.max(za, zb), x0: t.x - s.w / 2, x1: t.x + s.w / 2, top }); }
+/** Straight wall run with openings [a, b, y0, y1] (doors: y0 0; windows: a sill). */
+function wallRun(axis: 'x' | 'z', at: number, a: number, b: number, y0: number, y1: number, t: number, gaps: [number, number, number, number][]): Box[] {
+  const out: Box[] = [], cuts = [...new Set([a, b, ...gaps.flatMap((g) => [g[0], g[1]])])].filter((c) => c >= a && c <= b).sort((p, q) => p - q);
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const s = cuts[i], e = cuts[i + 1], m = (s + e) / 2;
+    const holes = gaps.filter((g) => g[0] < m && g[1] > m).map((g) => [g[2], g[3]]).sort((p, q) => p[0] - q[0]);
+    let y = y0;
+    const put = (ya: number, yb: number) => { if (yb - ya > 0.02) out.push(axis === 'x' ? B(s, ya, at - t / 2, e, yb, at + t / 2) : B(at - t / 2, ya, s, at + t / 2, yb, e)); };
+    for (const [ha, hb] of holes) { put(y, ha); y = Math.max(y, hb); }
+    put(y, y1);
   }
+  return out;
+}
+/** Step boxes of the building's stair (solid from the ground up): bottom step first. */
+export function hqSteps(m: Pick<Military, 'hq'>) {
+  const h = m.hq, n = 14, rise = h.slab / n, [x0, z0, x1, z1] = h.hole, tread = (z1 - z0 - 0.2) / n, out: { x0: number; z0: number; x1: number; z1: number; top: number }[] = [];
+  for (let i = 0; i < n; i++) out.push({ x0, x1, z0: z0 + 0.2 + i * tread, z1: z0 + 0.2 + (i + 1) * tread, top: rise * (i + 1) });
   return out;
 }
 
@@ -84,8 +95,8 @@ export function buildMilitary(hw: number): Military {
     { axis: 'z', at: P.x1, a: P.z0, b: P.z1, h: P.h, t: P.t, gaps: [] },
   ];
   const towers: MTower[] = [
-    { x: -45.6, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0, stair: { dx: 0, dz: 1, n: 15, tread: 0.32, w: 1.05 } }, // south-east, over the gate
-    { x: -76.8, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0, stair: { dx: 1, dz: 0, n: 15, tread: 0.32, w: 1.05 } }, // south-west (a north tower would see into spawn N1)
+    { x: -45.6, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0 }, // south-east, over the gate
+    { x: -76.8, z: 17.6, half: 1.6, deck: 4.4, roof: 7.0 }, // south-west (a north tower would see into spawn N1)
   ];
   const fence: R2[] = [
     [X0, Z0, gate.x0 - gate.pillar / 2, Z0], [gate.x1 + gate.pillar / 2, Z0, X1, Z0],
@@ -104,9 +115,11 @@ export function buildMilitary(hw: number): Military {
     { x: -69.0, z: 40.5, yaw: 0.5 }, { x: -60.5, z: 38.6, yaw: -0.2 }, { x: -47.6, z: 39.5, yaw: Math.PI / 2 }, // cover in the yard
     { x: -58.6, z: 74.6, yaw: 0 }, // outside the back gap
   ];
-  const pad: R2 = [-72, 52, -59, 65];
+  // two-storey concrete building where extraction A's helipad was
+  const hq = { x0: -75, z0: 53, x1: -59, z1: 67, floor: 4.0, slab: 4.3, top: 7.4, t: 0.3, bay: [-71.2, -64.0] as [number, number], bayTop: 3.5,
+    hole: [-74.85, 58.4, -73.35, 64.2] as R2, balcony: [-71.4, 51.3, -63.8, 53] as R2, van: { x: -67.6, z: 60.6, yaw: Math.PI } };
   const net = { x0: -67, z0: 22.2, x1: -59.6, z1: 28.4, y: 2.75 };
-  const truck = { x: -51.2, z: 30.4, yaw: 0.14 };
+  const trucks = [{ x: -51.2, z: 30.4, yaw: 0.14 }, { x: -52.6, z: 57.2, yaw: Math.PI / 2 }];
   const barrels: [number, number][] = [[-45.6, 55.6], [-45.0, 56.1], [-79.4, 54.0], [-78.8, 54.5], [-79.5, 54.9], [-60.4, 27.6], [-61.0, 27.8], [-43.0, 66.6], [-42.9, 67.3], [-54.6, 25.4], [-54.0, 25.8], [-79.3, 16.0]];
   const stacks: MStack[] = [
     { x0: -66.4, z0: 22.8, x1: -65.0, z1: 23.8, h: 1.2, kind: 'ammo' }, { x0: -64.4, z0: 22.8, x1: -63.0, z1: 23.8, h: 0.6, kind: 'ammo' }, // under the net
@@ -114,12 +127,10 @@ export function buildMilitary(hw: number): Military {
     { x0: -64.0, z0: 27.3, x1: -62.8, z1: 28.0, h: 0.6, kind: 'ammo' },
     { x0: -74.6, z0: 46.0, x1: -73.2, z1: 47.0, h: 1.2, kind: 'ammo' }, { x0: -72.9, z0: 46.0, x1: -71.7, z1: 47.2, h: 0.6, kind: 'crate' },
     { x0: -44.6, z0: 47.0, x1: -43.2, z1: 48.0, h: 0.6, kind: 'ammo' },
-    { x0: -61.6, z0: 66.6, x1: -60.4, z1: 67.8, h: 1.2, kind: 'crate' },
     { x0: -73.6, z0: 24.0, x1: -72.2, z1: 25.0, h: 1.2, kind: 'ammo' }, { x0: -73.6, z0: 25.3, x1: -72.4, z1: 26.5, h: 0.6, kind: 'crate' },
     { x0: -48.6, z0: 21.6, x1: -47.2, z1: 22.6, h: 0.6, kind: 'ammo' },
     { x0: -46.0, z0: 44.6, x1: -45.4, z1: 45.6, h: 0.6, kind: 'ammo' }, { x0: -46.0, z0: 45.8, x1: -45.4, z1: 46.8, h: 1.0, kind: 'ammo' }, // supply boxes inside
   ];
-  const extract = { min: v3(-71, 0, 53), max: v3(-60, 3, 64) }; // extraction A on the helipad
 
   // ---- collision (+ look of each box)
   const boxes: Box[] = [], vis: Military['vis'] = [];
@@ -133,23 +144,40 @@ export function buildMilitary(hw: number): Military {
   add(B(-52.6, 0, 47.4, -50.2, 0.92, 49.2), 'wood'); // map table
   add(B(-44.6, 0, 54.0, -43.2, 1.1, 55.0), 'olive'); // generator
   for (const t of towers) {
-    const h = t.half, s = t.stair;
+    const h = t.half;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = t.x + sx * (h - 0.1), z = t.z + sz * (h - 0.1); add(B(x - 0.11, 0, z - 0.11, x + 0.11, t.roof, z + 0.11), 'metal'); }
     add(B(t.x - h, t.deck - 0.15, t.z - h, t.x + h, t.deck, t.z + h), 'wood'); // platform
-    const rail = (x0: number, z0: number, x1: number, z1: number) => add(B(x0, t.deck, z0, x1, t.deck + 0.9, z1), 'metal'); // low enough for the sentry to see over
-    const gA = -s.w / 2 - 0.02, gB = s.w / 2 + 0.02, r = 0.06;
-    for (const side of ['n', 's', 'e', 'w'] as const) {
-      const open = (side === 'n' && s.dz > 0) || (side === 's' && s.dz < 0) || (side === 'e' && s.dx > 0) || (side === 'w' && s.dx < 0);
-      if (side === 'n' || side === 's') { const z = t.z + (side === 'n' ? h : -h); if (open) { rail(t.x - h, z - r, t.x + gA, z + r); rail(t.x + gB, z - r, t.x + h, z + r); } else rail(t.x - h, z - r, t.x + h, z + r); }
-      else { const x = t.x + (side === 'e' ? h : -h); if (open) { rail(x - r, t.z - h, x + r, t.z + gA); rail(x - r, t.z + gB, x + r, t.z + h); } else rail(x - r, t.z - h, x + r, t.z + h); }
-    }
+    const r = 0.06, rh = t.deck + 0.9; // railing all round (low enough for the sentry to see over)
+    add(B(t.x - h, t.deck, t.z + h - r, t.x + h, rh, t.z + h + r), 'metal'); add(B(t.x - h, t.deck, t.z - h - r, t.x + h, rh, t.z - h + r), 'metal');
+    add(B(t.x + h - r, t.deck, t.z - h, t.x + h + r, rh, t.z + h), 'metal'); add(B(t.x - h - r, t.deck, t.z - h, t.x - h + r, rh, t.z + h), 'metal');
     add(B(t.x - h - 0.35, t.roof, t.z - h - 0.35, t.x + h + 0.35, t.roof + 0.25, t.z + h + 0.35), 'fence'); // roof
-    const st = stairSteps(t);
-    for (const p of st) add(B(p.x0, 0, p.z0, p.x1, p.top, p.z1, 'scaffold'), 'step');
-    // stair hand-rails (nobody steps off the side half-way up)
-    const lo = st[st.length - 1], hi = st[0];
-    if (s.dx !== 0) for (const sz of [-1, 1]) { const z = t.z + sz * (s.w / 2 + 0.05); add(B(Math.min(hi.x0, lo.x0), 0.5, z - 0.04, Math.max(hi.x1, lo.x1), t.deck + 1.0, z + 0.04), 'metal'); }
-    else for (const sx of [-1, 1]) { const x = t.x + sx * (s.w / 2 + 0.05); add(B(x - 0.04, 0.5, Math.min(hi.z0, lo.z0), x + 0.04, t.deck + 1.0, Math.max(hi.z1, lo.z1)), 'metal'); }
+  }
+  // ---- the two-storey building: walls with the garage bay, doors and windows on both floors
+  { const H = hq, T = H.t, U = H.slab, W0 = U + 1.0, W1 = U + 2.25, w0 = 1.0, w1 = 2.25;
+    for (const b of [
+      ...wallRun('x', H.z0, H.x0, H.x1, 0, H.top, T, [[H.bay[0], H.bay[1], 0, H.bayTop], [-62.6, -60.4, w0, w1], [-68.6, -66.6, U, U + 2.3], [-74, -72, W0, W1], [-62.6, -60.4, W0, W1]]), // south: bay, balcony door, windows
+      ...wallRun('x', H.z1, H.x0, H.x1, 0, H.top, T, [[-70.4, -68.4, w0, w1], [-64, -62, W0, W1], [-70.4, -68.4, W0, W1]]), // north
+      ...wallRun('z', H.x1, H.z0, H.z1, 0, H.top, T, [[63.6, 65.8, 0, 2.3], [56, 58, w0, w1], [55.6, 57.6, W0, W1], [61.4, 63.4, W0, W1]]), // east: side door + windows
+      ...wallRun('z', H.x0, H.z0, H.z1, 0, H.top, T, [[55, 57, W0, W1], [64.5, 66.3, W0, W1]]), // west
+    ]) add(b, 'concrete');
+    // first-floor slab with the stair hole
+    const [hx0, hz0, hx1, hz1] = H.hole, ix0 = H.x0 + T / 2, ix1 = H.x1 - T / 2, iz0 = H.z0 + T / 2, iz1 = H.z1 - T / 2;
+    add(B(hx1, H.floor, iz0, ix1, U, iz1), 'concrete'); add(B(ix0, H.floor, iz0, hx1, U, hz0), 'concrete'); add(B(ix0, H.floor, hz1, hx1, U, iz1), 'concrete');
+    add(B(H.x0 - 0.15, H.top, H.z0 - 0.15, H.x1 + 0.15, H.top + 0.3, H.z1 + 0.15), 'concrete'); // roof
+    for (const p of hqSteps({ hq: H })) add(B(p.x0, 0, p.z0, p.x1, p.top, p.z1, 'scaffold'), 'step');
+    // railing round the stair hole upstairs (+ hand-rail along the stair)
+    add(B(hx1, 0.5, hz0, hx1 + 0.08, U + 0.95, hz1 - 1.0), 'metal'); add(B(hx0, U, hz0 - 0.08, hx1 + 0.08, U + 0.95, hz0), 'metal');
+    // balcony over the garage bay (from the first-floor door), railing round it
+    const [bx0, bz0, bx1] = H.balcony;
+    add(B(bx0, H.floor, bz0, bx1, U, H.z0 - T / 2), 'concrete');
+    add(B(bx0, U, bz0, bx1, U + 1.0, bz0 + 0.1), 'metal'); add(B(bx0, U, bz0, bx0 + 0.1, U + 1.0, H.z0), 'metal'); add(B(bx1 - 0.1, U, bz0, bx1, U + 1.0, H.z0), 'metal');
+    // ground floor: the minibus, crates, a workbench; first floor: desks, radio, lockers, crates
+    for (const b of vehicleBoxes({ kind: 'van', x: H.van.x, z: H.van.z, yaw: H.van.yaw, color: [0.4, 0.44, 0.3], rust: 0.5 })) add(b, 'truck');
+    add(B(-60.6, 0, 59.8, -59.3, 0.92, 62.6), 'wood'); // workbench (east wall)
+    for (const r of [[-72.6, 65.4, -71.2, 66.6, 1.2], [-70.9, 65.6, -69.7, 66.6, 0.6], [-62.2, 54.0, -60.8, 55.0, 0.6]]) add(B(r[0], 0, r[1], r[2], r[4], r[3]), 'olive');
+    for (const r of [[-63.4, 65.6, -60.8, 66.6, 0.76], [-71.6, 65.6, -69.2, 66.6, 0.76]]) add(B(r[0], U, r[1], r[2], U + r[4], r[3]), 'wood'); // desks
+    add(B(-59.75, U, 54.4, -59.2, U + 1.9, 56.0), 'olive'); add(B(-59.75, U, 59.0, -59.2, U + 1.5, 61.2), 'dark'); // lockers, radio rack
+    for (const r of [[-67.4, 61.6, -66.0, 62.6, 0.6], [-65.6, 61.6, -64.4, 62.6, 1.2]]) add(B(r[0], U, r[1], r[2], U + r[4], r[3]), 'olive');
   }
   for (const x of [gate.x0, gate.x1]) add(B(x - gate.pillar / 2, 0, gate.z - gate.pillar / 2, x + gate.pillar / 2, gate.h, gate.z + gate.pillar / 2), 'concrete');
   for (const [x0, z0, x1, z1] of fence) add(B(x0 - 0.12, 0, z0 - 0.12, x1 + 0.12, fenceH, z1 + 0.12), 'fence');
@@ -166,7 +194,7 @@ export function buildMilitary(hw: number): Military {
   }
   for (const j of jerseys) add(obb(j.x, j.z, 1.0, 0.3, j.yaw, 0, 0.85, 0.02), 'barrier');
   for (const [x, z] of [[net.x0, net.z0], [net.x1, net.z0], [net.x0, net.z1], [net.x1, net.z1]]) add(B(x - 0.06, 0, z - 0.06, x + 0.06, net.y, z + 0.06), 'metal');
-  { const T = TRUCK, t = truck; // truck: cargo box (canvas), cab, bonnet
+  for (const t of trucks) { const T = TRUCK; // truck: cargo box (canvas), cab, bonnet
     const sec = (z0: number, z1: number, y1: number, n: number, look: MLook) => {
       for (let i = 0; i < n; i++) { const a = z0 + ((z1 - z0) * i) / n, b = z0 + ((z1 - z0) * (i + 1)) / n, [cx, cz] = toWorld(t.x, t.z, t.yaw, 0, (a + b) / 2); add(obb(cx, cz, T.hw, (b - a) / 2, t.yaw, 0, y1), look); }
     };
@@ -175,21 +203,25 @@ export function buildMilitary(hw: number): Military {
   for (const [x, z] of barrels) add(B(x - 0.27, 0, z - 0.27, x + 0.27, 0.9, z + 0.27), 'olive');
   for (const s of stacks) add(B(s.x0, 0, s.z0, s.x1, s.h, s.z1), s.kind === 'ammo' ? 'olive' : 'wood');
   for (const [x, z] of [[-79.6, 14.8], [-43.0, 71.2], [-79.6, 46.0]]) add(B(x - 0.12, 0, z - 0.12, x + 0.12, 6.4, z + 0.12), 'metal'); // flood lights
-  add(B(-57.47, 0, 66.33, -57.33, 5, 66.47), 'metal'); // windsock pole
 
   const guards = [v3(-59.5, 0, 33), v3(-48.5, 0, 41), v3(-66.5, 0, 47.5)];
   const sentries = towers.map((t) => v3(t.x, t.deck, t.z));
+  const U = hq.slab;
   const loot = [
     { pos: v3(-55.2, 0.77, 51.85), tier: 'high' as const }, { pos: v3(-52.2, 0.77, 51.85), tier: 'high' as const }, { pos: v3(-51.4, 0.93, 48.3), tier: 'high' as const }, // command building
     { pos: v3(-48, 0, 46.4), tier: 'mid' as const },
     { pos: v3(-62.4, 0, 24.4), tier: 'mid' as const }, { pos: v3(-64.4, 0, 25.0), tier: 'mid' as const }, // under the net
-    ...towers.map((t) => ({ pos: v3(t.x - 0.7, t.deck, t.z - 0.7), tier: 'mid' as const })), // up on the towers
-    { pos: v3(-52.6, 0, 25.6), tier: 'mid' as const }, { pos: v3(-60.2, 0, 64.2), tier: 'mid' as const }, { pos: v3(-72.4, 0, 47.9), tier: 'mid' as const },
+    { pos: v3(-52.6, 0, 25.6), tier: 'mid' as const }, { pos: v3(-72.4, 0, 47.9), tier: 'mid' as const },
+    // the two-storey building: by the minibus, the workbench; upstairs desks + floor
+    { pos: v3(-65.2, 0, 57.0), tier: 'mid' as const }, { pos: v3(-60.0, 0.93, 61.2), tier: 'mid' as const },
+    { pos: v3(-62.1, U + 0.77, 66.1), tier: 'high' as const }, { pos: v3(-70.4, U + 0.77, 66.1), tier: 'high' as const }, { pos: v3(-68.0, U, 57.4), tier: 'mid' as const },
   ];
-  const cases = [{ x: -47.0, z: 47.6, tier: 'high' as const }, { x: -55.4, z: 49.4, tier: 'high' as const }, { x: -65.2, z: 24.4, tier: 'mid' as const }, { x: -70.4, z: 66.2, tier: 'mid' as const }];
+  const cases = [{ x: -47.0, z: 47.6, tier: 'high' as const }, { x: -55.4, z: 49.4, tier: 'high' as const }, { x: -65.2, z: 24.4, tier: 'mid' as const },
+    { x: -64.6, z: 64.6, tier: 'mid' as const }, { x: -70.4, z: 63.8, tier: 'mid' as const }, // loot boxes beside the minibus
+    { x: -62.6, z: 58.2, y: U, tier: 'high' as const }]; // upstairs
 
   return {
-    yard, post, towers, gate, backGap, fenceH, fence, jerseys, pad, net, truck, stacks, extract,
+    yard, post, towers, gate, backGap, fenceH, fence, jerseys, hq, net, trucks, stacks,
     area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
   };
 }

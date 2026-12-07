@@ -1,6 +1,6 @@
 // Military outpost (north-west corner) — first, plain visual pass: every collision box drawn with its look (olive
-// fence, weathered concrete, metal, wood, sandbags, olive truck, canvas), plus the yard's dusty asphalt, the helipad
-// (concrete + painted H) and the camouflage net. Emitted into the outdoor district's buffers (no extra draw calls).
+// fence, weathered concrete, metal, wood, sandbags, olive truck, canvas),
+// pad is gone (v1.99.1) and the camouflage net. Emitted into the outdoor district's buffers (no extra draw calls).
 import type { GeoCtx } from '../garage/geo';
 import type { DMat } from '../district/layout';
 import type { Military, MLook } from '../../sim/military';
@@ -16,19 +16,23 @@ const LOOK: Record<MLook, [DMat, RGB]> = {
 export function militaryGeo(m: Military, C: GeoCtx) {
   const { lbox, all, quad, flat } = C;
   const I = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
-  // yard: dusty asphalt; helipad: concrete slab + painted H + circle marks
+  // yard: dusty asphalt
   { const [x0, z0, x1, z1] = m.yard; flat('asphalt', x0, z0, x1, z1, 0.02, [0.78, 0.76, 0.7]); }
-  { const [x0, z0, x1, z1] = m.pad, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, Y = 0.05;
-    lbox(I, x0, 0, z0, x1, Y, z1, all('concrete', [0.8, 0.8, 0.78]));
-    const Wc: RGB = [1.25, 1.2, 1.0], Y2 = Y + 0.01;
-    flat('paint', cx - 2.2, cz - 3, cx - 1.4, cz + 3, Y2, Wc); flat('paint', cx + 1.4, cz - 3, cx + 2.2, cz + 3, Y2, Wc); flat('paint', cx - 1.4, cz - 0.4, cx + 1.4, cz + 0.4, Y2, Wc);
-    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, b = ((k + 0.6) / 24) * Math.PI * 2, r0 = 5.0, r1 = 5.5;
-      quad('paint', [cx + Math.sin(a) * r1, Y2, cz + Math.cos(a) * r1], [cx + Math.sin(b) * r1, Y2, cz + Math.cos(b) * r1], [cx + Math.sin(b) * r0, Y2, cz + Math.cos(b) * r0], [cx + Math.sin(a) * r0, Y2, cz + Math.cos(a) * r0], [1.2, 1.05, 0.3]); }
-  }
   // every collision box with its look (floor inside the command building is the yard asphalt)
   for (const { b, look } of m.vis) {
     const [mat, c] = LOOK[look];
     lbox(I, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, all(mat, c, b.min.y > 0.01 ? '' : 'b'));
+  }
+  // roof antenna mast (+ cross bars, red light) and a satellite dish on the concrete building
+  { const H = m.hq, x = H.x1 - 2.2, z = H.z1 - 2.2, y0 = H.top + 0.3, y1 = y0 + 6.5;
+    for (const [dx, dz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) lbox(I, x + dx - 0.04, y0, z + dz - 0.04, x + dx + 0.04, y1, z + dz + 0.04, all('metal', [0.45, 0.45, 0.42]));
+    for (let y = y0 + 0.8; y < y1; y += 1.1) lbox(I, x - 0.29, y, z - 0.29, x + 0.29, y + 0.05, z + 0.29, all('metal', [0.42, 0.42, 0.4], ''));
+    lbox(I, x - 0.12, y1, z - 0.12, x + 0.12, y1 + 0.2, z + 0.12, all('glow', [1.6, 0.2, 0.15], ''));
+    const dx = H.x0 + 3, dz = H.z0 + 3, dy = H.top + 1.3;
+    lbox(I, dx - 0.08, H.top + 0.3, dz - 0.08, dx + 0.08, dy, dz + 0.08, all('metal', [0.3, 0.3, 0.3]));
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, b = ((k + 1) / 10) * Math.PI * 2, R = 1.1, C: [number, number, number] = [dx, dy + 0.55, dz + 0.35];
+      quad('metal', [C[0], C[1], C[2] + 0.25], [dx + Math.cos(a) * R, dy + 0.55 + Math.sin(a) * R, dz], [dx + Math.cos(b) * R, dy + 0.55 + Math.sin(b) * R, dz], [C[0], C[1], C[2] + 0.25], [0.85, 0.85, 0.82]);
+      quad('metal', [C[0], C[1], C[2] + 0.25], [dx + Math.cos(b) * R, dy + 0.55 + Math.sin(b) * R, dz], [dx + Math.cos(a) * R, dy + 0.55 + Math.sin(a) * R, dz], [C[0], C[1], C[2] + 0.25], [0.6, 0.6, 0.58]); }
   }
   // camouflage net (both sides, slight sag)
   { const n = m.net, ym = n.y - 0.25, xm = (n.x0 + n.x1) / 2, zm = (n.z0 + n.z1) / 2, c: RGB = [0.42, 0.48, 0.3], c2: RGB = [0.3, 0.34, 0.22];

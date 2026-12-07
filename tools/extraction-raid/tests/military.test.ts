@@ -15,10 +15,8 @@ const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 const quiet = (seed = 3) => { const w = new World(map, seed); w.ai.enemies.length = 0; return w; };
 const walkTo = (w: World, p: any, tx: number, tz: number, secs: number) => run(w, secs, () => cmd(yawTo(tx - p.pos.x, tz - p.pos.z), Math.hypot(tx - p.pos.x, tz - p.pos.z) > 0.25 ? 1 : 0));
 
-// extraction A is inside the compound, on the helipad
-{ const A = map.extracts.find((e) => e.id === 'A')!;
-  ok(A.type === 'standard' && A.min.x >= M.pad[0] && A.max.x <= M.pad[2] && A.min.z >= M.pad[1] && A.max.z <= M.pad[3], 'extraction A sits on the helipad inside the outpost');
-  ok(!map.boxes.some((b) => b.kind === 'extractWall' && b.min.x < -30 && b.min.z > 50), "A's old walls are gone"); }
+// extraction A is gone (Dainis, v1.99.1): a two-storey concrete building stands there
+ok(!map.extracts.some((e) => e.id === 'A') && !map.boxes.some((b) => b.kind === 'extractWall' && b.min.x < -30 && b.min.z > 50), 'extraction A is deleted, its walls too');
 
 // the fence is solid: too high to jump, blocks sight
 { const w = quiet(); const p = w.addPlayer(1)!; p.pos = v3(-70, 0, 11); p.prevPos = { ...p.pos };
@@ -33,18 +31,28 @@ const walkTo = (w: World, p: any, tx: number, tz: number, secs: number) => run(w
   const w2 = quiet(); const q = w2.addPlayer(1)!; q.pos = v3(-57, 0, 66); q.prevPos = { ...q.pos };
   walkTo(w2, q, -56.4, 68.6, 3); walkTo(w2, q, -56.5, 70.6, 2); walkTo(w2, q, -57, 76, 3); ok(q.pos.z > 73.5, `out through the narrow back gap (z ${q.pos.z.toFixed(1)})`); }
 
-// both towers: climb the stairs onto the platform; you can walk under the platform; the railing stops you walking off
+// towers: no stairs any more — you can't get up; you can walk under them
 for (const t of M.towers) {
-  const w = quiet(); const p = w.addPlayer(1)!;
-  const far = t.half + t.stair.n * t.stair.tread + 1.2;
-  p.pos = v3(t.x + t.stair.dx * far, 0, t.z + t.stair.dz * far); p.prevPos = { ...p.pos };
-  walkTo(w, p, t.x, t.z, 8);
-  ok(Math.abs(p.pos.y - t.deck) < 0.05 && Math.hypot(p.pos.x - t.x, p.pos.z - t.z) < 0.6, `tower (${t.x}, ${t.z}): up the stairs onto the platform (y ${p.pos.y.toFixed(2)})`);
-  walkTo(w, p, t.x - t.stair.dx * 5, t.z - t.stair.dz * 5, 3);
-  ok(Math.abs(p.pos.y - t.deck) < 0.05, `... the railing keeps you on the platform (y ${p.pos.y.toFixed(2)})`);
+  const w = quiet(); const p = w.addPlayer(1)!; p.pos = v3(t.x + 3, 0, t.z + 3); p.prevPos = { ...p.pos };
+  run(w, 6, (tt) => cmd(yawTo(t.x - p.pos.x, t.z - p.pos.z), 1, Math.round(tt / SIM_DT) % 2 ? 1 << 2 : 0));
+  ok(p.pos.y < 1.2, `tower (${t.x}, ${t.z}): no stairs, can't get up (y ${p.pos.y.toFixed(2)})`);
   ok(isFree(v3(t.x, 0.02, t.z), 0.3, 1.8, map.boxes), '... and you can walk under it');
 }
-
+// the concrete building: in through the garage bay, past the minibus, up the stairs, onto the balcony
+{ const H = M.hq, w = quiet(); const p = w.addPlayer(1)!; p.pos = v3(-65, 0, 49); p.prevPos = { ...p.pos };
+  walkTo(w, p, -65, 55.5, 4); ok(p.pos.z > 54.5, `in through the garage bay (z ${p.pos.z.toFixed(1)})`);
+  ok(map.boxes.some((b) => b.min.x < H.van.x && b.max.x > H.van.x && b.min.z < H.van.z && b.max.z > H.van.z), 'a minibus is parked inside');
+  walkTo(w, p, -72.5, 57.6, 5); walkTo(w, p, -74.1, 57.9, 3); walkTo(w, p, -74.1, 66.0, 6);
+  ok(Math.abs(p.pos.y - H.slab) < 0.05, `up the stairs to the first floor (y ${p.pos.y.toFixed(2)})`);
+  walkTo(w, p, -70, 65.5, 3); walkTo(w, p, -67.6, 56, 6); walkTo(w, p, -67.6, 52.4, 3);
+  ok(Math.abs(p.pos.y - H.slab) < 0.05 && p.pos.z < H.z0, `out onto the balcony (${p.pos.z.toFixed(1)}, y ${p.pos.y.toFixed(2)})`);
+  walkTo(w, p, -67.6, 49, 2); ok(p.pos.z > H.balcony[1] - 0.1 && p.pos.y > 4, '... the balcony railing holds you');
+  ok(map.containers.filter((c) => c.pos.x > H.x0 && c.pos.x < H.x1 && c.pos.z > H.z0 && c.pos.z < H.z1).length >= 3
+    && map.lootPoints.some((l) => l.pos.y > H.slab - 0.01 && l.pos.x > H.x0 && l.pos.x < H.x1 && l.pos.z > H.z0 && l.pos.z < H.z1 && l.tier === 'high'), 'loot boxes by the minibus + high-tier loot upstairs');
+  const w2 = quiet(); const q = w2.addPlayer(1)!; q.pos = v3(-58, 0, 64.7); q.prevPos = { ...q.pos }; walkTo(w2, q, -62, 64.7, 3);
+  ok(q.pos.x < -60, `side door on the east wall (x ${q.pos.x.toFixed(1)})`);
+}
+ok(M.trucks.length === 2, 'two military trucks in the yard');
 // enemies: ground guards in the yard + one sentry per tower platform with a ranged weapon
 for (const seed of [1, 2, 3]) {
   const w = new World(map, seed), es = w.ai.enemies.filter((e) => e.area === 'military');
@@ -67,5 +75,5 @@ ok(map.containers.filter((c) => c.tier === 'high' && c.pos.x > M.post.x0 && c.po
 // nothing of the outpost leaks outside its corner (roads, other areas untouched)
 ok(M.boxes.every((b) => b.min.x >= -82 && b.max.x <= -38 && b.min.z >= 7 && b.max.z <= 76), 'everything stays in the north-west corner');
 // guards can walk around the yard (nav)
-{ const w = new World(map, 3); const bad = [[-59, 33], [-66.5, 47.5], [-48.5, 41], [-65.5, 50], [-51.2, 48]].filter(([x, z]) => !w.ai.nav.findPath(v3(-59, 0, 20), v3(x, 0, z), 6000));
-  ok(!bad.length, JSON.stringify(bad) + ' AI can path from the gate to the yard, next to the helipad and into the command building'); }
+{ const w = new World(map, 3); const bad = [[-59, 33], [-66.5, 47.5], [-48.5, 41], [-65.5, 50], [-51.2, 48], [-65, 56]].filter(([x, z]) => !w.ai.nav.findPath(v3(-59, 0, 20), v3(x, 0, z), 6000));
+  ok(!bad.length, JSON.stringify(bad) + ' AI can path from the gate to the yard, the concrete building garage and the command building'); }

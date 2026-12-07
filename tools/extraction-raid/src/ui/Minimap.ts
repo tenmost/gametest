@@ -72,7 +72,7 @@ export class Minimap {
     const MM = m.military;
     if (MM) {
       rect(MM.yard, 'rgba(104,108,96,0.95)');
-      rect(MM.pad, 'rgba(140,140,132,0.95)');
+      rect([MM.hq.x0, MM.hq.z0, MM.hq.x1, MM.hq.z1], 'rgba(150,150,140,0.95)');
       rect([MM.post.x0, MM.post.z0, MM.post.x1, MM.post.z1], 'rgba(150,150,140,0.95)');
       for (const t of MM.towers) rect([t.x - t.half, t.z - t.half, t.x + t.half, t.z + t.half], 'rgba(120,100,80,0.95)');
       g.strokeStyle = 'rgba(110,122,86,0.95)'; g.lineWidth = Math.max(1.5, 0.5 * f.s);

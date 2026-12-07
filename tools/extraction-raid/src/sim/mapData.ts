@@ -149,10 +149,10 @@ export function buildRaidMap(): MapData {
     const step = spec.lootGrid ?? 4.5;
     for (let x = x0 + 1.5; x < x1 - 1.2; x += step) for (let z = z0 + 1.5; z < z1 - 1.2; z += step) loot.push({ pos: v3(x, 0, z), tier: spec.tier });
   };
-  const addContainer = (x: number, z: number, tier: LootTier) => {
-    const b = box(x - 0.6, 0, z - 0.4, x + 0.6, 0.8, z + 0.4, 'container');
+  const addContainer = (x: number, z: number, tier: LootTier, y = 0) => {
+    const b = box(x - 0.6, y, z - 0.4, x + 0.6, y + 0.8, z + 0.4, 'container');
     boxes.push(b);
-    containers.push({ pos: v3(x, 0.8, z), box: b, tier });
+    containers.push({ pos: v3(x, y + 0.8, z), box: b, tier });
   };
 
 
@@ -300,7 +300,7 @@ export function buildRaidMap(): MapData {
   const military = buildMilitary(W / 2);
   boxes.push(...military.boxes);
   for (const l of military.loot) loot.push(l);
-  for (const c of military.cases) addContainer(c.x, c.z, c.tier);
+  for (const c of military.cases) addContainer(c.x, c.z, c.tier, c.y ?? 0);
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
@@ -322,10 +322,7 @@ export function buildRaidMap(): MapData {
   const EXT: [string, 'standard' | 'bunker', Side, number, number][] = [['A', 'standard', 'north', 56, 49], ['B', 'bunker', 'north', 248, 49],
     ['C', 'standard', 'south', 56, 359], ['D', 'bunker', 'south', 248, 359]];
   for (const [id, type, side, u, v] of EXT) {
-    if (id === 'A') { // Dec 2026 (Dainis): A's walled yard is gone — A is the helipad inside the military base
-      extracts.push({ id, type, side, min: military.extract.min, max: military.extract.max });
-      continue;
-    }
+    if (id === 'A') continue; // Dec 2026 (Dainis): extraction A is deleted — the military outpost's concrete building stands there
     const H = type === 'bunker' ? 3.4 : 3.2, k: BoxKind = 'extractWall';
     boxes.push(sbox(u, v - 1, u + 56, v + 1, H, k)); // north wall
     boxes.push(sbox(u, v + 41, u + 56, v + 43, H, k)); // south wall

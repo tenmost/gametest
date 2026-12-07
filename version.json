@@ -1,6 +1,20 @@
 {
-  "current": "1.99.0",
+  "current": "1.100.0",
   "releases": [
+    {
+      "v": "1.100.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: military outpost — new building",
+      "new": [
+        "Extraction A is gone: a two-storey concrete building stands in the military outpost instead",
+        "Drive-in garage with a parked minibus and loot boxes, stairs up to the first floor, a balcony and an antenna on the roof",
+        "Valuable loot upstairs, a second military truck in the yard"
+      ],
+      "fixed": [
+        "The guard towers can no longer be climbed — only the sentries stand up there"
+      ]
+    },
     {
       "v": "1.99.0",
       "game": "extraction-raid",
