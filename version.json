@@ -1,6 +1,16 @@
 {
-  "current": "1.114.0",
+  "current": "1.115.0",
   "releases": [
+    {
+      "v": "1.115.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Cartoon signs",
+      "new": [
+        "Signs on the garage, petrol station and army base have a clean painted look"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.114.0",
       "game": "extraction-raid",

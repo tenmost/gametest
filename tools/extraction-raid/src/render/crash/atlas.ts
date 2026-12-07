@@ -28,19 +28,28 @@ function fuelSign(g: CanvasRenderingContext2D, x: number, y: number, burnt: bool
   g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y + 8, 512, 6);
   drop(g, x + 92, y + 58, 34, '#f4f1ea');
   g.fillStyle = '#f4f1ea'; g.font = '900 92px Arial Black, Impact, sans-serif'; g.textBaseline = 'middle'; g.fillText('FUEL', x + 150, y + 68);
-  // weathering
-  for (let k = 0; k < 220; k++) { g.fillStyle = `rgba(40,20,15,${Math.random() * 0.25})`; g.fillRect(x + Math.random() * 512, y + Math.random() * 128, 2 + Math.random() * 8, 1 + Math.random() * 4); }
+  weather(g, x, y, 512, 128, 7, false);
   if (burnt) { const gr = g.createLinearGradient(x + 512, 0, x, 0); gr.addColorStop(0, 'rgba(10,8,6,.95)'); gr.addColorStop(0.55, 'rgba(20,14,10,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, 512, 128); }
 }
 
-/** Chipped, rusty edges + speckle on a painted rectangle. */
+/** Cartoon sign finish (Dec 2026): painted plate bevel (lit top/left lip, shaded bottom/right lip), a few clean
+ *  paint chips and — with rustEdge — two simple outlined rust spots at the edge. No speckle noise. Deterministic. */
 function weather(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, n: number, rustEdge = true) {
-  for (let k = 0; k < n; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '60,30,15' : '230,225,215'},${Math.random() * 0.22})`; g.fillRect(x + Math.random() * w, y + Math.random() * h, 2 + Math.random() * 9, 1 + Math.random() * 5); }
-  if (rustEdge) for (let k = 0; k < n / 3; k++) {
-    const side = Math.floor(Math.random() * 4), t = Math.random(), px = side < 2 ? x + t * w : side === 2 ? x : x + w, py = side < 2 ? (side ? y + h : y) : y + t * h;
-    const gr = g.createRadialGradient(px, py, 0, px, py, 6 + Math.random() * 16); gr.addColorStop(0, 'rgba(120,58,22,.85)'); gr.addColorStop(1, 'rgba(120,58,22,0)'); g.fillStyle = gr; g.fillRect(px - 22, py - 22, 44, 44);
+  const lip = Math.max(3, Math.min(w, h) * 0.05);
+  g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x, y, w, lip); g.fillRect(x, y, lip, h);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + h - lip, w, lip); g.fillRect(x + w - lip, y, lip, h);
+  let s = (x * 73 + y * 151 + n) >>> 0; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  for (let k = 0; k < 3; k++) { // paint chips: small light triangles near the edge
+    const px = x + lip + r() * (w - 2 * lip), py = r() < 0.5 ? y + lip + 2 : y + h - lip - 10, cs = 6 + r() * 8;
+    g.fillStyle = 'rgba(240,236,226,0.85)'; g.beginPath(); g.moveTo(px, py); g.lineTo(px + cs, py + cs * 0.3); g.lineTo(px + cs * 0.3, py + cs * 0.8); g.fill();
+  }
+  if (rustEdge) for (let k = 0; k < 2; k++) {
+    const px = k ? x + w - lip * 2.5 : x + lip * 2.5, py = y + h * (0.25 + r() * 0.5), rr = 5 + r() * 6;
+    g.fillStyle = 'rgba(196,106,52,0.9)'; g.beginPath(); g.ellipse(px, py, rr * 1.2, rr, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(120,58,30,0.7)'; g.lineWidth = 2; g.stroke();
   }
 }
+
 function spanner(g: CanvasRenderingContext2D, cx: number, cy: number, L: number, ang: number, col: string) {
   g.save(); g.translate(cx, cy); g.rotate(ang); g.fillStyle = col;
   g.fillRect(-L / 2, -L * 0.05, L, L * 0.1);
