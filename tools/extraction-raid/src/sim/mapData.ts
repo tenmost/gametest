@@ -6,6 +6,8 @@ import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
+/** Warehouse 2 = Warehouse 1 moved by this (yard x -37..-7.5, z 33..65). */
+export const DEPOT2_OFF = [41.5, 78] as const;
 import { buildDistrict, type District } from './district';
 
 export type BoxKind =
@@ -59,6 +61,8 @@ export interface MapData {
   garage: Garage;
   /** Cartoon-style storage depot (south-west; render/toon) — first building in the new bright look. */
   depot: Depot;
+  /** Warehouse 2: the same cartoon depot north of the main warehouse, other racks/crates inside. */
+  depot2: Depot;
   /** Abandoned military base in the north-west corner (extraction A on its helipad; render/military). */
   military: Military;
 }
@@ -307,6 +311,9 @@ export function buildRaidMap(): MapData {
   // ---- Cartoon storage depot (south-west quarter) — test of the new bright style
   const depot = buildDepot();
   boxes.push(...depot.boxes);
+  // ---- Warehouse 2: same building + fence in the open field north of the main warehouse (gate faces east)
+  const depot2 = buildDepot(2, [DEPOT2_OFF[0], DEPOT2_OFF[1]]);
+  boxes.push(...depot2.boxes);
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
@@ -389,7 +396,7 @@ export function buildRaidMap(): MapData {
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, depot,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, depot, depot2,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

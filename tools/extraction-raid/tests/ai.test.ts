@@ -98,23 +98,23 @@ for (const seed of [1, 2, 3]) {
   ok(e.state !== 'chase', `enemy does not see through walls (state ${e.state})`);
 }
 
-// ---------- Hearing ----------
+// ---------- Hearing ---------- (open field east of Warehouse 2)
 {
   const { w, p, run, put } = setup(3, (e) => e.kind === 'scavenger');
   const e = w.ai.enemies[0];
-  tp(e, -20, 35); e.state = 'guard'; e.yaw = 0; e.homeYaw = 0; // facing north
-  put(-20, 25); // 10 m behind it
+  tp(e, 0, 35); e.state = 'guard'; e.yaw = 0; e.homeYaw = 0; // facing north
+  put(0, 25); // 10 m behind it
   run(1.5, { moveZ: 1, moveX: 0.01, buttons: 8, yaw: Math.PI / 2 }); // sprint sideways (east) behind it
   ok((e.state === 'investigate' && !!e.investigate) || e.state === 'chase', `sprinting behind an enemy makes it react — investigate, or chase once it turns and sees you in the open (${e.state})`);
   const { w: w2, p: p2, run: run2, put: put2 } = setup(3, (x) => x.kind === 'scavenger');
   const e2 = w2.ai.enemies[0];
-  tp(e2, -20, 35); e2.state = 'guard'; e2.yaw = 0; e2.homeYaw = 0;
-  put2(-20, 25);
+  tp(e2, 0, 35); e2.state = 'guard'; e2.yaw = 0; e2.homeYaw = 0;
+  put2(0, 25);
   run2(1.5, { moveZ: 1, crouch: 1, buttons: 4, yaw: Math.PI / 2 });
   ok(e2.state === 'guard', 'crouch-walking behind it stays silent');
   // Arrow impact distraction: the enemy goes to where the arrow lands, not to the shooter.
-  w2.noise({ x: -14, y: 0, z: 41 }, 11, 1);
-  ok(e2.state === 'investigate' && d2(e2.investigate!, { x: -14, z: 41 }) < 3, 'enemy investigates the sound position (arrow impact), not the player');
+  w2.noise({ x: 6, y: 0, z: 41 }, 11, 1);
+  ok(e2.state === 'investigate' && d2(e2.investigate!, { x: 6, z: 41 }) < 3, 'enemy investigates the sound position (arrow impact), not the player');
 }
 
 // ---------- Chase, attack, armour on the player ----------

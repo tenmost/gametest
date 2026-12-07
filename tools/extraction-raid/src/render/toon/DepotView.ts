@@ -8,20 +8,33 @@ import { type ToonTex, toonTexture } from './toonTex';
 
 declare const BABYLON: any;
 type V = [number, number, number];
-type Mat = ToonTex | 'flat';
+type Mat = ToonTex | 'flat' | 'sign';
 interface Buf { p: number[]; n: number[]; uv: number[]; c: number[]; i: number[] }
 
 /** Warm afternoon sun from the south-east, high. */
 const SUN: V = (() => { const v: V = [0.45, 0.82, -0.36]; const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; })();
 /** Materials with a direction (grain / corrugation) — their UVs follow each piece's length (bbox, beam). */
+/** Rows in the sign texture (Warehouse 1, Warehouse 2). */
+const SIGN_ROWS = 2;
 const GRAIN = new Set<string>(['wood', 'planks']);
-const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1, brick: 1.2 };
+const SCALE: Record<Mat, number> = { plaster: 7, wood: 2, planks: 2.4, roof: 4, ground: 8, flat: 1, brick: 1.2, sign: 1 };
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
+/** World geometry of one depot: built in Warehouse 1's coordinates (`d.local`), then moved by `d.off`. */
 export function buildDepotGeo(d: Depot, q: Quality) {
+  const g = buildLocalGeo(d.local ?? d, q);
+  const [dx, dz] = d.off ?? [0, 0];
+  if (dx || dz) {
+    for (const b of g.bufs.values()) for (let k = 0; k < b.p.length; k += 3) { b.p[k] += dx; b.p[k + 2] += dz; }
+    for (const f of g.faces) f.pts = f.pts.map((p) => [p[0] + dx, p[1], p[2] + dz] as V);
+  }
+  return g;
+}
+
+function buildLocalGeo(d: Depot, q: Quality) {
   const bufs = new Map<Mat, Buf>();
   const faces: { m: Mat; n: V; pts: V[]; i0: number }[] = []; // every flat face, for tests/toon.test.ts (flicker + float checks)
   const buf = (m: Mat) => { let b = bufs.get(m); if (!b) bufs.set(m, (b = { p: [], n: [], uv: [], c: [], i: [] })); return b; };
@@ -103,6 +116,12 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     }
   }
 
+  /** Text panel facing +x (east) from the shared sign texture: row `d.sign` (one row per warehouse). */
+  function signQuad(x: number, y0: number, y1: number, za: number, zb: number) {
+    const r = d.sign ?? 0, v0 = 1 - (r + 1) / SIGN_ROWS, v1 = 1 - r / SIGN_ROWS;
+    poly('sign', [[x, y0, za], [x, y0, zb], [x, y1, zb], [x, y1, za]], [1.18, 1.18, 1.18], null, [1, 0, 0],
+      { uv: [[0, v1], [1, v1], [1, v0], [0, v0]] });
+  }
   let seed = 1234567; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   /** Star-shaped flat patch fanned from its centre (normal n, axes U/Y in the plane). */
   function fan(m: Mat, ctr: V, ring: V[], n: V, col: V, U: V, Y: V) {
@@ -133,7 +152,7 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     }
   }
 
-  const WHITE: V = [1, 1, 1], WOOD: V = [1, 1, 1], DARKW: V = [0.72, 0.62, 0.56], RED: V = [1.08, 0.5, 0.42];
+  const WHITE: V = [1, 1, 1], WOOD: V = [1, 1, 1], DARKW: V = [0.72, 0.62, 0.56], RED: V = d.accent ?? [1.08, 0.5, 0.42];
   const { x0, z0, x1, z1, eave, ridge, t } = H, zm = (z0 + z1) / 2;
 
   // ---- walls (plaster, bevelled), interior faces lit softly by `light`
@@ -205,6 +224,9 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const y0 = 0.32, y1 = dt - 0.34, hw = 0.11;
     for (const [ya, yb, xx] of [[y0, y1, xo + 0.07], [y1, y0, xo + 0.085]]) poly('flat', [[xx, ya, za + 0.22], [xx, ya, za + 0.22 + 2 * hw], [xx, yb, zb - 0.22], [xx, yb, zb - 0.22 - 2 * hw]], W2, null, [1, 0, 0]); // the two X strokes on different layers
   }
+  // name board over the big door, hung on the door header (in front of the header + eave beam)
+  bbox('wood', x1 + 0.27, 4.02, d0 - 0.62, x1 + 0.41, 5.08, d1 + 0.62, WOOD, 0.05);
+  signQuad(x1 + 0.43, 4.12, 4.98, d0 - 0.5, d1 + 0.5);
   // back door: frame + closed-looking door pulled open inwards (leaf flat against the inner wall)
   const [b0, b1, bt] = d.back;
   bbox('wood', b0 - 0.3, 0, z1 - 0.26, b0 + 0.02, bt, z1 + 0.18, WOOD, 0.06);
@@ -316,7 +338,8 @@ export function buildDepotGeo(d: Depot, q: Quality) {
     const gx = d.yard[2];
     for (const z of d.gate) { bbox('wood', gx - 0.32, 0, z - 0.32, gx + 0.32, 3.4, z + 0.32, [0.95, 0.88, 0.82], 0.08, true); bbox('roof', gx - 0.4, 3.4, z - 0.4, gx + 0.4, 3.62, z + 0.4, [1, 1, 1], 0.06); }
     bbox('wood', gx - 0.2, 2.75, d.gate[0], gx + 0.2, 3.1, d.gate[1], [0.95, 0.88, 0.82], 0.06);
-    bbox('planks', gx + 0.2, 2.25, -31.4, gx + 0.32, 2.75, -28.6, [1.15, 0.55, 0.45], 0.04); // red sign board
+    bbox('planks', gx + 0.2, 2.2, -31.5, gx + 0.32, 2.8, -28.5, RED, 0.04); // sign board in the warehouse colour
+    signQuad(gx + 0.34, 2.27, 2.73, -31.38, -28.62);
   }
 
   // ---- roof support: trusses (tie beam, king post, rafters, struts), purlins along the hall, ridge beam
@@ -442,20 +465,49 @@ export function buildDepotGeo(d: Depot, q: Quality) {
 /** layout writes counter-clockwise triangles; Babylon's front face is the other order. */
 function flip(i: number[]) { const o = i.slice(); for (let k = 0; k < o.length; k += 3) { const t = o[k + 1]; o[k + 1] = o[k + 2]; o[k + 2] = t; } return o; }
 
+/** Shared sign texture: one row per warehouse, cream board with a painted border, bold coloured name. */
+function signTexture(scene: any, depots: Depot[]) {
+  const BB = BABYLON, W = 1024, RH = 160, t = new BB.DynamicTexture('toon_sign', { width: W, height: RH * SIGN_ROWS }, scene, true);
+  const g: CanvasRenderingContext2D = t.getContext();
+  for (const d of depots) {
+    const y = (d.sign ?? 0) * RH, a = d.accent ?? [1.08, 0.5, 0.42];
+    const col = `rgb(${Math.round(Math.min(1, a[0] / 1.25) * 255)},${Math.round(Math.min(1, a[1] / 1.25) * 255)},${Math.round(Math.min(1, a[2] / 1.25) * 255)})`;
+    g.fillStyle = '#fff3dc'; g.fillRect(0, y, W, RH);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(0, y, W, 10); g.fillStyle = 'rgba(120,80,40,0.25)'; g.fillRect(0, y + RH - 12, W, 12);
+    g.strokeStyle = col; g.lineWidth = 10; g.beginPath(); g.roundRect(18, y + 18, W - 36, RH - 36, 22); g.stroke();
+    g.font = `bold ${Math.round(RH * 0.56)}px "Lilita One", "Arial Black", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = '#3a2618'; g.strokeText(d.name, W / 2, y + RH / 2 + 4);
+    g.fillStyle = col; g.fillText(d.name, W / 2, y + RH / 2 + 4);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillText(d.name, W / 2, y + RH / 2 + 1);
+    g.fillStyle = col; g.fillText(d.name, W / 2, y + RH / 2 + 4);
+  }
+  t.update(true); t.wrapU = t.wrapV = BB.Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = 4;
+  return t;
+}
+
 export class DepotView {
   meshes: any[] = [];
   stats = { triangles: 0, drawCalls: 0 };
   constructor(scene: any, map: MapData, q: Quality) {
     const BB = BABYLON;
-    if (!map.depot) return;
-    for (const [m, b] of buildDepotGeo(map.depot, q).bufs) {
+    const depots = [map.depot, map.depot2].filter(Boolean) as Depot[];
+    if (!depots.length) return;
+    // both warehouses share one mesh per material (same draw calls as one)
+    const all = new Map<Mat, Buf>();
+    for (const d of depots) for (const [m, b] of buildDepotGeo(d, q).bufs) {
+      let o = all.get(m); if (!o) all.set(m, (o = { p: [], n: [], uv: [], c: [], i: [] }));
+      const base = o.p.length / 3, cat = (to: number[], from: number[]) => { for (const v of from) to.push(v); };
+      cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
+    }
+    for (const [m, b] of all) {
       if (!b.i.length) continue;
       const mesh = new BB.Mesh('toon_' + m, scene), vd = new BB.VertexData();
       vd.positions = b.p; vd.normals = b.n; vd.uvs = b.uv; vd.colors = b.c; vd.indices = flip(b.i);
       vd.applyToMesh(mesh, false);
       const mt = new BB.StandardMaterial('toonm_' + m, scene);
             mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
-      if (m !== 'flat') mt.diffuseTexture = toonTexture(scene, m, q);
+      if (m === 'sign') mt.diffuseTexture = signTexture(scene, depots);
+      else if (m !== 'flat') mt.diffuseTexture = toonTexture(scene, m, q);
       if (m === 'ground') mt.zOffset = -2;
       if (m === 'brick') mt.zOffset = -3; // patches sit a few cm off the wall
       mt.freeze();

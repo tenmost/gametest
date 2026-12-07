@@ -29,6 +29,13 @@ export interface Depot {
   pallets: { x: number; z: number; n: number }[];
   barrels: { x: number; z: number }[];
   boxes: Box[];
+  /** Sign text over the big door + on the gate ("WAREHOUSE 1"), row in the shared sign texture, door/sign colour. */
+  name: string;
+  sign: number;
+  accent: [number, number, number];
+  /** World offset of this copy; `local` = the same depot in Warehouse 1's coordinates (the view builds from it). */
+  off: [number, number];
+  local?: Depot;
 }
 
 const B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Box =>
@@ -48,7 +55,41 @@ export function depotWallBoxes(w: DWall): Box[] {
   return out;
 }
 
-export function buildDepot(): Depot {
+/** Warehouse 1 (variant 1, where it always was) and Warehouse 2 (variant 2 = other racks/crates, moved by `off`). */
+export function buildDepot(variant: 1 | 2 = 1, off: [number, number] = [0, 0]): Depot {
+  const L = buildLocal(variant);
+  if (!off[0] && !off[1]) return L;
+  return shiftDepot(L, off[0], off[1]);
+}
+
+function shiftDepot(L: Depot, dx: number, dz: number): Depot {
+  const sx = (r: number[]) => [r[0] + dx, r[1] + dz, r[2] + dx, r[3] + dz] as R4;
+  const sw = (w: DWall): DWall => {
+    const d = w.axis === 'x' ? dz : dx; // a / b / gaps run along the wall
+    return { ...w, at: w.at + (w.axis === 'x' ? dx : dz), a: w.a + d, b: w.b + d, gaps: w.gaps.map((g) => [g[0] + d, g[1] + d, g[2], g[3]] as Gap) };
+  };
+  const H = L.hall;
+  return {
+    ...L,
+    yard: sx(L.yard),
+    hall: { ...H, x0: H.x0 + dx, x1: H.x1 + dx, z0: H.z0 + dz, z1: H.z1 + dz },
+    walls: L.walls.map(sw),
+    door: [L.door[0] + dz, L.door[1] + dz, L.door[2]],
+    back: [L.back[0] + dx, L.back[1] + dx, L.back[2]],
+    fence: L.fence.map(sx),
+    gate: [L.gate[0] + dz, L.gate[1] + dz],
+    side: [L.side[0] + dx, L.side[1] + dx],
+    crates: L.crates.map((c) => ({ ...c, x: c.x + dx, z: c.z + dz })),
+    shelves: L.shelves.map((r) => [r[0] + dx, r[1] + dz, r[2] + dx, r[3] + dz, r[4]] as [number, number, number, number, number]),
+    pallets: L.pallets.map((p) => ({ ...p, x: p.x + dx, z: p.z + dz })),
+    barrels: L.barrels.map((b) => ({ x: b.x + dx, z: b.z + dz })),
+    boxes: L.boxes.map((b) => ({ min: v3(b.min.x + dx, b.min.y, b.min.z + dz), max: v3(b.max.x + dx, b.max.y, b.max.z + dz), kind: b.kind })),
+    off: [dx, dz],
+    local: L,
+  };
+}
+
+function buildLocal(variant: 1 | 2): Depot {
   const yard: R4 = [-78.5, -45, -49, -13];
   const hall = { x0: -72, z0: -38, x1: -56, z1: -22, eave: 5.2, ridge: 7.4, t: 0.4 };
   const door: [number, number, number] = [-32.2, -27.8, 4.0]; // east wall, along z
@@ -77,21 +118,36 @@ export function buildDepot(): Depot {
   const L = 1.5, M = 1.1, S = 0.8;
   const crates: Depot['crates'] = [];
   const put = (x: number, z: number, s: number, on = 0) => crates.push({ x, z, s, y: on });
-  // inside the hall
-  put(-70.7, -36.6, L); put(-70.9, -36.8, S, L); put(-69.0, -36.8, M); put(-70.9, -34.9, M);
-  put(-70.7, -23.4, L); put(-69.1, -23.4, L); put(-70.7, -23.4, M, L); put(-70.9, -25.2, S);
-  put(-61.8, -36.6, L); put(-60.2, -36.8, M); put(-61.8, -36.6, M, L);
-  put(-59.4, -23.5, M); put(-58.0, -23.7, S); put(-66.8, -30.2, L); put(-65.2, -30.0, S);
-  // in the yard
-  put(-51.0, -16.0, M); put(-52.5, -16.0, S); put(-51.0, -16.0, S, M);
-  put(-76.6, -42.6, L); put(-76.6, -40.9, M); put(-76.6, -42.6, S, L); put(-76.8, -15.8, M);
+  let shelves: Depot['shelves'], pallets: Depot['pallets'], barrels: Depot['barrels'];
+  if (variant === 1) {
+    // inside the hall
+    put(-70.7, -36.6, L); put(-70.9, -36.8, S, L); put(-69.0, -36.8, M); put(-70.9, -34.9, M);
+    put(-70.7, -23.4, L); put(-69.1, -23.4, L); put(-70.7, -23.4, M, L); put(-70.9, -25.2, S);
+    put(-61.8, -36.6, L); put(-60.2, -36.8, M); put(-61.8, -36.6, M, L);
+    put(-59.4, -23.5, M); put(-58.0, -23.7, S); put(-66.8, -30.2, L); put(-65.2, -30.0, S);
+    // in the yard
+    put(-51.0, -16.0, M); put(-52.5, -16.0, S); put(-51.0, -16.0, S, M);
+    put(-76.6, -42.6, L); put(-76.6, -40.9, M); put(-76.6, -42.6, S, L); put(-76.8, -15.8, M);
+    // ---- racks against the walls, pallets, a few barrels (all solid)
+    shelves = [[-67.8, -37.6, -64.2, -36.75, 2.5], [-71.6, -33.9, -70.75, -29.3, 2.3], [-62.4, -23.25, -60.3, -22.4, 2.5]];
+    pallets = [{ x: -57.7, z: -36.6, n: 1 }, { x: -55.0, z: -42.6, n: 3 }, { x: -73.2, z: -19.2, n: 2 }, { x: -72.0, z: -40.8, n: 1 }];
+    barrels = [{ x: -54.8, z: -35.3 }, { x: -54.75, z: -34.4 }, { x: -53.95, z: -34.85 }, { x: -71.0, z: -27.7 }, { x: -70.95, z: -26.85 }, { x: -50.6, z: -43.6 }];
+  } else {
+    // Warehouse 2: racks along every wall, a crate island in the middle, other stacks — doors kept clear
+    shelves = [[-71.6, -37.6, -67.4, -36.75, 2.5], [-63.0, -37.6, -58.6, -36.75, 2.5], [-71.6, -35.8, -70.75, -32.6, 2.3],
+      [-71.6, -27.4, -70.75, -24.0, 2.3], [-70.6, -23.25, -67.4, -22.4, 2.5], [-62.4, -23.25, -59.2, -22.4, 2.5]];
+    put(-65.5, -31.0, L); put(-63.9, -31.2, M); put(-65.5, -31.0, M, L); put(-65.4, -29.1, S); put(-63.8, -29.6, S);
+    put(-58.0, -25.0, L); put(-58.0, -25.0, S, L); put(-59.6, -25.2, M); put(-57.8, -35.4, M); put(-57.7, -34.2, S);
+    put(-69.4, -34.2, S); put(-69.7, -26.2, M);
+    put(-75.5, -16.5, L); put(-75.5, -16.5, M, L); put(-73.8, -16.3, S); put(-52.0, -42.0, M); put(-52.0, -40.7, S);
+    put(-76.5, -36.0, M); put(-76.3, -34.6, S); put(-76.5, -36.0, S, M);
+    pallets = [{ x: -53.0, z: -18.0, n: 2 }, { x: -74.5, z: -42.5, n: 3 }, { x: -62.0, z: -34.6, n: 1 }, { x: -51.5, z: -37.5, n: 1 }];
+    barrels = [{ x: -59.9, z: -35.4 }, { x: -60.75, z: -35.0 }, { x: -51.0, z: -20.5 }, { x: -51.85, z: -20.05 }, { x: -77.0, z: -28.0 }, { x: -76.95, z: -27.15 }];
+  }
   for (const c of crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
-  // ---- racks against the walls, pallets, a few barrels (all solid)
-  const shelves: Depot['shelves'] = [[-67.8, -37.6, -64.2, -36.75, 2.5], [-71.6, -33.9, -70.75, -29.3, 2.3], [-62.4, -23.25, -60.3, -22.4, 2.5]];
-  const pallets: Depot['pallets'] = [{ x: -57.7, z: -36.6, n: 1 }, { x: -55.0, z: -42.6, n: 3 }, { x: -73.2, z: -19.2, n: 2 }, { x: -72.0, z: -40.8, n: 1 }];
-  const barrels: Depot['barrels'] = [{ x: -54.8, z: -35.3 }, { x: -54.75, z: -34.4 }, { x: -53.95, z: -34.85 }, { x: -71.0, z: -27.7 }, { x: -70.95, z: -26.85 }, { x: -50.6, z: -43.6 }];
   for (const [a, b, c, e, h] of shelves) boxes.push(B(a, 0, b, c, h, e));
   for (const p of pallets) boxes.push(B(p.x - 0.6, 0, p.z - 0.5, p.x + 0.6, 0.15 * p.n, p.z + 0.5));
   for (const b of barrels) boxes.push(B(b.x - 0.36, 0, b.z - 0.36, b.x + 0.36, 1.05, b.z + 0.36));
-  return { yard, hall, walls, door, back, fence, fenceH, gate, side, crates, shelves, pallets, barrels, boxes };
+  return { yard, hall, walls, door, back, fence, fenceH, gate, side, crates, shelves, pallets, barrels, boxes,
+    name: 'WAREHOUSE ' + variant, sign: variant - 1, accent: variant === 1 ? [1.2, 0.42, 0.34] : [0.46, 0.8, 1.32], off: [0, 0] };
 }

@@ -1,6 +1,17 @@
 {
-  "current": "1.115.0",
+  "current": "1.116.0",
   "releases": [
+    {
+      "v": "1.116.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Warehouse 2",
+      "new": [
+        "The cartoon depot is now called Warehouse 1 and has a name board over its door and gate",
+        "Warehouse 2: a second fenced depot in the open field north of the main warehouse, with racks along the walls and its own crate stacks"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.115.0",
       "game": "extraction-raid",
