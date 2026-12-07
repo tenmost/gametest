@@ -3,6 +3,7 @@
 import { type Quality, envTexture, type EnvTex } from '../gfx/envTextures';
 import type { MapData } from '../../sim/mapData';
 import { type DMat, buildDistrictGeo } from './layout';
+import { vehicleAtlasTexture } from '../vehicles/atlas';
 import { chainTexture, crashLabelTexture, crashTapeTexture } from '../crash/atlas';
 
 declare const BABYLON: any;
@@ -29,6 +30,7 @@ export class DistrictView {
       const mt = new BB.StandardMaterial('dstm_' + m, scene);
       mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
       if (TEX[m]) mt.diffuseTexture = envTexture(scene, TEX[m]!, q);
+      else if (m === 'vatlas') mt.diffuseTexture = vehicleAtlasTexture(scene, q);
       else if (m === 'label') mt.diffuseTexture = crashLabelTexture(scene);
       else if (m === 'tape') { mt.diffuseTexture = crashTapeTexture(scene); mt.backFaceCulling = false; }
       else if (m === 'fence') { mt.diffuseTexture = chainTexture(scene); mt.backFaceCulling = false; mt.transparencyMode = 1; mt.useAlphaFromDiffuseTexture = true; mt.alphaCutOff = 0.4; }

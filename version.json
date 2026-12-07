@@ -1,6 +1,18 @@
 {
-  "current": "1.145.7",
+  "current": "1.146.0",
   "releases": [
+    {
+      "v": "1.146.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "New cartoon cars (test)",
+      "new": [
+        "The small cars on the map have a new rounded cartoon look: bright paint in different colours, rust, chipped paint, moss, cracked windows and flat tyres. Their headlights are off."
+      ],
+      "fixed": [
+        "The small cars no longer show see-through holes from some angles."
+      ]
+    },
     {
       "v": "1.145.7",
       "game": "extraction-raid",

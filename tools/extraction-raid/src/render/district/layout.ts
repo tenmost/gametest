@@ -12,13 +12,15 @@ import { garageGeo } from '../garage/geo';
 import type { Military } from '../../sim/military';
 import { militaryGeo } from '../military/geo';
 import { type Mound, moundY } from '../../sim/vegetation';
+import { type VEmit, outN, carGeo } from '../vehicles/geo';
+import { PAL } from '../vehicles/regions';
 
 export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
-  | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence';
-export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'gfloor', 'concrete', 'metal', 'vehicle', 'wood', 'corr', 'roof', 'container', 'label', 'tape', 'glow', 'paint', 'fence'];
+  | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence' | 'vatlas';
+export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'gfloor', 'concrete', 'metal', 'vehicle', 'vatlas', 'wood', 'corr', 'roof', 'container', 'label', 'tape', 'glow', 'paint', 'fence'];
 /** World size (m) of one texture tile per material (paint uses the asphalt texture, so it lines up with it). */
 export const DTILE: Record<DMat, number> = { ground: 16, asphalt: 12, paint: 12, paving: 3, concrete: 4, vehicle: 2, metal: 4, wood: 1.2, label: 1, tape: 1, glow: 1,
-  corr: 6, roof: 4, gfloor: 6, container: 2.4, fence: 1 };
+  corr: 6, roof: 4, gfloor: 6, container: 2.4, fence: 1, vatlas: 1 };
 /** Colour of plain road asphalt (× texture × light) — the outside roads use the same so the seam is invisible. */
 export const ROAD_COL = 1.18; // cartoon look: bright clean road (texture holds the colour)
 export const GROUND_COL: [number, number, number] = [1.2, 1.2, 1.12]; // cartoon grass; = the surroundings' ground ring
@@ -282,11 +284,37 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     quadUV('label', xf(x1, y, z1), xf(x0, y, z1), xf(x0, y, z0), xf(x1, y, z0), LBL[k]);
   }
   // ------------------------------------------------------------------ vehicles
+  // v1.146.0 cartoon vehicles: one painted atlas, rounded lofted shapes, every face wound away from a point inside it.
+  // Each vehicle keeps one body colour for good: the first palette colour (from a start picked by its position)
+  // that no vehicle within 32 m already has.
+  const placed: { x: number; z: number; p: number }[] = [];
+  const palFor = (v: DVehicle) => {
+    const h = Math.abs(Math.floor(v.x * 7.31 + v.z * 13.17)) % PAL.length, near = new Set(placed.filter((q) => Math.hypot(q.x - v.x, q.z - v.z) < 32).map((q) => q.p));
+    let p = h; for (let k = 0; k < PAL.length; k++) { const c = (h + k * 3) % PAL.length; if (!near.has(c)) { p = c; break; } }
+    placed.push({ x: v.x, z: v.z, p }); return p;
+  };
+  const vemit = (xf: XF, g: (ly: number) => number): VEmit => (P, uv, ref, k = 1) => {
+    const W = P.map((q) => xf(q[0], q[1], q[2])), rW = xf(ref[0], ref[1], ref[2]);
+    let n = outN(W, rW); n = norm(n);
+    // outN only tells the side: wind the points so the (right-handed) cross product points along n
+    const raw = cross(sub(W[1], W[0]), sub(W[W.length - 1], W[0]));
+    let idx = W.map((_, i) => i);
+    if (raw[0] * n[0] + raw[1] * n[1] + raw[2] * n[2] < 0) idx = idx.reverse();
+    const B = bufs.get('vatlas')!, base = B.verts;
+    for (const i of idx) { const p = W[i], s = shade(n, p[1]) * 1.18 * k * g(P[i][1]); B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(uv[i][0], uv[i][1]); B.c.push(s, s, s, 1); }
+    for (let t = 1; t < idx.length - 1; t++) B.i.push(base, base + t, base + t + 1);
+  };
   for (const v of d.vehicles) vehicleGeo(v);
   if (crash) for (const v of crash.vehicles) { const s2 = VEH[v.kind]; flatR('paint', v.x, v.z, s2.hw + 0.2, s2.hl + 0.15, v.yaw, PAD_H + 0.008, [0.3, 0.3, 0.31]); vehicleGeo(v); }
   function vehicleGeo(v: DVehicle) {
     const s = VEH[v.kind], roll = v.flat ?? 0, lift = Math.abs(Math.sin(roll)) * s.hw;
     const xf = frame(v.x, (v.y ?? 0) + lift, v.z, v.yaw, roll);
+    if (v.kind === 'car') {
+      const h = Math.abs(Math.floor(v.x * 3.7 + v.z * 5.3));
+      const g = (ly: number) => (v.wreck ? 0.86 : 0.94) + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.6));
+      carGeo(vemit(xf, g), { pal: palFor(v), stripe: h % 3 === 0, smashed: !!v.smashed, flat: v.wreck || v.flat ? h % 4 : -1, q: quality });
+      return;
+    }
     const body = (k = 1): Face => ({ m: 'vehicle', c: tint(v.color, k) });
     const glass = (): Face => ({ m: 'vehicle', c: v.smashed ? GLASS_X : GLASS });
     const dark: Face = { m: 'vehicle', c: DARK };
@@ -297,16 +325,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       panel(xf, 'z', zf, 1, -hw2, -hw2 + 0.32, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]); panel(xf, 'z', zf, 1, hw2 - 0.32, hw2, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]);
       panel(xf, 'z', zb, -1, -hw2, -hw2 + 0.26, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]); panel(xf, 'z', zb, -1, hw2 - 0.26, hw2, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]);
     };
-    if (v.kind === 'car') {
-      // v1.139.0 (Dainis: "less boxy cars"): rounded body + a rounded cabin with a painted waist and roof pillars
-      rbox(xf, -0.9, 0.32, -2.15, 0.9, 0.88, 2.15, v.color, 0.17, 0.05, 0.08, grime);
-      const gl = v.smashed ? GLASS_X : GLASS, bc = tint(v.color, 0.95);
-      cabin(xf, [{ y: 0.86, r: [-0.84, 0.84, -1.3, 0.85] }, { y: 0.98, r: [-0.81, 0.81, -1.24, 0.74] }, { y: 1.34, r: [-0.72, 0.72, -1.02, 0.42] }, { y: 1.42, r: [-0.64, 0.64, -0.94, 0.32] }],
-        [{ s: bc, n: bc, w: bc, e: bc }, { s: gl, n: GLASS, w: gl, e: GLASS }, { s: bc, n: bc, w: bc, e: bc }], tint(v.color, 1.02), grime);
-      lbox(xf, -0.92, 0.28, 2.12, 0.92, 0.5, 2.26, all('vehicle', DARK)); lbox(xf, -0.92, 0.28, -2.26, 0.92, 0.5, -2.12, all('vehicle', DARK));
-      lights(2.15, -2.15, 0.6, 0.78);
-      for (const z of [1.35, -1.35]) for (const x of [-0.8, 0.8]) wheel(xf, x, 0.33, z, 0.33, 0.24, quality === 0 ? 8 : 12);
-    } else if (v.kind === 'van') {
+    if (v.kind === 'van') {
       rbox(xf, -0.97, 0.32, -2.45, 0.97, 1.0, 2.45, v.color, 0.05, 0.05, 0.06, grime);
       rbox(xf, -0.95, 1.0, -2.45, 0.95, 1.93, 1.05, v.color, 0.2, 0.001, 0.05, grime);
       lprism(xf, 1.0, [-0.94, 0.94, 1.05, 2.05], 1.93, [-0.9, 0.9, 1.05, 1.3], { s: null, n: glass(), w: glass(), e: glass(), t: body(0.97), b: null });

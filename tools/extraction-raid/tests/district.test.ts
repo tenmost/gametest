@@ -91,7 +91,7 @@ ok(bad.length === 0, `main door reachable on foot from every spawn, both road en
 for (const q of [0, 1, 2] as const) {
   const g = buildDistrictGeo(D, map.size, [w.min.x - 0.2, w.min.z - 0.2, w.max.x + 0.2, w.max.z + 0.2], q);
   const used = DMATS.filter((m) => g.bufs.get(m)!.i.length).length;
-  ok(used <= 8 && g.stats.triangles < 45000, `Q${q}: ${used} materials (= draw calls; glow = cartoon street lamps), ${g.stats.triangles} triangles, ${g.stats.vertices} vertices`);
+  ok(used <= 9 && g.stats.triangles < 45000, `Q${q}: ${used} materials (= draw calls; glow = cartoon street lamps, vatlas = vehicles), ${g.stats.triangles} triangles, ${g.stats.vertices} vertices`);
   let nan = 0, inside = 0, out = 0;
   for (const [m, b] of g.bufs) for (let k = 0; k < b.p.length; k += 3) {
     const x = b.p[k], y = b.p[k + 1], z = b.p[k + 2];
