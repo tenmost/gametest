@@ -1,6 +1,7 @@
 {
-  "current": "1.134.1",
+  "current": "1.135.0",
   "releases": [
+    {"v": "1.135.0", "game": "extraction-raid", "date": "2026-12-07", "title": "Extraction Raid: a new lobby picture", "new": ["The lobby now shows a painted forest camp under giant trees, with your character standing on the path between the tents and the campfire.", "Your character casts a soft shadow, warm campfire light falls on them, and a little dust and floating sparkles drift around their feet."], "fixed": []},
     {
       "v": "1.134.1",
       "game": "site",
