@@ -17,14 +17,16 @@ const css = `
   .lb-mm .err { font-size: 11px; color: #ffb36b; line-height: 1.3; }
   @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(90,160,230,.25); } }
   @media (max-height: 520px) { .lb-go { min-height: 42px; font-size: 11px; } .lb-go small { font-size: 9.5px; } }
-  #mmCount { position: fixed; left: 50%; top: 8%; transform: translateX(-50%); z-index: 70; pointer-events: none; display: none; text-align: center;
-    background: rgba(10,14,12,.86); border: 2px solid #ffd36b; border-radius: 14px; padding: 10px 34px 14px; color: #fff; font-family: system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
-  #mmCount.show { display: block; }
-  #mmCount .t { font: 900 22px system-ui, sans-serif; letter-spacing: .14em; color: #ffd36b; }
-  #mmCount .n { font: 900 96px/1 system-ui, sans-serif; margin: 4px 0; text-shadow: 0 4px 0 rgba(0,0,0,.5); }
-  #mmCount .n.hot { color: #ff6b4a; }
-  #mmCount .p { font: 600 14px system-ui, sans-serif; color: #cfe3b8; }
-  @media (max-height: 520px) { #mmCount .n { font-size: 60px; } #mmCount .t { font-size: 16px; } }`;
+  /* Match found: a slim bar over the lobby's top header (never over the stash / loadout), clicks go through. */
+  #mmCount { position: fixed; left: 50%; top: max(6px, 1.2vh); transform: translateX(-50%); z-index: 70; pointer-events: none; display: none; align-items: center; gap: 12px;
+    background: rgba(10,14,12,.92); border: 2px solid #ffd36b; border-radius: 10px; padding: 2px 14px; color: #fff; font-family: system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.55); white-space: nowrap; }
+  #mmCount.show { display: flex; }
+  #mmCount .t { font: 900 15px system-ui, sans-serif; letter-spacing: .12em; color: #ffd36b; }
+  #mmCount .n { font: 900 38px/1.05 system-ui, sans-serif; min-width: 1.3em; text-align: center; }
+  #mmCount .n.hot { color: #ff6b4a; animation: mmBeat .5s ease-out infinite alternate; }
+  #mmCount .p { font: 600 12px system-ui, sans-serif; color: #cfe3b8; }
+  @keyframes mmBeat { to { transform: scale(1.12); } }
+  @media (max-width: 700px), (max-height: 520px) { #mmCount { gap: 8px; padding: 1px 10px; } #mmCount .n { font-size: 28px; } #mmCount .t { font-size: 12px; } #mmCount .p { display: none; } }`;
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -55,6 +57,6 @@ export class MatchUI {
     if (!on) return;
     const n = Math.ceil(m.left);
     this.el.innerHTML = `<div class="t">MATCH FOUND!</div><div class="n${n <= 3 ? ' hot' : ''}">${n > 0 ? n : 'GO'}</div>`
-      + `<div class="p">${m.members.length} player${m.members.length > 1 ? 's' : ''}${m.members.length < MAX_ONLINE ? ' · more can still join' : ' · full'} · raid starts when the countdown ends</div>`;
+      + `<div class="p">${m.members.length} / ${MAX_ONLINE} players${m.members.length < MAX_ONLINE ? ' · more can join' : ''}<br>get your gear ready</div>`;
   }
 }
