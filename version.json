@@ -1,6 +1,19 @@
 {
-  "current": "1.111.0",
+  "current": "1.112.0",
   "releases": [
+    {
+      "v": "1.112.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Cartoon materials everywhere",
+      "new": [
+        "Metal panels, corrugated walls and roofs, shipping containers, wooden crates, shelves, cardboard boxes and floors all use the new bright cartoon look",
+        "The main warehouse, the repair garage, the petrol station and the military base pick it up automatically"
+      ],
+      "fixed": [
+        "Removed thin black lines on the cliffs"
+      ]
+    },
     {
       "v": "1.111.0",
       "game": "extraction-raid",

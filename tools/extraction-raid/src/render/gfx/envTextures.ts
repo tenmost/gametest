@@ -537,7 +537,7 @@ function rockTex(N: number) {
 
 // ---------------------------------------------------------------- CARTOON STYLE (Dec 2026, Dainis: bright, clean,
 // kid-friendly — like the cartoon depot). Painted directly, big simple shapes, no noise; NOT run through paintify.
-const TOON = new Set<string>(['ground_out', 'asphalt', 'paving', 'facade', 'rock', 'concrete_wall']);
+const TOON = new Set<string>(['ground_out', 'asphalt', 'paving', 'facade', 'rock', 'concrete_wall', 'warehouse_floor', 'container_red', 'industrial_metal', 'crate_wood', 'shelf_metal', 'cardboard', 'corrugated', 'roof_corr', 'garage_floor']);
 const cs = (r: number, g: number, b: number, a = 1) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 /** Seamless soft blotch (drawn 9× so it wraps). */
 function tblot(g: CanvasRenderingContext2D, N: number, x: number, y: number, rad: number, col: string) {
@@ -648,6 +648,7 @@ function facadeToon(N: number) {
 function rockToon(N: number) {
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(2700), k = N / 512;
   const pal: [number, number, number][] = [[214, 150, 96], [196, 116, 84], [228, 186, 128], [204, 136, 92], [186, 128, 100]];
+  g.fillStyle = cs(...pal[pal.length - 1]); g.fillRect(0, 0, N, N); // under the first band's wavy top edge (was black slits)
   let y = 0, i = 0;
   while (y < N) {
     const h = N * (0.06 + r() * 0.1), col = pal[i++ % pal.length], t = 0.92 + r() * 0.14, ph = r() * 6, amp = h * 0.18;
@@ -658,7 +659,7 @@ function rockToon(N: number) {
     g.strokeStyle = 'rgba(110,60,40,0.35)'; g.lineWidth = 2 * k; g.beginPath(); for (let x = 0; x <= N; x += N / 32) (x ? g.lineTo(x, edge(x, y)) : g.moveTo(x, edge(x, y))); g.stroke();
     y += h;
   }
-  for (let j = 0; j < 7; j++) tcrack(g, N, r, r() * N, r() * N, N * (0.06 + r() * 0.08), Math.max(1.5, 2 * k));
+  for (let j = 0; j < 2; j++) tcrack(g, N, r, r() * N, r() * N, N * (0.1 + r() * 0.08), Math.max(2, 2.6 * k));
   return c;
 }
 /** Cartoon concrete: clean warm light grey, soft patches, formwork panel joints, tie-hole dots, a few cracks. 4 m. */
@@ -672,6 +673,99 @@ function concreteToon(N: number) {
   }
   for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = 'rgba(140,134,124,0.7)'; g.beginPath(); g.arc((x + 0.5) * N / 4, (y + 0.5) * N / 4, 3 * k, 0, Math.PI * 2); g.fill(); }
   for (let i = 0; i < 3; i++) tcrack(g, N, r, r() * N, r() * N, N * 0.12, Math.max(1.5, 2 * k));
+  return c;
+}
+
+// ---- CARTOON SHARED MATERIAL LIBRARY (Dec 2026, Dainis's conversion spec): painted metal, corrugated metal,
+// container steel, wood crate faces, shelf paint, cardboard, floors. Same orientation/tiling as the old painters.
+const mk = (N: number) => { const c = document.createElement('canvas'); c.width = c.height = N; return [c, c.getContext('2d')!] as const; };
+/** Bevelled rectangle: fill, lit top/left lip, shaded bottom/right lip (the cartoon "panel" look). */
+function bevel(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, lip: number, hi = 'rgba(255,255,255,0.45)', lo = 'rgba(0,0,0,0.22)') {
+  g.fillStyle = fill; g.fillRect(x, y, w, h);
+  g.fillStyle = hi; g.fillRect(x, y, w, lip); g.fillRect(x, y, lip, h);
+  g.fillStyle = lo; g.fillRect(x, y + h - lip, w, lip); g.fillRect(x + w - lip, y, lip, h);
+}
+function bolt(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  g.fillStyle = 'rgba(70,74,84,0.8)'; g.beginPath(); g.arc(x + r * 0.2, y + r * 0.2, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(235,238,244,0.95)'; g.beginPath(); g.arc(x, y, r * 0.8, 0, Math.PI * 2); g.fill();
+}
+/** Simple cartoon rust spot: rounded orange-brown blob with a darker rim (seamless). */
+function rustSpot(g: CanvasRenderingContext2D, N: number, r: () => number, x: number, y: number, w: number) {
+  tshape(g, N, r, x, y, w, w * (0.6 + r() * 0.5), 'rgba(196,106,52,0.85)', 'rgba(120,58,30,0.6)', Math.max(1, w * 0.12));
+}
+/** Painted metal panels: neutral light grey (vertex colour gives the paint), 2 × 2 bevelled panels, corner bolts. 2 m. */
+function metalToon(N: number) {
+  const [c, g] = mk(N), r = rng(2900), k = N / 512, p = N / 2, lip = 4 * k;
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
+    const t = 0.95 + r() * 0.08; bevel(g, x * p, y * p, p, p, cs(186 * t, 190 * t, 196 * t), lip);
+    for (const [bx, by] of [[0.08, 0.08], [0.92, 0.08], [0.08, 0.92], [0.92, 0.92]]) bolt(g, x * p + bx * p, y * p + by * p, 4 * k);
+  }
+  for (let i = 0; i < 6; i++) tblot(g, N, r() * N, r() * N, N * 0.12, 'rgba(255,255,255,0.18)');
+  rustSpot(g, N, r, r() * N, r() * N, N * 0.025);
+  return c;
+}
+/** Corrugated cladding (u = along the wall, 6 m tile): 16 ribs, light rib tops, soft valleys, sheet seams, two
+ *  simplified rust spots and a short rust drip. Light neutral so vertex colours tint it. */
+function corrugatedToon(N: number) {
+  const [c, g] = mk(N), r = rng(3000), k = N / 512;
+  for (let x = 0; x < N; x++) { const rib = 0.5 + 0.5 * Math.cos(((x / N) * 16 % 1) * Math.PI * 2), t = 0.78 + rib * 0.3; g.fillStyle = cs(196 * t, 198 * t, 200 * t); g.fillRect(x, 0, 1, N); }
+  for (const sx of [0, 0.25, 0.5, 0.75]) { g.fillStyle = 'rgba(70,74,82,0.55)'; g.fillRect(sx * N, 0, 3 * k, N); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(sx * N + 3 * k, 0, 2 * k, N); }
+  g.fillStyle = 'rgba(70,74,82,0.5)'; g.fillRect(0, N * 0.5, N, 3 * k);
+  for (let i = 0; i < 2; i++) { const x = r() * N, y = r() * N; rustSpot(g, N, r, x, y, N * 0.03); g.fillStyle = 'rgba(180,96,50,0.55)'; g.fillRect(x - 3 * k, y, 6 * k, N * 0.08); }
+  return c;
+}
+/** Corrugated roof (ribs vary along v so they follow the slope when u = x, 4 m tile): light neutral, sheet seams. */
+function roofToon(N: number) {
+  const [c, g] = mk(N), r = rng(3100), k = N / 512;
+  for (let y = 0; y < N; y++) { const rib = 0.5 + 0.5 * Math.cos(((y / N) * 16 % 1) * Math.PI * 2), t = 0.78 + rib * 0.3; g.fillStyle = cs(192 * t, 194 * t, 198 * t); g.fillRect(0, y, N, 1); }
+  for (const sx of [0, 0.5]) { g.fillStyle = 'rgba(70,74,82,0.5)'; g.fillRect(sx * N, 0, 4 * k, N); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(sx * N + 4 * k, 0, 2 * k, N); }
+  for (let i = 0; i < 3; i++) rustSpot(g, N, r, r() * N, r() * N, N * 0.03);
+  return c;
+}
+/** Container steel (u = along, 8 ribs per 2.4 m), painted red, crisp rib highlights, top/bottom rails, 2 rust spots. */
+function containerToon(N: number) {
+  const [c, g] = mk(N), r = rng(3200), k = N / 512;
+  for (let x = 0; x < N; x++) { const f = (x / N) * 8 % 1, rib = f < 0.5 ? 1 : 0, edge = Math.abs(f - 0.5) < 0.03 || f < 0.03 ? 1 : 0, t = 0.86 + rib * 0.16; g.fillStyle = edge ? cs(120, 40, 34) : cs(206 * t, 72 * t, 58 * t); g.fillRect(x, 0, 1, N); }
+  g.fillStyle = cs(150, 52, 44); g.fillRect(0, 0, N, 10 * k); g.fillRect(0, N - 10 * k, N, 10 * k);
+  g.fillStyle = 'rgba(255,200,180,0.5)'; g.fillRect(0, 10 * k, N, 2 * k);
+  for (let i = 0; i < 2; i++) rustSpot(g, N, r, r() * N, r() * N, N * 0.035);
+  return c;
+}
+/** Crate face (fits one face): frame boards, vertical planks, a diagonal brace (grain along it), nails. */
+function crateToon(N: number) {
+  const [c, g] = mk(N), r = rng(3300), b = N * 0.11, k = N / 512;
+  const plank = (x: number, y: number, w: number, h: number, t: number) => { bevel(g, x, y, w, h, cs(206 * t, 140 * t, 82 * t), 3 * k, 'rgba(255,228,180,0.5)', 'rgba(80,40,10,0.35)'); };
+  for (let i = 0; i < 4; i++) plank(b + i * (N - 2 * b) / 4, b, (N - 2 * b) / 4, N - 2 * b, 0.9 + r() * 0.16);
+  g.save(); g.translate(N / 2, N / 2); g.rotate(-Math.atan2(N - 2 * b, N - 2 * b)); plank(-N * 0.55, -b * 0.45, N * 1.1, b * 0.9, 1.02); g.restore();
+  for (const [x, y, w, h] of [[0, 0, N, b], [0, N - b, N, b], [0, b, b, N - 2 * b], [N - b, b, b, N - 2 * b]]) plank(x, y, w, h, 0.84);
+  for (const [x, y] of [[b / 2, b / 2], [N - b / 2, b / 2], [b / 2, N - b / 2], [N - b / 2, N - b / 2]]) bolt(g, x, y, 4 * k);
+  return c;
+}
+/** Shelf paint: light neutral with a soft highlight band (vertex colour = paint colour). 1 m tile. */
+function shelfToon(N: number) {
+  const [c, g] = mk(N), r = rng(3400);
+  g.fillStyle = cs(214, 216, 220); g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 6; i++) tblot(g, N, r() * N, r() * N, N * 0.2, 'rgba(255,255,255,0.3)');
+  rustSpot(g, N, r, r() * N, r() * N, N * 0.03);
+  return c;
+}
+/** Cardboard face (fits one face): warm tan, folded flap lines, a tape strip, a printed arrow. */
+function cardboardToon(N: number) {
+  const [c, g] = mk(N), k = N / 512;
+  bevel(g, 0, 0, N, N, cs(214, 168, 112), 6 * k, 'rgba(255,230,190,0.5)', 'rgba(90,50,20,0.3)');
+  g.fillStyle = cs(232, 206, 150); g.fillRect(N * 0.42, 0, N * 0.16, N); // tape
+  g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(N * 0.42, 0, 3 * k, N);
+  g.fillStyle = cs(120, 76, 40); g.beginPath(); g.moveTo(N * 0.2, N * 0.42); g.lineTo(N * 0.28, N * 0.3); g.lineTo(N * 0.36, N * 0.42); g.closePath(); g.fill(); g.fillRect(N * 0.26, N * 0.42, N * 0.04, N * 0.12);
+  return c;
+}
+/** Cartoon floor slabs (n × n per tile): light warm grey, bevelled joints, soft patches, an oil stain. */
+function floorToon(N: number, n: number, seed: number, base: [number, number, number]) {
+  const [c, g] = mk(N), r = rng(seed), s = N / n, k = N / 512;
+  g.fillStyle = cs(base[0] * 0.7, base[1] * 0.7, base[2] * 0.7); g.fillRect(0, 0, N, N);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const t = 0.94 + r() * 0.1; bevel(g, x * s + 2 * k, y * s + 2 * k, s - 4 * k, s - 4 * k, cs(base[0] * t, base[1] * t, base[2] * t), 4 * k, 'rgba(255,255,255,0.35)', 'rgba(0,0,0,0.12)'); }
+  for (let i = 0; i < 8; i++) tblot(g, N, r() * N, r() * N, N * 0.1, r() < 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(120,114,104,0.16)');
+  tshape(g, N, r, r() * N, r() * N, N * 0.05, N * 0.035, 'rgba(70,76,96,0.32)');
+  for (let i = 0; i < 2; i++) tcrack(g, N, r, r() * N, r() * N, N * 0.1, Math.max(1.5, 2 * k));
   return c;
 }
 
@@ -878,10 +972,10 @@ function garageFloor(N: number) {
 }
 
 const PAINTERS: Record<EnvTex, (N: number) => HTMLCanvasElement> = {
-  concrete_wall: concreteToon, warehouse_floor: warehouseFloor, container_red: containerRed, industrial_metal: industrialMetal,
-  crate_wood: crateWood, shelf_metal: shelfMetal, concrete_pillar: concretePillar, cardboard, decals,
+  concrete_wall: concreteToon, warehouse_floor: (N) => floorToon(N, 2, 3500, [206, 200, 190]), container_red: containerToon, industrial_metal: metalToon,
+  crate_wood: crateToon, shelf_metal: shelfToon, concrete_pillar: concretePillar, cardboard: cardboardToon, decals,
   facade: facadeToon, rock: rockToon, ground_out: groundToon, asphalt: asphaltToon, paving: pavingToon, vehicle,
-  corrugated, roof_corr: roofCorr, garage_floor: garageFloor,
+  corrugated: corrugatedToon, roof_corr: roofToon, garage_floor: (N) => floorToon(N, 2, 3600, [200, 198, 192]),
 };
 
 // ---------------------------------------------------------------- HAND-PAINTED LOOK (v1.101.0, Dainis: "Fortnite-like:
