@@ -7,10 +7,10 @@
    The made CSS is cached per page (localStorage "jj_lt:<path>") and put back at once on the next load (no dark flash),
    then rebuilt when the page's styles change. Opt-outs: a page can limit it with
    <html data-light-scope="#siteHdr,#siteFtr,body,html"> (only rules whose selector contains one of those),
-   and any rule/element inside [data-light-keep] or class .jjKeep keeps its colours. */
+   and any element that is or sits inside [data-light-keep] / class .jjKeep keeps its colours (v1.126.0: per element, not only per rule). */
 (function(){
   var KEY='jj_theme', D=document, H=D.documentElement;
-  var PATH=location.pathname.replace(/index\.html$/,''), CK='jj_lt:'+PATH, VER='5';
+  var PATH=location.pathname.replace(/index\.html$/,''), CK='jj_lt:'+PATH, VER='6';
   function get(){try{return localStorage.getItem(KEY)==='light'?'light':'dark'}catch(e){return 'dark'}}
   function set(v){try{localStorage.setItem(KEY,v)}catch(e){}}
   var mode=get(); H.setAttribute('data-jjtheme',mode);
@@ -71,8 +71,13 @@
     return sel.split(/,(?![^(]*\))/).map(function(s){s=s.trim();if(!s)return s;
       if(/^html\b/.test(s))return s.replace(/^html/,'html[data-jjtheme="light"]');
       if(/^:root\b/.test(s))return s.replace(/^:root/,'html[data-jjtheme="light"]');
-      return 'html[data-jjtheme="light"] '+s;}).join(',');
+      return 'html[data-jjtheme="light"] '+s;}).map(keepOut).join(',');
   }
+  // v1.126.0 (Dainis: "when I switch the site to light, some things in the game turn light too"): the light
+  // override never reaches an element that is (or is inside) [data-light-keep] / .jjKeep — e.g. the game frame + its bar.
+  var KEEPN=':not([data-light-keep]):not([data-light-keep] *):not(.jjKeep):not(.jjKeep *)';
+  function keepOut(s){if(!s)return s;var m=s.match(/::?(before|after|placeholder|selection|marker|backdrop|-webkit-[\w-]+)(\([^)]*\))?\s*$/i);
+    return m?s.slice(0,m.index)+KEEPN+m[0]:s+KEEPN;}
   function walk(rules,out){
     for(var i=0;i<rules.length;i++){var r=rules[i];
       try{

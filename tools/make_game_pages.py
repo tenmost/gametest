@@ -179,13 +179,14 @@ GAMES['stunt-bike'] = dict(
   desc='Play Stunt Bike free in your browser: ride your motorbike over hills, ramps and canyons, do flips to save time and earn 3 stars on all 12 levels. No download.',
   sub='FREE MOTORBIKE STUNT GAME ONLINE',
   genre=['Racing', 'Driving', 'Arcade'], modes=['SinglePlayer'],
-  lead='Stunt Bike is a fast motorbike game for your browser. Race your bike over rolling hills, launch off ramps, jump across canyons and land on two wheels. Every flip you finish takes a second off your time, so the best riders flip their way to three stars. Twelve levels, three bikes to unlock and no download — just press gas and go.',
+  lead='Stunt Bike is a fast motorbike game for your browser. Race your bike over rolling hills, launch off ramps, jump across canyons and land on two wheels. Tilt the bike in the air with gas and brake so you land on both wheels — every flip you finish takes a second off your time, so the best riders flip their way to three stars. Twelve levels, three bikes to unlock and no download — just press gas and go.',
   rules=['There are only <b>two buttons</b>: <b>GAS</b> and <b>BRAKE</b>.',
-         'Hold <b>GAS</b> to ride. You jump by yourself when you ride over a ramp — and the bike balances itself and lands straight.',
-         'In the air, hold <b>BRAKE</b> to do a <b>flip</b>. Let go to land. Every flip you land takes <b>1 second</b> off your time.',
+         'Hold <b>GAS</b> to ride. Ramps, hills and even small bumps throw you into the air when you are fast.',
+         'In the air <b>GAS</b> tips the bike forward and <b>BRAKE</b> tips it back. Turn the bike so <b>both wheels</b> land on the ground — land on your head and you crash.',
+         'Hold <b>BRAKE</b> on a big jump to do a <b>flip</b>, then turn back in time to land. Every flip you land takes <b>1 second</b> off your time.',
          'On the ground <b>BRAKE</b> slows you down. If your rider’s head hits the ground or you fall into a canyon, you start again from the last checkpoint.',
          'Reach the <b>finish line</b> fast to earn up to <b>3 stars</b>. Stars unlock new bikes.'],
-  keys='On a computer: ↑, W or Space = gas, ↓ or S = brake (in the air: flip), R = restart, Esc = pause. On phones and tablets: GAS on the right, BRAKE on the left.',
+  keys='On a computer: ↑, W or Space = gas, ↓ or S = brake (in the air: ↑ leans forward, ↓ leans back / flip), R = restart, Esc = pause. On phones and tablets: GAS on the right, BRAKE on the left (in the air they tip the bike forward and back).',
   modes_cards=[('🏁 12 levels', 'From easy first rides to big air, stair steps and the Grand Finale.'),
                ('⭐ 3 stars per level', 'Finish fast for stars — each level shows the time you need.'),
                ('🔄 Flips save time', 'Every full flip you land takes a second off the clock.'),
@@ -197,7 +198,8 @@ GAMES['stunt-bike'] = dict(
                ('🟢 Big Wheels', 'Big wheels that roll over bumps and spin into easy flips. Unlock with 30 stars.')],
   tips=['Keep holding GAS — speed is what makes the big jumps.',
         'Flip only on BIG jumps. On small ones there isn’t time to go all the way round.',
-        'Let go of BRAKE when the bike is about three quarters round — it finishes the flip and lands by itself.',
+        'Watch the ground where you will land and tilt the bike to match it — downhill landing = nose down.',
+        'After a flip, tap GAS to stop the spin before you touch the ground.',
         'Downhills give you speed — don’t brake before a ramp.'],
   faq=[('Is Stunt Bike free?', 'Yes. Stunt Bike on joyjoy.gg is free, with no download and no account needed.'),
        ('Is my progress saved?', 'Yes, your stars, best times and bikes are saved in your browser on this device.'),
@@ -281,9 +283,9 @@ nav.main a{padding:9px 13px;border-radius:10px;color:#c9c3b2;text-decoration:non
 nav.main a:hover{background:#1b1e27;color:#f2f0ea}
 .gp{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;max-width:1560px;margin:0 auto;padding:16px clamp(10px,2vw,24px) 40px;align-items:start}
 .frameBox{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 150px);min-height:420px;background:#000;border:1px solid #2e2a20;border-bottom:0;border-radius:16px 16px 0 0;overflow:hidden}
-.frameBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.frameBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;color-scheme:normal}
 .frameBox:fullscreen{border:0;border-radius:0;max-height:none}
-.gbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;background:#13161d;border:1px solid #2e2a20;border-radius:0 0 16px 16px}
+.gbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;background:#13161d;color:#f2f0ea;border:1px solid #2e2a20;border-radius:0 0 16px 16px}
 .gbar h1{margin:0;font-family:'Lilita One',sans-serif;font-weight:400;font-size:26px;line-height:1.1}
 .gbar .genre{display:block;font-size:13px;color:#a8a294;font-weight:700;margin-top:3px}
 .gbar .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -389,8 +391,8 @@ def page(slug, g):
 {CHROME}
 <main class="gp">
   <div class="gmain">
-    <div class="frameBox" id="frameBox" data-title="{e(g['name'])}" data-minw="{MINW.get(slug, 0)}"><noscript><iframe src="game.html" title="{e(g['name'])}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
-    <div class="gbar">
+    <div class="frameBox" id="frameBox" data-light-keep data-title="{e(g['name'])}" data-minw="{MINW.get(slug, 0)}"><noscript><iframe src="game.html" title="{e(g['name'])}" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></noscript></div>
+    <div class="gbar" data-light-keep>
       <div><h1>{g['name']}</h1><span class="genre">{GENRE_LINE[slug]} · free, no download</span></div>
       <div class="acts"><button class="gbtn" id="gFs" type="button">⛶ Full screen</button><button class="gbtn" id="gShare" type="button">🔗 Share</button><a class="gbtn" href="#how-to-play">❓ How to play</a></div>
     </div>

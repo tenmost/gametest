@@ -88,7 +88,8 @@
   .tb.on{background:rgba(240,196,78,.55);border-color:#fff}
   .tb.gas{width:clamp(80px,14vw,118px);height:clamp(80px,14vw,118px);font:400 clamp(18px,3vw,26px) "Lilita One",sans-serif;background:rgba(60,170,90,.55)}
   .tb.brk{width:clamp(80px,14vw,118px);height:clamp(80px,14vw,118px);font:400 clamp(16px,2.6vw,22px) "Lilita One",sans-serif;background:rgba(200,70,60,.5);line-height:1;align-content:center;gap:3px}
-  .tb.brk small{display:block;font-size:.55em;opacity:.9}
+  .tb.brk small,.tb.gas small{display:block;font-size:.55em;opacity:.9}
+  .tb.gas{line-height:1;align-content:center;gap:3px}
   /* done */
   #doneStars{font-size:clamp(46px,8vw,72px);letter-spacing:6px}
   #doneStars i{font-style:normal;color:#3a4256;display:inline-block;transform:scale(.4);opacity:.4;transition:transform .35s cubic-bezier(.3,1.8,.5,1),opacity .3s}
@@ -113,14 +114,14 @@
   <div id="hud"><div class="l" id="hudL">Level 1<small>First Ride</small></div><div id="tm">0.0<small id="fl"></small></div><div class="r"><button class="rb" id="bRestart" title="Restart (R)" aria-label="Restart">↺</button><button class="rb" id="bPause" title="Pause (Esc)" aria-label="Pause">⏸</button></div></div>
   <div id="toast"></div>
   <div id="hint">Hold GAS to ride ➜</div>
-  <div id="touch"><div class="g"><button class="tb brk" data-k="brake" aria-label="Brake, in the air: flip">BRAKE<small>in air: FLIP</small></button></div><div class="g"><button class="tb gas" data-k="gas" aria-label="Gas">GAS</button></div></div>
+  <div id="touch"><div class="g"><button class="tb brk" data-k="brake" aria-label="Brake, in the air: lean back">BRAKE<small>in air: lean back</small></button></div><div class="g"><button class="tb gas" data-k="gas" aria-label="Gas, in the air: lean forward">GAS<small>in air: lean fwd</small></button></div></div>
 
   <section class="ov on" id="oMenu">
     <div class="logo"><span class="a">STUNT</span> <span class="b">BIKE</span></div>
     <div class="tag">RIDE · JUMP · FLIP · BEAT THE CLOCK</div>
     <button class="big" id="bPlay">▶ PLAY</button>
     <div class="row"><button class="pill" id="bLevels">🏁 Levels</button><button class="pill" id="bBikes">🏍️ Bikes</button><button class="pill" id="bSound">🔊 Sound</button></div>
-    <div class="keys" id="keysTxt">Hold <kbd>↑</kbd> or <kbd>Space</kbd> to ride — jumps happen by themselves · <kbd>↓</kbd> brakes · in the air hold <kbd>↓</kbd> to FLIP, let go to land</div>
+    <div class="keys" id="keysTxt">Hold <kbd>↑</kbd> or <kbd>Space</kbd> to ride · <kbd>↓</kbd> brakes · in the air <kbd>↑</kbd> leans forward, <kbd>↓</kbd> leans back (hold = FLIP) — land on both wheels!</div>
   </section>
   <section class="ov dim" id="oLevels"><div class="panel"><div class="ttl">Levels</div><div class="sub" id="lvSub"></div><div id="lvGrid"></div><div class="row" style="margin-top:14px"><button class="pill" data-back>← Back</button></div></div></section>
   <section class="ov dim" id="oBikes"><div class="panel"><div class="ttl">Bikes</div><div class="sub">Earn stars to unlock new bikes.</div><div id="bkGrid"></div><div class="row" style="margin-top:14px"><button class="pill" data-back>← Back</button></div></div></section>
@@ -147,11 +148,11 @@ const SB = (() => {
   /* Level parts:  ['flat',L]  ['slope',L,dy] (dy<0 = up)  ['hill',L,h]  ['bumps',L,n,h]  ['ramp',L,h] (straight kicker)
      ['gap',L,dy] (hole: fall = crash)  ['drop',L,dy] (steep smooth drop)  ['cp'] checkpoint                     */
   const LEVELS = [
-    { name: 'First Ride', sky: 0, signs: [[180, 'Hold GAS ➜'], [1650, 'Bumps? Keep|holding GAS!']], parts: [['flat', 700], ['slope', 500, -60], ['flat', 300], ['bumps', 700, 4, 14], ['slope', 600, 80], ['cp'], ['flat', 300], ['hill', 600, 70], ['flat', 300], ['slope', 500, -90], ['flat', 250], ['slope', 450, 90], ['flat', 300]] },
-    { name: 'Little Jumps', sky: 0, signs: [[200, 'Ramps make|you JUMP!'], [1250, 'The bike lands|by itself']], parts: [['flat', 500], ['ramp', 170, 45], ['gap', 120, 45], ['flat', 450], ['bumps', 600, 4, 16], ['cp'], ['flat', 400], ['ramp', 190, 60], ['gap', 160, 60], ['flat', 350], ['hill', 600, 110], ['flat', 350], ['ramp', 160, 50], ['gap', 140, 50], ['flat', 350]] },
+    { name: 'First Ride', sky: 0, signs: [[180, 'Hold GAS ➜'], [1650, 'Fast on bumps =|little jumps!']], parts: [['flat', 700], ['slope', 500, -60], ['flat', 300], ['bumps', 700, 4, 14], ['slope', 600, 80], ['cp'], ['flat', 300], ['hill', 600, 70], ['flat', 300], ['slope', 500, -90], ['flat', 250], ['slope', 450, 90], ['flat', 300]] },
+    { name: 'Little Jumps', sky: 0, signs: [[200, 'Ramps make|you JUMP!'], [880, 'In the air: GAS = nose down|BRAKE = nose up'], [1250, 'Land on BOTH|wheels!']], parts: [['flat', 500], ['ramp', 170, 45], ['gap', 120, 45], ['flat', 450], ['bumps', 600, 4, 16], ['cp'], ['flat', 400], ['ramp', 190, 60], ['gap', 160, 60], ['flat', 350], ['hill', 600, 110], ['flat', 350], ['ramp', 160, 50], ['gap', 140, 50], ['flat', 350]] },
     { name: 'Rolling Hills', sky: 1, parts: [['flat', 400], ['hill', 800, 140], ['hill', 700, 110], ['flat', 200], ['slope', 600, -120], ['cp'], ['flat', 200], ['slope', 600, 180], ['hill', 600, 90], ['flat', 200], ['bumps', 800, 5, 15], ['cp'], ['flat', 200], ['slope', 600, -150], ['flat', 250], ['drop', 500, 150], ['flat', 400]] },
     { name: 'Canyon Hop', sky: 1, parts: [['flat', 500], ['ramp', 200, 60], ['gap', 160, 60], ['flat', 350], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 300], ['cp'], ['flat', 250], ['slope', 500, -100], ['flat', 250], ['ramp', 180, 50], ['gap', 200, 100], ['drop', 400, 50], ['flat', 300], ['cp'], ['flat', 300], ['bumps', 600, 4, 15], ['flat', 250], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 400]] },
-    { name: 'Flip Training', sky: 2, signs: [[200, 'BIG JUMP|ahead!'], [720, 'In the air:|hold BRAKE = FLIP'], [1060, 'Let go of BRAKE|to land']], parts: [['flat', 400], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 400], ['cp'], ['flat', 200], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 500]] },
+    { name: 'Flip Training', sky: 2, signs: [[200, 'BIG JUMP|ahead!'], [720, 'In the air:|hold BRAKE = FLIP'], [1060, 'Then GAS to turn|back and land!']], parts: [['flat', 400], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 400], ['cp'], ['flat', 200], ['slope', 700, 220], ['flat', 120], ['ramp', 170, 70], ['gap', 300, 200], ['drop', 650, 200], ['flat', 500]] },
     { name: 'Bumpy Road', sky: 2, parts: [['flat', 400], ['bumps', 1000, 6, 18], ['cp'], ['flat', 350], ['ramp', 200, 60], ['gap', 170, 60], ['flat', 250], ['bumps', 800, 5, 20], ['cp'], ['flat', 250], ['hill', 600, 120], ['flat', 200], ['bumps', 800, 5, 13], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
     { name: 'Big Air', sky: 3, parts: [['flat', 400], ['slope', 900, 300], ['flat', 120], ['ramp', 200, 80], ['gap', 360, 260], ['drop', 750, 260], ['flat', 350], ['cp'], ['flat', 200], ['slope', 800, 260], ['flat', 120], ['ramp', 200, 80], ['gap', 340, 240], ['drop', 1000, 240], ['flat', 300], ['cp'], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
     { name: 'Stair Steps', sky: 3, parts: [['flat', 400], ['ramp', 120, 40], ['flat', 180], ['ramp', 120, 40], ['flat', 180], ['ramp', 120, 40], ['flat', 250], ['cp'], ['flat', 250], ['gap', 110, 60], ['flat', 200], ['gap', 110, 60], ['flat', 200], ['gap', 110, 60], ['flat', 300], ['cp'], ['flat', 200], ['hill', 700, 150], ['flat', 300], ['ramp', 200, 60], ['gap', 180, 60], ['flat', 400]] },
@@ -244,29 +245,26 @@ const SB = (() => {
       if (inp.brake) dv -= vt > 30 ? Math.min(vt, 1900 * DT) : (vt > -170 ? 520 * DT : 0);
       if (dv) for (let i = 0; i < 4; i++) { const q = P[i], [vx, vy] = vel(q), k = i === 0 ? 1.25 : i === 1 ? .85 : 1; setV(q, vx + tx * dv * k, vy + ty * dv * k); }
     }
-    // lean / balance (v1.79.1, simple controls): the bike balances itself — on the ground it keeps to the slope,
-    // in the air it turns to match the landing. BRAKE held in the air = back flip. ←/→ keys still lean by hand.
+    // lean / balance (v1.126.0, Dainis: "too easy — riding straight should make the bike jump on small hills and tip over"):
+    // NO auto-landing any more. In the air GAS = lean forward (nose down), BRAKE = lean back (nose up, hold = back flip);
+    // the bike keeps the spin it took off with, so a bad landing (head/seat on the ground) = crash.
+    // On the ground only a weak "stay on the wheels" help when the bike is very tilted. ←/→ keys still lean by hand.
     {
       let ax = F.x - R.x, ay = F.y - R.y; const L = Math.hypot(ax, ay); ax /= L; ay /= L; const nx = -ay, ny = ax;   // n = "down" side
       const air = !onG[0] && !onG[1];
       const [fvx, fvy] = vel(F), [bvx, bvy] = vel(R);
       const w = ((fvx - bvx) * nx + (fvy - bvy) * ny) / L;                 // current spin (rad/s, + = nose down)
       const ang = Math.atan2(ay, ax), wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
-      const lean = (inp.back ? 1 : 0) - (inp.fwd ? 1 : 0);
-      let want = null, hard = false;
-      if (lean) want = -lean * (air ? 7.5 : 4.2);
-      else if (air && inp.brake) want = -14;                                 // flip (nose up and over)
-      else {
-        // slope to aim for: under the bike on the ground, at the landing spot in the air
-        let tg = 0; const x0 = air ? R.x + Math.max(0, bvx) * .3 : R.x + 40;
-        for (let dx = 0; dx <= (air ? 600 : 0); dx += 30) { const g0 = groundY(S.T, x0 + dx), g1 = groundY(S.T, x0 + dx + WB); if (g0 && g1) { tg = Math.atan2(g1.y - g0.y, WB); break; } if (!air) break; }
-        const d = wrap(tg - ang); hard = Math.abs(d) > .6;
-        if (air) want = Math.max(-14, Math.min(14, d * 20));
-        else if (d > .3 || d < -.45) want = Math.max(-6, Math.min(6, d * 12));
+      let lean = (inp.back ? 1 : 0) - (inp.fwd ? 1 : 0);                    // +1 = nose up
+      if (air && !lean) lean = (inp.brake ? 1 : 0) - (inp.gas ? 1 : 0);
+      let want = null, acc = 0;
+      if (lean) { want = -lean * (air ? 8.5 : 3.2); acc = air ? 32 : 6; }
+      else if (!air) {
+        let tg = 0; const g0 = groundY(S.T, R.x + 40), g1 = groundY(S.T, R.x + 40 + WB); if (g0 && g1) tg = Math.atan2(g1.y - g0.y, WB);
+        const d = wrap(tg - ang); if (d > .75 || d < -.9) { want = Math.max(-3, Math.min(3, d * 5)); acc = 5; }
       }
       if (want !== null) {
-        // spin the WHOLE bike (rider too) around its middle — turning only the wheels was too weak to flip
-        const acc = (lean ? (air ? 12 : 7) : air && inp.brake ? 60 : air ? (Math.abs(w) > 4 ? 60 : 14) : hard ? 30 : 8) * B.lean / 11;
+        acc *= B.lean / 11;
         const dw = Math.max(-1, Math.min(1, (want - w) / 3)) * acc * DT;
         let cx = 0, cy = 0; for (const q of P) { cx += q.x / 4; cy += q.y / 4; }
         for (const q of P) { const [vx, vy] = vel(q); setV(q, vx - (q.y - cy) * dw, vy + (q.x - cx) * dw); }
@@ -352,7 +350,7 @@ if (typeof module !== 'undefined') module.exports = SB;
     b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); try { b.setPointerCapture(e.pointerId); } catch (_) {} on(true); });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => on(false));
   }
-  if (coarse) $('keysTxt').textContent = 'Hold GAS (right) to ride — jumps happen by themselves · BRAKE (left) slows down · in the air hold BRAKE to FLIP, let go to land';
+  if (coarse) $('keysTxt').textContent = 'Hold GAS (right) to ride · BRAKE (left) slows down · in the air GAS leans forward, BRAKE leans back (hold = FLIP) — land on both wheels!';
 
   /* ---------- screens ---------- */
   let mode = 'menu', S = null, li = 0, demo = null, acc = 0, last = 0, toastT = 0, parts = [], shake = 0;
@@ -494,7 +492,7 @@ if (typeof module !== 'undefined') module.exports = SB;
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     let R = null;
-    if (mode === 'play' && S) { R = S; acc += dt; while (acc >= SB.DT) { SB.step(S, inp); events(S); acc -= SB.DT; if (mode !== 'play') break; } if (S.state === 'ride') $('hint').classList.remove('on'); if (mode === 'play' && !save.tipFlip && S.air > .4 && !inp.brake) { save.tipFlip = 1; store(); toast('IN THE AIR: HOLD BRAKE', 'to do a FLIP — let go to land', 3); } }
+    if (mode === 'play' && S) { R = S; acc += dt; while (acc >= SB.DT) { SB.step(S, inp); events(S); acc -= SB.DT; if (mode !== 'play') break; } if (S.state === 'ride') $('hint').classList.remove('on'); if (mode === 'play' && !save.tipAir && S.air > .3) { save.tipAir = 1; store(); toast('IN THE AIR: GAS ↘  BRAKE ↗', 'tilt the bike so both wheels land', 3); } }
     else if (mode === 'menu' && demo) { R = demo; acc += dt; while (acc >= SB.DT) { SB.step(demo, demoInput(demo)); acc -= SB.DT; } if (demo.state === 'done' || demo.t > 40) startDemo(); }
     else if ((mode === 'pause' || mode === 'done') && S) R = S;
     if (R) {

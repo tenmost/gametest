@@ -1,6 +1,8 @@
 {
-  "current": "1.125.0",
+  "current": "1.126.1",
   "releases": [
+    {"v": "1.126.1", "game": "site", "date": "2026-12-07", "title": "Light mode leaves the games alone", "new": [], "fixed": ["Switching the website to light mode no longer changes colours around the game — the game window and the bar under it stay dark"]},
+    {"v": "1.126.0", "game": "stunt-bike", "date": "2026-12-07", "title": "Stunt Bike: real riding skill", "new": ["The bike no longer lands by itself — in the air GAS tips the bike forward and BRAKE tips it back, so you have to land on both wheels", "Riding fast over bumps and small hills now throws you into the air — just holding gas won't get you through any more", "Flips: hold BRAKE on a big jump, then tap GAS to stop the spin and land"], "fixed": []},
     {
       "v": "1.125.0",
       "game": "extraction-raid",
