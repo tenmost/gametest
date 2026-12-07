@@ -99,7 +99,7 @@ export class EnemySystem {
       const loop = [0, 1, 2].map(() => place(a.pos, 9, (q) => !inChamber(q))).filter(Boolean) as V3[];
       this.add(newId(), 'bandit', p, a.area, [p, ...loop], null);
     };
-    if (out) fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage')), ENEMY_SPAWN.bandits, 5, bandit);
+    if (out) fill(r.shuffle(of('bandit').filter((a) => a.area !== 'storage' && a.area !== 'garage')), ENEMY_SPAWN.bandits, 5, bandit);
     // Elite guards: inside the sealed boss chamber, bound to it.
     r.shuffle(of('elite').slice()).slice(0, ENEMY_SPAWN.elites).forEach((a) => {
       const p = place(a.pos, 2.5, inChamber); if (!p) return;
@@ -131,9 +131,15 @@ export class EnemySystem {
       const others = gar.filter((b) => b !== a).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 4)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, 'garage', [p, ...r.shuffle(others).slice(0, 2)], gt);
     });
+    // ... its boss, The Mechanic (a Brute: wide sweeps + charges), and a few guards standing watch.
+    if (gt && ENEMY_SPAWN.garageBoss) for (const a of of('miniboss').filter((x) => x.area === 'garage')) {
+      const p = place(a.pos, 1.5, (q) => inTerritory(gt, q)); if (!p) continue;
+      const e = this.add(newId(), 'miniboss', p, 'garage', [], gt); e.name = 'The Mechanic';
+    }
+    if (gt) fill(of('bandit').filter((a) => a.area === 'garage'), ENEMY_SPAWN.garageGuards, 1.5, (a, p) => { this.add(newId(), 'bandit', p, 'garage', [], gt); });
   }
 
-  private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']) {
+  private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']): Enemy {
     const type = ENEMY_TYPES[kind], r = this.rng;
     const source = LOOT_SOURCES[kind] ? kind : 'boss';
     const drops = ENEMY_DROPS[source] ?? ENEMY_DROPS.boss;
@@ -173,6 +179,7 @@ export class EnemySystem {
       attacks: [weaponAttack(type, weapon), ...type.special], prefRange: preferredRange(type, weapon),
       reactUntil: 0, noFireUntil: 0, firingSpot: null, strafeDir: r.next() < 0.5 ? 1 : -1, strafeT: 0,
     });
+    return this.enemies[this.enemies.length - 1];
   }
 
   /** Give an enemy a different weapon (tests / dev tools); its attacks follow the weapon. */

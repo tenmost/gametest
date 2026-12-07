@@ -125,7 +125,9 @@ export const ENEMY_SPAWN = {
   scavengers: 10,
   bandits: 6,
   crashScavengers: 5, // UFO crash site (always on)
-  garageScavengers: 3, // abandoned repair garage (always on)
+  garageScavengers: 2, // abandoned repair garage (always on)
+  garageGuards: 2, // bandits guarding the garage for its boss (always on)
+  garageBoss: true, // The Mechanic (a Brute) in the garage hall (always on)
   storageBandits: 2, // extra bandits inside the warehouse's restricted storage (behind the one-way drop)
   elites: 4,
   // The current spec has four categories; the mini-boss is kept in code but switched off (set > 0 to enable).

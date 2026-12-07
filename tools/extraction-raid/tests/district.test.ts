@@ -33,8 +33,10 @@ for (const seed of [1, 2, 3]) {
   const W = new World(map, seed), es = W.ai.enemies;
   const c = (k: string) => es.filter((e) => e.kind === k).length;
   const crash = es.filter((e) => e.area === 'crash'), gar = es.filter((e) => e.area === 'garage');
-  ok(gar.length === 3 && gar.every((e) => e.kind === 'scavenger' && inGar(e.pos)), `seed ${seed}: 3 scavengers in the repair garage`);
-  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 0 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage'),
+  const gk = (k: string) => gar.filter((e) => e.kind === k).length;
+  ok(gar.length === 5 && gk('scavenger') === 2 && gk('bandit') === 2 && gk('miniboss') === 1 && gar.every((e) => inGar(e.pos)) && gar.find((e) => e.kind === 'miniboss')!.name === 'The Mechanic',
+    `seed ${seed}: repair garage = The Mechanic (mini-boss) + 2 guards + 2 scavengers (${gar.map((e) => e.kind).join(', ')})`);
+  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 1 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage' || e.area === 'garage'),
     `seed ${seed}: ${es.length} enemies, inside the warehouse + 5 scavengers at the crash site (${c('bandit')} storage bandits, ${c('elite')} elites, ${c('boss')} boss)`);
 }
 
@@ -156,4 +158,15 @@ void VEH;
   ok(inG >= 5 && cg >= 2 && map.lootPoints.some((l) => inHall(l.pos) && l.pos.y > 0.5), `garage: loot spots (${inG}) + tool chests (${cg}), some on the workbench`);
   // cover: plenty of solid things in the yard + hall to fight around
   ok(G.boxes.filter((b) => b.max.y >= 0.85).length > 40, `garage: plenty of cover (${G.boxes.length} solid pieces)`);
+}
+
+// ---- The Mechanic (garage mini-boss) fights inside the garage and stays there
+{
+  const W4 = new World(map, 6), p = W4.addPlayer(1, 0, null);
+  const boss = W4.ai.enemies.find((e) => e.area === 'garage' && e.kind === 'miniboss')!;
+  W4.ai.enemies = W4.ai.enemies.filter((e) => e === boss);
+  p.pos = { x: boss.pos.x + 4, y: 0, z: boss.pos.z + 2 }; p.prevPos = { ...p.pos };
+  let seq = 9000, out = 0;
+  for (let i = 0; i < 60 * 12; i++) { W4.step(1 / 60, new Map([[1, { seq: seq++, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); if (!inGar(boss.pos)) out++; if (p.hp <= 0) break; }
+  ok(p.hp < 100 && out === 0, `garage: The Mechanic attacks a player in the hall and stays in the garage (player hp ${p.hp.toFixed(0)})`);
 }

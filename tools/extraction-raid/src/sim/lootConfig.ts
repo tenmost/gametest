@@ -64,12 +64,15 @@ export const LOOT_SOURCES: Record<string, LootSource> = {
   bandit: { types: [['bow', 3], ['stone_shooter', 3], ['axe', 2], ['leather_armor', 2], ['leather_helmet', 2], ['wood_armor', 1]], rarity: { common: 55, uncommon: 33, rare: 12, epic: 0, legendary: 0 } },
   elite: { types: [['bow', 3], ['stone_shooter', 3], ['leather_armor', 2], ['steel_armor', 2], ['steel_helmet', 2], ['leather_helmet', 1]], rarity: { common: 10, uncommon: 35, rare: 37, epic: 16, legendary: 2 } },
   boss: { types: [['bow', 2], ['stone_shooter', 2], ['axe', 2], ['steel_armor', 2], ['steel_helmet', 2]], rarity: { common: 0, uncommon: 10, rare: 47, epic: 37, legendary: 6 } },
+  // The garage's mini-boss: good, but below the Butcher.
+  miniboss: { types: [['axe', 3], ['bow', 1], ['stone_shooter', 1], ['steel_armor', 2], ['steel_helmet', 2], ['leather_armor', 1]], rarity: { common: 5, uncommon: 30, rare: 42, epic: 20, legendary: 3 } },
 };
 /** Extra gear rolls per enemy (on top of what they wear / wield) and drop chance of their worn gear. */
 export const ENEMY_DROPS: Record<string, { rolls: [number, number]; wornDropChance: number }> = {
   scavenger: { rolls: [0, 1], wornDropChance: 0.6 },
   bandit: { rolls: [0, 1], wornDropChance: 0.8 },
   elite: { rolls: [1, 1], wornDropChance: 1 },
+  miniboss: { rolls: [1, 2], wornDropChance: 1 },
   boss: { rolls: [2, 3], wornDropChance: 1 }, // guaranteed valuable gear
 };
 

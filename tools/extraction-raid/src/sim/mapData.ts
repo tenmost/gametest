@@ -344,7 +344,7 @@ export function buildRaidMap(): MapData {
   const aiAnchors: AiAnchor[] = [
     ...[[35, 110], [325, 110], [35, 300], [325, 345], [115, 140], [248, 140], [115, 320], [248, 320], [175, 105], [175, 345]]
       .map(([u, v]) => ({ kind: 'scavenger' as const, pos: P(u, v), area: 'open' })),
-    ...[[48, 204, 'shop'], [75, 248, 'shop'], [280, 204, 'warehouse'], [310, 232, 'warehouse'], [108, 274, 'workshop'], [252, 167, 'garage']]
+    ...[[48, 204, 'shop'], [75, 248, 'shop'], [280, 204, 'warehouse'], [310, 232, 'warehouse'], [108, 274, 'workshop'], [252, 167, 'yard']]
       .map(([u, v, a]) => ({ kind: 'bandit' as const, pos: P(u as number, v as number), area: a as string })),
     ...[[-10, -2], [-10, 15]].map(([x, z]) => ({ kind: 'bandit' as const, pos: v3(x, 0, z), area: 'storage' })), // restricted storage
     ...[[10, 12], [21, 16], [8.5, 4], [16, 4.5]].map(([x, z]) => ({ kind: 'elite' as const, pos: v3(x, 0, z), area: 'market' })), // inside the chamber
@@ -353,6 +353,8 @@ export function buildRaidMap(): MapData {
     { kind: 'boss', pos: v3(12.8, 0, 11.2), area: 'market' }, // open lanes east + north for his charge
     ...crash.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'crash' })), // UFO crash site
     ...garage.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'garage' })), // repair garage
+    ...garage.guards.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'garage' })),
+    { kind: 'miniboss' as const, pos: garage.boss, area: 'garage' },
   ];
   const ch = zones.chamber;
   const territories: Record<string, Territory> = {

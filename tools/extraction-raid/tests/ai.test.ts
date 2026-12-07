@@ -55,7 +55,7 @@ for (const seed of [1, 2, 3]) {
   const c = (k: string) => w.ai.enemies.filter((e) => e.kind === k).length;
   const spawnOk = w.ai.enemies.every((e) => map.spawns.every((s) => d2(s.pos, e.pos) >= ENEMY_SPAWN.minDistFromPlayerSpawn));
   const extractOk = w.ai.enemies.every((e) => map.extracts.every((x) => !(e.pos.x > x.min.x - 6 && e.pos.x < x.max.x + 6 && e.pos.z > x.min.z - 6 && e.pos.z < x.max.z + 6)));
-  ok(c('scavenger') === 10 + ENEMY_SPAWN.crashScavengers + ENEMY_SPAWN.garageScavengers && c('bandit') === ENEMY_SPAWN.bandits + ENEMY_SPAWN.storageBandits && c('elite') === 4 && c('boss') === 1 && c('miniboss') <= 2, `seed ${seed}: 10 scav + ${ENEMY_SPAWN.crashScavengers} at the crash site, ${ENEMY_SPAWN.bandits}+${ENEMY_SPAWN.storageBandits} bandits, 4 elites, boss, ${c('miniboss')} mini-boss(es)`);
+  ok(c('scavenger') === 10 + ENEMY_SPAWN.crashScavengers + ENEMY_SPAWN.garageScavengers && c('bandit') === ENEMY_SPAWN.bandits + ENEMY_SPAWN.storageBandits + ENEMY_SPAWN.garageGuards && c('elite') === 4 && c('boss') === 1 && c('miniboss') <= 3, `seed ${seed}: 10 scav + ${ENEMY_SPAWN.crashScavengers} at the crash site, ${ENEMY_SPAWN.bandits}+${ENEMY_SPAWN.storageBandits} bandits, 4 elites, boss, ${c('miniboss')} mini-boss(es)`);
   ok(spawnOk && extractOk, `seed ${seed}: no enemy within 35 m of a player spawn or in an extraction zone`);
 }
 {
@@ -63,7 +63,8 @@ for (const seed of [1, 2, 3]) {
   const b = new World(map, 12).ai.enemies.filter((e) => e.kind === 'scavenger').map((e) => `${e.pos.x.toFixed(0)},${e.pos.z.toFixed(0)}`).join();
   ok(a !== b, 'regular enemy positions differ between raids');
   let minis = 0; for (let s = 0; s < 40; s++) minis += new World(map, 100 + s).ai.enemies.filter((e) => e.kind === 'miniboss').length;
-  ok(minis === 0, `four enemy categories only: no mini-bosses (${minis} in 40 raids)`);
+  const gm = (s: number) => new World(map, 100 + s).ai.enemies.filter((e) => e.kind === 'miniboss');
+  ok(minis === 40 && [0, 1, 2].every((s) => gm(s).every((e) => e.area === 'garage')), `the only mini-boss is The Mechanic in the repair garage, every raid (${minis} in 40 raids)`);
   const boss = new World(map, 5).ai.enemies.find((e) => e.kind === 'boss')!;
   ok(d2(boss.pos, map.territories.market.center) < 5, 'main boss spawns in the boss chamber');
 }
@@ -188,7 +189,7 @@ for (const seed of [1, 2, 3]) {
   const b = w.ai.enemies[0];
   b.state = 'chase'; b.target = 1; b.seesTarget = true; b.awareness = 1.2; b.lastSeen = 0; b.yaw = Math.PI / 2;
   put(b.pos.x + 2.5, b.pos.z); b.lastKnown = { ...p.pos };
-  b.cds = { volley: 1e9, charge: 1e9 }; // force the slam
+  b.cds = { volley: 1e9, charge: 1e9, weapon: 1e9 }; // force the slam (whatever weapon this raid's boss carries)
   let waited = 0; while (!b.attack && waited < 1.5) { run(0.05); waited += 0.05; }
   const slam = b.attack?.def.id === 'slam';
   ok(slam && p.hp === 100 && b.attack!.def.windup >= 0.9, `slam has a visible ${b.attack?.def.windup}s windup before damage`);

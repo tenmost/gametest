@@ -1,6 +1,18 @@
 {
-  "current": "1.94.0",
+  "current": "1.95.0",
   "releases": [
+    {
+      "v": "1.95.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: The Mechanic",
+      "new": [
+        "The repair garage now has a mini-boss: The Mechanic, a big armoured brute with wide axe sweeps and a charge. He has his own health bar",
+        "Two bandit guards watch the garage for him, and two scavengers still search the yard",
+        "The Mechanic carries good gear, two bandages and extra loot"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.94.0",
       "game": "extraction-raid",

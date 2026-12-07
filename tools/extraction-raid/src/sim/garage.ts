@@ -40,6 +40,9 @@ export interface Garage {
   lamps: [number, number, number][];
   area: { min: V3; max: V3 };
   scav: V3[];
+  /** The garage boss (The Mechanic, a Brute) and his guards. */
+  boss: V3;
+  guards: V3[];
   loot: V3[];
   cases: [number, number][];
   boxes: Box[];
@@ -152,13 +155,14 @@ export function buildGarage(hw: number): Garage {
   for (const f of floods) boxes.push(B(f.x - 0.12, 0, f.z - 0.12, f.x + 0.12, 6.4, f.z + 0.12));
   boxes.push(B(71.9, 0, -25.8, 72.7, 1.15, -25.1), B(77.1, 0, -22.9, 77.6, 0.9, -22.4)); // compressor, office chair
 
-  const scav = [v3(62.5, 0, -14.5), v3(64.5, 0, -25.5), v3(65, 0, -43.5)];
+  const scav = [v3(62.5, 0, -14.5), v3(65, 0, -43.5), v3(52, 0, -34)];
+  const boss = v3(64.5, 0, -26.5), guards = [v3(64.2, 0, -12.8), v3(56.8, 0, -27.5), v3(75.5, 0, -28.5)];
   // loot: workbench, office desk, by the lift, under the canopy, back yard, by the container
   const loot = [v3(68.5, 0.93, -32.45), v3(77.7, 0.77, -24.25), v3(63.0, 0, -22.4), v3(50.7, 0, -19.3), v3(64.8, 0, -45.0), v3(52.7, 0, -41.0)];
   const cases: [number, number][] = [[63.9, -18.1], [74.6, -24.2]]; // tool chest in the hall, office
 
   return {
     yard, hall, office, walls, lift, cabinets, bench, shelves, desk, filing, container, canopy, forklift, vehicles, props, barrels, tyres, stacks, fence, floods, lamps,
-    area: { min: v3(yard[0], 0, yard[1]), max: v3(yard[2], 0, yard[3]) }, scav, loot, cases, boxes,
+    area: { min: v3(yard[0], 0, yard[1]), max: v3(yard[2], 0, yard[3]) }, scav, boss, guards, loot, cases, boxes,
   };
 }
