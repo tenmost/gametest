@@ -40,18 +40,22 @@ for (const e of map.extracts) {
   ok(open === 0, `extract ${e.id}: no open 30–40 m sightline into the zone (${open} open of 720)`);
   ok(isFree({ x: e.min.x + 2, y: 0, z: e.min.z + 2 }, 0.3, 1.8, map.boxes), `extract ${e.id} zone is walkable`);
 }
-// Loot value is concentrated in the centre.
+// v1.122.0: weapons + armour only inside breakable crates/barrels; red (high areas) beat yellow ones.
 {
+  let red = 0, yel = 0, nr = 0, ny = 0, keys = 0, looseGear = 0, looseAxe = 0;
+  for (const seed of [4242, 7, 99, 1234]) {
+    const w = new World(map, seed);
+    for (const b of w.breakables) for (const it of b.items) if (it.stats) { if (b.tone === 'red') { red += worth(it.def) * (1 + ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(it.rarity ?? 'common')); nr++; } else { yel += worth(it.def) * (1 + ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(it.rarity ?? 'common')); ny++; } }
+    keys += w.breakables.reduce((a, c) => a + c.items.filter((i) => i.def === 'bunker_key').length, 0);
+    for (const l of w.loot) { if (l.def === 'axe') looseAxe++; else if (l.item?.stats) looseGear++; }
+    ok(!w.loot.some((x) => x.def === 'bunker_key'), `seed ${seed}: no bunker key lying loose`);
+  }
+  ok(red / nr > yel / ny, `red crates hold better gear than yellow ones (${(red / nr).toFixed(0)} > ${(yel / ny).toFixed(0)})`);
+  ok(keys >= 8, `bunker keys are in crates (${keys} over 4 raids)`);
+  ok(looseGear === 0 && looseAxe > 0, `loose loot: no armour / ranged weapons, an axe now and then (${looseAxe} axes)`);
   const w = new World(map, 4242);
-  const val = (tier: string) => {
-    const pts = new Set(map.lootPoints.filter((l) => l.tier === tier).map((l) => `${l.pos.x},${l.pos.y},${l.pos.z}`));
-    const items = w.loot.filter((l) => pts.has(`${l.pos.x},${l.pos.y},${l.pos.z}`));
-    return items.reduce((a, l) => a + worth(l.def) * l.qty, 0) / Math.max(1, items.length);
-  };
-  const h = val('high'), m = val('mid'), l = val('low');
-  ok(h > m && m > l, `average loot value high ${h.toFixed(0)} > mid ${m.toFixed(0)} > low ${l.toFixed(0)}`);
-  const keys = w.containers.reduce((a, c) => a + c.items.filter((i) => i.def === 'bunker_key').length, 0);
-  ok(keys >= 2 && !w.loot.some((x) => x.def === 'bunker_key'), `bunker keys only in containers (${keys} this raid)`);
+  ok(w.breakables.every((b) => b.max === (b.tone === 'red' ? 3 : 2)) && w.breakables.some((b) => b.kind === 'barrel') && w.breakables.some((b) => b.kind === 'crate'),
+    `${w.breakables.length} breakables: yellow 2 hits, red 3 hits, crates + barrels`);
 }
 
 // ---------- Spawns ----------

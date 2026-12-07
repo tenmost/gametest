@@ -160,7 +160,7 @@ export function makeKit(light0: (n: V, at: V) => number | V, seed0 = 1234567) {
   }
   /** Wooden barrel: bulging staves, dark iron hoops, plank lid. */
   function barrel(br: { x: number; z: number }, bi: number, q: number) {
-    const H2 = 1.05, R0 = 0.34, seg = q === 0 ? 8 : 12, rings = 4, tn = 0.9 + ((bi * 53) % 7) / 30, BC: V = bi % 3 === 2 ? [1.2, 0.55, 0.45] : [tn, tn * 0.92, tn * 0.84];
+    const H2 = 1.05, R0 = 0.34, seg = q === 0 ? 8 : 12, rings = 4, tn = 0.9 + ((bi * 53) % 7) / 30, BC: V = bi % 3 === 2 ? [0.6, 0.8, 1.15] : [tn, tn * 0.92, tn * 0.84]; // blue, never red/yellow (= breakable)
     const rAt = (f: number) => R0 * (0.84 + 0.16 * Math.sin(Math.PI * f));
     for (let k = 0; k < rings; k++) band('planks', br.x, br.z, (k / rings) * H2, rAt(k / rings), ((k + 1) / rings) * H2, rAt((k + 1) / rings), seg, BC);
     for (const f of [0.14, 0.5, 0.86]) band('flat', br.x, br.z, f * H2 - 0.04, rAt(f) + 0.018, f * H2 + 0.04, rAt(f) + 0.018, seg, [0.42, 0.4, 0.44]);

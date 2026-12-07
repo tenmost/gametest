@@ -1,4 +1,5 @@
 // Babylon.js view of the simulation. Reads World state, never mutates it.
+import { BreakableView } from './toon/BreakableView';
 import { AIM, AXE, PLAYER } from '../sim/config';
 import { ITEMS } from '../sim/items';
 import { EnemyViews } from './EnemyViews';
@@ -104,6 +105,7 @@ export class Renderer {
       this.containerMeshes.set(c.id, m);
       this.contCell.set(c.id, this.warehouse.cells.cellOf(c.pos));
     }
+    this.breaks = new BreakableView(this.scene, world, this.quality);
     for (const t of world.targets) this.buildTarget(t.id);
     this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
     this.playerViews = new PlayerViews(this.scene, world, localId, nameOf, this.keyLight);
@@ -114,6 +116,8 @@ export class Renderer {
   district!: DistrictView;
   crash!: CrashView;
   depot!: DepotView;
+  /** Crates / barrels you smash open for weapons + armour (v1.122.0). */
+  breaks!: BreakableView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
   surroundings!: Surroundings;
 
@@ -441,6 +445,7 @@ export class Renderer {
       const oc = this.contCell.get(id)!, on = oc === cc || cells.dynamicVisible(cc, cam, oc, m.position);
       if (this.contOn.get(id) !== on) { m.setEnabled(on); this.contOn.set(id, on); }
     }
+    this.breaks.update(w.breakables, dt, (b) => { const p = { x: b.pos.x, y: b.pos.y + 0.5, z: b.pos.z }; const oc = cells.cellOf(p); return Math.hypot(p.x - cam.x, p.z - cam.z) < 110 && (oc === cc || cells.dynamicVisible(cc, cam, oc, p)); });
     for (const c of w.containers) {
       const m = this.containerMeshes.get(c.id);
       if (!m) continue; // enemy bodies have no box mesh

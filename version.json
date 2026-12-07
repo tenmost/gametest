@@ -1,6 +1,21 @@
 {
-  "current": "1.121.1",
+  "current": "1.122.0",
   "releases": [
+    {
+      "v": "1.122.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Smash crates for loot",
+      "new": [
+        "Weapons and armour are now inside crates and barrels you smash open",
+        "Yellow crates and barrels break after 2 hits, red ones after 3 hits and hold better gear",
+        "Hit them with your axe, your fists, arrows or stones — the loot falls out when it breaks",
+        "No weapon? You can punch now",
+        "Shelves and floors only have ammo, bandages and sometimes an axe",
+        "Warehouse 1 and 2 now have crates to smash and ammo to find"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.121.1",
       "game": "extraction-raid",

@@ -19,7 +19,7 @@ declare const BABYLON: any;
 
 /** Main warehouse props in the cartoon kit: yellow racks with teal beams, painted crates (Warehouse 1/2 = blue + orange, plain wood). */
 const WH_RACK = { up: [1.3, 1.0, 0.34] as V, beam: [0.34, 0.86, 0.9] as V };
-const WH_CRATES: V[] = [[1.16, 0.62, 0.5], [0.64, 0.88, 1.1], [0.8, 1.04, 0.62], [1.08, 0.98, 0.82], [1.16, 0.92, 0.52]];
+const WH_CRATES: V[] = [[0.98, 0.78, 1.1], [0.64, 0.88, 1.1], [0.8, 1.04, 0.62], [1.08, 0.98, 0.82], [0.7, 1.02, 1.0]]; // no red / yellow (= breakable)
 
 type V3 = [number, number, number];
 type Mat = 'concrete' | 'floor' | 'container' | 'metal' | 'crate' | 'shelf' | 'pillar' | 'cardboard' | 'decal' | 'glow' | 'halo';

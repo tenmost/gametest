@@ -214,10 +214,10 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     lbox(f, -0.55, T.hull, hl - 1.4, -0.15, T.hull + 0.18, hl - 1.0, all('metal', BK)); // exhaust? no: driver hatch at the front
     for (const s2 of [-1, 1]) lbox(f, s2 * 0.9 - 0.12, 0.7, hl - 0.02, s2 * 0.9 + 0.12, 0.95, hl + 0.1, all('glow', [1.3, 1.2, 0.8])); // headlights
   }
-  // barrels: round, painted (green, a few red / yellow), dark hoops + lid
+  // barrels: round, painted (green, a few blue / grey — red + yellow mean 'breakable'), dark hoops + lid
   { let bi = 0; for (const { b, look } of m.vis) if (look === 'barrel') {
     const x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, r = (b.max.x - b.min.x) / 2, h = b.max.y, seg = Q ? 12 : 8;
-    const col: RGB = bi % 4 === 1 ? [1.15, 0.36, 0.26] : bi % 4 === 3 ? [1.2, 0.92, 0.3] : GRN; bi++;
+    const col: RGB = bi % 4 === 1 ? [0.55, 0.75, 1.15] : bi % 4 === 3 ? [0.86, 0.9, 0.95] : GRN; bi++; // red/yellow = breakable only
     C.cylV(x, z, 0, h, r, r, seg, 'vehicle', col);
     for (const y of [0.18, h * 0.55]) C.cylV(x, z, y, y + 0.07, r + 0.025, r + 0.025, seg, 'metal', BK);
     for (let k = 0; k < seg; k++) { const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2; // lid

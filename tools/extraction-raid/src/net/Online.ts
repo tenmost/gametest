@@ -159,7 +159,7 @@ function snapPlayer(p: PlayerState, name: string): PSnap {
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
-const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'hurt',
+const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled']);
 
 // ------------------------------------------------------------------ HOST
@@ -173,7 +173,7 @@ export class HostSession implements Session {
   private cmds = new Map<number, { c: InputCmd; at: number }>();
   private keys = new Map<string, number>(); // presence key -> player id
   private sentInv = new Map<number, string>();
-  private sentLoot = ''; private sentCont = '';
+  private sentLoot = ''; private sentCont = ''; private sentBrk = '';
   private snapT = 0; private fullT = 0; private goT = 0; private goAge = 0;
 
   constructor(private room: OnlineRoom, map: MapData, kit: Inventory | null, readonly go: GoMsg) {
@@ -247,6 +247,8 @@ export class HostSession implements Session {
     if (full || lk !== this.sentLoot) { msg.lo = w.loot; this.sentLoot = lk; }
     const ck = w.containers.map((c) => `${c.id}:${c.opened ? 1 : 0}:${c.items.map((i) => `${i.def}${i.qty}`).join('.')}`).join(',');
     if (full || ck !== this.sentCont) { msg.co = w.containers; this.sentCont = ck; }
+    const bk = w.breakables.map((b) => `${b.id}:${b.hits}`).join(',');
+    if (full || bk !== this.sentBrk) { msg.br = w.breakables.map((b) => [b.id, b.hits, b.broken ? 1 : 0]); this.sentBrk = bk; }
     if (this.out.length) { msg.ev = this.out; this.out = []; }
     this.room.send(msg);
   }
@@ -400,6 +402,12 @@ export class GuestSession implements Session {
     w.arrows = (m.ar as ASnap[]).map((s): ArrowState => ({ id: s.id, owner: s.o, pos: toV(s.p), vel: toV(s.v), age: 0, stuck: !!s.s, dmg: 0, fromEnemy: !!s.f, ammo: s.m, gravity: s.g }));
     if (m.lo) w.loot = m.lo as LootState[];
     if (m.co) w.containers = m.co as ContainerState[];
+    if (m.br) for (const [id, hits, broken] of m.br as [number, number, number][]) {
+      const b = w.breakables.find((x) => x.id === id);
+      if (!b) continue;
+      b.hits = hits;
+      if (broken) w.breakOpen(b);
+    }
     if (m.ev) for (const e of m.ev as SimEvent[]) this.events.push(e);
   }
 

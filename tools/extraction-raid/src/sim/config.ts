@@ -42,6 +42,11 @@ export const TARGET = { maxHp: 100, respawn: 3 };
 // Damage per hit zone at full draw; scaled by draw power (40%..100%).
 export const DAMAGE = { head: 100, body: 45, legs: 30 };
 
+/** Punch (no weapon in hand, v1.122.0): weak, but it breaks crates and barrels like any other hit. */
+export const FIST = { damage: { head: 12, body: 8, legs: 6 }, range: 1.7, cooldown: 0.55 };
+/** Breakable crates + barrels (v1.122.0): weapons and armour are only found inside. Paint tells the hits:
+ *  yellow = 2 hits, red = 3 hits (better loot). Loose loot on the floor/shelves = ammo, bandages and now and then an axe. */
+export const BREAKABLE = { hits: { yellow: 2, red: 3 } as Record<'yellow' | 'red', number>, axeChance: 0.14 };
 export const AXE = {
   swingTime: 0.45, // full animation length
   hitTime: 0.14, // moment in the swing when damage is checked

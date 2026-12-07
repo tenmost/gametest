@@ -29,6 +29,8 @@ export type SimEvent =
   | { type: 'arrowStuck'; arrow: number }
   | { type: 'pickup'; player: number; def: string; qty: number }
   | { type: 'containerOpened'; player: number; container: number; count: number }
+  | { type: 'breakableHit'; player: number; id: number; hits: number; max: number }
+  | { type: 'breakableBroken'; player: number; id: number; count: number }
   | { type: 'spawned'; player: number; slot: number }
   | { type: 'respawn'; id: number }
   | { type: 'dropped'; player: number; def: string; qty: number }

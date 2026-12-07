@@ -1,8 +1,8 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 4 players.
-import { AIM, AXE, BANDAGE, BANDAGE_LOOT, BOW, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
-import { rollFromSource, rollItem, stat, isBroken } from './itemGen';
-import { BROKEN_WEAPON_DAMAGE, GEAR_SHARE, STAT_RANGES } from './lootConfig';
+import { AIM, AXE, BANDAGE, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
+import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
+import { BROKEN_WEAPON_DAMAGE, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
 import { applyArmor, moveMultiplier, type DamageKind, type HitZone } from './armor';
 import { EnemySystem } from './ai/EnemySystem';
@@ -39,8 +39,14 @@ export interface PlayerState {
 /** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
 export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack }
 export interface ContainerState { id: number; pos: V3; items: ItemStack[]; opened: boolean; kind: 'box' | 'body'; label: string }
+/** Breakable crate / barrel (v1.122.0). pos = base centre; it breaks after `max` hits and drops `items`. */
+export interface BreakableState {
+  id: number; kind: 'crate' | 'barrel'; tone: 'yellow' | 'red'; pos: V3; box: Box;
+  hits: number; max: number; items: ItemStack[]; broken: boolean;
+}
 export type Interactable =
   | { type: 'loot'; id: number; label: string }
+  | { type: 'breakable'; id: number; label: string }
   | { type: 'container'; id: number; label: string };
 export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
 export interface ArrowState {
@@ -67,6 +73,7 @@ export class World {
   arrows: ArrowState[] = [];
   loot: LootState[] = [];
   containers: ContainerState[] = [];
+  breakables: BreakableState[] = [];
   events: SimEvent[] = [];
   tick = 0;
   /** Seconds left in the raid. At zero every player still inside is lost (MIA). */
@@ -92,23 +99,27 @@ export class World {
   /** Raid seconds elapsed. */
   get elapsed() { return this.duration - this.raidTimeLeft; }
 
-  /** Raid-start loot: randomised equipment (rarity by area: the central market is best) + raid ammo. */
+  /** Raid-start loot (v1.122.0): loose spots hold ammo (and now and then an axe); weapons + armour are only
+   *  inside breakable crates/barrels (rarity by area: the boss chamber + storage are best). */
   private spawnLoot() {
     const ammo = (): ItemStack => (this.rng.next() < 0.5 ? { def: 'arrows', qty: this.rng.int(6, 12) } : { def: 'stones', qty: this.rng.int(8, 14) });
     for (const l of this.map.lootPoints) {
       if (this.rng.next() > 0.55) continue; // not every spot is filled
-      const st = this.rng.next() < GEAR_SHARE[l.tier] ? rollFromSource(l.tier, this.rng) : ammo();
+      const st = this.rng.next() < BREAKABLE.axeChance ? rollItem('axe', rollRarity(LOOT_SOURCES[l.tier].rarity, this.rng), this.rng) : ammo();
       this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: copy(l.pos), item: st });
     }
     for (const c of this.map.containers) {
+      const tone = c.tier === 'high' ? 'red' : 'yellow';
       const items: ItemStack[] = [];
-      for (let i = 0, n = this.rng.int(1, 2); i < n; i++) items.push(rollFromSource(c.tier, this.rng));
+      for (let i = 0, n = this.rng.int(1, 2) + (tone === 'red' && this.rng.next() < 0.35 ? 1 : 0); i < n; i++) items.push(rollFromSource(c.tier, this.rng));
       if (this.rng.next() < 0.5) items.push(ammo());
-      this.containers.push({ id: this.nextId++, pos: copy(c.pos), items, opened: false, kind: 'box', label: 'Storage box' });
+      const b = c.box;
+      this.breakables.push({ id: this.nextId++, kind: c.kind ?? 'crate', tone, pos: v3((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2), box: b,
+        hits: 0, max: BREAKABLE.hits[tone], items, broken: false });
     }
-    // Bunker keys (extraction tool, not a reward): a few per raid in mid/high containers.
+    // Bunker keys (extraction tool, not a reward): a few per raid in mid/high crates.
     let keys = 0;
-    const good = this.rng.shuffle(this.containers.filter((_, i) => this.map.containers[i].tier !== 'low'));
+    const good = this.rng.shuffle(this.breakables.filter((_, i) => this.map.containers[i].tier !== 'low'));
     for (const c of good) { if (keys >= GUARANTEED_KEYS) break; c.items.push({ def: 'bunker_key', qty: 1 }); keys++; }
   }
 
@@ -119,7 +130,7 @@ export class World {
       const st: ItemStack = { def: 'bandage', qty: r.int(1, 2) };
       this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: { x: l.pos.x + 0.3, y: l.pos.y, z: l.pos.z + 0.15 }, item: st });
     }
-    for (const c of this.containers) if (r.next() < BANDAGE_LOOT.box) c.items.push({ def: 'bandage', qty: r.int(1, 2) });
+    for (const c of this.breakables) if (r.next() < BANDAGE_LOOT.box) c.items.push({ def: 'bandage', qty: r.int(1, 2) });
     for (const e of this.ai.enemies) { const ch = BANDAGE_LOOT.enemy[e.kind] ?? 0; if (r.next() < ch) e.loot.push({ def: 'bandage', qty: e.type.boss || e.kind === 'miniboss' ? 2 : 1 }); }
   }
 
@@ -419,12 +430,15 @@ export class World {
     };
     for (const l of this.loot) consider(l.pos, () => ({ type: 'loot', id: l.id, label: `${ITEMS[l.def].name}${l.qty > 1 ? ` ×${l.qty}` : ''}` }));
     for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
+    for (const b of this.breakables) if (!b.broken) consider(v3(b.pos.x, b.box.max.y, b.pos.z), () => ({ type: 'breakable', id: b.id,
+      label: `${b.tone === 'red' ? 'Red' : 'Yellow'} ${b.kind} · ${b.max - b.hits} hit${b.max - b.hits > 1 ? 's' : ''} to break` }));
     return best;
   }
 
   private interact(p: PlayerState) {
     const it = this.findInteractable(p);
     if (!it) return;
+    if (it.type === 'breakable') { this.events.push({ type: 'invFail', player: p.id, reason: 'Hit it to break it open' }); return; }
     if (it.type === 'loot') {
       const i = this.loot.findIndex((l) => l.id === it.id);
       const l = this.loot[i];
@@ -621,9 +635,9 @@ export class World {
       if (before < AXE.hitTime && p.swingT >= AXE.hitTime) this.meleeHit(p);
       if (p.swingT >= AXE.swingTime) p.swingT = -1;
     }
-    if (weapon === 'axe' && (pressed & Btn.Fire) && p.meleeCd === 0) {
+    if ((weapon === 'axe' || !weapon) && (pressed & Btn.Fire) && p.meleeCd === 0 && p.swingT < 0 && p.useT < 0) {
       const ws = this.weaponStats(p);
-      p.swingT = 0; p.meleeCd = AXE.cooldown / ((ws.speed + ws.recovery) / 2);
+      p.swingT = 0; p.meleeCd = weapon ? AXE.cooldown / ((ws.speed + ws.recovery) / 2) : FIST.cooldown; // no weapon = punch
       this.events.push({ type: 'melee', owner: p.id });
       this.noise(p.pos, NOISE.meleeSwing, p.id);
     }
@@ -706,10 +720,18 @@ export class World {
           if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: en.id, zone: hb.zone }; }
         }
       }
-      let worldT = 2;
+      let worldT = 2, worldBox: Box | null = null;
       for (const b of this.grid.near(a.pos.x, a.pos.z, a.pos.x + d.x, a.pos.z + d.z)) {
         const tt = segBox(a.pos, d, b.min, b.max);
-        if (tt >= 0 && tt < worldT) worldT = tt;
+        if (tt >= 0 && tt < worldT) { worldT = tt; worldBox = b; }
+      }
+      // a player's arrow / stone hitting a crate or barrel = one hit; the shot falls inside and pops out when it breaks
+      const brk = !a.fromEnemy && worldT <= 1 && (!victim || bestT > worldT) && worldBox?.kind === 'container' ? this.breakables.find((b) => b.box === worldBox && !b.broken) : undefined;
+      if (brk) {
+        brk.items.push({ def: a.ammo ?? 'arrows', qty: 1 });
+        this.hitBreakable(brk, a.owner);
+        this.arrows.splice(i, 1);
+        continue;
       }
 
       if (victim && bestT <= worldT) {
@@ -737,7 +759,7 @@ export class World {
 
   private meleeHit(p: PlayerState) {
     const e = this.eyePos(p), f = forward(p.yaw, p.pitch);
-    const w = this.weaponItem(p), range = AXE.range;
+    const w = this.weaponItem(p), fist = !w || ITEMS[w.def].weapon !== 'axe', range = fist ? FIST.range : AXE.range;
     const d = v3(f.x * range, f.y * range, f.z * range);
     let bestT = 2, victim: { id: number; zone: Zone } | null = null;
     const test = (id: number, hbs: Hitbox[]) => {
@@ -751,9 +773,23 @@ export class World {
     for (const t of this.targets) if (!t.dead) test(t.id, humanoidHitboxes(t.pos, PLAYER.height));
     for (const en of this.ai.enemies) if (en.state !== 'dead') test(en.id, this.ai.hitboxes(en));
     for (const o of this.players.values()) if (o.id !== p.id && o.status === 'alive') test(o.id, humanoidHitboxes(o.pos, this.height(o)));
-    if (!victim) return;
-    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < bestT) return; }
+    // crates / barrels in reach (closer than the person you aimed at = the crate takes the hit)
+    let brk: BreakableState | null = null, brkT = 2;
+    for (const b of this.breakables) if (!b.broken) { const tt = segBox(e, d, b.box.min, b.box.max); if (tt >= 0 && tt < brkT) { brkT = tt; brk = b; } }
+    let wallT = 2;
+    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) if (b.kind !== 'container') { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < wallT) wallT = tt; }
+    if (brk && brkT < bestT && brkT < wallT) {
+      this.hitBreakable(brk, p.id);
+      if (w && !fist) this.wearWeapon(p);
+      return;
+    }
+    if (!victim || wallT < bestT) return;
     const v = victim as { id: number; zone: Zone };
+    if (fist) {
+      this.damage(p.id, v.id, FIST.damage[v.zone], v.zone, 'axe', { kind: 'melee' });
+      this.noise(p.pos, NOISE.meleeHit, p.id);
+      return;
+    }
     const zoneMul = AXE.damage[v.zone] / AXE.damage.body;
     let dmg = stat(w, 'damage') * zoneMul * (w && isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1);
     const crit = this.rng.next() < stat(w, 'critChance');
@@ -761,6 +797,30 @@ export class World {
     this.damage(p.id, v.id, Math.round(dmg), v.zone, 'axe', { pen: stat(w, 'armorPen'), crit, kind: 'melee' });
     this.wearWeapon(p);
     this.noise(p.pos, NOISE.meleeHit, p.id);
+  }
+
+  /** One hit on a crate / barrel; the last hit breaks it: collision goes, everything inside drops around it. */
+  private hitBreakable(b: BreakableState, owner: number) {
+    if (b.broken) return;
+    b.hits++;
+    this.events.push({ type: 'breakableHit', player: owner, id: b.id, hits: b.hits, max: b.max });
+    this.noise(b.pos, NOISE.meleeHit, owner);
+    if (b.hits < b.max) return;
+    this.breakOpen(b);
+    const n = b.items.length;
+    b.items.forEach((st, k) => {
+      const a = (k / Math.max(1, n)) * Math.PI * 2 + b.id, r = n > 1 ? 0.42 : 0;
+      this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: v3(b.pos.x + Math.cos(a) * r, b.pos.y, b.pos.z + Math.sin(a) * r), dur: st.dur, item: st });
+    });
+    b.items = [];
+    this.events.push({ type: 'breakableBroken', player: owner, id: b.id, count: n });
+    this.noise(b.pos, NOISE.container, owner);
+  }
+  /** Mark broken + take its collision out (also used by online mirrors when the host says it broke). */
+  breakOpen(b: BreakableState) {
+    if (b.broken) return;
+    b.broken = true; b.hits = b.max;
+    this.grid.remove(b.box);
   }
 
   private damage(owner: number, id: number, dmg: number, zone: Zone, weapon: 'axe' | 'bow', opt: { pen?: number; crit?: boolean; kind?: DamageKind } = {}) {

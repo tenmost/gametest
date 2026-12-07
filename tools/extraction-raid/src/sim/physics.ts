@@ -51,6 +51,10 @@ export class BoxGrid {
       }
     }
   }
+  /** Take a box out (a crate/barrel that broke). */
+  remove(b: Box) {
+    for (const list of this.cells.values()) { const i = list.indexOf(b); if (i >= 0) list.splice(i, 1); }
+  }
   private c(v: number) { return Math.floor(v / this.cell); }
   private key(cx: number, cz: number) { return (cx + 512) * 1024 + (cz + 512); }
   /** Boxes overlapping the XZ rectangle (deduplicated). */

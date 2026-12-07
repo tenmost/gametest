@@ -79,7 +79,18 @@ export class FirstPerson {
   private rebuild(s: FPState) {
     this.clear();
     const BB = BABYLON, sc = this.scene;
-    if (!s.kind || !s.weapon) return;
+    if (!s.kind || !s.weapon) { // no weapon in hand (v1.122.0): two fists, the right one punches
+      const base = atlasMaterial(sc);
+      this.w = new BB.TransformNode('fpFists', sc); this.w.parent = this.root;
+      const arm = (left: boolean) => {
+        const n = new BB.TransformNode(left ? 'fpArmL' : 'fpArmR', sc);
+        const m = this.add(armGeo(s.armor, left).toMesh(left ? 'fpArmLm' : 'fpArmRm', sc, base)); m.parent = n;
+        n.parent = this.w;
+        return n;
+      };
+      this.armR = arm(false); this.armL = arm(true);
+      return;
+    }
     const id: WeaponId = s.kind === 'shooter' ? 'stone_shooter' : s.kind;
     const tier = tierOf(s.weapon.rarity);
     const mat = atlasMaterial(sc, 'w' + tier, GLOW[tier]);
@@ -120,10 +131,17 @@ export class FirstPerson {
 
   /** Call every frame. Returns true while something is shown. */
   update(s: FPState) {
-    const key = s.kind && s.weapon ? `${s.kind}|${s.weapon.uid ?? s.weapon.def}|${s.weapon.rarity}|${s.armor?.def ?? '-'}|${s.armor?.rarity ?? ''}` : '';
+    const key = s.kind && s.weapon ? `${s.kind}|${s.weapon.uid ?? s.weapon.def}|${s.weapon.rarity}|${s.armor?.def ?? '-'}|${s.armor?.rarity ?? ''}` : `fist|${s.armor?.def ?? '-'}`;
     if (key !== this.key) { this.key = key; this.rebuild(s); }
     if (!this.w) return false;
     const w = this.w, dt = s.dt, bob = s.bobY * 0.5;
+    if (!s.kind) { // fists: guard up; a punch drives the right fist forward and back
+      const t = s.swing, p = t >= 1 ? 0 : t < 0.3 ? ease(t / 0.3) : 1 - ease(Math.min(1, (t - 0.3) / 0.7));
+      w.position.set(0, bob, 0); w.rotation.set(0, 0, 0); w.scaling.setAll(1);
+      this.place(this.armR, [0.22 - 0.12 * p, -0.27 + 0.1 * p, 0.42 + 0.3 * p], [0.3 - 0.22 * p, -0.8 + 0.5 * p, -0.5 - 0.4 * p]);
+      this.place(this.armL, [-0.23, -0.29 - 0.03 * p, 0.4 - 0.04 * p], [-0.3, -0.8, -0.5]);
+      return true;
+    }
     if (s.kind === 'axe') {
       // idle: haft tilted forward, head up; windup pulls it back over the shoulder, strike chops down-left
       const t = s.swing;

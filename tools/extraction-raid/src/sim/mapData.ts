@@ -43,7 +43,9 @@ export interface MapData {
   extracts: ExtractPoint[];
   areas: Area[]; // named buildings (minimap labels)
   roads: Road[]; // visual only
-  containers: { pos: V3; box: Box; tier: LootTier }[];
+  /** Breakable crates / barrels (v1.122.0): the only place weapons + armour are found. pos = top centre (prompt),
+   *  box = collision (removed when it breaks). Tier 'high' = red (3 hits), else yellow (2 hits). */
+  containers: { pos: V3; box: Box; tier: LootTier; kind: 'crate' | 'barrel' }[];
   lootPoints: { pos: V3; tier: LootTier }[];
   targetSpawn: { pos: V3; yaw: number };
   /** Where enemies may spawn (from the enemy layout sketch). Positions are randomised around these. */
@@ -159,10 +161,12 @@ export function buildRaidMap(): MapData {
     const step = spec.lootGrid ?? 4.5;
     for (let x = x0 + 1.5; x < x1 - 1.2; x += step) for (let z = z0 + 1.5; z < z1 - 1.2; z += step) loot.push({ pos: v3(x, 0, z), tier: spec.tier });
   };
-  const addContainer = (x: number, z: number, tier: LootTier, y = 0) => {
-    const b = box(x - 0.6, y, z - 0.4, x + 0.6, y + 0.8, z + 0.4, 'container');
+  const addContainer = (x: number, z: number, tier: LootTier, y = 0, kind?: 'crate' | 'barrel') => {
+    // breakable crate (0.9 m cube) or barrel (0.72 × 1.05 m); which one is fixed by the spot
+    const k = kind ?? ((Math.round(x * 7) + Math.round(z * 13)) & 1 ? 'barrel' : 'crate');
+    const b = k === 'barrel' ? box(x - 0.36, y, z - 0.36, x + 0.36, y + 1.05, z + 0.36, 'container') : box(x - 0.45, y, z - 0.45, x + 0.45, y + 0.9, z + 0.45, 'container');
     boxes.push(b);
-    containers.push({ pos: v3(x, y + 0.8, z), box: b, tier });
+    containers.push({ pos: v3(x, b.max.y, z), box: b, tier, kind: k });
   };
 
 
@@ -340,6 +344,33 @@ export function buildRaidMap(): MapData {
   // ---- Warehouse 2: same building + fence in the open field north of the main warehouse (gate faces east)
   const depot2 = buildDepot(2, [DEPOT2_OFF[0], DEPOT2_OFF[1]]);
   boxes.push(...depot2.boxes);
+  // Breakable crates/barrels + loose ammo in both depots (v1.122.0): free floor spots, never in a doorway path.
+  for (const [di, d] of [depot, depot2].entries()) {
+    const [ox, oz] = d.off;
+    const blocked = (x: number, z: number) => // local coords: big door → gate lane, back door lane, south side gap
+      (x > -61 && Math.abs(z + 30) < 3.6) || (x > -68.2 && x < -62.6 && z > -25.5) || (x > -68.4 && x < -61.6 && z < -40.5);
+    const free = (x: number, z: number, r: number) => !boxes.some((q) => q.kind !== 'floor' && q.max.y > 0.05 && q.min.y < 2.2
+      && x + r > q.min.x && x - r < q.max.x && z + r > q.min.z && z - r < q.max.z);
+    const cand = (x0: number, z0: number, x1: number, z1: number) => {
+      const out: [number, number][] = [];
+      for (let x = x0; x <= x1; x += 1.3) for (let z = z0; z <= z1; z += 1.3) if (!blocked(x, z) && free(x + ox, z + oz, 0.85)) out.push([x + ox, z + oz]);
+      let h = 99991 + di * 7919; // fixed shuffle per depot
+      for (let i = out.length - 1; i > 0; i--) { h = (h * 48271) % 2147483647; const j = h % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+      return out;
+    };
+    const pick = (list: [number, number][], n: number, taken: [number, number][]) => {
+      const got: [number, number][] = [];
+      for (const p of list) if (got.length < n && taken.every((t) => Math.hypot(t[0] - p[0], t[1] - p[1]) > 3.2)) { got.push(p); taken.push(p); }
+      return got;
+    };
+    const taken: [number, number][] = [];
+    const hall = cand(-70.8, -36.8, -57.2, -23.2), yard = cand(-77.5, -44, -50, -14).filter(([x, z]) => {
+      const lx = x - ox, lz = z - oz; return !(lx > -72.6 && lx < -55.4 && lz > -38.6 && lz < -21.4); });
+    pick(hall, 3, taken).forEach(([x, z], i) => addContainer(x, z, i === 0 ? 'high' : 'mid', 0, i === 1 ? 'barrel' : 'crate'));
+    pick(yard, 2, taken).forEach(([x, z], i) => addContainer(x, z, 'mid', 0, i === 0 ? 'barrel' : 'crate'));
+    for (const [x, z] of pick(hall, 2, taken)) loot.push({ pos: v3(x, 0, z), tier: 'low' });
+    for (const [x, z] of pick(yard, 1, taken)) loot.push({ pos: v3(x, 0, z), tier: 'low' });
+  }
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];

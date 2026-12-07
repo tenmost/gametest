@@ -326,6 +326,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (e.broke) hud.message(`Your ${ITEMS[e.broke].name.toLowerCase()} broke`, 1.8);
       }
       else if (e.type === 'pickup') hud.message(`Picked up ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
+      else if (e.type === 'breakableHit' && e.hits < e.max) hud.message(`Crack! ${e.max - e.hits} more hit${e.max - e.hits > 1 ? 's' : ''}`, 0.9);
+      else if (e.type === 'breakableBroken') hud.message(e.count ? `Smashed it open: ${e.count} item${e.count > 1 ? 's' : ''} fell out` : 'Smashed it open: empty', 1.4);
       else if (e.type === 'containerOpened') hud.message(e.count ? `Found ${e.count} item${e.count > 1 ? 's' : ''}` : 'Empty', 1.0);
       else if (e.type === 'spawned') {
         const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
@@ -380,10 +382,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     touch.syncToggles();
     touch.setFireLabel(weapon === 'bow' || weapon === 'shooter' ? 'FIRE' : 'ATTACK');
     const it = alive ? world.findInteractable(me) : null;
-    hud.setPrompt(it ? `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
-    touch.setUse(it ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    touch.setUse(it && it.type !== 'breakable' ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
     hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/20) · E interact · H bandage`]);
     hudBar.update(me, count);

@@ -17,7 +17,9 @@ const C = map.crash, inCrash0 = (p: { x: number; z: number }) => p.x > C.area.mi
 const G = map.garage, inGar = (p: { x: number; z: number }) => p.x > G.area.min.x - 1 && p.x < G.area.max.x + 1 && p.z > G.area.min.z - 1 && p.z < G.area.max.z + 1;
 // Military outpost (north-west corner): its own loot, boxes, guards and sentries.
 const MI = map.military, inMil = (p: { x: number; z: number }) => p.x > MI.area.min.x - 3 && p.x < MI.area.max.x + 3 && p.z > MI.area.min.z - 6 && p.z < MI.area.max.z + 4;
-const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p);
+// Warehouse 1 + 2 (cartoon depots): breakable crates/barrels + ammo inside their fences (v1.122.0).
+const inDep = (p: { x: number; z: number }) => [map.depot, map.depot2].some((d) => p.x > d.yard[0] && p.x < d.yard[2] && p.z > d.yard[1] && p.z < d.yard[3]);
+const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p) || inDep(p);
 
 // ---- only the warehouse + the edge of the map
 ok(map.areas.length === 1 && map.areas[0].name === 'Main market', 'only one building on the map (the main warehouse)');
