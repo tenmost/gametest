@@ -3,6 +3,7 @@ import { AIM, AXE, PLAYER } from '../sim/config';
 import { ITEMS } from '../sim/items';
 import { EnemyViews } from './EnemyViews';
 import { PlayerViews } from './PlayerViews';
+import { CrashView } from './crash/CrashView';
 import { FirstPerson } from './gfx/viewmodel';
 import { ImpactFX, stoneGeo } from './gfx/fx';
 import { atlasMaterial } from './gfx/atlas';
@@ -20,6 +21,8 @@ import type { World, ArrowState } from '../sim/World';
 declare const BABYLON: any;
 const B = () => BABYLON;
 
+/** Overall brightness of the raid (1 = as baked). */
+export const EXPOSURE = 0.8;
 const VIEWMODEL_LAYER = 1; // rendering group drawn over the world (no wall clipping)
 const SLOT_COLORS = ['#d9534f', '#3b7dd8', '#e0a526', '#8e5bd1'];
 
@@ -60,7 +63,9 @@ export class Renderer {
     this.engine = engine;
     const scene = (this.scene = new BB.Scene(this.engine));
     // Haze: the sky's horizon, the fog and the far scenery all fade into the same colour (see surroundings).
-    scene.clearColor = new BB.Color4(HAZE[0], HAZE[1], HAZE[2], 1);
+    // Dec 2026 (Dainis): the whole map a bit darker — one exposure for every material + the clear colour.
+    scene.imageProcessingConfiguration.isEnabled = true; scene.imageProcessingConfiguration.exposure = EXPOSURE;
+    scene.clearColor = new BB.Color4(HAZE[0] * EXPOSURE, HAZE[1] * EXPOSURE, HAZE[2] * EXPOSURE, 1);
     // Cheap linear fog: atmosphere + softens the surrounding city; far mountains/skyline have their haze baked in.
     scene.fogMode = BB.Scene.FOGMODE_LINEAR; scene.fogStart = 80; scene.fogEnd = 340;
     scene.fogColor = new BB.Color3(HAZE[0], HAZE[1], HAZE[2]);
@@ -106,6 +111,7 @@ export class Renderer {
   }
   /** Outdoor district inside the play area: ground, road, car park, vehicles, props. */
   district!: DistrictView;
+  crash!: CrashView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
   surroundings!: Surroundings;
 
@@ -167,6 +173,7 @@ export class Renderer {
 
     // Ground, road, car park, pavements, vehicles and props: DistrictView (textured, baked light).
     this.district = new DistrictView(this.scene, map, this.quality);
+    this.crash = new CrashView(this.scene, map, this.quality);
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);
@@ -453,6 +460,7 @@ export class Renderer {
       }
     }
     this.enemyViews.sync(alpha, dt, cam, (e) => { const p = { x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }; return cells.dynamicVisible(cc, cam, cells.cellOf(p), p); });
+    this.crash.update(dt, cam);
     if (w.players.size > 1) this.playerViews.sync(dt, (p) => cells.dynamicVisible(cc, cam, cells.cellOf(p), p));
     return this.camera.fov / AIM.hipFov;
   }

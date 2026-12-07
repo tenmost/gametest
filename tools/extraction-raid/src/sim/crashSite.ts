@@ -1,0 +1,124 @@
+// UFO CRASH SITE (Dec 2026, Dainis's picture): a small petrol station north of the east road leg, with a
+// flying saucer crashed into its canopy, a fuel tanker, an FBI investigation camp (tent, SUVs, a sedan, flood
+// lights, tables with monitors, generator, evidence cases) and a DO NOT CROSS cordon of tape + jersey barriers
+// that is open on the WEST and SOUTH sides. Some spots burn: standing in a fire hurts (World.step). Nothing works.
+// Pure data (no Babylon): collision boxes, fire zones, enemy anchors, loot spots. render/crash draws it.
+import { v3, type V3 } from './math';
+import type { Box } from './mapData';
+import { type DProp, type DVehicle, type R2, propBoxes, vehicleBoxes } from './district';
+
+export interface Fire { x: number; z: number; r: number; h: number }
+export interface CrashSite {
+  /** Raised concrete forecourt (top at PAD_H) with a kerb. */
+  pad: R2;
+  shop: { x0: number; z0: number; x1: number; z1: number; h: number };
+  canopy: { x0: number; z0: number; x1: number; z1: number; y: number; breakX: number; pillars: [number, number][] };
+  islands: R2[];
+  pumps: { x: number; z: number; broken?: boolean }[];
+  ufo: { x: number; y: number; z: number; r: number; roll: number; pitch: number };
+  vehicles: DVehicle[];
+  tent: { x: number; z: number; w: number; l: number; h: number };
+  tables: { x: number; z: number; yaw: number }[];
+  floods: { x: number; z: number; yaw: number }[];
+  generators: { x: number; z: number; yaw: number }[];
+  crates: { x: number; z: number; s: number; yaw: number }[];
+  props: DProp[]; // jersey barriers, dumpster
+  /** Cordon: tape lines [x0, z0, x1, z1] between posts (posts at both ends). */
+  tape: R2[];
+  rubble: { x: number; z: number; s: number; yaw: number }[];
+  fires: Fire[];
+  /** Area the crash-site enemies stay in. */
+  area: { min: V3; max: V3 };
+  scav: V3[];
+  loot: V3[];
+  cases: [number, number][];
+  boxes: Box[];
+}
+
+export const PAD_H = 0.12;
+/** Fire damage: per tick of FIRE_TICK seconds while the feet are inside a fire. */
+export const FIRE = { damage: 7, tick: 0.5 };
+
+const B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, kind: Box['kind'] = 'prop'): Box =>
+  ({ min: v3(Math.min(x0, x1), y0, Math.min(z0, z1)), max: v3(Math.max(x0, x1), y1, Math.max(z0, z1)), kind });
+
+/** @param hw half width of the map (east edge = hw) */
+export function buildCrashSite(hw: number): CrashSite {
+  const E = hw - 1.4; // east limit (the map's hidden wall is at hw)
+  const pad: R2 = [46, 11, E, 42];
+  const shop = { x0: 48, z0: 31, x1: 63, z1: 40.5, h: 4.4 };
+  const canopy = { x0: 56, z0: 19, x1: 75, z1: 28.5, y: 5.0, breakX: 67, pillars: [[58.5, 21], [58.5, 26.5], [64.5, 21], [64.5, 26.5]] as [number, number][] };
+  const islands: R2[] = [[60.2, 22.2, 62.8, 25.3], [68.2, 22.2, 70.8, 25.3]];
+  const pumps = [{ x: 61.5, z: 22.9 }, { x: 61.5, z: 24.6 }, { x: 69.5, z: 22.9 }, { x: 69.4, z: 24.7, broken: true }];
+  const ufo = { x: 74.8, y: 3.6, z: 30.8, r: 7.4, roll: 0.5, pitch: -0.3 }; // west rim dug in, east rim up
+  const vehicles: DVehicle[] = [
+    { kind: 'suv', y: PAD_H, x: 50.6, z: 19.6, yaw: 0.55, color: [0.08, 0.085, 0.09], rust: 0.1 },
+    { kind: 'suv', y: PAD_H, x: 54.4, z: 14.2, yaw: -0.3, color: [0.08, 0.085, 0.09], rust: 0.15 },
+    { kind: 'car', y: PAD_H, x: 72.2, z: 14.6, yaw: -1.25, color: [0.07, 0.075, 0.08], rust: 0.1, smashed: true },
+    { kind: 'tanker', y: PAD_H, x: E - 1.7, z: 16.5, yaw: Math.PI + 0.04, color: [0.86, 0.85, 0.8], cab: [0.62, 0.15, 0.12], rust: 0.55 },
+  ];
+  const tent = { x: 61.6, z: 15.8, w: 4.4, l: 3.6, h: 2.7 };
+  const tables = [{ x: 56.4, z: 18.9, yaw: 0.12 }, { x: 66.8, z: 18.6, yaw: -0.4 }];
+  const floods = [{ x: 55.2, z: 22.2, yaw: 0.6 }, { x: 66.2, z: 15.4, yaw: -0.5 }, { x: 72.8, z: 20.4, yaw: 0.9 }, { x: 50.2, z: 27.6, yaw: 2.2 }];
+  const generators = [{ x: 64.6, z: 13.4, yaw: 0.2 }];
+  const crates = [{ x: 47.4, z: 33.2, s: 1.0, yaw: 0.1 }, { x: 47.5, z: 34.4, s: 0.9, yaw: -0.2 }, { x: 47.2, z: 32.3, s: 0.8, yaw: 0.3 }, { x: 58.9, z: 13.1, s: 0.7, yaw: 0.4 }];
+  const cases: [number, number][] = [[59.4, 19.2], [68.6, 16.9]];
+  const props: DProp[] = [{ kind: 'dumpster', x: 52.4, z: 29.6, yaw: 0.05, color: [0.22, 0.34, 0.3] }];
+
+  // Cordon round the forecourt, open on the west (z 23-29) and south (x 59.5-65.5) sides.
+  const S = 10.2, W = 45.3, N = 42.8, gapS: [number, number] = [59.5, 65.5], gapW: [number, number] = [23, 29];
+  const tape: R2[] = [];
+  const line = (x0: number, z0: number, x1: number, z1: number, step = 5.5) => {
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / step));
+    for (let k = 0; k < n; k++) tape.push([x0 + ((x1 - x0) * k) / n, z0 + ((z1 - z0) * k) / n, x0 + ((x1 - x0) * (k + 1)) / n, z0 + ((z1 - z0) * (k + 1)) / n]);
+  };
+  line(W, S, gapS[0], S); line(gapS[1], S, E + 0.2, S); // south
+  line(W, S, W, gapW[0]); line(W, gapW[1], W, N); // west
+  line(W, N, E + 0.2, N); // north
+  // Jersey barriers at the corners, at both sides of each opening and some along the lines.
+  const J = (x: number, z: number, yaw: number) => props.push({ kind: 'jersey', x, z, yaw });
+  J(gapS[0] - 1.2, S, 0); J(gapS[1] + 1.2, S, 0); J(W, gapW[0] - 1.2, Math.PI / 2); J(W, gapW[1] + 1.2, Math.PI / 2);
+  J(W + 0.9, S + 0.3, 0.75); J(E - 0.9, S, 0.05); J(52, S, -0.05); J(72, S, 0.08); J(W, 35, Math.PI / 2 + 0.06); J(55, N, 0); J(68, N, -0.05);
+
+  const rubble: CrashSite['rubble'] = [];
+  { let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 26; k++) { const a = R() * Math.PI * 2, d = 6.2 + R() * 3.2; rubble.push({ x: ufo.x + Math.cos(a) * d * 0.9, z: ufo.z + Math.sin(a) * d * 0.75, s: 0.25 + R() * 0.55, yaw: R() * 6 }); }
+    for (let k = 0; k < 10; k++) rubble.push({ x: 66 + R() * 4, z: 20 + R() * 9, s: 0.2 + R() * 0.45, yaw: R() * 6 }); }
+  const isFree = (x: number, z: number) => !(x > 67.5 && z > 21.5 && z < 36) && !(x > shop.x0 - 0.5 && x < shop.x1 + 0.5 && z > shop.z0 - 0.5);
+  const rub = rubble.filter((r) => r.x < E - 0.5 && r.z > pad[1] + 0.5 && r.z < pad[3] - 0.5 && (r.x > 67 || isFree(r.x, r.z)));
+
+  const fires: Fire[] = [
+    { x: 68.6, z: 26.6, r: 1.25, h: 1.6 }, // canopy wreck
+    { x: 70.4, z: 21.0, r: 1.0, h: 1.2 },
+    { x: 66.6, z: 31.4, r: 1.1, h: 1.4 }, // shop corner, saucer's edge
+    { x: 73.4, z: 21.0, r: 1.0, h: 1.3 },
+    { x: 53.6, z: 30.0, r: 0.6, h: 0.9 }, // burning dumpster
+  ];
+
+  // ---- collision
+  const boxes: Box[] = [];
+  boxes.push(B(shop.x0, 0, shop.z0, shop.x1, shop.h, shop.z1, 'prop'));
+  for (const [x, z] of canopy.pillars) boxes.push(B(x - 0.28, 0, z - 0.28, x + 0.28, canopy.y, z + 0.28));
+  for (const p of pumps) boxes.push(B(p.x - 0.42, 0, p.z - 0.26, p.x + 0.42, p.broken ? 1.0 : 1.75, p.z + 0.26));
+  // the saucer: stepped boxes under its tilted disc (low on the west where it dug in)
+  for (const [x0, x1, h] of [[68.6, 71, 1.3], [71, 74, 3.0], [74, 77.5, 5.0], [77.5, E + 1.4, 6.5]] as [number, number, number][])
+    boxes.push(B(x0, 0, ufo.z - ufo.r * 0.7, x1, h, ufo.z + ufo.r * 0.75));
+  // collapsed canopy roof leaning onto the saucer: blocks the gap under its low end
+  boxes.push(B(canopy.breakX + 0.8, 0, canopy.z0 + 1.2, 68.6, 1.5, canopy.z1 - 0.3));
+  boxes.push(B(tent.x - tent.w / 2, 0, tent.z - tent.l / 2, tent.x + tent.w / 2, tent.h, tent.z + tent.l / 2));
+  for (const t of tables) boxes.push(B(t.x - 0.95, 0, t.z - 0.45, t.x + 0.95, 0.8, t.z + 0.45));
+  for (const g of generators) boxes.push(B(g.x - 0.55, 0, g.z - 0.4, g.x + 0.55, 0.75, g.z + 0.4));
+  for (const c of crates) boxes.push(B(c.x - c.s / 2, 0, c.z - c.s / 2, c.x + c.s / 2, c.s, c.z + c.s / 2));
+  for (const r of rub) if (r.s > 0.6) boxes.push(B(r.x - r.s * 0.6, 0, r.z - r.s * 0.6, r.x + r.s * 0.6, r.s * 0.7, r.z + r.s * 0.6));
+  for (const v of vehicles) boxes.push(...vehicleBoxes(v));
+  for (const p of props) boxes.push(...propBoxes(p));
+  // tape: a see-through but solid line (too high to jump) — players use the openings
+  for (const [x0, z0, x1, z1] of tape) boxes.push(B(x0 - 0.08, 0, z0 - 0.08, x1 + 0.08, 2.6, z1 + 0.08, 'hidden'));
+
+  const scav = [v3(52, 0, 24.5), v3(59.5, 0, 29.6), v3(68.6, 0, 17.4), v3(74.6, 0, 18.2), v3(49.2, 0, 13.4)];
+  const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(71, 0, 18.4), v3(55.2, 0, 27.4), v3(65.6, 0, 29.6)];
+  return {
+    pad, shop, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, rubble: rub, fires,
+    area: { min: v3(pad[0], 0, pad[1]), max: v3(pad[2], 0, pad[3]) }, scav, loot, cases, boxes,
+  };
+}

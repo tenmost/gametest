@@ -7,8 +7,8 @@ import type { Box } from './mapData';
 
 /** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
 export type R2 = [number, number, number, number];
-export type VehicleKind = 'car' | 'van' | 'lorry';
-export interface DVehicle { kind: VehicleKind; x: number; z: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number }
+export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker';
+export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number }
 export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
 export interface DLamp { x: number; z: number; yaw: number; lean?: number }
@@ -32,6 +32,8 @@ export const VEH = {
   car: { hw: 0.9, hl: 2.15, h: 1.45 },
   van: { hw: 0.97, hl: 2.45, h: 1.95 },
   lorry: { hw: 1.22, hl: 4.3, h: 3.5 },
+  suv: { hw: 0.98, hl: 2.4, h: 1.85 },
+  tanker: { hw: 1.25, hl: 4.7, h: 3.2 },
 } as const;
 const PROP = { trolley: [0.29, 0.48, 1.0], bin: [0.3, 0.37, 1.1], dumpster: [0.95, 0.55, 1.35], jersey: [1.0, 0.3, 0.85], trolleyDown: [0.5, 0.48, 0.6] } as const;
 
@@ -48,7 +50,7 @@ function obb(x: number, z: number, hw: number, hl: number, yaw: number, y0: numb
 
 /** Collision for a vehicle: slices along its length (a diagonal vehicle is not one big square). */
 export function vehicleBoxes(v: DVehicle): Box[] {
-  const d = VEH[v.kind], n = v.kind === 'lorry' ? 6 : 3, out: Box[] = [];
+  const d = VEH[v.kind], n = v.kind === 'lorry' || v.kind === 'tanker' ? 6 : 3, out: Box[] = [];
   const diag = Math.abs(Math.sin(2 * v.yaw)) > 0.2, k = diag ? n + 2 : n;
   for (let i = 0; i < k; i++) {
     const a = -d.hl + (2 * d.hl * i) / k, b = a + (2 * d.hl) / k, mid = (a + b) / 2;
@@ -57,6 +59,8 @@ export function vehicleBoxes(v: DVehicle): Box[] {
     if (v.kind === 'car') h = f < 0.22 ? 1.0 : f > 0.75 ? 0.95 : d.h;
     if (v.kind === 'van') h = f > 0.8 ? 1.25 : d.h;
     if (v.kind === 'lorry') h = f > 0.74 ? 2.9 : d.h;
+    if (v.kind === 'suv') h = f > 0.8 ? 1.2 : d.h;
+    if (v.kind === 'tanker') h = f > 0.74 ? 2.9 : d.h;
     const [cx, cz] = toWorld(v.x, v.z, v.yaw, 0, mid);
     out.push(obb(cx, cz, d.hw, (b - a) / 2, v.yaw, 0, h));
   }

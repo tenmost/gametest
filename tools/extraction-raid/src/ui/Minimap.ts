@@ -1,6 +1,7 @@
 // North-up minimap of the whole map + the player's own extraction points and their status, drawn on the map
 // (colour = status; circle = standard exit, square = bunker; small label = time until open / key needed / countdown).
 // Only exits this player may use are shown (other players' exits and activity are never drawn).
+import { VEH } from '../sim/district';
 import type { BoxKind } from '../sim/mapData';
 import type { ExtractInfo } from '../sim/extraction';
 import type { PlayerState, World } from '../sim/World';
@@ -48,11 +49,19 @@ export class Minimap {
     for (const r of [...D.road.rects, ...D.road.entries, D.lot]) rect(r, 'rgba(92,94,96,0.95)');
     g.strokeStyle = 'rgba(210,190,110,0.55)'; g.lineWidth = Math.max(1, 0.2 * f.s); g.setLineDash([3 * f.dpr, 3 * f.dpr]); g.beginPath();
     D.road.centre.forEach(([x, z], i) => (i ? g.lineTo(f.toX(x), f.toY(z)) : g.moveTo(f.toX(x), f.toY(z)))); g.stroke(); g.setLineDash([]);
-    const VS = { car: [0.9, 2.15], van: [0.97, 2.45], lorry: [1.22, 4.3] } as const;
-    for (const v of D.vehicles) {
-      const [hw, hl] = VS[v.kind];
+    // UFO crash site: forecourt, petrol station, saucer, cordon tape
+    const C = m.crash;
+    rect(C.pad, 'rgba(120,118,112,0.95)');
+    rect([C.shop.x0, C.shop.z0, C.shop.x1, C.shop.z1], 'rgba(190,80,70,0.95)');
+    rect([C.canopy.x0, C.canopy.z0, C.canopy.breakX, C.canopy.z1], 'rgba(150,70,62,0.6)');
+    g.fillStyle = 'rgba(176,120,230,0.95)'; g.beginPath(); g.ellipse(f.toX(C.ufo.x), f.toY(C.ufo.z), C.ufo.r * f.s, C.ufo.r * 0.85 * f.s, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(240,200,40,0.95)'; g.lineWidth = Math.max(1, 0.35 * f.s);
+    for (const [x0, z0, x1, z1] of C.tape) { g.beginPath(); g.moveTo(f.toX(x0), f.toY(z0)); g.lineTo(f.toX(x1), f.toY(z1)); g.stroke(); }
+    for (const fi of C.fires) { g.fillStyle = 'rgba(255,120,30,0.95)'; g.beginPath(); g.arc(f.toX(fi.x), f.toY(fi.z), Math.max(1.5, fi.r * f.s), 0, Math.PI * 2); g.fill(); }
+    for (const v of [...D.vehicles, ...C.vehicles]) {
+      const { hw, hl } = VEH[v.kind];
       g.save(); g.translate(f.toX(v.x), f.toY(v.z)); g.rotate(v.yaw); // yaw turns +z (up on the map) towards +x (right)
-      g.fillStyle = 'rgba(205,120,80,0.95)'; g.fillRect(-hw * f.s, -hl * f.s, hw * 2 * f.s, hl * 2 * f.s); g.restore();
+      g.fillStyle = C.vehicles.includes(v) && v.kind !== 'tanker' ? 'rgba(40,44,52,0.98)' : 'rgba(205,120,80,0.95)'; g.fillRect(-hw * f.s, -hl * f.s, hw * 2 * f.s, hl * 2 * f.s); g.restore();
     }
     for (const a of m.areas) {
       g.fillStyle = a.tier === 'high' ? 'rgba(189,142,71,0.55)' : 'rgba(85,94,97,0.9)';

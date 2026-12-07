@@ -162,7 +162,7 @@ const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
     if (process.env.DBG && Math.round(t / SIM_DT) % 120 === 0) console.log(t.toFixed(1), p.pos.x.toFixed(1), p.pos.z.toFixed(1), p.status, w.ai.enemies.map((e) => `${e.kind}:${e.state}@${e.pos.x.toFixed(0)},${e.pos.z.toFixed(0)}`).join(' '));
     for (const e of w.ai.enemies) {
       if (e.state === 'chase') engaged = true;
-      if (!inTerritory(map.territories.market, e.pos, 0.5)) worst = Math.max(worst, 1);
+      if (!inTerritory(map.territories.market, e.pos, 0.5)) { if (process.env.DBG && !worst) console.log('OUT', t.toFixed(2), e.kind, e.state, e.pos.x.toFixed(2), e.pos.z.toFixed(2)); worst = Math.max(worst, 1); }
     }
   }
   ok(engaged, 'boss / guards engage a player inside the chamber');

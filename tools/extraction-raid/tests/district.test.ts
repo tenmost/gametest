@@ -11,32 +11,38 @@ const map = buildRaidMap(), D = map.district, Z = map.zones, w = Z.warehouse;
 const inWH = (p: { x: number; z: number }, m = 0) => p.x > w.min.x - 0.2 - m && p.x < w.max.x + 0.2 + m && p.z > w.min.z - 0.2 - m && p.z < w.max.z + 0.2 + m;
 const hit = (a: Box, b: Box, m = 0) => a.min.x < b.max.x + m && a.max.x > b.min.x - m && a.min.z < b.max.z + m && a.max.z > b.min.z - m && a.min.y < b.max.y && a.max.y > b.min.y;
 const doorX = (Z.doorS.min.x + Z.doorS.max.x) / 2;
+// UFO crash site (petrol station + FBI camp): its own loot, evidence cases and scavengers are allowed there.
+const C = map.crash, inCrash = (p: { x: number; z: number }) => p.x > C.area.min.x - 2 && p.x < C.area.max.x + 2 && p.z > C.area.min.z - 2 && p.z < C.area.max.z + 2;
 
 // ---- only the warehouse + the edge of the map
 ok(map.areas.length === 1 && map.areas[0].name === 'Main market', 'only one building on the map (the main warehouse)');
-const banned = map.boxes.filter((b) => ['crate', 'container', 'barrier', 'house', 'pallet', 'car', 'counter', 'rack', 'bed'].includes(b.kind) && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
+const banned = map.boxes.filter((b) => ['crate', 'container', 'barrier', 'house', 'pallet', 'car', 'counter', 'rack', 'bed'].includes(b.kind) && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }) && !inCrash({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
 ok(banned.length === 0, `no leftover boxes / barriers / furniture outside the warehouse (${banned.length})`);
 const extNear = (b: Box) => map.extracts.some((e) => b.max.x > e.min.x - 16 && b.min.x < e.max.x + 16 && b.max.z > e.min.z - 16 && b.min.z < e.max.z + 16);
 const stray = map.boxes.filter((b) => b.kind === 'shipping' && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }) && !extNear(b));
 ok(stray.length === 0, `shipping containers outside only as extraction cover (${stray.length} stray)`);
 const berms = map.boxes.filter((b) => b.kind === 'berm' && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
 ok(berms.every((b) => Math.abs((b.min.z + b.max.z) / 2) > 70), `outside berms are only the spawn shields/dividers at the map ends (${berms.length})`);
-ok(map.lootPoints.every((l) => inWH(l.pos)) && map.containers.every((c) => inWH(c.pos)), `all loot + loot boxes inside the warehouse (${map.lootPoints.length} spots, ${map.containers.length} boxes)`);
+ok(map.lootPoints.every((l) => inWH(l.pos) || inCrash(l.pos)) && map.containers.every((c) => inWH(c.pos) || inCrash(c.pos)), `all loot + loot boxes inside the warehouse or at the UFO crash site (${map.lootPoints.length} spots, ${map.containers.length} boxes)`);
 
 // ---- enemies: only those inside the warehouse
 for (const seed of [1, 2, 3]) {
   const W = new World(map, seed), es = W.ai.enemies;
   const c = (k: string) => es.filter((e) => e.kind === k).length;
-  ok(es.every((e) => inWH(e.pos)) && c('scavenger') === 0 && c('miniboss') === 0 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage'),
-    `seed ${seed}: ${es.length} enemies, all inside the warehouse (${c('bandit')} storage bandits, ${c('elite')} elites, ${c('boss')} boss)`);
+  const crash = es.filter((e) => e.area === 'crash');
+  ok(es.filter((e) => e.area !== 'crash').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash(e.pos)) && c('miniboss') === 0 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage'),
+    `seed ${seed}: ${es.length} enemies, inside the warehouse + 5 scavengers at the crash site (${c('bandit')} storage bandits, ${c('elite')} elites, ${c('boss')} boss)`);
 }
 
 // ---- collision: every vehicle / prop / post is solid, nothing cuts into walls or each other
-const props = map.boxes.filter((b) => b.kind === 'prop');
+const crashSet = new Set(C.boxes);
+const props = map.boxes.filter((b) => b.kind === 'prop' && !crashSet.has(b));
 ok(props.length === D.boxes.length && props.length > 30, `${props.length} collision boxes for vehicles, trolleys, bins, barriers, posts`);
-const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25));
+const solid = map.boxes.filter((b) => b.kind !== 'prop' && b.kind !== 'floor' && !(b.kind === 'hidden' && b.max.y > 25) && !crashSet.has(b));
 const cut = props.filter((p) => solid.some((s) => hit(p, s)));
 ok(cut.length === 0, `no prop cuts into a wall / extraction / spawn shield (${cut.length})`);
+const crashCut = C.boxes.filter((b) => solid.some((s) => hit(b, s)) || props.some((s) => hit(b, s)));
+ok(crashCut.length === 0, `the UFO crash site (${C.boxes.length} boxes) touches nothing else on the map (${crashCut.length})`);
 ok(props.every((p) => !inWH({ x: (p.min.x + p.max.x) / 2, z: (p.min.z + p.max.z) / 2 }, 0.3)), 'no prop inside the warehouse');
 // vehicles: a player (0.64 m wide) fits between any two of them
 let tight = '';
@@ -83,3 +89,23 @@ ok(D.vehicles.filter((v) => v.kind === 'van').length >= 2 && D.vehicles.filter((
   `vehicles: ${D.vehicles.map((v) => v.kind).join(', ')}`);
 ok(D.vehicles.filter((v) => Math.abs(Math.sin(2 * v.yaw)) > 0.2).length >= 3, 'several vehicles left at an angle (evacuation)');
 void VEH;
+
+// ---- UFO crash site: openings, cordon, fire, loot
+{
+  const W2 = new World(map, 4), nav = W2.ai.nav;
+  const pad = nav.nearestWalkable(60, 25.5, 3)!, road = nav.nearestWalkable(62, 5, 3)!, west = nav.nearestWalkable(40, 26, 3)!;
+  ok(!!pad && nav.connected(road, pad) && nav.connected(west, pad), 'crash site: the forecourt is reachable through the south and west openings');
+  // walking straight at the tape (not at an opening) never gets through
+  const p = W2.addPlayer(1, 0, null); W2.ai.enemies = [];
+  p.pos = { x: 56, y: 0, z: 5 }; p.yaw = 0;
+  for (let i = 0; i < 300; i++) W2.step(1 / 60, new Map([[1, { seq: i, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]]));
+  ok(p.pos.z < 10.3, `crash site: the DO NOT CROSS tape blocks the way (stopped at z ${p.pos.z.toFixed(2)})`);
+  p.pos = { x: 62.5, y: 0, z: 5 };
+  for (let i = 0; i < 300; i++) W2.step(1 / 60, new Map([[1, { seq: 400 + i, moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]]));
+  ok(p.pos.z > 11, `crash site: the south opening lets you walk in (z ${p.pos.z.toFixed(2)})`);
+  const f = C.fires[0]; p.pos = { x: f.x, y: 0.12, z: f.z }; const hp0 = p.hp;
+  for (let i = 0; i < 120; i++) W2.step(1 / 60, new Map());
+  ok(p.hp < hp0 && p.hp >= hp0 - 40, `crash site: standing in a fire hurts (${hp0} → ${p.hp} HP in 2 s)`);
+  const inC = map.lootPoints.filter((l) => inCrash(l.pos)).length + map.containers.filter((c) => inCrash(c.pos)).length;
+  ok(inC >= 5, `crash site: loot spots + evidence cases (${inC})`);
+}

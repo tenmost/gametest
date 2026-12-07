@@ -2,6 +2,7 @@
 // Pure collision/gameplay data: the renderer builds meshes from it and a future server can load it unchanged.
 import { V3, v3 } from './math';
 import { isFree } from './physics';
+import { buildCrashSite, type CrashSite } from './crashSite';
 import { buildDistrict, type District } from './district';
 
 export type BoxKind =
@@ -50,13 +51,14 @@ export interface MapData {
   zones: Record<string, Rect>;
   /** Road, car park, pavements, vehicles and props around the main warehouse (drawn by render/district). */
   district: District;
+  crash: CrashSite;
 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
   if (!t.rect) return Math.hypot(p.x - t.center.x, p.z - t.center.z) <= t.radius + margin;
   const r = t.rect;
   if (p.x < r.min.x - margin || p.x > r.max.x + margin || p.z < r.min.z - margin || p.z > r.max.z + margin) return false;
-  for (const e of t.exclude ?? []) if (p.x > e.min.x && p.x < e.max.x && p.z > e.min.z && p.z < e.max.z) return false;
+  for (const e of t.exclude ?? []) if (p.x > e.min.x + margin && p.x < e.max.x - margin && p.z > e.min.z + margin && p.z < e.max.z - margin) return false; // margin = tolerance on every edge
   return true;
 }
 
@@ -278,6 +280,11 @@ export function buildRaidMap(): MapData {
   // (Dec 2026, Dainis: only the main warehouse + the edge of the map; no other buildings, boxes or loot outside.)
   const district = buildDistrict(W / 2, [wx0 - 0.2, wz0 - 0.2, wx1 + 0.2, wz1 + 0.2], (wx0 + wx1) / 2);
   boxes.push(...district.boxes);
+  // ---- UFO crash site: petrol station + FBI camp north of the east road leg (render/crash, sim/crashSite)
+  const crash = buildCrashSite(W / 2);
+  boxes.push(...crash.boxes);
+  for (const p of crash.loot) loot.push({ pos: p, tier: 'mid' });
+  for (const [x, z] of crash.cases) addContainer(x, z, 'mid');
 
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
@@ -336,6 +343,7 @@ export function buildRaidMap(): MapData {
     { kind: 'miniboss', pos: P(60, 226), area: 'shop' },
     { kind: 'miniboss', pos: P(300, 226), area: 'warehouse' },
     { kind: 'boss', pos: v3(12.8, 0, 11.2), area: 'market' }, // open lanes east + north for his charge
+    ...crash.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'crash' })), // UFO crash site
   ];
   const ch = zones.chamber;
   const territories: Record<string, Territory> = {
@@ -344,10 +352,12 @@ export function buildRaidMap(): MapData {
       rect: ch, exclude: [...tunnelLegs, { min: v3(zones.ramp.min.x - 0.5, 0, zones.ramp.min.z - 0.8), max: v3(zones.ramp.max.x + 0.5, 0, zones.ramp.max.z) }] },
     shop: { center: P(61, 218.5), radius: 15 },
     warehouse: { center: P(300, 218.5), radius: 15 },
+    crash: { center: v3((crash.area.min.x + crash.area.max.x) / 2, 0, (crash.area.min.z + crash.area.max.z) / 2), radius: 26,
+      rect: { min: v3(crash.area.min.x - 1.5, 0, crash.area.min.z - 1.5), max: v3(crash.area.max.x, 0, crash.area.max.z + 1) } },
   };
 
   return {
-    aiAnchors, territories, coverPoints, ramps, zones, district,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

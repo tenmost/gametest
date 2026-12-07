@@ -15,6 +15,7 @@ import type { ExtractPoint, LootTier, MapData } from './mapData';
 import { V3, clamp, copy, forward, segBox, v3 } from './math';
 import { BoxGrid, isFree, moveBody } from './physics';
 import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
+import { FIRE } from './crashSite';
 
 export interface PlayerState {
   id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
@@ -448,6 +449,7 @@ export class World {
       if (p.status !== 'alive') continue;
       const cmd = inputs.get(p.id);
       if (cmd) this.applyInput(p, cmd, dt);
+      this.burn(p, dt);
       this.updateExtraction(p, dt);
     }
     this.ai.update(dt);
@@ -458,6 +460,16 @@ export class World {
         this.events.push({ type: 'respawn', id: t.id });
       }
     }
+  }
+
+  /** Fires at the UFO crash site: standing in one hurts every FIRE.tick seconds (legs, armour doesn't help). */
+  private fireT = new Map<number, number>();
+  inFire(pos: V3) { return (this.map.crash?.fires ?? []).some((f) => Math.hypot(pos.x - f.x, pos.z - f.z) < f.r && pos.y < 1.2); }
+  private burn(p: PlayerState, dt: number) {
+    if (p.status !== 'alive' || !this.inFire(p.pos)) { this.fireT.set(p.id, FIRE.tick * 0.6); return; } // first touch burns quickly
+    const t = (this.fireT.get(p.id) ?? 0) + dt;
+    if (t >= FIRE.tick) { this.fireT.set(p.id, t - FIRE.tick); this.damagePlayer(p, FIRE.damage, 'legs', -1, 'Fire', 'melee'); }
+    else this.fireT.set(p.id, t);
   }
 
   drainEvents(): SimEvent[] { const e = this.events; this.events = []; return e; }

@@ -5,11 +5,13 @@
 // and the surroundings, with the same sky/sun so everything matches.
 import { Buf, shade } from '../surroundings/layout';
 import { type District, type DLamp, type DProp, type DVehicle, VEH, WALK_H, toWorld } from '../../sim/district';
+import { type CrashSite, PAD_H } from '../../sim/crashSite';
+import { LBL, type LabelKey } from '../crash/atlas';
 
-export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal';
-export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'concrete', 'metal', 'vehicle', 'paint'];
+export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow';
+export const DMATS: DMat[] = ['ground', 'asphalt', 'paving', 'concrete', 'metal', 'vehicle', 'wood', 'label', 'tape', 'glow', 'paint'];
 /** World size (m) of one texture tile per material (paint uses the asphalt texture, so it lines up with it). */
-export const DTILE: Record<DMat, number> = { ground: 16, asphalt: 12, paint: 12, paving: 3, concrete: 4, vehicle: 2, metal: 4 };
+export const DTILE: Record<DMat, number> = { ground: 16, asphalt: 12, paint: 12, paving: 3, concrete: 4, vehicle: 2, metal: 4, wood: 1.2, label: 1, tape: 1, glow: 1 };
 /** Colour of plain road asphalt (× texture × light) — the outside roads use the same so the seam is invisible. */
 export const ROAD_COL = 0.85;
 
@@ -27,7 +29,7 @@ function rng(seed: number) {
 export interface DistrictGeo { bufs: Map<DMat, Buf>; stats: { triangles: number; vertices: number } }
 
 /** @param hole  rectangle [x0, z0, x1, z1] the ground leaves out (the main warehouse has its own floor) */
-export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1): DistrictGeo {
+export function buildDistrictGeo(d: District, size: { w: number; d: number }, hole: [number, number, number, number], quality: 0 | 1 | 2 = 1, crash: CrashSite | null = null): DistrictGeo {
   const bufs = new Map<DMat, Buf>(DMATS.map((m) => [m, new Buf()]));
   const R = rng(61206);
 
@@ -50,6 +52,13 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     const n = norm(cross(sub(b, a), sub(c, a))), B = bufs.get(m)!, base = B.verts;
     for (const p of [a, b, c]) { const [u, v] = uvOf(m, p, n), s = shade(n, p[1]); B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(u, v); B.c.push(col[0] * s, col[1] * s, col[2] * s, 1); }
     B.i.push(base, base + 1, base + 2);
+  };
+  /** Quad with its own texture rectangle (labels, tape): uv a→b→c→d = (u0,v0) (u1,v0) (u1,v1) (u0,v1). */
+  const quadUV = (m: DMat, a: V3, b: V3, c: V3, dd: V3, uv: [number, number, number, number], col: RGB = [1, 1, 1]) => {
+    const n = norm(cross(sub(b, a), sub(dd, a))), B = bufs.get(m)!, base = B.verts, [u0, v0, u1, v1] = uv;
+    const U: [number, number][] = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]]; // a = bottom-right as seen from the front
+    [a, b, c, dd].forEach((p, k) => { B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(U[k][0], U[k][1]); B.c.push(col[0], col[1], col[2], 1); });
+    B.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   /** Flat up-facing rectangle. */
   const flat = (m: DMat, x0: number, z0: number, x1: number, z1: number, y: number, col: RGB) =>
@@ -189,11 +198,23 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   // contact shadows under vehicles + props (darker asphalt)
   for (const v of d.vehicles) { const s = VEH[v.kind]; flatR('paint', v.x, v.z, s.hw + 0.18, s.hl + 0.15, v.yaw, PY - 0.004, [0.42, 0.42, 0.43]); }
 
+  // ------------------------------------------------------------------ label helpers (texture atlas, self-lit)
+  /** Label on a ±x side of a local frame: z range a0..a1 (a0 = rear), y range. */
+  function sideLabel(xf: XF, sd: 1 | -1, at: number, a0: number, a1: number, y0: number, y1: number, k: LabelKey) {
+    const X = at * sd + sd * 0.014;
+    if (sd > 0) quadUV('label', xf(X, y0, a1), xf(X, y0, a0), xf(X, y1, a0), xf(X, y1, a1), LBL[k]);
+    else quadUV('label', xf(X, y0, a0), xf(X, y0, a1), xf(X, y1, a1), xf(X, y1, a0), LBL[k]);
+  }
+  /** Label lying on top (bonnet): reads from the front. */
+  function topLabel(xf: XF, x0: number, x1: number, z0: number, z1: number, y: number, k: LabelKey) {
+    quadUV('label', xf(x1, y, z1), xf(x0, y, z1), xf(x0, y, z0), xf(x1, y, z0), LBL[k]);
+  }
   // ------------------------------------------------------------------ vehicles
   for (const v of d.vehicles) vehicleGeo(v);
+  if (crash) for (const v of crash.vehicles) { const s2 = VEH[v.kind]; flatR('paint', v.x, v.z, s2.hw + 0.2, s2.hl + 0.15, v.yaw, PAD_H + 0.008, [0.3, 0.3, 0.31]); vehicleGeo(v); }
   function vehicleGeo(v: DVehicle) {
     const s = VEH[v.kind], roll = v.flat ?? 0, lift = Math.abs(Math.sin(roll)) * s.hw;
-    const xf = frame(v.x, lift, v.z, v.yaw, roll);
+    const xf = frame(v.x, (v.y ?? 0) + lift, v.z, v.yaw, roll);
     const body = (k = 1): Face => ({ m: 'vehicle', c: tint(v.color, k) });
     const glass = (): Face => ({ m: 'vehicle', c: v.smashed ? GLASS_X : GLASS });
     const dark: Face = { m: 'vehicle', c: DARK };
@@ -220,6 +241,46 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       lbox(xf, -0.99, 0.28, 2.42, 0.99, 0.52, 2.56, all('vehicle', DARK)); lbox(xf, -0.99, 0.28, -2.56, 0.99, 0.52, -2.42, all('vehicle', DARK));
       lights(2.45, -2.45, 0.76, 0.9);
       for (const z of [1.6, -1.6]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.36, z, 0.36, 0.26);
+    } else if (v.kind === 'suv') {
+      // big black SUV (FBI): tall body, glass band, roof light bar base, FBI letters on the sides + bonnet
+      lbox(xf, -0.98, 0.42, -2.4, 0.98, 1.12, 2.4, all('vehicle', v.color));
+      lprism(xf, 1.12, [-0.95, 0.95, -2.3, 1.15], 1.8, [-0.9, 0.9, -2.2, 0.62], { s: body(), n: glass(), w: body(), e: body(), t: body(1.1), b: null });
+      for (const sd of [-1, 1] as (1 | -1)[]) {
+        panel(xf, 'x', 0.95 * sd, sd, -2.0, -0.6, 1.24, 1.68, 'vehicle', GLASS);
+        panel(xf, 'x', 0.94 * sd, sd, -0.45, 0.9, 1.24, 1.68, 'vehicle', v.smashed ? GLASS_X : GLASS);
+        sideLabel(xf, sd, 0.985, -1.6, 0.2, 0.6, 1.0, 'fbi');
+      }
+      panel(xf, 'z', -2.4, -1, -0.8, 0.8, 1.28, 1.7, 'vehicle', GLASS);
+      topLabel(xf, -0.55, 0.55, 1.45, 2.2, 1.125, 'fbi');
+      lbox(xf, -0.62, 1.8, -0.18, 0.62, 1.88, 0.12, all('metal', DARK)); // light bar base (lights: CrashView)
+      lbox(xf, -1.0, 0.36, 2.38, 1.0, 0.62, 2.52, all('vehicle', DARK)); lbox(xf, -1.0, 0.36, -2.52, 1.0, 0.62, -2.38, all('vehicle', DARK));
+      lights(2.4, -2.4, 0.86, 0.9);
+      for (const z of [1.55, -1.55]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.4, z, 0.4, 0.28);
+    } else if (v.kind === 'tanker') {
+      const cab = v.cab ?? [0.6, 0.15, 0.12];
+      lbox(xf, -1.0, 0.45, -4.7, 1.0, 0.92, 2.4, all('vehicle', DARK));
+      lbox(xf, -1.2, 0.55, 2.4, 1.2, 2.9, 4.7, { s: { m: 'vehicle', c: cab }, n: { m: 'vehicle', c: cab }, w: { m: 'vehicle', c: cab }, e: { m: 'vehicle', c: cab }, t: { m: 'vehicle', c: tint(cab, 0.95) }, b: null });
+      panel(xf, 'z', 4.7, 1, -1.05, 1.05, 1.75, 2.62, 'vehicle', v.smashed ? GLASS_X : GLASS);
+      for (const sd of [-1, 1] as (1 | -1)[]) panel(xf, 'x', 1.2 * sd, sd, 3.5, 4.5, 1.75, 2.5, 'vehicle', GLASS);
+      lbox(xf, -1.2, 0.4, 4.68, 1.2, 0.72, 4.85, all('vehicle', DARK));
+      lights(4.7, -4.7, 0.85, 1.05);
+      // the tank: a lying cylinder with dished ends
+      const seg = quality === 0 ? 12 : 18, R0 = 1.18, cy = 2.12, z0 = -4.55, z1 = 2.15, TC = v.color;
+      const P = (a: number, z: number, r = R0): V3 => xf(Math.cos(a) * r, cy + Math.sin(a) * r, z);
+      for (let k = 0; k < seg; k++) {
+        const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2, rust = (Math.sin(a * 3 + 1) > 0.7 ? 0.82 : 1);
+        quad('vehicle', P(b, z0), P(a, z0), P(a, z1), P(b, z1), tint(TC, rust));
+        tri('vehicle', xf(0, cy, z0 - 0.25), P(a, z0), P(b, z0), tint(TC, 0.9));
+        tri('vehicle', xf(0, cy, z1 + 0.18), P(b, z1), P(a, z1), tint(TC, 0.9));
+      }
+      for (const z of [-3.2, -1.1, 1.0]) lbox(xf, -0.22, cy + R0 - 0.05, z - 0.3, 0.22, cy + R0 + 0.12, z + 0.3, all('metal', [0.5, 0.5, 0.5])); // hatches
+      for (const sd of [-1, 1] as (1 | -1)[]) {
+        // FUEL on the tank side (slightly outside the curve) + red stripe
+        const X = (R0 + 0.02) * sd;
+        if (sd > 0) quadUV('label', xf(X, cy - 0.5, 0.9), xf(X, cy - 0.5, -3.3), xf(X, cy + 0.55, -3.3), xf(X, cy + 0.55, 0.9), LBL.fuelTank);
+        else quadUV('label', xf(X, cy - 0.5, -3.3), xf(X, cy - 0.5, 0.9), xf(X, cy + 0.55, 0.9), xf(X, cy + 0.55, -3.3), LBL.fuelTank);
+      }
+      for (const z of [4.0, -2.9, -4.0]) for (const x of [-1.04, 1.04]) wheel(xf, x, 0.5, z, 0.5, 0.36, 10);
     } else {
       const cab = v.cab ?? [0.6, 0.2, 0.18];
       lbox(xf, -1.0, 0.45, -4.3, 1.0, 0.92, 2.1, all('vehicle', DARK));
@@ -321,6 +382,150 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     tuft(x, z, 0.18 + R() * 0.35);
   }
   for (let k = 0; k < nT / 4; k++) tuft(d.lot[0] + R() * (d.lot[2] - d.lot[0]), d.lot[1] + R() * (d.lot[3] - d.lot[1]), 0.15 + R() * 0.25);
+
+  // ------------------------------------------------------------------ UFO crash site (petrol station + FBI camp)
+  function crashGeo(c: CrashSite) {
+    const I = (a: number, b: number, cc: number): V3 => [a, b, cc];
+    const Y0 = PAD_H, CON: RGB = [0.62, 0.62, 0.6], WALL: RGB = [0.95, 0.92, 0.85], RED2: RGB = [0.78, 0.13, 0.11], DK: RGB = [0.16, 0.16, 0.17];
+    // forecourt slab + kerb, wet dark patches, scorch marks under the fires
+    { const [x0, z0, x1, z1] = c.pad;
+      flat('concrete', x0, z0, x1, z1, Y0, CON);
+      lbox(I, x0, 0, z0, x1, Y0, z1, { s: { m: 'concrete', c: KERB }, n: { m: 'concrete', c: KERB }, w: { m: 'concrete', c: KERB }, e: { m: 'concrete', c: KERB }, t: null, b: null });
+      for (let k = 0; k < 14; k++) { const x = x0 + 2 + R() * (x1 - x0 - 4), z = z0 + 2 + R() * (z1 - z0 - 4); flatR('paint', x, z, 0.8 + R() * 1.6, 0.6 + R() * 1.2, R() * 3, Y0 + 0.006, [0.34, 0.35, 0.38]); }
+      for (const f of c.fires) for (let j = 0; j < 3; j++) flatR('paint', f.x + (R() - 0.5) * f.r, f.z + (R() - 0.5) * f.r, f.r * (0.7 + R() * 0.5), f.r * (0.6 + R() * 0.4), R() * 3, Y0 + 0.009 + j * 0.001, [0.26, 0.24, 0.22]);
+      // lane lines on the forecourt
+      for (const [ix0, iz0, ix1, iz1] of c.islands) { flat('paint', ix0 - 1.2, iz0 - 1.4, ix1 + 1.2, iz0 - 1.3, Y0 + 0.007, [1.9, 1.9, 1.8]); flat('paint', ix0 - 1.2, iz1 + 1.3, ix1 + 1.2, iz1 + 1.4, Y0 + 0.007, [1.9, 1.9, 1.8]); }
+    }
+    // ---- shop building: dirty white walls, red band with FUEL, lit windows, door, roof clutter
+    { const s = c.shop, H = s.h;
+      lbox(I, s.x0, Y0, s.z0, s.x1, H, s.z1, all('concrete', WALL, 'b'));
+      flat('concrete', s.x0, s.z0, s.x1, s.z1, H + 0.005, [0.3, 0.3, 0.31]);
+      lbox(I, s.x0 - 0.05, H, s.z0 - 0.05, s.x1 + 0.05, H + 0.35, s.z0 + 0.25, all('concrete', WALL)); // parapet front
+      for (const [a, b] of [[s.x0 - 0.05, s.x0 + 0.25], [s.x1 - 0.25, s.x1 + 0.05]]) lbox(I, a, H, s.z0, b, H + 0.35, s.z1, all('concrete', WALL));
+      lbox(I, s.x0, H, s.z1 - 0.25, s.x1, H + 0.35, s.z1 + 0.05, all('concrete', WALL));
+      // red band (front + west side) with FUEL signs
+      panel(I, 'z', s.z0, -1, s.x0, s.x1, 3.15, 3.95, 'concrete', RED2);
+      panel(I, 'x', s.x0, -1, s.z0, s.z1, 3.15, 3.95, 'concrete', RED2);
+      quadUV('label', [s.x0 + 2.6, 3.1, s.z0 - 0.03], [s.x0 + 0.6, 3.1, s.z0 - 0.03], [s.x0 + 0.6, 4.0, s.z0 - 0.03], [s.x0 + 2.6, 4.0, s.z0 - 0.03], LBL.fuel);
+      quadUV('label', [s.x0 - 0.03, 3.1, s.z0 + 1.0], [s.x0 - 0.03, 3.1, s.z0 + 3.4], [s.x0 - 0.03, 4.0, s.z0 + 3.4], [s.x0 - 0.03, 4.0, s.z0 + 1.0], LBL.fuel);
+      // shop windows (warm light inside) + door
+      for (const [a, b] of [[s.x0 + 1.4, s.x0 + 4.8], [s.x0 + 6.4, s.x0 + 10.4], [s.x0 + 11.2, s.x1 - 0.8]]) {
+        quadUV('label', [b, Y0 + 0.5, s.z0 - 0.02], [a, Y0 + 0.5, s.z0 - 0.02], [a, 2.65, s.z0 - 0.02], [b, 2.65, s.z0 - 0.02], LBL.shop);
+        lbox(I, a - 0.08, Y0, s.z0 - 0.1, a + 0.04, 2.75, s.z0, all('metal', DK)); lbox(I, b - 0.04, Y0, s.z0 - 0.1, b + 0.08, 2.75, s.z0, all('metal', DK));
+        lbox(I, a, 2.65, s.z0 - 0.1, b, 2.75, s.z0, all('metal', DK));
+      }
+      panel(I, 'z', s.z0, -1, s.x0 + 4.95, s.x0 + 6.25, Y0, 2.4, 'metal', [0.12, 0.1, 0.08]); // door (dark gap)
+      // grime streaks + a vine on the west corner
+      for (let k = 0; k < 9; k++) { const x = s.x0 + 0.5 + R() * (s.x1 - s.x0 - 1); panel(I, 'z', s.z0, -1, x, x + 0.15 + R() * 0.3, 2.7, 3.1, 'concrete', [0.55, 0.52, 0.46]); }
+      for (let k = 0; k < 18; k++) { const y = 0.6 + R() * 3.2, z = s.z0 + R() * 2.2; panel(I, 'x', s.x0, -1, z, z + 0.25 + R() * 0.4, y, y + 0.2 + R() * 0.3, 'ground', [0.42, 0.7, 0.3]); }
+      // roof clutter: AC units, vents, an old crate
+      for (const [x, z, w, l, h] of [[s.x0 + 3, s.z0 + 3, 1.4, 1.0, 0.8], [s.x0 + 5.2, s.z0 + 3.2, 1.0, 1.0, 0.6], [s.x1 - 3, s.z1 - 2.5, 1.6, 1.2, 0.9], [s.x0 + 9, s.z1 - 3, 0.6, 0.6, 1.0]])
+        lbox(I, x - w / 2, H, z - l / 2, x + w / 2, H + h, z + l / 2, all('metal', [0.62, 0.63, 0.64]));
+    }
+    // ---- canopy: intact west part on pillars, east part broken and leaning onto the saucer
+    { const k = c.canopy, y = k.y, th = 0.75;
+      const fascia = (x0: number, x1: number, z0: number, z1: number, xf: XF) => {
+        lbox(xf, x0, y, z0, x1, y + th, z1, { s: { m: 'concrete', c: RED2 }, n: { m: 'concrete', c: RED2 }, w: { m: 'concrete', c: RED2 }, e: { m: 'concrete', c: RED2 }, t: { m: 'concrete', c: [0.4, 0.4, 0.4] }, b: { m: 'concrete', c: [0.86, 0.84, 0.8] } });
+      };
+      fascia(k.x0, k.breakX, k.z0, k.z1, I);
+      quadUV('label', [k.x0 + 6.6, y + 0.05, k.z0 - 0.03], [k.x0 + 2.4, y + 0.05, k.z0 - 0.03], [k.x0 + 2.4, y + 0.7, k.z0 - 0.03], [k.x0 + 6.6, y + 0.7, k.z0 - 0.03], LBL.fuel);
+      quadUV('label', [k.x0 - 0.03, y + 0.05, k.z0 + 2.6], [k.x0 - 0.03, y + 0.05, k.z0 + 6.8], [k.x0 - 0.03, y + 0.7, k.z0 + 6.8], [k.x0 - 0.03, y + 0.7, k.z0 + 2.6], LBL.fuel);
+      // light panels underneath (dead, but pale)
+      for (let x = k.x0 + 1.5; x < k.breakX - 1; x += 3) for (const z of [k.z0 + 2.4, k.z1 - 2.4]) quad('glow', [x, y - 0.01, z - 0.4], [x + 1.4, y - 0.01, z - 0.4], [x + 1.4, y - 0.01, z + 0.4], [x, y - 0.01, z + 0.4], [0.5, 0.5, 0.48], false);
+      // broken part: hinged at breakX, its east end lies on the saucer (roll down to the east)
+      const L = k.x1 - k.breakX - 1.0, drop = 2.7, ang = Math.atan2(drop, L);
+      const bxf = (lx: number, ly: number, lz: number): V3 => [k.breakX + 0.15 + lx * Math.cos(ang) + ly * Math.sin(ang), y + 0.2 - lx * Math.sin(ang) + ly * Math.cos(ang), lz];
+      lbox(bxf, 0, 0, k.z0 + 0.6, L, th, k.z1 - 0.2, { s: { m: 'concrete', c: RED2 }, n: { m: 'concrete', c: RED2 }, w: { m: 'concrete', c: [0.35, 0.33, 0.32] }, e: { m: 'concrete', c: [0.3, 0.3, 0.3] }, t: { m: 'concrete', c: [0.38, 0.38, 0.38] }, b: { m: 'concrete', c: [0.6, 0.58, 0.55] } });
+      quadUV('label', bxf(4.4, 0.05, k.z0 + 0.57), bxf(0.6, 0.05, k.z0 + 0.57), bxf(0.6, 0.68, k.z0 + 0.57), bxf(4.4, 0.68, k.z0 + 0.57), LBL.fuelBurnt);
+      // torn edge pieces + hanging steel
+      for (let j = 0; j < 6; j++) { const z = k.z0 + 1 + R() * (k.z1 - k.z0 - 2), w = 0.5 + R() * 0.8; lbox(frame(k.breakX + 0.2 + R() * 0.5, y - 0.4 - R() * 0.8, z, R() * 3, 0.5 + R()), -w / 2, 0, -0.06, w / 2, 0.5 + R() * 0.6, 0.06, all('metal', [0.45, 0.42, 0.4], '')); }
+      // pillars: white with red feet (one cracked on the east row)
+      for (const [x, z] of k.pillars) { lbox(I, x - 0.25, Y0, z - 0.25, x + 0.25, y, z + 0.25, all('concrete', [0.9, 0.88, 0.84], 'tb')); lbox(I, x - 0.27, Y0, z - 0.27, x + 0.27, 0.8, z + 0.27, all('concrete', RED2, 'b')); }
+      lbox(frame(k.breakX + 2.6, Y0, k.z0 + 2.5, 0.2, 0.25), -0.25, 0, -0.25, 0.25, 3.2, 0.25, all('concrete', [0.85, 0.83, 0.8])); // snapped pillar, leaning
+    }
+    // ---- pump islands + pumps (one knocked over)
+    for (const [x0, z0, x1, z1] of c.islands) lbox(I, x0, Y0, z0, x1, Y0 + 0.16, z1, all('concrete', [0.8, 0.78, 0.72], 'b'));
+    for (const p of c.pumps) {
+      const xf = p.broken ? frame(p.x + 0.2, Y0 + 0.16, p.z, 0.3, 1.15) : frame(p.x, Y0 + 0.16, p.z, Math.PI / 2);
+      lbox(xf, -0.4, 0, -0.24, 0.4, 1.55, 0.24, all('vehicle', RED2));
+      lbox(xf, -0.42, 1.55, -0.26, 0.42, 1.72, 0.26, all('vehicle', [0.92, 0.9, 0.86]));
+      for (const sd of [-1, 1] as (1 | -1)[]) { panel(xf, 'z', 0.24 * sd, sd, -0.26, 0.26, 1.0, 1.4, 'vehicle', [0.9, 0.9, 0.85]); panel(xf, 'z', 0.24 * sd, sd, -0.18, 0.18, 1.08, 1.32, 'vehicle', [0.15, 0.2, 0.18]); }
+      lbox(xf, 0.4, 0.5, -0.08, 0.52, 0.9, 0.08, all('metal', DK)); // nozzle
+    }
+    // ---- the saucer: lathe body tilted into the canopy, damaged plates, cockpit dome (glow strips: CrashView)
+    { const u = c.ufo, seg = quality === 0 ? 24 : 36;
+      const xf = frame(u.x, u.y, u.z, 0, u.roll, u.pitch);
+      // profile from the bottom centre round the rim to the top centre: [radius, height]
+      const prof: [number, number][] = [[0, -1.0], [1.6, -0.95], [3.6, -0.7], [5.4, -0.3], [u.r, 0], [u.r - 0.15, 0.25], [5.2, 0.55], [3.2, 0.95], [2.2, 1.1]];
+      const dome: [number, number][] = [[2.2, 1.1], [2.1, 1.5], [1.6, 2.0], [0.8, 2.3], [0, 2.4]];
+      const ring = (p: [number, number][], m: DMat, col: (k: number, j: number) => RGB) => {
+        for (let k = 0; k < seg; k++) {
+          const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2;
+          for (let j = 0; j < p.length - 1; j++) {
+            const [r0, h0] = p[j], [r1, h1] = p[j + 1];
+            const A = xf(Math.cos(a) * r0, h0, Math.sin(a) * r0), Bq = xf(Math.cos(b) * r0, h0, Math.sin(b) * r0), Cq = xf(Math.cos(b) * r1, h1, Math.sin(b) * r1), D = xf(Math.cos(a) * r1, h1, Math.sin(a) * r1);
+            if (r0 < 0.01) tri(m, A, D, Cq, col(k, j)); else if (r1 < 0.01) tri(m, Bq, A, D, col(k, j)); else quad(m, Bq, A, D, Cq, col(k, j));
+          }
+        }
+      };
+      const hurt = (k: number) => (Math.sin(k * 2.3) > 0.55 && Math.cos(k * 0.7) < 0.2);
+      ring(prof, 'metal', (k, j) => (hurt(k) && j > 2 && j < 7 ? [0.3, 0.27, 0.33] : j === 4 || j === 5 ? [0.45, 0.25, 0.6] : j % 2 ? [0.95, 0.96, 1.05] : [0.8, 0.82, 0.9]));
+      ring(dome, 'glow', (k, j) => (j < 1 ? [0.5, 0.42, 0.62] : [0.28, 0.16, 0.42])); // tinted glass, lit from inside
+      // ripped hull plates sticking up
+      for (let k = 0; k < 7; k++) { const a = 2.4 + R() * 1.6, r = 3 + R() * 2.4, w = 0.6 + R() * 0.9; lbox(frame(...(() => { const p = xf(Math.cos(a) * r, 0.7, Math.sin(a) * r); return [p[0], p[1], p[2]] as [number, number, number]; })(), a + R(), 0.5 + R() * 0.6, R() * 0.5), -w / 2, 0, -0.03, w / 2, 0.4 + R() * 0.6, 0.03, all('metal', [0.6, 0.6, 0.64], '')); }
+    }
+    // rubble (concrete lumps + slabs round the crash)
+    for (const r of c.rubble) lbox(frame(r.x, Y0 - 0.05, r.z, r.yaw, (R() - 0.5) * 0.5, (R() - 0.5) * 0.4), -r.s * 0.6, 0, -r.s * 0.5, r.s * 0.6, r.s * 0.7, r.s * 0.5, all('concrete', tint(CON, 0.75 + R() * 0.3)));
+    // ---- FBI tent: olive walls, pitched roof, FBI on the front, open door flap
+    { const t = c.tent, hw = t.w / 2, hl = t.l / 2, wh = 1.85, OL: RGB = [0.36, 0.4, 0.27];
+      const xf = frame(t.x, Y0, t.z, 0);
+      lbox(xf, -hw, 0, -hl, hw, wh, hl, { s: { m: 'vehicle', c: OL }, n: { m: 'vehicle', c: OL }, w: { m: 'vehicle', c: tint(OL, 0.92) }, e: { m: 'vehicle', c: tint(OL, 0.92) }, t: null, b: null });
+      quad('vehicle', xf(hw + 0.08, wh, -hl - 0.08), xf(-hw - 0.08, wh, -hl - 0.08), xf(-hw - 0.08, t.h, 0), xf(hw + 0.08, t.h, 0), tint(OL, 1.05));
+      quad('vehicle', xf(-hw - 0.08, wh, hl + 0.08), xf(hw + 0.08, wh, hl + 0.08), xf(hw + 0.08, t.h, 0), xf(-hw - 0.08, t.h, 0), tint(OL, 0.85));
+      tri('vehicle', xf(hw, wh, -hl), xf(hw, wh, hl), xf(hw, t.h, 0), tint(OL, 0.9)); tri('vehicle', xf(-hw, wh, hl), xf(-hw, wh, -hl), xf(-hw, t.h, 0), tint(OL, 0.9));
+      quadUV('label', xf(hw - 0.4, 0.75, -hl - 0.015), xf(hw - 1.9, 0.75, -hl - 0.015), xf(hw - 1.9, 1.55, -hl - 0.015), xf(hw - 0.4, 1.55, -hl - 0.015), LBL.fbiTent);
+      panel(xf, 'z', -hl, -1, -hw + 0.5, -hw + 1.6, 0, 1.7, 'vehicle', [0.05, 0.05, 0.04]); // open door
+      quadUV('label', xf(-hw + 1.3, 0.85, hl + 0.015), xf(-hw + 2.8, 0.85, hl + 0.015), xf(-hw + 2.8, 1.65, hl + 0.015), xf(-hw + 1.3, 1.65, hl + 0.015), LBL.fbiTent);
+      for (const [a, b] of [[-hw - 0.6, -hl - 0.6], [hw + 0.6, -hl - 0.6], [-hw - 0.6, hl + 0.6], [hw + 0.6, hl + 0.6]]) { const p = xf(a, 0.02, b), q = xf(a * 0.82, t.h * 0.7, b * 0.75); quad('metal', p, [p[0] + 0.02, p[1], p[2] + 0.02], [q[0] + 0.02, q[1], q[2] + 0.02], q, [0.7, 0.68, 0.6]); }
+    }
+    // ---- tables with monitors + laptop
+    for (const t of c.tables) {
+      const xf = frame(t.x, Y0, t.z, t.yaw);
+      lbox(xf, -0.95, 0.74, -0.45, 0.95, 0.79, 0.45, all('metal', [0.5, 0.5, 0.5]));
+      for (const [x, z] of [[-0.9, -0.4], [0.86, -0.4], [-0.9, 0.36], [0.86, 0.36]]) lbox(xf, x, 0, z, x + 0.04, 0.74, z + 0.04, all('metal', DK));
+      for (const x of [-0.55, 0.05, 0.6]) {
+        lbox(xf, x - 0.28, 0.82, 0.05, x + 0.28, 1.2, 0.1, all('vehicle', DK)); lbox(xf, x - 0.03, 0.79, 0.08, x + 0.03, 0.84, 0.12, all('metal', DK));
+        quadUV('label', xf(x + 0.25, 0.85, 0.045), xf(x - 0.25, 0.85, 0.045), xf(x - 0.25, 1.17, 0.045), xf(x + 0.25, 1.17, 0.045), LBL.screen);
+      }
+    }
+    // ---- flood lights on tripods (lamp faces glow; CrashView adds the halo)
+    for (const f of c.floods) {
+      const xf = frame(f.x, Y0, f.z, f.yaw);
+      for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2, p = xf(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5), q = xf(0, 1.3, 0); quad('metal', p, [p[0] + 0.03, p[1], p[2]], [q[0] + 0.03, q[1], q[2]], q, DK); quad('metal', [p[0] + 0.03, p[1], p[2]], p, q, [q[0] + 0.03, q[1], q[2]], DK); }
+      lbox(xf, -0.025, 1.2, -0.025, 0.025, 2.5, 0.025, all('metal', DK));
+      lbox(xf, -0.42, 2.4, -0.06, 0.42, 2.75, 0.12, all('metal', [0.22, 0.22, 0.22]));
+      for (const x of [-0.21, 0.21]) quad('glow', xf(x + 0.17, 2.43, -0.075), xf(x - 0.17, 2.43, -0.075), xf(x - 0.17, 2.72, -0.075), xf(x + 0.17, 2.72, -0.075), [1, 0.97, 0.85], false);
+    }
+    // ---- generator, crates
+    for (const g of c.generators) { const xf = frame(g.x, Y0, g.z, g.yaw); lbox(xf, -0.55, 0.05, -0.38, 0.55, 0.72, 0.38, all('vehicle', [0.9, 0.42, 0.08])); lbox(xf, -0.58, 0, -0.42, 0.58, 0.78, 0.42, { s: null, n: null, w: null, e: null, t: { m: 'metal', c: DK }, b: null }); panel(xf, 'z', -0.38, -1, -0.35, 0.1, 0.25, 0.55, 'metal', DK); }
+    for (const k of c.crates) lbox(frame(k.x, k.x < 50 ? 0 : Y0, k.z, k.yaw), -k.s / 2, 0, -k.s / 2, k.s / 2, k.s, k.s / 2, all('wood', [0.95, 0.85, 0.7]));
+    for (const p of c.props) propGeo(p);
+    // ---- cordon: posts + FBI tape (both sides)
+    for (const [x0, z0, x1, z1] of c.tape) {
+      for (const [x, z] of [[x0, z0], [x1, z1]]) lbox(I, x - 0.04, 0, z - 0.04, x + 0.04, 1.12, z + 0.04, all('metal', [0.75, 0.72, 0.4]));
+      const L = Math.hypot(x1 - x0, z1 - z0), rep = L / 2.4, sag = 0.08;
+      const n = 4;
+      for (let j = 0; j < n; j++) {
+        const t0 = j / n, t1 = (j + 1) / n, y0 = 0.96 - Math.sin(Math.PI * t0) * sag, y1 = 0.96 - Math.sin(Math.PI * t1) * sag;
+        const A: V3 = [x0 + (x1 - x0) * t0, y0, z0 + (z1 - z0) * t0], Bq: V3 = [x0 + (x1 - x0) * t1, y1, z0 + (z1 - z0) * t1];
+        const h = 0.075, uv: [number, number, number, number] = [rep * t0, 0, rep * t1, 1];
+        quadUV('tape', A, Bq, [Bq[0], Bq[1] + h, Bq[2]], [A[0], A[1] + h, A[2]], uv);
+        quadUV('tape', Bq, A, [A[0], A[1] + h, A[2]], [Bq[0], Bq[1] + h, Bq[2]], [rep * t1, 0, rep * t0, 1]);
+      }
+    }
+  }
+
+  if (crash) crashGeo(crash);
 
   let tris = 0, verts = 0;
   for (const b of bufs.values()) { tris += b.i.length / 3; verts += b.verts; }

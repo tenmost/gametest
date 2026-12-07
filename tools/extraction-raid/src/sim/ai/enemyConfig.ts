@@ -124,6 +124,7 @@ export const ENEMY_SPAWN = {
   outdoors: false,
   scavengers: 10,
   bandits: 6,
+  crashScavengers: 5, // UFO crash site (always on)
   storageBandits: 2, // extra bandits inside the warehouse's restricted storage (behind the one-way drop)
   elites: 4,
   // The current spec has four categories; the mini-boss is kept in code but switched off (set > 0 to enable).

@@ -1,6 +1,21 @@
 {
-  "current": "1.90.1",
+  "current": "1.91.0",
   "releases": [
+    {
+      "v": "1.91.0",
+      "game": "extraction-raid",
+      "date": "2026-12-07",
+      "title": "Extraction Raid: UFO crash site",
+      "new": [
+        "A flying saucer has crashed into the old petrol station by the east road — its canopy is smashed, a fuel tanker stands beside it and purple smoke rises from the wreck",
+        "The FBI has set up a camp there: a tent, black SUVs with flashing red and blue lights, flood lights, tables with monitors and evidence cases to search",
+        "Yellow DO NOT CROSS tape and concrete barriers fence the site — get in through the openings on the west and south sides",
+        "Fires burn in the wreck: stepping into one hurts",
+        "Five scavengers pick through the crash site",
+        "The whole map is a little darker"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.90.1",
       "game": "extraction-raid",

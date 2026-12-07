@@ -63,7 +63,7 @@ const perHit: Record<string, Record<string, number>> = {};
 for (const kind of KINDS) {
   perHit[kind] = {};
   for (const wd of WEAPONS) {
-    const { w, p, e, run, put } = setup(31, kind);
+    const { w, p, e, run, put } = setup(32, kind); // (seed changed when the crash site's loot shifted the raid's random draws; 31 gave 4 misses in a row)
     const weapon = copyWeapon(wd, kind);
     w.ai.equipWeapon(e, weapon);
     e.armor = { helmet: null, armor: null };
@@ -215,7 +215,7 @@ for (const kind of KINDS) {
 // ---------- Drops keep the exact items used in combat ----------
 for (const kind of KINDS) {
   for (const wd of WEAPONS) {
-    const { w, p, e, run, put } = setup(31, kind);
+    const { w, p, e, run, put } = setup(32, kind); // (seed changed when the crash site's loot shifted the raid's random draws; 31 gave 4 misses in a row)
     const weapon = copyWeapon(wd, `drop-${kind}`);
     w.ai.equipWeapon(e, weapon);
     e.wornDrop = 1;

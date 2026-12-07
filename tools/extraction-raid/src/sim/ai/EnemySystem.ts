@@ -89,7 +89,7 @@ export class EnemySystem {
       }
     };
     const out = ENEMY_SPAWN.outdoors;
-    const scav = out ? r.shuffle(of('scavenger').slice()) : [];
+    const scav = out ? r.shuffle(of('scavenger').filter((a) => a.area !== 'crash')) : [];
     fill(scav, ENEMY_SPAWN.scavengers, 7, (a, p) => {
       const others = r.shuffle(scav.filter((b) => b !== a && d2(b.pos, a.pos) < 70).slice()).slice(0, 2).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 6)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, a.area, [p, ...others], null);
@@ -119,6 +119,12 @@ export class EnemySystem {
     }
     // Warehouse restricted storage: its own bandits (spawned last so the rest of the raid's random layout is unchanged).
     fill(of('bandit').filter((a) => a.area === 'storage'), ENEMY_SPAWN.storageBandits, 3, bandit);
+    // UFO crash site: scavengers picking through the FBI camp, staying inside the cordon (spawned last too).
+    const ct = m.territories.crash, crash = of('scavenger').filter((a) => a.area === 'crash');
+    if (ct) fill(crash, ENEMY_SPAWN.crashScavengers, 2.5, (a, p) => {
+      const others = crash.filter((b) => b !== a).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 4)).filter(Boolean) as V3[];
+      this.add(newId(), 'scavenger', p, 'crash', [p, ...r.shuffle(others).slice(0, 2)], ct);
+    });
   }
 
   private add(id: number, kind: EnemyKind, pos: V3, area: string, route: V3[], territory: Enemy['territory']) {
