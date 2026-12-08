@@ -7,6 +7,7 @@
 // Pure data (no Babylon): sim uses the boxes, render/freezer/FreezerView draws the same spec.
 import { v3 } from './math';
 import type { Box, BoxKind, MapData, Rect, Territory } from './mapData';
+import { rackBox } from './rack';
 import type { R4 } from './factory';
 import { floorGrid } from './sewers';
 
@@ -200,7 +201,7 @@ export function freezerBoxes(s: Freezer): Box[] {
   for (const r of s.rows) for (const x of r.posts) out.push(B(x - 0.16, 0, r.z - 0.16, x + 0.16, r.y + 0.25, r.z + 0.16, 'prop'));
   for (const c of s.meat) out.push(B(c.x - c.w / 2, c.y0, c.z - c.d / 2, c.x + c.w / 2, c.y1, c.z + c.d / 2, 'prop'));
   // props round the walls (cover)
-  for (const p of s.props) out.push(B(p.r[0], 0, p.r[1], p.r[2], p.h, p.r[3], 'prop'));
+  for (const p of s.props) out.push(p.kind === 'shelf' ? rackBox([p.r[0], p.r[1], p.r[2], p.r[3], p.h]) : B(p.r[0], 0, p.r[1], p.r[2], p.h, p.r[3], 'prop'));
   // wall refrigeration units: high on the wall (arrows stick in them; you walk under)
   for (const u of s.units) {
     const along = u.n[0] === 0, hw = u.w / 2, D = 0.85;

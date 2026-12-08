@@ -1,6 +1,16 @@
 {
-  "current": "1.183.0",
+  "current": "1.183.1",
   "releases": [
+    {
+      "v": "1.183.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Arrows fly through the gaps in shelves",
+      "new": [],
+      "fixed": [
+        "Arrows and stones no longer stop in mid-air at storage shelves (factory, freezer, warehouses, garage). They fly through the open gaps and only stick in the posts and shelves you can see."
+      ]
+    },
     {
       "v": "1.183.0",
       "game": "extraction-raid",
@@ -18,7 +28,7 @@
       "date": "2026-12-08",
       "title": "Secret route onto the petrol station roof",
       "new": [
-        "The petrol station roof is now solid and has a red crate and loot on it \u2014 but there are no stairs. Find the hidden way up: some cases and crates, then the things bolted to the shop wall, then over the low wall at the edge"
+        "The petrol station roof is now solid and has a red crate and loot on it — but there are no stairs. Find the hidden way up: some cases and crates, then the things bolted to the shop wall, then over the low wall at the edge"
       ],
       "fixed": []
     },
@@ -28,8 +38,8 @@
       "date": "2026-12-08",
       "title": "New item: the Bolas",
       "new": [
-        "Bolas: three weights on cords. Put it on the hotbar and throw it \u2014 it does no damage, but it wraps round the legs of whoever it hits",
-        "A tangled player is slowed (no sprinting, no jumping) until they press E (USE on phones) and spend 2 seconds cutting it off \u2014 standing still while they do",
+        "Bolas: three weights on cords. Put it on the hotbar and throw it — it does no damage, but it wraps round the legs of whoever it hits",
+        "A tangled player is slowed (no sprinting, no jumping) until they press E (USE on phones) and spend 2 seconds cutting it off — standing still while they do",
         "Enemies you tangle are slowed for about 3 seconds (bosses less), then shake it off and the bolas drops at their feet",
         "Some scavengers, bandits and elite guards carry a bolas and will throw it at you",
         "Find bolas in loot spots, crates and on enemies, or make one at the Workbench for 4 scrap parts. A bolas that misses lands on the ground and can be picked up again. Bolas are kept after extraction"
@@ -62,7 +72,7 @@
         "More cover: crates and sandbags in the sewers (from the arrival pocket to the hub and on the way to the boss), brick pallets on the construction floor with the factory entrance, and crates beside the freezer door in the shop"
       ],
       "fixed": [
-        "The level shown on the results screen could stop at 10 \u2014 it now goes up to the real top level",
+        "The level shown on the results screen could stop at 10 — it now goes up to the real top level",
         "Cloud save for logged-in players is switched on: your Fallscar progress follows your joyjoy.gg account between devices"
       ]
     },
@@ -72,7 +82,7 @@
       "date": "2026-12-08",
       "title": "Fallscar has its own address",
       "new": [
-        "Fallscar now lives at joyjoy.gg/fallscar \u2014 old Extraction Raid links take you there automatically."
+        "Fallscar now lives at joyjoy.gg/fallscar — old Extraction Raid links take you there automatically."
       ],
       "fixed": []
     },
@@ -123,9 +133,9 @@
       "date": "2026-12-08",
       "title": "Start screen, full screen + button layout",
       "new": [
-        "A start screen loads everything first \u2014 the camp, your character and the music. Tap PLAY and the music starts right away.",
+        "A start screen loads everything first — the camp, your character and the music. Tap PLAY and the music starts right away.",
         "Full screen button on phones and iPads: in the camp (top right) and in a raid (next to the backpack). On iPhone it tells you how to add the game to your home screen, which opens it full screen.",
-        "New Buttons button in the camp and in raids on phones and tablets to move and resize your touch controls \u2014 no need to open the backpack first.",
+        "New Buttons button in the camp and in raids on phones and tablets to move and resize your touch controls — no need to open the backpack first.",
         "Away from the camp for 10 minutes? The game pauses, stops any match search and asks if you are still there."
       ],
       "fixed": [
@@ -139,7 +149,7 @@
       "title": "Frozen Secrets + Frozen Warrior",
       "new": [
         "Task #15 Frozen Secrets: find the Freezer Access Note, get into the Abandoned Freezer, beat the five guards and The Butcher, recover the Ice Pick and extract (+5 stash slots).",
-        "Task #16 Frozen Warrior: go back and bring home The Butcher's frost armour and helmet \u2014 over as many raids as you need (+5 stash slots and a Rare crate).",
+        "Task #16 Frozen Warrior: go back and bring home The Butcher's frost armour and helmet — over as many raids as you need (+5 stash slots and a Rare crate).",
         "Level cap is now 16 and the stash can grow to 78 slots."
       ],
       "fixed": []
@@ -152,13 +162,13 @@
       "new": [
         "Third dungeon: the Abandoned Freezer. Find the rare Freezer Access Note, then stand at the frozen FREEZER door at the back of the Mega Mart shop for 5 seconds.",
         "Inside: a dark, icy cold room with two rows of hanging frozen meat to hide behind, five guards and The Butcher with his huge cleaver.",
-        "The Butcher wears Viking frost armour and a horned frost helmet (same protection as steel) \u2014 he may drop them.",
-        "The Ice Pick: The Butcher always drops it. Get out alive with it and it is yours for good \u2014 it takes no space and comes along in every raid.",
+        "The Butcher wears Viking frost armour and a horned frost helmet (same protection as steel) — he may drop them.",
+        "The Ice Pick: The Butcher always drops it. Get out alive with it and it is yours for good — it takes no space and comes along in every raid.",
         "New Mountain climb exit at the north cliff for players who own the Ice Pick (opens after 5 minutes).",
         "Your gear panel now shows your permanent tool slot."
       ],
       "fixed": [
-        "The walls of the Abandoned Sewers were see-through from inside \u2014 they show now."
+        "The walls of the Abandoned Sewers were see-through from inside — they show now."
       ]
     },
     {
@@ -167,7 +177,7 @@
       "date": "2026-12-08",
       "title": "Free exit + extraction key",
       "new": [
-        "New free exit E at the end of the east road, where it leaves for the city \u2014 no key needed, everyone can use it, opens after 5 minutes (15 s to get out)",
+        "New free exit E at the end of the east road, where it leaves for the city — no key needed, everyone can use it, opens after 5 minutes (15 s to get out)",
         "The Bunker key is now called the Extraction key: it opens the tunnel exit at the end of the west road straight away"
       ],
       "fixed": []
@@ -178,7 +188,7 @@
       "date": "2026-12-08",
       "title": "Task tracker in raids",
       "new": [
-        "Your current task now shows in the top-left corner while you play, with a tick for every step you finish \u2014 no more forgetting what you were looking for",
+        "Your current task now shows in the top-left corner while you play, with a tick for every step you finish — no more forgetting what you were looking for",
         "Tap or click the task box to fold it down to just the title"
       ],
       "fixed": []
@@ -377,10 +387,10 @@
       "title": "The Foreman's Heavy Metal set + Task #12",
       "new": [
         "The Foreman now fights with his own Heavy Industrial Hammer and wears his own dark steel armour and helmet with yellow safety markings",
-        "Beat him to take the hammer home every time \u2014 his armour and helmet drop only sometimes. Each one has its own random rarity and stats, so it is worth going back for better ones",
+        "Beat him to take the hammer home every time — his armour and helmet drop only sometimes. Each one has its own random rarity and stats, so it is worth going back for better ones",
         "The hammer is a two-handed melee weapon: longer reach and much heavier hits than the axe, but a slow, heavy swing",
-        "The Foreman's armour and helmet protect exactly like normal steel armour and helmets \u2014 they just look like his",
-        "New story task #12 \u201cHeavy Metal\u201d: go back into the factory, defeat The Foreman and bring home his hammer, armour and helmet (over as many factory raids as you need)"
+        "The Foreman's armour and helmet protect exactly like normal steel armour and helmets — they just look like his",
+        "New story task #12 “Heavy Metal”: go back into the factory, defeat The Foreman and bring home his hammer, armour and helmet (over as many factory raids as you need)"
       ],
       "fixed": []
     },
@@ -391,11 +401,11 @@
       "title": "The Abandoned Factory at night",
       "new": [
         "The Abandoned Factory now looks like a real old factory: big machines, motors, a generator, a forklift, broken conveyor belts, workbenches with tools, electrical cabinets, air ducts on the walls and junk lying around",
-        "It is night outside: the windows are black and the factory is dark \u2014 only a couple of old lamps still work, and some flicker on and off",
+        "It is night outside: the windows are black and the factory is dark — only a couple of old lamps still work, and some flicker on and off",
         "The Foreman's hall has a power hammer, a big motor and a scrap pile to hide behind, lit by the glow of the furnace"
       ],
       "fixed": [
-        "Fewer crates and containers repeated in the factory \u2014 machines give cover instead"
+        "Fewer crates and containers repeated in the factory — machines give cover instead"
       ]
     },
     {
@@ -404,10 +414,10 @@
       "date": "2026-12-08",
       "title": "First dungeon: the Abandoned Factory + Task #11",
       "new": [
-        "A rare Factory Access Note can turn up in raids \u2014 in a crate or on an enemy. Keep it in your backpack and a flashing marker shows the hidden entrance on your minimap.",
+        "A rare Factory Access Note can turn up in raids — in a crate or on an enemy. Keep it in your backpack and a flashing marker shows the hidden entrance on your minimap.",
         "The hidden entrance is on the first floor of the construction site building. Stand there with the note for 5 seconds to enter the Abandoned Factory.",
         "The Abandoned Factory: a new compact map with 5 guards and a mutated boss, The Foreman. Clear them all and you are extracted to your stash automatically. You have 10 minutes.",
-        "New story task #11 Factory Clue (Chapter Two \u2014 Forgotten Secrets): reward +4 stash slots and a Legendary Equipment Crate.",
+        "New story task #11 Factory Clue (Chapter Two — Forgotten Secrets): reward +4 stash slots and a Legendary Equipment Crate.",
         "Only one player per raid can enter the factory."
       ],
       "fixed": [
@@ -451,11 +461,11 @@
       "date": "2026-12-08",
       "title": "Levels, who killed you, friends, new settings",
       "new": [
-        "Player level 1\u201310: every story task you finish gives XP and a new level. Levels never change your stats \u2014 they show how far you got in the story.",
+        "Player level 1–10: every story task you finish gives XP and a new level. Levels never change your stats — they show how far you got in the story.",
         "Killed by another player? The results screen shows who it was, their level and an Add friend button.",
         "A message shows in the raid when one player knocks out another.",
-        "Friends: add players by name, accept or decline requests and remove friends in Settings \u2192 Profile. It is the same friend list as on joyjoy.gg.",
-        "Settings are now in groups: Audio, Video, Controls, Story and Profile \u2014 a list on computers, tabs on phones."
+        "Friends: add players by name, accept or decline requests and remove friends in Settings → Profile. It is the same friend list as on joyjoy.gg.",
+        "Settings are now in groups: Audio, Video, Controls, Story and Profile — a list on computers, tabs on phones."
       ],
       "fixed": []
     },
@@ -485,7 +495,7 @@
       "date": "2026-12-08",
       "title": "Tasks, stash upgrades and reward crates",
       "new": [
-        "Tasks: Chapter One has 10 story tasks with objectives, progress and rewards \u2014 find them in the lobby under Tasks",
+        "Tasks: Chapter One has 10 story tasks with objectives, progress and rewards — find them in the lobby under Tasks",
         "Task progress is saved when you extract alive; a small note shows in the raid when you reach an objective",
         "New mini-boss: The Commander guards the Military Base",
         "Reward crates (Common, Rare, Legendary, Weapon, Armor): open them in your stash and see what you got",
@@ -499,9 +509,9 @@
       "date": "2026-12-08",
       "title": "Story intro",
       "new": [
-        "A short story intro now plays the first time you open the game: the alien invasion, the mutants, the survivors and the hidden dungeons \u2014 with music",
+        "A short story intro now plays the first time you open the game: the alien invasion, the mutants, the survivors and the hidden dungeons — with music",
         "Tap or press Space to go to the next picture, or SKIP any time",
-        "Watch it again from Settings \u2192 Story"
+        "Watch it again from Settings → Story"
       ],
       "fixed": []
     },

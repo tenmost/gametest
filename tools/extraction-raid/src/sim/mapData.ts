@@ -28,7 +28,15 @@ export type BoxKind =
   | 'prop'; // outdoor district props (vehicles, lamp posts, bins, trolleys, barriers): collision only, drawn by render/district
 export type LootTier = 'low' | 'mid' | 'high';
 export type Side = 'north' | 'south';
-export interface Box { min: V3; max: V3; kind: BoxKind }
+import { rackBox } from './rack';
+export { rackBox, rackShot } from './rack';
+export interface Box {
+  min: V3; max: V3; kind: BoxKind;
+  /** v1.183.1: what shots hit inside this box (e.g. an open storage rack = uprights + shelves). Absent = the whole box. */
+  shot?: { min: V3; max: V3 }[];
+}
+
+
 export interface SpawnPoint { slot: number; name: string; side: Side; pos: V3; yaw: number }
 export interface ExtractPoint {
   id: string; // 'A' | 'B' | 'C' | 'D'
@@ -277,7 +285,7 @@ export function buildRaidMap(): MapData {
     // v1.179.0 (Dainis: "put something next to the freezer door to hide behind"): crates either side of its apron
     put(-7.6, -7.6, M); put(-7.55, -7.65, S, M); put(-1.8, -8.4, L); put(-0.55, -8.55, S);
     for (const [a, b, c, e, h] of whProps.racks) {
-      whProps.boxes.push(box(a, 0, b, c, h, e, 'prop'));
+      whProps.boxes.push(rackBox([a, b, c, e, h]));
       const alongX = c - a > e - b, n = Math.max(1, Math.floor((alongX ? c - a : e - b) / 3));
       for (let k = 0; k < n; k++) for (const y of [0.24, h * 0.4 + 0.12]) {
         const u = (k + 0.5) / n, px = alongX ? a + (c - a) * u : (a + c) / 2, pz = alongX ? (b + e) / 2 : b + (e - b) * u;
@@ -326,7 +334,7 @@ export function buildRaidMap(): MapData {
     for (const [x, z, sz] of [[-19.2, 10.1, 1.1], [12.3, -4.9, 1.1], [-10.2, 9.9, 0.8], [-16.4, 13.6, 0.8], [6.2, -4.9, 0.8]] as [number, number, number][])
       whProps.crates.push({ x, z, s: sz, y: 0 });
     for (const [a, b, c, e, h] of whProps.racks.slice(nR)) {
-      const r = box(a, 0, b, c, h, e, 'prop'); whProps.boxes.push(r); boxes.push(r);
+      const r = rackBox([a, b, c, e, h]); whProps.boxes.push(r); boxes.push(r);
       const alongX = c - a > e - b, n = Math.max(1, Math.floor((alongX ? c - a : e - b) / 2.2));
       for (let k = 0; k < n; k++) {
         const u = (k + 0.5) / n, px = alongX ? a + (c - a) * u : (a + c) / 2, pz = alongX ? (b + e) / 2 : b + (e - b) * u;

@@ -3,6 +3,7 @@
 // Pure data + collision; render/toon draws it. Built in steps: 1 = building, 2 = fence, 3 = crates.
 import { v3 } from './math';
 import type { Box } from './mapData';
+import { rackBox } from './rack';
 
 export type R4 = [number, number, number, number];
 /** Opening in a wall run: [a, b] along the wall, [y0, y1] height. */
@@ -152,7 +153,7 @@ function buildLocal(variant: 1 | 2): Depot {
   // north fence (climb in) and inside the south fence (climb out)
   for (const [x, z, dz] of [[-70.0, fz1 + 0.12 + 0.04 + L / 2, 0.3], [-60.0, fz0 + 0.12 + 0.04 + L / 2, 0.3]]) { put(x, z, L); put(x - 1.15, z + dz, S); }
   for (const c of crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
-  for (const [a, b, c, e, h] of shelves) boxes.push(B(a, 0, b, c, h, e));
+  for (const r of shelves) boxes.push(rackBox(r));
   for (const p of pallets) boxes.push(B(p.x - 0.6, 0, p.z - 0.5, p.x + 0.6, 0.15 * p.n, p.z + 0.5));
   for (const b of barrels) boxes.push(B(b.x - 0.36, 0, b.z - 0.36, b.x + 0.36, 1.05, b.z + 0.36));
   return { yard, hall, walls, door, back, fence, fenceH, gate, side, crates, shelves, pallets, barrels, boxes,

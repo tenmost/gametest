@@ -11,6 +11,7 @@
 // Pure data: shapes for render (render/district/layout.ts scrapGeo + the toon kit) + collision boxes.
 import { v3 } from './math';
 import type { Box } from './mapData';
+import { rackBox } from './rack';
 import { toWorld, type R2 } from './district';
 import type { MCrate } from './military';
 
@@ -108,7 +109,7 @@ export function buildScrapYard(): Scrap {
   boxes.push(obb(changer.x, changer.z, 0.42, 0.5, changer.yaw, 0.85));
   for (const c of chests) boxes.push(obb(c.x, c.z, 0.4, 0.3, c.yaw, c.h));
   boxes.push(B(bench.r[0], 0, bench.r[1], bench.r[2], bench.h, bench.r[3]), B(store.r[0], 0, store.r[1], store.r[2], store.h, store.r[3]));
-  for (const r of racks) boxes.push(B(r[0], 0, r[1], r[2], r[4], r[3]));
+  for (const r of racks) boxes.push(rackBox(r));
   boxes.push(B(50.1, 0, -16.2, 51.3, 1.25, -15.2), B(52.75, 0, -16.15, 53.85, 2.05, -15.05));
   for (const c of crates.slice(3)) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
   return { stacks, chassis, piles, rims, engines, skips, hoist, changer, chests, bench, store, racks, pallets, crates, parts, lines, stains, tools, hoses, signs, weeds, boxes };

@@ -897,7 +897,8 @@ export class World {
       let worldT = 2, worldBox: Box | null = null;
       for (const b of this.grid.near(a.pos.x, a.pos.z, a.pos.x + d.x, a.pos.z + d.z)) {
         if (b.kind === 'foliage' || b.kind === 'tape') continue; // shots go through bushes + cordon tape
-        const tt = segBox(a.pos, d, b.min, b.max);
+        let tt = segBox(a.pos, d, b.min, b.max);
+        if (tt >= 0 && b.shot) { tt = -1; for (const q of b.shot) { const t2 = segBox(a.pos, d, q.min, q.max); if (t2 >= 0 && (tt < 0 || t2 < tt)) tt = t2; } } // open racks: only the drawn parts
         if (tt >= 0 && tt < worldT) { worldT = tt; worldBox = b; }
       }
       // a player's arrow / stone hitting a crate or barrel = one hit; the shot falls inside and pops out when it breaks

@@ -4,6 +4,7 @@
 // Pure data (no Babylon): sim uses the boxes, render/factory/FactoryView draws the same spec.
 import { v3 } from './math';
 import type { Box, BoxKind, MapData, Rect, Territory } from './mapData';
+import { rackBox } from './rack';
 
 export type R4 = [number, number, number, number]; // x0, z0, x1, z1
 
@@ -174,7 +175,7 @@ export function factoryBoxes(f: Factory): Box[] {
   }
   for (const k of f.tanks) out.push(B(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.h, k.z + k.r, 'prop'));
   for (const s of f.containers) out.push(B(s.r[0], 0, s.r[1], s.r[2], s.h, s.r[3], 'shipping'));
-  for (const r of f.racks) out.push(B(r[0], 0, r[1], r[2], r[4], r[3], 'rack'));
+  for (const r of f.racks) out.push(rackBox(r, 'rack'));
   for (const q of f.crates) out.push(B(q.x - q.s / 2, q.y, q.z - q.s / 2, q.x + q.s / 2, q.y + q.s, q.z + q.s / 2, 'prop'));
   for (const [x, z] of f.drums) out.push(B(x - 0.32, 0, z - 0.32, x + 0.32, 0.95, z + 0.32, 'prop'));
   for (const p of f.pallets) out.push(B(p.x - 0.6, 0, p.z - 0.5, p.x + 0.6, p.n * 0.15, p.z + 0.5, 'prop'));
