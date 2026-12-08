@@ -1,6 +1,21 @@
 {
-  "current": "1.190.0",
+  "current": "1.191.0",
   "releases": [
+    {
+      "v": "1.191.0",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "Hide in the Painting: harder to find",
+      "new": [
+        "Easy, Normal and Hard now really change the game when you are the seeker: on Hard the hidden thing blinks rarely, with tiny quick eyes, and other things wobble at the same moment to trick you.",
+        "Hard gives only HOT or COLD clues (no WARM) and only 22 seconds to find it. Easy blinks a lot and gives you 30 seconds.",
+        "Each level button now says what it means.",
+        "The computer hides more cleverly: next to lots of things that look just like it."
+      ],
+      "fixed": [
+        "Tapping empty wall near the hidden thing no longer counts as finding it — you must tap the thing itself."
+      ]
+    },
     {
       "v": "1.190.0",
       "game": "extraction-raid",
