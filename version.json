@@ -1,6 +1,16 @@
 {
-  "current": "1.149.0",
+  "current": "1.150.0",
   "releases": [
+    {
+      "v": "1.150.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Climb out of the garage yard",
+      "new": [
+        "In front of the repair garage, crates are stacked against the fence in two places: jump onto the small crate, then the big one, and jump over the fence."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.149.0",
       "game": "extraction-raid",

@@ -69,6 +69,10 @@ export function buildScrapYard(): Scrap {
   const racks: Scrap['racks'] = [[78.78, -28.6, 79.45, -25.5, 2.2], [48.15, -16.3, 49.05, -11.4, 2.4]];
   const pallets = [{ x: 50.7, z: -15.7, n: 3 }, { x: 53.3, z: -15.6, n: 1 }, ...engines.map((e) => ({ x: e.x, z: e.z, n: 1 }))];
   const crates: MCrate[] = [{ x: 53.3, z: -15.6, s: 1.1, y: 0.15, army: false }, { x: 53.35, z: -15.6, s: 0.8, y: 1.25, army: false }, { x: 50.7, z: -15.7, s: 0.8, y: 0.45, army: false }];
+  // v1.150.0 (Dainis): crate steps against the FRONT fence (north, z −6) — jump onto the low crate, then the tall one,
+  // then over the 2.1 m fence onto the pavement (jump height ≈ 1.09 m: 0 → 0.8 → 1.5 → over). Two spots.
+  const CLIMB: [number, number][] = [[61.3, -6.85], [73.6, -6.85]];
+  for (const [x, z] of CLIMB) crates.push({ x: x - 1.15, z: z - 0.3, s: 0.8, y: 0, army: false }, { x, z, s: 1.5, y: 0, army: true });
   const parts: Scrap['parts'] = [
     { x: 62.0, z: -37.2, yaw: 0.4, kind: 'bumper', pal: 0 }, { x: 66.3, z: -44.9, yaw: 1.2, kind: 'exhaust', pal: 0 }, { x: 71.4, z: -40.2, yaw: 0.9, kind: 'door', pal: 4 },
     { x: 55.6, z: -38.6, yaw: -0.5, kind: 'bumper', pal: 0 }, { x: 61.0, z: -34.6, yaw: 1.7, kind: 'door', pal: 0 }, { x: 77.0, z: -46.0, yaw: 0.3, kind: 'exhaust', pal: 0 },
@@ -99,5 +103,6 @@ export function buildScrapYard(): Scrap {
   boxes.push(B(bench.r[0], 0, bench.r[1], bench.r[2], bench.h, bench.r[3]), B(store.r[0], 0, store.r[1], store.r[2], store.h, store.r[3]));
   for (const r of racks) boxes.push(B(r[0], 0, r[1], r[2], r[4], r[3]));
   boxes.push(B(50.1, 0, -16.2, 51.3, 1.25, -15.2), B(52.75, 0, -16.15, 53.85, 2.05, -15.05));
+  for (const c of crates.slice(3)) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
   return { stacks, chassis, piles, rims, engines, skips, hoist, changer, chests, bench, store, racks, pallets, crates, parts, lines, stains, tools, hoses, signs, weeds, boxes };
 }
