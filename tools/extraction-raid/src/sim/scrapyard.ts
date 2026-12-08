@@ -47,7 +47,12 @@ function obb(x: number, z: number, hw: number, hl: number, yaw: number, y1: numb
   const c = [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([a, b]) => toWorld(x, z, yaw, a, b));
   return B(Math.min(...c.map((p) => p[0])) + 0.05, 0, Math.min(...c.map((p) => p[1])) + 0.05, Math.max(...c.map((p) => p[0])) - 0.05, y1, Math.max(...c.map((p) => p[1])) - 0.05);
 }
-export const STACK_H = 0.9; // one crushed body
+/** One crushed car body (v1.151.0): the car model (0.24 … 1.45 m without wheels) squashed to STACK_SQ of its height,
+ *  so each body's bumpers sit right on the roof of the one below (no gap). */
+export const STACK_SQ = 0.55;
+/** Crushed height: the body below the waist (0.92 m) is squashed to 55 %, the cabin above it flattened to 10 %. */
+export const crush = (y: number) => (y < 0.92 ? y * STACK_SQ : 0.92 * STACK_SQ + (y - 0.92) * 0.1);
+export const STACK_LO = crush(0.24), STACK_H = crush(1.45) - crush(0.24) - 0.006;
 
 export function buildScrapYard(): Scrap {
   const H = Math.PI / 2;

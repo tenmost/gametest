@@ -16,11 +16,12 @@ import { heliFrontGeo, heliRearGeo, bladeGeo, hubGeo, panelGeo } from '../vehicl
 import type { HeliCrash } from '../../sim/heliCrash';
 import { type Mound, moundY } from '../../sim/vegetation';
 import { type VEmit, outN, carGeo, truckGeo } from '../vehicles/geo';
+import { TRUCK_K } from '../../sim/district';
 import { PAL, VR, at } from '../vehicles/regions';
 import { suvGeo, pumpGeo, pileGeo, chassisGeo, engineGeo, rimStack, skipGeo, caseGeo, barrierGeo, lightTowerGeo, podGeo, dishGeo, hoistGeo, tyreChangerGeo, toolChestGeo, propaneGeo, iceChestGeo, acGeo, awningGeo, partGeo, rectZ, tubePath } from '../vehicles/props';
 import { topRect, sideRect, vcyl, through } from '../vehicles/tank';
 import { softBar } from '../vehicles/geo';
-import { STACK_H } from '../../sim/scrapyard';
+import { STACK_H, STACK_LO, crush } from '../../sim/scrapyard';
 
 export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
   | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence' | 'vatlas';
@@ -373,7 +374,8 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     if (v.kind === 'van') { // v1.147.0: the vans are now small cargo trucks (same size + collision)
       const h = Math.abs(Math.floor(v.x * 3.7 + v.z * 5.3));
       const g = (ly: number) => (v.wreck ? 0.86 : 0.94) + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.8));
-      truckGeo(vemit(xf, g), { pal: palFor(v), smashed: !!v.smashed, flat: v.wreck && Math.abs(roll) < 1 ? h % 4 : -1, q: quality });
+      const K = TRUCK_K, xk: XF = (x, y, z) => xf(x * K, y * K, z * K); // v1.151.0: drawn 1.4× bigger (Dainis: as big as the army truck)
+      truckGeo(vemit(xk, g), { pal: palFor(v), smashed: !!v.smashed, flat: v.wreck && Math.abs(roll) < 1 ? h % 4 : -1, q: quality });
       return;
     }
     const body = (k = 1): Face => ({ m: 'vehicle', c: tint(v.color, k) });
@@ -820,8 +822,8 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   function scrapGeo(g: Garage) {
     const S = g.scrap, Y0 = 0.025, one = () => 1;
     S.stacks.forEach((st, si) => { for (let l = 0; l < st.n; l++) {
-      const jy = st.yaw + ((si * 7 + l * 3) % 5 - 2) * 0.05, xf = frame(st.x + (l % 2 ? 0.08 : -0.06), Y0 + l * STACK_H - 0.168, st.z + (l % 2 ? -0.06 : 0.05), jy);
-      carGeo(through(vemit(xf, (ly) => 0.88 + 0.1 * Math.min(1, ly / 0.9)), (p) => [p[0] * 1.02, p[1] * 0.6, p[2]]), { pal: st.pals[l], stripe: false, smashed: true, flat: -1, q: quality, noWheels: true }); } });
+      const jy = st.yaw + ((si * 7 + l * 3) % 5 - 2) * 0.05, xf = frame(st.x + (l % 2 ? 0.08 : -0.06), Y0 + l * STACK_H - STACK_LO, st.z + (l % 2 ? -0.06 : 0.05), jy);
+      carGeo(through(vemit(xf, (ly) => 0.88 + 0.1 * Math.min(1, ly / 0.9)), (p) => [p[0] * 1.02, crush(p[1]), p[2]]), { pal: st.pals[l], stripe: false, smashed: true, flat: -1, q: quality, noWheels: true }); } });
     for (const c of S.chassis) chassisGeo(vemit(frame(c.x, Y0, c.z, c.yaw), one), quality);
     for (const p of S.piles) pileGeo(vemit(frame(p.x, Y0, p.z, p.seed), one), p.seed, p.r, p.h, quality);
     for (const r of S.rims) rimStack(vemit(frame(r.x, Y0, r.z, 0), one), r.n, quality);
@@ -846,7 +848,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       rectZ(E, -w, sg.kind === 'scrap' ? 1.2 : 1.1, w, sg.kind === 'scrap' ? 1.85 : (sg.kind === 'warn' ? 1.6 : 1.42), 0, 1, reg); }
   }
   if (crash) crashGeo(crash);
-  if (garage) garageGeo(garage, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
+  if (garage) garageGeo(garage, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality, vemit });
   if (garage?.scrap) scrapGeo(garage);
   if (military) militaryGeo(military, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
 

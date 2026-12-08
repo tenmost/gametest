@@ -1,6 +1,19 @@
 {
-  "current": "1.150.0",
+  "current": "1.151.0",
   "releases": [
+    {
+      "v": "1.151.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Bigger trucks, brighter garage",
+      "new": [
+        "The cargo trucks on the roads are much bigger now, about the size of the army truck.",
+        "The repair garage and scrap yard got the same bright cartoon look as the warehouses: coloured walls and roof, round barrels, tyre stacks and a new forklift."
+      ],
+      "fixed": [
+        "Crushed cars in the scrap yard now lie properly on top of each other instead of floating."
+      ]
+    },
     {
       "v": "1.150.0",
       "game": "extraction-raid",

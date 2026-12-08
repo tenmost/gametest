@@ -366,7 +366,10 @@ export class DepotView {
       cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
     }
     // military supply crates (v1.119.0): the same kit crates, painted army greens + plain wood, in the outdoor sun
-    const cr = [...(map.military?.crates ?? []), ...(map.heli?.crates ?? []), ...(map.garage?.scrap?.crates ?? [])]; // + the helicopter's spilled cargo (v1.148.0) + scrap yard (v1.149.0)
+    const cr = [...(map.military?.crates ?? []), ...(map.heli?.crates ?? []), ...(map.garage?.scrap?.crates ?? []),
+      // v1.151.0: the garage yard's old crate stacks are kit crates too (one or two cubes on the stack's footprint)
+      ...(map.garage?.stacks.slice(0, -1).filter((q) => q.kind === 'crate').flatMap((q) => { const s = Math.min(q.x1 - q.x0, q.z1 - q.z0), n = q.h > 1.25 ? 2 : 1, h = q.h / n;
+        return Array.from({ length: n }, (_, i) => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2, s: Math.min(s, h), y: i * h, army: false })); }) ?? [])]; // + the helicopter's spilled cargo (v1.148.0) + scrap yard (v1.149.0)
     if (cr?.length) {
       const k = militaryCrates(cr, map.garage?.scrap?.pallets ?? [], map.garage?.scrap?.racks ?? []);
       for (const [m, b] of k.bufs) {

@@ -7,6 +7,10 @@ import { shade } from '../surroundings/layout';
 import type { DMat } from '../district/layout';
 import { LBL, type LabelKey } from '../crash/atlas';
 import type { Garage } from '../../sim/garage';
+import type { VEmit } from '../vehicles/geo';
+import { softBar } from '../vehicles/geo';
+import { VR } from '../vehicles/regions';
+import { tubePath, drumGeo, tyreStack, forkliftGeo } from '../vehicles/props';
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
@@ -31,6 +35,8 @@ export interface GeoCtx {
   propGeo: (p: any) => void;
   R: () => number;
   quality: 0 | 1 | 2;
+  /** v1.151.0: rounded atlas pieces (vehicle atlas) in a local frame */
+  vemit?: (xf: XF, g: (ly: number) => number) => VEmit;
 }
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -108,12 +114,13 @@ export function garageGeo(g: Garage, C: GeoCtx) {
   };
 
   // ------------------------------------------------------------------ colours
-  const WALL: RGB = [0.92, 0.9, 0.88], WALL_IN: RGB = [0.8, 0.78, 0.76], ROOF: RGB = [0.82, 0.8, 0.78], CON: RGB = [0.86, 0.85, 0.82];
-  const STEEL: RGB = [0.62, 0.64, 0.66], DARK: RGB = [0.16, 0.16, 0.17], YEL: RGB = [1.15, 0.82, 0.12], BLUE: RGB = [0.18, 0.36, 0.82];
+  // v1.151.0 (Dainis: same cartoon world as Warehouse 1 + 2): painted teal walls, warm cream inside, a red-orange roof
+  const WALL: RGB = [0.55, 0.95, 1.1], WALL_IN: RGB = [1.0, 0.95, 0.86], ROOF: RGB = [1.25, 0.62, 0.42], CON: RGB = [1.08, 1.0, 0.88];
+  const STEEL: RGB = [1.05, 0.98, 0.86], DARK: RGB = [0.16, 0.16, 0.17], YEL: RGB = [1.15, 0.82, 0.12], BLUE: RGB = [0.18, 0.36, 0.82];
   const RED: RGB = [0.7, 0.13, 0.1], WOOD: RGB = [0.95, 0.82, 0.62], OLIVE: RGB = [0.4, 0.45, 0.3];
 
   // ------------------------------------------------------------------ yard concrete (+ stains, puddles, kerb)
-  { const [x0, z0, x1, z1] = g.yard, S: RGB = [0.74, 0.73, 0.71];
+  { const [x0, z0, x1, z1] = g.yard, S: RGB = [1.02, 0.95, 0.84];
     const yardRect = (a: number, b: number, c: number, d: number) => face('gfloor', [a, Y0, d], [c, Y0, d], [a, Y0, b], S, 'out', 2.2);
     yardRect(x0, H.z1, x1, z1); yardRect(x0, z0, x1, H.z0); yardRect(x0, H.z0, H.x0, H.z1);
     yardRect(H.x1, H.z0, x1, O.z0); // east strip behind the office
@@ -167,10 +174,7 @@ export function garageGeo(g: Garage, C: GeoCtx) {
   { const s = 0.3, zf = H.z1 + H.t / 2 + 0.012, zb = H.z1 - H.t / 2;
     const squaresV = (axis: 'x' | 'z', at: number, out: 1 | -1, a: number, y0: number, y1: number) => { for (let y = y0; y < y1 - 0.01; y += s) label('hazSq', axis, at, out, a, a + s, y, Math.min(y1, y + s), 'out', 0.9); };
     for (const [a, b] of H.bays) {
-      squaresV('z', zf, 1, a - s, 0.45, H.bayTop); squaresV('z', zf, 1, b, 0.45, H.bayTop);
-      for (let x = a - s; x < b + s - 0.01; x += s) label('hazSq', 'z', zf, 1, x, Math.min(b + s, x + s), H.bayTop, H.bayTop + s, 'out', 0.9);
-      // jamb faces (inside the opening): plane x = a (faces +x) and x = b (faces -x), z range = wall thickness
-      for (let y = 0; y < H.bayTop - 0.01; y += s) { label('hazSq', 'x', a + 0.012, 1, zb, zf - 0.012, y, Math.min(H.bayTop, y + s), 'in', 0.85); label('hazSq', 'x', b - 0.012, -1, zb, zf - 0.012, y, Math.min(H.bayTop, y + s), 'in', 0.85); }
+      void squaresV; void zb; // v1.151.0: rounded orange bay frames (below) replace the hazard squares
       // rolled-up shutter: dented slats hanging just under the lintel (visual only, above head height)
       for (let k = 0; k < 4; k++) { const y = H.bayTop - 0.08 - k * 0.09; inBox('metal', [0.55, 0.56, 0.58], a + 0.05, y - 0.08, H.z1 - 0.32, b - 0.05, y, H.z1 - 0.26, ''); }
       inBox('metal', [0.4, 0.4, 0.42], a, H.bayTop - 0.02, H.z1 - 0.6, b, H.bayTop + 0.32, H.z1 - 0.16, ''); // drum housing
@@ -181,7 +185,6 @@ export function garageGeo(g: Garage, C: GeoCtx) {
 
   // ------------------------------------------------------------------ signs, lamps on the facade, 04
   { const z = H.z1 + H.t / 2, sx0 = 59.4, sx1 = 68.6, y0 = 4.66, y1 = 6.38;
-    lbox(I, sx0 - 0.08, y0 - 0.08, z, sx1 + 0.08, y1 + 0.08, z + 0.1, all('metal', [0.32, 0.28, 0.26]));
     label('repair', 'z', z + 0.112, 1, sx0, sx1, y0, y1, 'out', 1.05);
     // emblem on two posts above the ridge line
     for (const x of [63.55, 64.45]) lbox(I, x - 0.04, y1, z + 0.02, x + 0.04, 6.95, z + 0.08, all('metal', DARK));
@@ -331,27 +334,16 @@ export function garageGeo(g: Garage, C: GeoCtx) {
   // ------------------------------------------------------------------ barrels, tyres, crates, pallets, tarp
   const lit = (x: number, y: number, z: number) => (inside(x, z) ? lightIn([x, y, z], [0, 1, 0]) : lightOut([x, y, z], [0.3, 0.6, 0.3]));
   const seg = Q ? 10 : 7;
-  for (const b of g.barrels) {
-    const L = lit(b.x, 0.5, b.z), c = mul(b.col, L), dent = 0.97 + R() * 0.05;
-    cylV(b.x, b.z, Y0, b.h, b.r * dent, b.r, seg, 'vehicle', c);
-    for (const y of [0.3, 0.6]) cylV(b.x, b.z, y, y + 0.03, b.r + 0.012, b.r + 0.012, seg, 'metal', mul([0.5, 0.42, 0.36], L));
-    for (let k = 0; k < seg; k++) { const a = (k / seg) * Math.PI * 2, a2 = ((k + 1) / seg) * Math.PI * 2; tri('vehicle', [b.x, b.h, b.z], [b.x + Math.cos(a2) * b.r, b.h, b.z + Math.sin(a2) * b.r], [b.x + Math.cos(a) * b.r, b.h, b.z + Math.sin(a) * b.r], mul(b.col, 0.8)); }
-  }
-  for (const t of g.tyres) {
-    const L = lit(t.x, 0.4, t.z);
-    for (let k = 0; k < t.n; k++) {
-      const y = k * 0.25 + 0.005, dx = (R() - 0.5) * 0.06, dz2 = (R() - 0.5) * 0.06;
-      cylV(t.x + dx, t.z + dz2, y, y + 0.24, 0.35, 0.36, seg, 'vehicle', mul([0.13, 0.13, 0.13], L));
-      for (let j = 0; j < seg; j++) { const a = (j / seg) * Math.PI * 2, a2 = ((j + 1) / seg) * Math.PI * 2, X = t.x + dx, Z = t.z + dz2, yy = y + 0.24;
-        quad('vehicle', [X + Math.cos(a) * 0.36, yy, Z + Math.sin(a) * 0.36], [X + Math.cos(a) * 0.19, yy, Z + Math.sin(a) * 0.19], [X + Math.cos(a2) * 0.19, yy, Z + Math.sin(a2) * 0.19], [X + Math.cos(a2) * 0.36, yy, Z + Math.sin(a2) * 0.36], mul([0.17, 0.17, 0.17], L), false); }
-    }
-  }
+  // v1.151.0: rounded painted oil drums + soft tyre stacks (vehicle atlas)
+  const palOf = (c: RGB) => (c[2] > c[0] + 0.1 ? 0 : c[1] > c[0] ? 3 : 4); // blue / green / rust-orange
+  for (const b of g.barrels) if (C.vemit) drumGeo(C.vemit(frame(b.x, Y0, b.z, R() * 6), () => 1), palOf(b.col), b.h, b.r, Q);
+  for (const t of g.tyres) if (C.vemit) tyreStack(C.vemit(frame(t.x, Y0, t.z, R() * 6), () => 1), t.n, Q);
   const pallet = (x0: number, z0: number, x1: number, z1: number, y: number, L: RGB) => {
     const c = mul([0.72, 0.58, 0.42], L);
     for (let k = 0; k < 5; k++) { const z = z0 + ((z1 - z0 - 0.1) * k) / 4; lbox(I, x0, y + 0.1, z, x1, y + 0.13, z + 0.1, uf('wood', c, '')); }
     for (const z of [z0, (z0 + z1) / 2 - 0.05, z1 - 0.1]) lbox(I, x0, y, z, x1, y + 0.1, z + 0.1, uf('wood', mul(c, 0.8), ''));
   };
-  for (const s of g.stacks.slice(0, -1)) {
+  for (const s of g.stacks.slice(0, -1).filter((q) => q.kind === 'tarp')) { // crate stacks = toon-kit crates (DepotView, v1.151.0)
     const L = lit((s.x0 + s.x1) / 2, s.h / 2, (s.z0 + s.z1) / 2);
     if (s.kind === 'pallet') { for (let y = 0; y < s.h - 0.05; y += 0.14) pallet(s.x0, s.z0, s.x1, s.z1, Y0 + y, mul(L, 0.95 + R() * 0.1)); continue; }
     pallet(s.x0, s.z0, s.x1, s.z1, Y0, L);
@@ -376,9 +368,10 @@ export function garageGeo(g: Garage, C: GeoCtx) {
   }
 
   // ------------------------------------------------------------------ canopy (damaged canvas over the storage corner)
-  { const k = g.canopy, cv: RGB = [0.5, 0.58, 0.44];
-    for (const [x, z] of [[k.x0, k.z0], [k.x1, k.z0], [k.x0, k.z1], [k.x1, k.z1]]) { const y = z === k.z0 ? k.yBack : k.yFront; lbox(I, x - 0.05, 0, z - 0.05, x + 0.05, y, z + 0.05, all('metal', [0.48, 0.47, 0.45])); }
-    for (const z of [k.z0, k.z1]) { const y = z === k.z0 ? k.yBack : k.yFront; lbox(I, k.x0, y - 0.08, z - 0.04, k.x1, y, z + 0.04, all('metal', [0.45, 0.44, 0.42])); }
+  { const k = g.canopy, cv: RGB = [0.62, 0.92, 0.5];
+    if (C.vemit) { const E = C.vemit(I, () => 1);
+      for (const [x, z] of [[k.x0, k.z0], [k.x1, k.z0], [k.x0, k.z1], [k.x1, k.z1]]) { const y = z === k.z0 ? k.yBack : k.yFront; tubePath(E, [[x, 0, z], [x, y, z]], 0.06, 8, VR.paint(4)); }
+      for (const z of [k.z0, k.z1]) { const y = z === k.z0 ? k.yBack : k.yFront; tubePath(E, [[k.x0, y - 0.04, z], [k.x1, y - 0.04, z]], 0.05, 8, VR.paint(4)); } }
     // canvas in 3 sagging strips; the middle one is torn and hangs down
     const n = 3, sag = 0.18;
     for (let i = 0; i < n; i++) {
@@ -398,18 +391,7 @@ export function garageGeo(g: Garage, C: GeoCtx) {
   }
 
   // ------------------------------------------------------------------ forklift (yellow, overhead guard, mast, forks)
-  { const f = g.forklift, xf = frame(f.x, Y0, f.z, f.yaw), L = lightOut([f.x, 1, f.z], [0, 0.7, 0.7]);
-    const Y = (k: number) => ({ m: 'vehicle' as DMat, c: mul(mul(YEL, 0.75 * k), L), u: true });
-    lbox(xf, -0.55, 0.25, -1.1, 0.55, 1.0, 0.6, { s: Y(0.9), n: Y(1), w: Y(0.95), e: Y(0.95), t: Y(1.05), b: null });
-    lbox(xf, -0.58, 0.25, -1.3, 0.58, 1.15, -0.95, { s: Y(0.8), n: Y(0.9), w: Y(0.85), e: Y(0.85), t: Y(0.95), b: null }); // counterweight
-    lbox(xf, -0.22, 1.0, -0.35, 0.22, 1.35, 0.0, uf('vehicle', mul([0.12, 0.12, 0.12], L))); // seat
-    for (const [x, z] of [[-0.5, -0.85], [0.47, -0.85], [-0.5, 0.42], [0.47, 0.42]]) lbox(xf, x, 1.0, z, x + 0.05, 2.05, z + 0.05, uf('metal', mul(DARK, L)));
-    lbox(xf, -0.52, 2.05, -0.88, 0.52, 2.1, 0.47, uf('metal', mul(DARK, L)));
-    for (const x of [-0.38, 0.32]) lbox(xf, x, 0.1, 0.62, x + 0.07, 2.15, 0.7, uf('metal', mul([0.22, 0.22, 0.24], L))); // mast
-    lbox(xf, -0.4, 0.15, 0.7, 0.4, 0.6, 0.76, uf('metal', mul([0.2, 0.2, 0.22], L)));
-    for (const x of [-0.3, 0.22]) lbox(xf, x, 0.05, 0.76, x + 0.08, 0.1, 1.85, uf('metal', mul([0.25, 0.25, 0.27], L))); // forks (lowered)
-    for (const z of [0.25, -0.85]) for (const x of [-0.6, 0.6]) C.wheel(xf, x, 0.27, z, 0.27, 0.2);
-  }
+  if (C.vemit) forkliftGeo(C.vemit(frame(g.forklift.x, Y0, g.forklift.z, g.forklift.yaw), () => 1), Q);
 
   // ------------------------------------------------------------------ vehicles + props (shared district emitters)
   for (const v of g.vehicles) { C.vehicleGeo(v); }
@@ -418,10 +400,11 @@ export function garageGeo(g: Garage, C: GeoCtx) {
   // ------------------------------------------------------------------ fence: posts, rails, chain-link both sides
   for (const [x0, z0, x1, z1] of g.fence) {
     const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2.5)), H2 = 2.05;
-    for (let k = 0; k <= n; k++) { const x = x0 + ((x1 - x0) * k) / n, z = z0 + ((z1 - z0) * k) / n; lbox(I, x - 0.04, 0, z - 0.04, x + 0.04, H2 + 0.05, z + 0.04, all('metal', [0.55, 0.55, 0.53])); }
     const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-    if (alongX) lbox(I, x0, H2 - 0.04, z0 - 0.025, x1, H2, z0 + 0.025, all('metal', [0.5, 0.5, 0.48]));
-    else lbox(I, x0 - 0.025, H2 - 0.04, z0, x0 + 0.025, H2, z1, all('metal', [0.5, 0.5, 0.48]));
+    if (C.vemit) { const E = C.vemit(I, () => 1); // v1.151.0: rounded teal posts with cream caps, a round top rail
+      for (let k = 0; k <= n; k++) { const x = x0 + ((x1 - x0) * k) / n, z = z0 + ((z1 - z0) * k) / n; softBar(E, 'z', x - 0.06, 0, z - 0.06, x + 0.06, H2 + 0.02, z + 0.06, 0.03, 1, VR.paint(6)); softBar(E, 'z', x - 0.085, H2 + 0.02, z - 0.085, x + 0.085, H2 + 0.12, z + 0.085, 0.03, 1, VR.paint(5)); }
+      tubePath(E, [[x0, H2 - 0.03, z0], [x1, H2 - 0.03, z1]], 0.035, 6, VR.paint(6));
+    }
     const L = mul([1, 1, 1], lightOut([(x0 + x1) / 2, 1, (z0 + z1) / 2], [0, 0.5, 0.86]));
     const u1 = len / 0.5, v1 = H2 / 0.5;
     if (alongX) quadUV('fence', [x1, 0.05, z0], [x0, 0.05, z0], [x0, H2 - 0.04, z0], [x1, H2 - 0.04, z0], [0, 0, u1, v1], L);
@@ -454,4 +437,31 @@ export function garageGeo(g: Garage, C: GeoCtx) {
     tuft(x, z, 0.2 + R() * 0.4);
   }
   for (let k = 0; k < nT / 3; k++) { const z = H.z0 + R() * (H.z1 - H.z0); tuft(H.x0 - 0.35, z, 0.2 + R() * 0.3); }
+
+  // ------------------------------------------------------------------ v1.151.0 cartoon trims (rounded, painted, vehicle atlas)
+  if (C.vemit) {
+    const E = C.vemit(I, () => 1), CR = VR.paint(5), OR = VR.paint(4), t = H.t / 2 + 0.03;
+    // chunky cream corner posts + base band + eave beam round the hall
+    for (const [x, z] of [[H.x0, H.z0], [H.x0, H.z1], [H.x1, H.z1], [H.x1, H.z0]]) softBar(E, 'z', x - 0.24, Y0, z - 0.24, x + 0.24, H.eave + 0.08, z + 0.24, 0.08, 2, CR);
+    for (const z of [H.z0, H.z1]) { softBar(E, 'x', H.x0, H.eave - 0.3, z - t - 0.06, H.x1, H.eave + 0.05, z + t + 0.06, 0.08, 2, CR); }
+    softBar(E, 'z', H.x0 - t - 0.06, H.eave - 0.3, H.z0, H.x0 + t + 0.06, H.eave + 0.05, H.z1, 0.08, 2, CR);
+    // base band on the outside walls, broken by the openings
+    const band = (axis: 'x' | 'z', at: number, a: number, b: number, gaps: [number, number][]) => { let cur = a;
+      for (const [s0, s1] of [...gaps, [b, b] as [number, number]]) { if (s0 - cur > 0.3) { if (axis === 'x') softBar(E, 'x', cur, Y0, at - t - 0.04, s0, 0.55, at + t + 0.04, 0.06, 2, CR); else softBar(E, 'z', at - t - 0.04, Y0, cur, at + t + 0.04, 0.55, s0, 0.06, 2, CR); } cur = s1; } };
+    band('x', H.z1, H.x0 + 0.24, H.x1 - 0.24, H.bays); band('x', H.z0, H.x0 + 0.24, H.x1 - 0.24, [H.back]); band('z', H.x0, H.z0 + 0.24, H.z1 - 0.24, [H.side]);
+    // orange bay / door frames
+    const frameX = (a: number, b: number, top: number, z: number) => { for (const x of [a, b]) softBar(E, 'z', x - 0.16, Y0, z - t - 0.08, x + 0.16, top + 0.2, z + t + 0.08, 0.06, 2, OR); softBar(E, 'x', a - 0.16, top, z - t - 0.08, b + 0.16, top + 0.3, z + t + 0.08, 0.06, 2, OR); };
+    for (const [a, b] of H.bays) frameX(a, b, H.bayTop, H.z1);
+    frameX(H.back[0], H.back[1], 2.6, H.z0);
+    for (const z of H.side) softBar(E, 'x', H.x0 - t - 0.08, Y0, z - 0.14, H.x0 + t + 0.08, 2.8, z + 0.14, 0.06, 2, OR);
+    softBar(E, 'z', H.x0 - t - 0.08, 2.6, H.side[0] - 0.14, H.x0 + t + 0.08, 2.9, H.side[1] + 0.14, 0.06, 2, OR);
+    // office: cream corners, orange door frame + window sill
+    for (const [x, z] of [[O.x1, O.z0], [O.x1, O.z1]]) softBar(E, 'z', x - 0.42, Y0, z - 0.22, x, O.h + 0.06, z + 0.22, 0.07, 2, CR);
+    softBar(E, 'x', H.x1, O.h - 0.25, O.z1 - 0.2, O.x1, O.h + 0.04, O.z1 + 0.22, 0.07, 2, CR);
+    for (const x of O.door) softBar(E, 'z', x - 0.12, Y0, O.z1 - 0.16, x + 0.12, 2.55, O.z1 + 0.2, 0.05, 2, OR);
+    softBar(E, 'x', O.door[0] - 0.12, 2.4, O.z1 - 0.16, O.door[1] + 0.12, 2.62, O.z1 + 0.2, 0.05, 2, OR);
+    softBar(E, 'x', O.window[0] - 0.12, 0.8, O.z1 - 0.02, O.window[1] + 0.12, 0.92, O.z1 + 0.24, 0.04, 2, OR);
+    // REPAIR GARAGE board: rounded orange frame behind the painted sign
+    softBar(E, 'x', 59.2, 4.5, H.z1 + H.t / 2 - 0.05, 68.8, 6.55, H.z1 + H.t / 2 + 0.095, 0.08, 2, OR);
+  }
 }

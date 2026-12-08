@@ -305,3 +305,36 @@ export function partGeo(E: VEmit, kind: 'bumper' | 'exhaust' | 'door', pal = 1) 
   tubePath(E, [[-1.0, 0.06, 0], [-0.3, 0.07, 0.05], [0.4, 0.07, 0.0]], 0.05, 6, VR.dark);
   tubeZ(through(E, (p) => [p[2] + 0.75, p[1] + 0.13, -p[0]]), 0, 0, [[-0.35, 0.13], [0.35, 0.13]], 8, VR.bumper, VR.dark);
 }
+
+// ============================================================================ v1.151.0 garage restyle pieces
+/** Oil drum: painted body (palette p), two rolled hoops, dark lid with a bung. */
+export function drumGeo(E: VEmit, pal: number, h: number, r: number, q: 0 | 1 | 2) {
+  const seg = q === 0 ? 8 : 12;
+  vcyl(E, 0, 0, 0, h, r, seg, VR.paint(pal), VR.dark);
+  for (const y of [h * 0.33, h * 0.66]) vcyl(E, 0, 0, y - 0.025, y + 0.025, r + 0.018, seg, VR.paint(pal), VR.paint(pal), 0.82);
+  vcyl(E, 0, 0, h - 0.02, h + 0.015, r + 0.01, seg, VR.dark, VR.dark);
+  vcyl(E, r * 0.45, 0, h + 0.015, h + 0.05, 0.05, 6, VR.dark, VR.dark);
+}
+/** Stack of n tyres lying flat (soft tyres, rusty rims facing up), slightly off-centre each. */
+export function tyreStack(E: VEmit, n: number, q: 0 | 1 | 2) {
+  const seg = q === 0 ? 8 : 12;
+  for (let k = 0; k < n; k++) {
+    const dx = (k % 2 ? 0.04 : -0.03), dz = (k % 3 ? -0.03 : 0.04), y = k * 0.25;
+    // softWheel builds a wheel standing on x; turn it to lie flat: local (x, y, z) → (y - r, x, z)
+    softWheel(through(E, (p) => [p[1] - 0.35 + dx, p[0] + y + 0.125, p[2] + dz]), 1, 0.0, 0.35, 0, 0.25, seg, false);
+  }
+}
+/** Cartoon forklift: rounded yellow body + counterweight, black seat, overhead guard, mast, lowered forks, soft wheels. Local z = forks. */
+export function forkliftGeo(E: VEmit, q: 0 | 1 | 2) {
+  const Y = VR.paint(2), seg = q === 0 ? 10 : 14;
+  softBar(E, 'z', -0.56, 0.25, -1.05, 0.56, 1.0, 0.62, 0.14, 2, Y);
+  softBar(E, 'z', -0.6, 0.25, -1.32, 0.6, 1.2, -0.92, 0.16, 2, Y); // counterweight
+  softBar(E, 'z', -0.26, 1.0, -0.42, 0.26, 1.12, 0.05, 0.05, 2, VR.dark); softBar(E, 'z', -0.26, 1.12, -0.42, 0.26, 1.5, -0.3, 0.05, 2, VR.dark); // seat
+  for (const [x, z] of [[-0.5, -0.85], [0.5, -0.85], [-0.5, 0.42], [0.5, 0.42]] as [number, number][]) tubePath(E, [[x, 1.0, z], [x * 0.95, 2.08, z]], 0.035, 6, VR.dark);
+  softBar(E, 'z', -0.56, 2.06, -0.9, 0.56, 2.13, 0.48, 0.03, 1, VR.dark);
+  for (const x of [-0.36, 0.36]) softBar(E, 'z', x - 0.05, 0.1, 0.62, x + 0.05, 2.2, 0.72, 0.02, 1, VR.dark); // mast
+  softBar(E, 'x', -0.42, 0.14, 0.72, 0.42, 0.62, 0.79, 0.02, 1, VR.dark);
+  for (const x of [-0.27, 0.27]) softBar(E, 'z', x - 0.05, 0.04, 0.79, x + 0.05, 0.1, 1.85, 0.015, 1, VR.bumper); // forks
+  for (const z of [0.3, -0.85]) for (const sx of [-1, 1]) softWheel(E, sx, 0.5, 0.27, z, 0.22, seg, false);
+  softBar(E, 'z', -0.1, 1.0, 0.45, 0.1, 1.3, 0.6, 0.03, 1, VR.dark); // steering column
+}

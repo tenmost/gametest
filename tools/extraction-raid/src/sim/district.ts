@@ -8,6 +8,8 @@ import type { Box } from './mapData';
 /** [x0, z0, x1, z1] (x0 < x1, z0 < z1). */
 export type R2 = [number, number, number, number];
 export type VehicleKind = 'car' | 'van' | 'lorry' | 'suv' | 'tanker' | 'pickup' | 'tank';
+/** v1.151.0: the cargo trucks ('van') are drawn this much bigger than modelled — about the army truck's size. */
+export const TRUCK_K = 1.4;
 export interface DVehicle { kind: VehicleKind; x: number; z: number; y?: number; yaw: number; color: [number, number, number]; cab?: [number, number, number]; flat?: number; smashed?: boolean; rust: number; /** suv without the FBI letters + light bar */ civil?: boolean; /** abandoned wreck: dirty, a flat tyre, a door left open (render only) */ wreck?: boolean; /** fixed body colour (index into the vehicle palette) */ pal?: number; /** tank: turret turned by this much (rad) */ gun?: number; /** v1.149.0: FBI markings + light bar (SUV), body darkened to this (0..1) */ fbi?: boolean; tint?: number; doorOpen?: boolean; hatchOpen?: boolean; /** scrap-yard hulk: parts missing (render only) */ stripped?: { wheels?: boolean; hood?: boolean; door?: boolean } }
 export type PropKind = 'trolley' | 'trolleyRow' | 'trolleyDown' | 'bin' | 'dumpster' | 'jersey';
 export interface DProp { kind: PropKind; x: number; z: number; yaw: number; n?: number; color?: [number, number, number] }
@@ -30,7 +32,7 @@ export const WALK_H = 0.12;
 /** Vehicle footprints (half width, half length) and body heights. */
 export const VEH = {
   car: { hw: 0.9, hl: 2.15, h: 1.45 },
-  van: { hw: 0.97, hl: 2.45, h: 1.95 },
+  van: { hw: 0.97 * TRUCK_K, hl: 2.45 * TRUCK_K, h: 1.95 * TRUCK_K }, // the cargo truck model, drawn TRUCK_K× its modelled size
   lorry: { hw: 1.22, hl: 4.3, h: 3.5 },
   suv: { hw: 0.98, hl: 2.4, h: 1.85 },
   tanker: { hw: 1.25, hl: 4.7, h: 3.2 },
@@ -159,7 +161,7 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
   const vehicles: DVehicle[] = [
     { kind: 'van', x: doorX - 13.0, z: lotN - 2.55, yaw: 0, color: [0.82, 0.8, 0.74], rust: 0.5 },
     { kind: 'car', x: doorX + 15.2, z: lotN - 2.7, yaw: 0.38, color: [0.62, 0.22, 0.2], rust: 0.7, smashed: true },
-    { kind: 'van', x: -21.5, z: lotN - 7.4, yaw: 1.15, color: [0.32, 0.42, 0.55], rust: 0.4 },
+    { kind: 'van', x: -19.5, z: lotN - 10.2, yaw: 1.22, color: [0.32, 0.42, 0.55], rust: 0.4 },
     { kind: 'car', x: 11.5, z: lotS + 2.4, yaw: 2.55, color: [0.35, 0.47, 0.36], rust: 0.6, flat: 0.06 },
     { kind: 'car', x: -9.5, z: SZ + 0.6, yaw: 1.33, color: [0.45, 0.45, 0.47], rust: 1, smashed: true, flat: -0.07 },
     { kind: 'van', x: -LX + 0.8, z: -23, yaw: 0.22, color: [0.8, 0.6, 0.32], rust: 0.55 },
