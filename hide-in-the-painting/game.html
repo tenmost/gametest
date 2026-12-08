@@ -194,7 +194,7 @@
     <svg class="menuArt" id="menuArt" viewBox="0 0 520 170"></svg>
     <div class="sub">Turn into something in the painting and hide. Your friend gets <b>3 taps</b> to find you. Watch closely — the hidden one <b>breathes</b> 🫁 a tiny bit differently!</div>
     <div class="lab">PLAY VS COMPUTER</div>
-    <div class="row"><button class="btn gold lv" data-lvl="1">😊 Easy<small>breathes a lot · 30 s</small></button><button class="btn gold lv" data-lvl="2">🙂 Normal<small>small breaths · sharp computer</small></button><button class="btn gold lv" data-lvl="3">😈 Hard<small>rare tiny breaths · HOT/COLD only</small></button></div>
+    <div class="row"><button class="btn gold lv" data-lvl="1">😊 Easy<small>clear breaths · 30 s</small></button><button class="btn gold lv" data-lvl="2">🙂 Normal<small>small breaths · tricky fakes</small></button><button class="btn gold lv" data-lvl="3">😈 Hard<small>tiny breaths · lots of fakes</small></button></div>
     <div class="lab">PLAY WITH FRIENDS</div>
     <div class="row"><button class="btn teal" id="bOnline">🌍 Play online</button></div>
     <div class="steps">
@@ -405,9 +405,10 @@ const SVGNS = "http://www.w3.org/2000/svg";
 /* WHAT A LEVEL CHANGES when YOU seek (the computer hides): how often + how long + how strong the hider "breathes" (the tell, no eyes), seek time,
    clues (Hard = only HOT or COLD), decoy wobbles that happen together with a blink, and how crowded the painting is.
    When YOU hide, the blinks use Normal and the level decides how sharp the computer's eyes are (AI_LV). Online = Normal. */
-const SEEKV = { 1:{gap:[3,4.5], first:[1.5,2.5], dur:.8,  amp:.09, rep:2, t:30, warm:true,  decoy:0,  bob:[1.4,2.4], dense:0},
-                2:{gap:[5,7.5], first:[3,5],     dur:.55, amp:.05, rep:1, t:25, warm:true,  decoy:.5, bob:[.8,1.4],  dense:1},
-                3:{gap:[8,11],  first:[5,8],     dur:.42, amp:.03, rep:1, t:22, warm:false, decoy:1,  bob:[.45,.9],  dense:2} };
+/* fake = chance that a random "decoy" move is the SAME breath as the hider's (not a hop), so only careful watching tells them apart */
+const SEEKV = { 1:{gap:[4,6],   first:[2,3.5],   dur:.7,  amp:.05,  rep:2, t:30, warm:true,  decoy:.3, bob:[1.2,2.2], fake:.25, dense:0},
+                2:{gap:[7,10],  first:[4,6.5],   dur:.5,  amp:.03,  rep:1, t:25, warm:true,  decoy:.8, bob:[.6,1.1],  fake:.55, dense:1},
+                3:{gap:[10,13], first:[6,9],     dur:.38, amp:.018, rep:1, t:22, warm:false, decoy:1,  bob:[.35,.7],  fake:.8,  dense:2} };
 const ROUNDS = 6, HIDE_T = 25, SEEK_T = 25, TAPS = 3, WIG_MAX = 3, WIG_CD = 2.5, RES_T = 3.4;
 function seeded(seed){ let s = seed>>>0; return () => { s = (s + 0x6D2B79F5)>>>0; let t = s; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14)>>>0) / 4294967296; }; }
 const store = { get:(k,d)=>{ try{ const v=localStorage.getItem("hide_"+k); return v===null?d:v; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem("hide_"+k, v); }catch(e){} } };
@@ -558,7 +559,7 @@ function startSeek(){
     msg(`<b>${G.mode==="cpu"?"🤖 The computer is looking!":"👀 "+esc(G.names[3-G.me])+" is looking!"}</b><small>Stay still… or WIGGLE for +1 point (risky!)</small>`);
     if(G.mode==="cpu") cpuSeekStart();
   } else {
-    msg(`<b>🔍 Find the hidden one!</b><small>${G.mode!=="cpu" ? "Look for the one that breathes 🫁 — you have 3 taps" : ["","Easy: it breathes a lot 🫁","Normal: small, quick breaths 🫁","Hard: rare tiny breaths · clues only HOT or COLD"][G.lvl]}</small>`);
+    msg(`<b>🔍 Find the hidden one!</b><small>${G.mode!=="cpu" ? "Look for the one that breathes 🫁 — you have 3 taps" : ["","Easy: watch for a clear breath 🫁 — others sometimes fake it","Normal: small breaths 🫁 — others fake it too!","Hard: tiny rare breaths, lots of fakers · clues only HOT or COLD"][G.lvl]}</small>`);
   }
 }
 function wigBtn(){ const left = WIG_MAX - G.wig; $("wigN").textContent = `(${left})`; $("bWig").disabled = left<=0 || now()-G.wigAt < WIG_CD || G.phase!=="seek"; }
@@ -635,12 +636,13 @@ function loop(){
     if(t > nextBob){ nextBob = t + rr(...G.V.bob); bobSome(1); }
   } else setTimer(G.phase==="result"?0:1);
 }
-function bobSome(n){ const k = G.props.length; for(let j=0;j<n && k;j++){ const e = elOf(String(Math.floor(Math.random()*k))); if(e && !e.classList.contains("no")){ const bd = e.firstChild; bd.classList.remove("bob"); void bd.getBBox(); bd.classList.add("bob"); } } }
-function blink(){ const e = elOf("h"); if(!e) return; const V = G.V;
-  e.style.setProperty("--ta", V.amp); e.style.setProperty("--td", V.dur+"s"); e.style.setProperty("--tr", V.rep);
-  e.classList.remove("tell"); void e.getBBox(); e.classList.add("tell"); if(iHide()) SND.blink(); if(G.ai) G.ai.saw("blink");
-  if(Math.random() < G.V.decoy) bobSome(2 + Math.floor(Math.random()*2));       // decoys wobble at the same moment, so the eye is pulled elsewhere
-  setTimeout(()=>e.classList.remove("tell"), V.dur*V.rep*1000 + 50); }
+function breathe(e){ const V = G.V; e.style.setProperty("--ta", V.amp); e.style.setProperty("--td", V.dur+"s"); e.style.setProperty("--tr", V.rep);
+  e.classList.remove("tell"); void e.getBBox(); e.classList.add("tell"); setTimeout(()=>e.classList.remove("tell"), V.dur*V.rep*1000 + 50); }
+function bobSome(n){ const k = G.props.length; if(G.phase==="seek" && Math.random() < G.V.fake){ for(let j=0;j<n && k;j++){ const e = elOf(String(Math.floor(Math.random()*k))); if(e && !e.classList.contains("no")) breathe(e); } return; }
+ for(let j=0;j<n && k;j++){ const e = elOf(String(Math.floor(Math.random()*k))); if(e && !e.classList.contains("no")){ const bd = e.firstChild; bd.classList.remove("bob"); void bd.getBBox(); bd.classList.add("bob"); } } }
+function blink(){ const e = elOf("h"); if(!e) return;
+  breathe(e); if(iHide()) SND.blink(); if(G.ai) G.ai.saw("blink");
+  if(Math.random() < G.V.decoy) bobSome(2 + Math.floor(Math.random()*2)); }    // decoys move at the same moment (often the same breath), so the eye is pulled elsewhere
 requestAnimationFrame(loop);
 
 /* ---- input on the painting ---- */

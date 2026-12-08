@@ -1,6 +1,16 @@
 {
-  "current": "1.192.1",
+  "current": "1.192.2",
   "releases": [
+    {
+      "v": "1.192.2",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "Hide in the Painting: much harder to find",
+      "new": [
+        "The hidden thing breathes less often and more softly now.",
+        "Fakers! Other things in the painting sometimes do the very same breath to trick you. On Hard lots of them do it, often at the exact same moment."
+      ]
+    },
     {
       "v": "1.192.1",
       "game": "hide-in-the-painting",
