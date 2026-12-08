@@ -188,9 +188,11 @@ export class Lobby {
 
   private renderPlay(p: Profile) {
     const e = p.loadout.equip;
-    const rows = (['helmet', 'armor', 'backpack', 'primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => {
+    // v1.170.4: gear as 6 picture tiles (click = open the stash) instead of six "EMPTY" rows
+    const SHORT: Record<EquipSlot, string> = { helmet: 'Helmet', armor: 'Armour', backpack: 'Backpack', primary: 'Primary', secondary: 'Secondary', melee: 'Melee' };
+    const tiles = (['helmet', 'armor', 'backpack', 'primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => {
       const st = e[s];
-      return `<div class="lb-lo-row${st ? ' has' : ''}"><i class="lb-lo-ic"${st ? ` style="--rc:${rarityColor(st)}"` : ''}>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${SLOT_LABEL[s]}</span><em${st ? ` class="has" style="color:${rarityColor(st)}"` : ''}>${st ? ITEMS[st.def].name : 'Empty'}</em></div>`;
+      return `<button class="lb-gt${st ? ' has' : ''}" data-sec="stash" title="${st ? esc(ITEMS[st.def].name) : SLOT_LABEL[s] + ': empty'}"${st ? ` style="--rc:${rarityColor(st)}"` : ''}><i>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${st ? esc(ITEMS[st.def].name) : SHORT[s]}</span></button>`;
     }).join('');
     const bp = p.loadout.backpack.filter(Boolean);
     const noWeapon = !e.primary && !e.secondary && !e.melee;
@@ -199,14 +201,17 @@ export class Lobby {
     return `
       <section class="lb-play">
         <div class="lb-char"><i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i><div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
-        <div class="lb-lo lb-panel"><h3>Current loadout</h3>${rows}
+        <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div>
           <ul class="lb-info">
-            ${noWeapon ? info('🪓', `No weapon equipped: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
+            ${noWeapon ? info('🪓', `No weapon: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
             ${this.taskInfo(p, info)}
-            ${info('⏱', `Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side.`)}
+          </ul>
+          <button class="ib lb-tostash" data-sec="stash">Open stash</button>
+          <details class="lb-rules"><summary>ⓘ Raid rules</summary><ul class="lb-info">
+            ${info('⏱', `${Math.round(RAID.duration / 60)} min raid · spawn north or south, extract on the opposite side.`)}
             ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · bunkers need a key (${bu.countdown} s).`)}
             ${info('⚠', 'Everything you carry in is lost if you die.', 'warn')}
-          </ul>
+          </ul></details>
         </div>
       </section>`;
   }

@@ -1,6 +1,17 @@
 {
-  "current": "1.170.3",
+  "current": "1.170.4",
   "releases": [
+    {
+      "v": "1.170.4",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Simpler gear panel",
+      "new": [
+        "The Camp page shows your gear as six picture tiles instead of a long list of EMPTY rows. Tap one to open the stash.",
+        "Raid rules are tucked behind a small Raid rules button so the panel stays short."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.170.3",
       "game": "extraction-raid",

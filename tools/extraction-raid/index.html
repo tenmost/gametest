@@ -303,6 +303,17 @@
   .lb-info li b { flex: none; width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.15); display: grid; place-items: center; font-size: 13px; }
   .lb-info li.warn { color: var(--brass); } .lb-info li.warn b { background: rgba(255,180,58,.3); }
   .lb-info li.good { color: #b9f59a; } .lb-info li.good b { background: rgba(95,211,90,.3); }
+  /* Camp page gear tiles (v1.170.4) */
+  .lb-gear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lb-gt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 10px; cursor: pointer; min-width: 0;
+    background: #1c140d; border: 2px dashed #5a4329; color: #d9c7a5; font: 700 12px system-ui, sans-serif; }
+  .lb-gt i { width: 46px; height: 46px; display: block; opacity: .45; } .lb-gt i svg { width: 100%; height: 100%; display: block; }
+  .lb-gt span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-gt.has { border: 2px solid var(--rc); background: #3a2a1b; color: var(--cream); box-shadow: inset 0 -4px 0 var(--rc); } .lb-gt.has i { opacity: 1; }
+  .lb-gt:hover { filter: brightness(1.15); }
+  .lb-tostash { width: 100%; margin-top: 10px; padding: 9px; font: 400 16px var(--fh) !important; letter-spacing: .05em; color: var(--cream); cursor: pointer; text-transform: uppercase; }
+  .lb-rules { margin-top: 10px; } .lb-rules summary { cursor: pointer; font: 700 14px system-ui, sans-serif; color: #d9c7a5; list-style: none; padding: 4px 0; }
+  .lb-rules summary::-webkit-details-marker { display: none; } .lb-rules[open] summary { color: var(--brass); } .lb-rules .lb-info { margin-top: 4px; }
   .lb-mini { width: 20px; height: 20px; display: inline-block; } .lb-mini svg { width: 100%; height: 100%; }
   /* Stash */
   .lb-stash { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; --s: clamp(32px, min(6.2dvh, 3.9vw), 54px); }
@@ -463,6 +474,7 @@
     .lb-lo { padding: 7px !important; } .lb-lo h3 { font-size: 13px; margin-bottom: 5px; }
     .lb-lo-row { grid-template-columns: 28px minmax(0, 1fr); padding: 3px 6px; margin-bottom: 3px; column-gap: 7px; } .lb-lo-ic { width: 28px; height: 28px; padding: 4px; border-radius: 6px; }
     .lb-lo-row span { font-size: 10px; } .lb-lo-row em { font-size: 13px; }
+    .lb-gear { gap: 5px; } .lb-gt { padding: 4px 2px; font-size: 10px; } .lb-gt i { width: 28px; height: 28px; } .lb-tostash { margin-top: 6px; padding: 5px; font-size: 13px !important; } .lb-rules { margin-top: 5px; } .lb-rules summary { font-size: 12px; }
     .lb-info { margin-top: 5px; gap: 3px; } .lb-info li { font-size: 12px; } .lb-info li b { width: 16px; height: 16px; font-size: 10px; }
     .lb-main .card { padding: 7px 8px; } .lb-main h3 { font-size: 13px; } .lb-fig { max-height: 220px; } .lb-char-cap { font-size: 11px; padding: 2px 8px; }
     .lb-stash { --s: clamp(28px, min(8.4dvh, 3.4vw), 40px); gap: 6px; } #lobby .slot .sl { font-size: 8px; } .lb-hint { display: none; } .lb-stash .ctx { width: 200px; }
