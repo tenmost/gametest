@@ -4,10 +4,11 @@ import { AXE, meleeSpec } from '../sim/config';
 import { WEAPON_SLOTS } from '../sim/inventory';
 import type { World } from '../sim/World';
 import { CharacterView } from './gfx/character';
+import { bolasWrap } from './gfx/bolas';
 
 declare const BABYLON: any;
 
-interface View { ch: CharacterView; tag: any; gear: string; x: number; y: number; z: number; yaw: number }
+interface View { ch: CharacterView; tag: any; gear: string; x: number; y: number; z: number; yaw: number; wrap?: any }
 
 export class PlayerViews {
   private views = new Map<number, View>();
@@ -38,6 +39,7 @@ export class PlayerViews {
       tag = BB.MeshBuilder.CreatePlane(`ptag${id}`, { width: 1.3, height: 0.25 }, this.scene);
       tag.material = mat; tag.billboardMode = BB.Mesh.BILLBOARDMODE_ALL; tag.isPickable = false;
     }
+    old?.wrap?.dispose();
     return { ch, tag, gear: this.gearKey(id), x: old?.x ?? p.pos.x, y: old?.y ?? p.pos.y, z: old?.z ?? p.pos.z, yaw: old?.yaw ?? p.yaw };
   }
 
@@ -53,6 +55,9 @@ export class PlayerViews {
       v.x += (p.pos.x - v.x) * k; v.y += (p.pos.y - v.y) * k; v.z += (p.pos.z - v.z) * k;
       const show = !gone && seen({ x: v.x, y: v.y + 1, z: v.z });
       v.ch.setEnabled(show); v.tag.setEnabled(show && p.status === 'alive');
+      const tangled = show && p.status === 'alive' && p.tangled;
+      if (tangled && !v.wrap) { v.wrap = bolasWrap(this.scene, `pwrap${p.id}`); v.wrap.parent = v.ch.rig.root; }
+      v.wrap?.setEnabled(tangled);
       if (!show) continue;
       const root = v.ch.rig.root;
       root.position.set(v.x, v.y, v.z);
@@ -65,7 +70,7 @@ export class PlayerViews {
         attack: swing, draw: p.draw, crouch: p.crouch, dead: p.status === 'dead',
       });
     }
-    for (const [id, v] of this.views) if (!this.world.players.has(id)) { v.ch.dispose(); v.tag.dispose(); this.views.delete(id); }
+    for (const [id, v] of this.views) if (!this.world.players.has(id)) { v.ch.dispose(); v.tag.dispose(); v.wrap?.dispose(); this.views.delete(id); }
   }
 
   flash(id: number) { const v = this.views.get(id); if (v) { v.ch.hit(1); return true; } return false; }

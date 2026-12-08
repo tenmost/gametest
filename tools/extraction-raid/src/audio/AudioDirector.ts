@@ -275,6 +275,7 @@ export class AudioDirector {
       this.ar.add(a.id);
       if (quiet || a.stuck) continue;
       const own = a.owner === meId;
+      if (a.ammo === 'bolas') { if (own || !far(a.pos, 25)) S.play('swing', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.9 : 1 }); continue; } // v1.181.0: a whirling throw, no shot
       if (own || !far(a.pos, HEAR.shot)) S.play((a.ammo ?? 'arrows') === 'stones' ? 'fireStone' : 'fireArrow', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.8 : 1 });
     }
     for (const id of [...this.ar]) if (!seen.has(id)) this.ar.delete(id);

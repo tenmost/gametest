@@ -26,7 +26,7 @@ import { WEAPON_SLOTS } from './sim/inventory';
 import { ITEMS } from './sim/items';
 import { InventoryUI } from './ui/InventoryUI';
 import { lootCardHtml } from './ui/icons';
-import { BANDAGE } from './sim/config';
+import { BANDAGE, BOLAS } from './sim/config';
 import type { World, PlayerState } from './sim/World';
 import { HudEditor } from './ui/HudEditor';
 import { prewarmSky } from './render/surroundings/Surroundings';
@@ -642,6 +642,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         hud.message(`☠ ${nm(e.killer)} [Lv ${lv(e.killer)}] eliminated ${nm(e.victim)}`, 3);
       } else
       if (e.type === 'enemyKilled') hud.message(e.boss ? `${e.name} defeated! Search the body` : `Killed ${e.name}`, e.boss ? 3.5 : 1.6);
+      else if (e.type === 'enemyTangled' && e.by === session!.localId) { const en = world.ai.byId(e.enemy); if (en) hud.message(`${en.name} is tangled: slowed for ${Math.round(e.time)} s`, 1.8); }
       else if (e.type === 'enemyStunned') { const en = world.ai.byId(e.enemy); if (en && Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z) < 30) hud.message(`${en.name} is stunned: hit it now!`, 1.6); }
       else if (e.type === 'playerHit') {
         const rel = e.from ? Math.atan2(e.from.x - me.pos.x, e.from.z - me.pos.z) - input.yaw : null;
@@ -659,7 +660,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       }
       else if (e.type === 'dropped') hud.message(`Dropped ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
       else if (e.type === 'invFail') hud.message(e.reason, 1.6);
-      else if (e.type === 'useStarted') hud.message('Bandaging…', 1.0);
+      else if (e.type === 'useStarted') hud.message(e.def === 'bolas' ? 'Cutting the bolas off…' : 'Bandaging…', 1.0);
+      else if (e.type === 'tangled') { hud.message(`Tangled in a bolas! ${isTouch() ? 'Tap USE' : 'Press E'} to cut it off`, 3); hud.hurt(8, null); }
+      else if (e.type === 'untangled') hud.message('Cut free!', 1.4);
       else if (e.type === 'useCancelled') hud.message(`Bandage cancelled: ${e.reason}`, 1.6);
       else if (e.type === 'healed') hud.message(`+${e.amount} HP`, 1.2);
       else if (e.type === 'hurt') hud.message(`DEV: -${e.damage} HP`, 0.8);
@@ -691,6 +694,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setTimer(world.raidTimeLeft);
     const chips: [string, string][] = [];
     if (me.useT >= 0) chips.push(['heal', `Bandaging ${(BANDAGE.duration - me.useT).toFixed(1)}s`]);
+    if (me.tangled) chips.push(['tangle', me.cutT >= 0 ? `Cutting free ${(BOLAS.cutTime - me.cutT).toFixed(1)}s` : 'Tangled: slowed']);
     if (me.crouch) chips.push(['', 'Crouched']);
     if (touch.sprintLocked) chips.push(['sprint', 'Sprint lock']);
     else if (input.sprint && Math.hypot(me.vel.x, me.vel.z) > 5) chips.push(['sprint', 'Sprinting']);
@@ -702,15 +706,18 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     touch.syncToggles();
     touch.setFireLabel(weapon === 'bow' || weapon === 'shooter' ? 'FIRE' : 'ATTACK');
     const it = alive ? world.findInteractable(me) : null;
-    hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;
+    if (cutHint !== undefined) hud.setPrompt(cutHint ? `${isTouch() ? 'USE' : '[E]'} ${cutHint}` : null);
+    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
-    touch.setUse(it && it.type !== 'breakable' ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    if (cutHint !== undefined) touch.setUse(cutHint);
+    else touch.setUse(it && it.type !== 'breakable' ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
     hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage`]);
     hudBar.update(me, count);
     hudBar.el.style.visibility = inv.open || raidOver ? 'hidden' : 'visible';
-    hud.setDraw(me.useT >= 0 ? me.useT / BANDAGE.duration : me.draw);
+    hud.setDraw(me.cutT >= 0 ? me.cutT / BOLAS.cutTime : me.useT >= 0 ? me.useT / BANDAGE.duration : me.draw);
     inv.update();
     // Extraction progress (own zone only).
     const ex = me.extracting ? world.extractInfo(me, world.map.extracts.find((x) => x.id === me.extracting!.id)!) : null;

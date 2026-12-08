@@ -70,6 +70,10 @@ export interface EnemyType {
 /** Close-range shove used by archers when someone is in their face. */
 const shove = (damage: number): AttackDef => ({ id: 'shove', kind: 'melee', label: 'Shove', windup: 0.4, recovery: 0.5, cooldown: 1.4, damage, range: 1.7, arc: 80, weight: 1 });
 
+/** Bolas throw (v1.181.0): only enemies that carry one (World.spawnBolas). No damage; it tangles your legs. */
+export const BOLAS_ATTACK: AttackDef = { id: 'bolas', kind: 'ranged', label: 'Bolas throw', windup: 0.55, recovery: 0.5, cooldown: 12, damage: 0,
+  range: 15, minRange: 4.5, projectiles: 1, spread: 0.03, projSpeed: 20, gravity: 0.6, ammo: 'bolas', weight: 1.2 };
+
 export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
   scavenger: {
     name: 'Scavenger', hp: 75, color: '#8a7f62', scale: 1,

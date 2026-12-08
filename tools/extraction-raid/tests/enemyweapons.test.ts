@@ -29,6 +29,7 @@ function setup(seed: number, kind: string) {
   const p = w.addPlayer(1, 1);
   const e = w.ai.enemies.find((x) => x.kind === kind && x.area !== 'storage')!; // storage bandits sit in the warehouse maze
   w.ai.enemies = [e];
+  e.bolas = 0; e.attacks = e.attacks.filter((a) => a.id !== 'bolas'); // v1.181.0: weapon tests only (bolas has its own test)
   // Chamber guards are moved to an open yard (with a matching guard area) so every weapon gets a clear lane.
   if (e.territory) { e.pos = { x: 0, y: 0, z: 45 }; e.prevPos = { ...e.pos }; e.home = { ...e.pos }; e.territory = { center: { ...e.pos }, radius: 30 }; }
   const run = (sec: number, each?: () => void) => {

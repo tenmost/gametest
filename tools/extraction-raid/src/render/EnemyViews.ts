@@ -5,13 +5,14 @@
 import type { Enemy } from '../sim/ai/EnemySystem';
 import type { World } from '../sim/World';
 import { CharacterView } from './gfx/character';
+import { bolasWrap } from './gfx/bolas';
 import type { ClassKey } from './gfx/outfits';
 import type { AnimInput } from './gfx/anim';
 
 declare const BABYLON: any;
 const B = () => BABYLON;
 
-interface View { ch: CharacterView; bar: any; barFg: any; ring: any; acc: number; frame: number; wasDead: boolean; weaponDef: string | null }
+interface View { ch: CharacterView; bar: any; barFg: any; ring: any; acc: number; frame: number; wasDead: boolean; weaponDef: string | null; wrap?: any }
 
 const CLS: Record<string, ClassKey> = { scavenger: 'scavenger', bandit: 'bandit', elite: 'elite', miniboss: 'brute', boss: 'boss' };
 
@@ -84,7 +85,11 @@ export class EnemyViews {
       const visible = dist < this.far && (!seen || seen(e));
       ch.setEnabled(visible);
       const dead = e.state === 'dead';
-      if (!visible) { v.ring.setEnabled(false); v.bar.setEnabled(false); v.acc = Math.min(0.1, v.acc + dt); continue; }
+      if (!visible) { v.ring.setEnabled(false); v.bar.setEnabled(false); v.wrap?.setEnabled(false); v.acc = Math.min(0.1, v.acc + dt); continue; }
+      // bolas round the legs (v1.181.0)
+      const tangled = !dead && (e.tangleT ?? 0) > 0;
+      if (tangled && !v.wrap) { v.wrap = bolasWrap(this.scene, `ewrap${e.id}`); v.wrap.parent = root; }
+      v.wrap?.setEnabled(tangled);
       // the weapon can change (dev tools / tests)
       const wd = e.weapon ? e.weapon.uid ?? e.weapon.def : null;
       if (wd !== v.weaponDef) { ch.setWeapon(e.weapon); v.weaponDef = wd; }

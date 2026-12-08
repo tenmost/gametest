@@ -9,7 +9,8 @@ import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
 import type { Rng } from '../rng';
 import type { PlayerState, World } from '../World';
-import { AI_LOD, type AttackDef, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
+import { BOLAS } from '../config';
+import { AI_LOD, type AttackDef, BOLAS_ATTACK, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
 import { SEWERS } from '../sewers';
@@ -42,6 +43,8 @@ export interface Enemy {
   post?: boolean;
   /** Named enemy for tasks (e.g. 'mechanic', 'commander'). */
   tag?: string;
+  /** Bolas (v1.181.0): seconds left tangled (slowed), and how many it still carries to throw. */
+  tangleT?: number; bolas?: number;
 }
 
 const ZONE_MUL: Record<HitZone, number> = { head: 2.2, body: 1, legs: 0.65 };
@@ -364,7 +367,7 @@ export class EnemySystem {
   /** Give an enemy a different weapon (tests / dev tools); its attacks follow the weapon. */
   equipWeapon(e: Enemy, weapon: ItemStack) {
     e.weapon = weapon;
-    e.attacks = [weaponAttack(e.type, weapon), ...e.type.special];
+    e.attacks = [weaponAttack(e.type, weapon), ...e.type.special, ...((e.bolas ?? 0) > 0 ? [BOLAS_ATTACK] : [])];
     e.prefRange = preferredRange(e.type, weapon);
     e.attack = null; e.cds = {};
   }
@@ -443,7 +446,9 @@ export class EnemySystem {
       // Far, calm enemies don't move at all (saves CPU on phones).
       const calm = e.state === 'guard' || e.state === 'patrol';
       if (e.lod === 'far' && calm && e.area !== 'road') continue; // road patrols keep walking (v1.180.0)
+      if ((e.tangleT ?? 0) > 0 && (e.tangleT! -= dt) <= 0) { e.tangleT = 0; this.w.dropItemAt('bolas', 1, e.pos); } // shook it off
       this.act(e, dt);
+      if ((e.tangleT ?? 0) > 0) { e.vel.x *= BOLAS.npcSlow; e.vel.z *= BOLAS.npcSlow; }
     }
   }
 
@@ -544,7 +549,8 @@ export class EnemySystem {
       if ((e.cds[a.id] ?? -99) > now) return false;
       if (dist > a.range || dist < (a.minRange ?? 0)) return false;
       if (a.kind !== 'slam' && !e.seesTarget) return false;
-      if (a.kind === 'charge' && !this.nav.lineWalkable(e.pos, t.pos)) return false;
+      if (a.kind === 'charge' && ((e.tangleT ?? 0) > 0 || !this.nav.lineWalkable(e.pos, t.pos))) return false;
+      if (a.ammo === 'bolas' && (!(e.bolas ?? 0) || t.tangled)) return false; // one bolas each; never at someone already tangled
       // Never shoot into cover: the projectile path from the weapon to the target must be clear.
       if (a.kind === 'ranged' && !this.lineOfFire(e, t)) { blocked = true; return false; }
       return true;
@@ -725,6 +731,7 @@ export class EnemySystem {
   /** Physical move with wall collision; returns true if blocked. */
   private step(e: Enemy, dx: number, dz: number): boolean {
     if (e.post) return false;
+    if ((e.tangleT ?? 0) > 0) { dx *= BOLAS.npcSlow; dz *= BOLAS.npcSlow; } // bolas round the legs
     const r = 0.38 * e.type.scale, h = this.height(e);
     const near = this.w.grid.near(e.pos.x - 2, e.pos.z - 2, e.pos.x + 2, e.pos.z + 2);
     const res = moveBody(e.pos, r, h, v3(dx, -0.05, dz), near);
@@ -837,6 +844,7 @@ export class EnemySystem {
       v3(Math.sin(yaw) * Math.cos(pitch) * s, Math.sin(pitch) * s, Math.cos(yaw) * Math.cos(pitch) * s), def.damage, ammo,
       { origin: copy(eye), range: def.effRange, crit: def.critChance, critMult: def.critMult, pen: def.pen, gravity: def.gravity });
     if (def.fromWeapon) this.wearWeapon(e);
+    if (ammo === 'bolas') e.bolas = Math.max(0, (e.bolas ?? 0) - 1);
     this.w.noise(e.pos, 14, e.id);
   }
 
@@ -889,6 +897,8 @@ export class EnemySystem {
     // stats and whatever durability is left. Nothing is re-rolled on death.
     const dc = e.dropChance;
     for (const [st, ch] of [[e.weapon, dc?.weapon], [e.armor.helmet, dc?.helmet], [e.armor.armor, dc?.armor]] as const) if (st && !ITEMS[st.def].legacy && this.rng.next() < (ch ?? e.wornDrop)) items.push(st);
+    for (let n = (e.bolas ?? 0) + ((e.tangleT ?? 0) > 0 ? 1 : 0); n > 0; n--) items.push({ def: 'bolas', qty: 1 }); // unthrown + the one round its legs
+    e.tangleT = 0;
     e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
     this.w.noise(e.pos, 12, null);
     this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss, kind: e.kind, ...(e.tag ? { tag: e.tag } : {}), ...(killer !== undefined ? { killer } : {}) });

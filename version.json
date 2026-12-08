@@ -1,6 +1,20 @@
 {
-  "current": "1.180.0",
+  "current": "1.181.0",
   "releases": [
+    {
+      "v": "1.181.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "New item: the Bolas",
+      "new": [
+        "Bolas: three weights on cords. Put it on the hotbar and throw it \u2014 it does no damage, but it wraps round the legs of whoever it hits",
+        "A tangled player is slowed (no sprinting, no jumping) until they press E (USE on phones) and spend 2 seconds cutting it off \u2014 standing still while they do",
+        "Enemies you tangle are slowed for about 3 seconds (bosses less), then shake it off and the bolas drops at their feet",
+        "Some scavengers, bandits and elite guards carry a bolas and will throw it at you",
+        "Find bolas in loot spots, crates and on enemies, or make one at the Workbench for 4 scrap parts. A bolas that misses lands on the ground and can be picked up again. Bolas are kept after extraction"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.180.0",
       "game": "extraction-raid",

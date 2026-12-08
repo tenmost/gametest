@@ -4,6 +4,7 @@ import { BreakableView } from './toon/BreakableView';
 import { AIM, PLAYER, meleeSpec } from '../sim/config';
 import { ITEMS } from '../sim/items';
 import { EnemyViews } from './EnemyViews';
+import { bolasTemplates } from './gfx/bolas';
 import { PlayerViews } from './PlayerViews';
 import { CrashView } from './crash/CrashView';
 import { FirstPerson } from './gfx/viewmodel';
@@ -342,6 +343,11 @@ export class Renderer {
       this.keyLight.includedOnlyMeshes.push(t); this.lootTemplates.set('ice_pick:m', t);
     }
     if (def === 'ice_pick') return this.lootTemplates.get('ice_pick:m');
+    if (def === 'bolas') { // v1.181.0: the real bolas model, lying flat on the floor
+      let t = this.lootTemplates.get('bolas:m');
+      if (!t) { t = bolasTemplates(this.scene).fly.clone('lt_bolas'); t.position.y = 0.04; t.bakeCurrentTransformIntoVertices(); t.isVisible = false; t.isPickable = false; this.lootTemplates.set('bolas:m', t); }
+      return t;
+    }
     if (!d?.equipment) return this.lootTemplates.get(def);
     const key = def + ':' + (rarity ?? 'common');
     let t = this.lootTemplates.get(key);
@@ -409,6 +415,11 @@ export class Renderer {
         break;
       }
       case 'arrows': for (const o of [-0.03, 0, 0.03]) cy(0.02, 0.7, o, 0.02, 0, Math.PI / 2); break;
+      case 'bolas': for (let i = 0; i < 3; i++) { // three weights on cords, lying flat
+        const a = (i / 3) * Math.PI * 2;
+        const c = cy(0.014, 0.27, Math.sin(a) * 0.14, 0.012, Math.cos(a) * 0.14, Math.PI / 2); c.rotation.y = a;
+        const b = BB.MeshBuilder.CreateSphere('lp', { diameter: 0.09, segments: 6 }, sc); b.position.set(Math.sin(a) * 0.29, 0.045, Math.cos(a) * 0.29); parts.push(b);
+      } break;
       case 'axe': cy(0.035, 0.6, 0, 0.02, 0, Math.PI / 2); bx(0.2, 0.03, 0.12, 0.08, 0.02, 0.27); break;
       case 'cyl': id === 'water' ? cy(0.09, 0.28, 0, 0.14) : cy(0.1, 0.12, 0, 0.06); break;
       case 'note': { bx(0.22, 0.008, 0.29, 0, 0.004); const b2 = bx(0.2, 0.008, 0.27, 0.03, 0.012, 0.02); b2.rotation.y = 0.35; break; }
@@ -469,8 +480,9 @@ export class Renderer {
     for (const a of w.arrows) {
       seen.add(a.id);
       let m = this.arrowMeshes.get(a.id);
-      if (!m) { m = (a.ammo === 'stones' ? this.stoneTemplate : this.arrowTemplate).createInstance(`a${a.id}`); m.isPickable = false; this.arrowMeshes.set(a.id, m); }
-      this.orientArrow(m, a);
+      if (!m) { m = (a.ammo === 'stones' ? this.stoneTemplate : a.ammo === 'bolas' ? bolasTemplates(this.scene).fly : this.arrowTemplate).createInstance(`a${a.id}`); m.isPickable = false; this.arrowMeshes.set(a.id, m); }
+      if (a.ammo === 'bolas') { m.position.set(a.pos.x, a.pos.y, a.pos.z); m.rotation.set(0.25, (performance.now() / 1000) * 17 + a.id, 0.1); } // spins flat in flight
+      else this.orientArrow(m, a);
     }
     // Stone impacts: chips + dust when a stone sticks (hit the world) or vanishes mid-flight (hit a body).
     for (const a of w.arrows) {

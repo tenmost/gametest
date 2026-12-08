@@ -1,5 +1,5 @@
 // Item registry. Pure data shared by world loot, inventory, future server and economy.
-export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer' | 'pick';
+export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer' | 'pick' | 'bolas';
 export type Material = 'wood' | 'leather' | 'steel';
 export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
 
@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable',
 };
 
 export interface ItemDef {
@@ -39,7 +39,7 @@ export interface ItemDef {
   equipment?: boolean;
   /** Old item kept only so existing saves still load. Never generated as loot, enemy drops or rewards. */
   legacy?: boolean;
-  use?: 'bandage';
+  use?: 'bandage' | 'bolas';
   quick?: boolean; // can be assigned to the hotbar
   fixed?: boolean; // cannot be moved or dropped (starter backpack until backpack upgrades exist)
   // Kept for a possible later grid inventory with multi-cell items; Stage B uses 1 slot per item.
@@ -115,6 +115,8 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Ammunition for the bow. Arrows stuck in walls can be picked up again. Raid ammunition: not kept after extraction.' }),
   bandage: def({ id: 'bandage', name: 'Bandage', short: 'BND', category: 'medical', maxStack: 5, color: '#f4f4f4', shape: 'box', use: 'bandage', quick: true,
     description: 'Restores 25 HP after 3 seconds. Attacking or taking damage cancels it.' }),
+  bolas: def({ id: 'bolas', name: 'Bolas', short: 'BOL', category: 'throwable', maxStack: 3, color: '#b08a55', shape: 'bolas', use: 'bolas', quick: true,
+    description: 'Three stone weights on cords. Throw it from the hotbar: it does no damage but wraps round the legs. Enemies are slowed for a few seconds; a player stays slow until they press E and cut it off (2 s). Kept after extraction.' }),
   water: def({ id: 'water', name: 'Water bottle', short: 'H2O', category: 'provisions', maxStack: 1, color: '#3fa7ff', shape: 'cyl', h: 2, quick: true,
     description: 'Clean water. Thirst is not in the game yet.' }),
   food: def({ id: 'food', name: 'Canned food', short: 'CAN', category: 'provisions', maxStack: 3, color: '#ff8c42', shape: 'cyl', quick: true,

@@ -1,12 +1,12 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 4 players.
-import { AIM, AXE, meleeSpec, BANDAGE, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
+import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
 import { applyArmor, moveMultiplier, type DamageKind, type HitZone } from './armor';
 import { EnemySystem } from './ai/EnemySystem';
-import { NOISE } from './ai/enemyConfig';
+import { NOISE, BOLAS_ATTACK } from './ai/enemyConfig';
 import { ExtractInfo, consumeRequirements, insideZone, requirementsMet } from './extraction';
 import * as Inv from './inventory';
 import type { InvAction, Inventory, SlotRef } from './inventory';
@@ -42,6 +42,8 @@ export interface PlayerState {
   /** Id of the player who killed this one (PvP), else null. */
   killedBy: number | null;
   stepAcc: number; // distance walked since the last footstep noise
+  /** Bolas (v1.181.0): wrapped round the legs → slow until cut off; cutT = seconds into cutting (-1 = not cutting). */
+  tangled: boolean; cutT: number; throwCd: number;
 }
 /** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
 export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack }
@@ -101,6 +103,7 @@ export class World {
     this.ai = new EnemySystem(this, makeRng(seed ^ 0x5eed));
     this.ai.spawnAll(() => this.nextId++);
     this.spawnBandages();
+    this.spawnBolas();
     this.spawnClues();
   }
 
@@ -212,6 +215,18 @@ export class World {
     for (const e of this.ai.enemies) { const ch = BANDAGE_LOOT.enemy[e.kind] ?? 0; if (r.next() < ch) e.loot.push({ def: 'bandage', qty: e.type.boss || e.kind === 'miniboss' ? 2 : 1 }); }
   }
 
+  /** Bolas (v1.181.0): a few in loot spots and crates, and some enemies carry one (they throw it at you).
+   *  Own random stream, so nothing else in the raid moves. */
+  private spawnBolas() {
+    const r = makeRng(this.seed ^ 0xb01a5);
+    for (const l of this.map.lootPoints) if (r.next() < BOLAS.loot.spot) {
+      const st: ItemStack = { def: 'bolas', qty: 1 };
+      this.loot.push({ id: this.nextId++, def: st.def, qty: 1, pos: { x: l.pos.x - 0.3, y: l.pos.y, z: l.pos.z - 0.15 }, item: st });
+    }
+    for (const c of this.breakables) if (r.next() < BOLAS.loot.box) c.items.push({ def: 'bolas', qty: 1 });
+    for (const e of this.ai.enemies) if (r.next() < (BOLAS.carry[e.kind] ?? 0)) { e.bolas = 1; e.attacks.push(BOLAS_ATTACK); }
+  }
+
   /** Unique spawn per player: up to MAX_PLAYERS (4) players over the map's spawn points (6). */
   freeSlots() {
     const taken = new Set([...this.players.values()].map((p) => p.slot));
@@ -247,6 +262,7 @@ export class World {
       drawing: false, draw: 0, cooldown: 0, prevButtons: 0, lastSeq: 0,
       inv: Inv.newInventory(), active: 2, useT: -1, swingT: -1, meleeCd: 0,
       status: 'alive', extracting: null, portal: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, killedBy: null, stepAcc: 0,
+      tangled: false, cutT: -1, throwCd: 0,
     };
     if (kit) {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
@@ -254,6 +270,7 @@ export class World {
       p.perma = [...(kit.perma ?? [])]; delete p.inv.perma; // permanent unlocks (v1.175.0) live on the player, not in the bag
       if (!p.inv.equip.backpack) p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
       p.active = [0, 1, 2].find((i) => this.weaponIn(p, i)) ?? 2;
+      if (this.count(p, 'bolas')) this.autoQuick(p, 'bolas');
     } else {
       // Fresh starter kit: axe in the melee slot + empty basic backpack.
       p.inv.equip.melee = { def: 'axe', qty: 1 };
@@ -265,6 +282,12 @@ export class World {
   }
 
   // ---- Items -----------------------------------------------------------
+  /** A throwable that isn't on the hotbar yet goes into the first free quick slot (v1.181.0: the bolas). */
+  private autoQuick(p: PlayerState, def: string) {
+    if (ITEMS[def]?.use !== 'bolas' || p.inv.quick.includes(def)) return;
+    const i = p.inv.quick.indexOf(null);
+    if (i >= 0) p.inv.quick[i] = def;
+  }
   count(p: PlayerState, def: string) { return Inv.count(p.inv, def); }
   addItem(p: PlayerState, def: string, qty: number, dur?: number): number {
     // Equipment always exists as a unique rolled instance (Common when granted directly, e.g. dev tools / tests).
@@ -337,6 +360,7 @@ export class World {
       if (from.kind !== 'bp') return false;
       return this.startBandage(p);
     }
+    if (d.use === 'bolas') return from.kind === 'bp' && this.throwBolas(p);
     if (d.weapon) return from.kind === 'bp' ? this.equip(p, from) : false;
     const reason = d.category === 'valuable' ? `${d.name} has no use in a raid.` : `${d.name} can't be used yet.`;
     this.events.push({ type: 'invFail', player: p.id, reason });
@@ -350,6 +374,60 @@ export class World {
     if (p.hp >= PLAYER.maxHp) return fail('Health is already full');
     p.useT = 0; p.drawing = false; p.draw = 0;
     this.events.push({ type: 'useStarted', player: p.id, def: 'bandage', duration: BANDAGE.duration });
+    return true;
+  }
+
+  /** Throw a bolas where you look (no damage; it wraps round the legs of whoever it hits). */
+  private throwBolas(p: PlayerState): boolean {
+    const fail = (reason: string) => { this.events.push({ type: 'invFail', player: p.id, reason }); return false; };
+    if (p.cutT >= 0) return fail('Cutting yourself free');
+    if (p.throwCd > 0) return fail('Not ready to throw yet');
+    if (this.count(p, 'bolas') <= 0) return fail('No bolas left');
+    this.cancelUse(p, 'Threw a bolas');
+    const f = forward(p.yaw, Math.max(-1.2, p.pitch - BOLAS.lift)) /* lift = aim a touch higher (positive pitch looks down) */, e = this.eyePos(p), sp = BOLAS.speed;
+    const a: ArrowState = {
+      id: this.nextId++, owner: p.id, age: 0, stuck: false, fromEnemy: false, ammo: 'bolas', dmg: 0, power: 1,
+      origin: copy(e), gravity: BOLAS.gravity, pos: v3(e.x + f.x * 0.5, e.y - 0.15 + f.y * 0.5, e.z + f.z * 0.5), vel: v3(f.x * sp, f.y * sp, f.z * sp),
+    };
+    this.arrows.push(a);
+    this.removeItem(p, 'bolas', 1);
+    p.throwCd = BOLAS.throwCd;
+    this.noise(p.pos, NOISE.meleeSwing, p.id);
+    this.events.push({ type: 'bolasThrown', owner: p.id, arrow: a.id });
+    return true;
+  }
+
+  /** Highest floor under a point (box tops; 0 when there is none). */
+  groundAt(x: number, y: number, z: number) {
+    let g = -Infinity;
+    for (const b of this.grid.near(x, z, x, z)) {
+      if (b.kind === 'foliage' || b.kind === 'tape' || x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z || b.max.y > y + 0.15) continue;
+      if (b.max.y > g) g = b.max.y;
+    }
+    return g === -Infinity ? 0 : g;
+  }
+  /** Drop an item on the floor under a point (a missed / shaken-off bolas). */
+  dropItemAt(def: string, qty: number, at: V3) {
+    const st: ItemStack = { def, qty };
+    this.loot.push({ id: this.nextId++, def, qty, pos: v3(at.x, this.groundAt(at.x, at.y + 0.5, at.z), at.z), item: st });
+  }
+  /** A bolas caught someone. Returns false when it couldn't (already tangled) → it falls to the floor. */
+  private tangle(id: number, owner: number): boolean {
+    const p = this.players.get(id);
+    if (p) {
+      if (p.status !== 'alive' || p.tangled) return false;
+      p.tangled = true; p.cutT = -1;
+      this.cancelUse(p, 'Tangled');
+      this.events.push({ type: 'tangled', player: id, by: owner });
+      return true;
+    }
+    const en = this.ai.byId(id);
+    if (!en || en.state === 'dead' || (en.tangleT ?? 0) > 0) return false;
+    en.tangleT = BOLAS.npc[en.kind] ?? 2;
+    if (en.attack?.def.kind === 'charge') en.attack = null;
+    const att = this.players.get(owner);
+    if (att) this.ai.damage(en, att, 0, 'legs', 'projectile'); // no damage, but now it knows who threw it
+    this.events.push({ type: 'enemyTangled', enemy: id, time: en.tangleT, by: owner });
     return true;
   }
 
@@ -458,7 +536,7 @@ export class World {
   private endRaid(p: PlayerState, outcome: 'extracted' | 'dead' | 'mia') {
     if (p.status !== 'alive') return;
     if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: outcome === 'dead' ? 'You died' : 'Raid over' }); p.portal = null; }
-    p.status = outcome; p.extracting = null; p.useT = -1; p.drawing = false; p.draw = 0; p.vel = v3();
+    p.status = outcome; p.extracting = null; p.useT = -1; p.tangled = false; p.cutT = -1; p.drawing = false; p.draw = 0; p.vel = v3();
     p.endedAt = this.elapsed;
     this.events.push({ type: 'raidEnded', player: p.id, outcome });
   }
@@ -527,6 +605,7 @@ export class World {
       if (!got) { this.events.push({ type: 'invFail', player: p.id, reason: 'Backpack is full' }); return; }
       l.qty -= got;
       if (!l.qty) this.loot.splice(i, 1);
+      this.autoQuick(p, l.def);
       this.events.push({ type: 'pickup', player: p.id, def: l.def, qty: got });
     } else {
       const c = this.containers.find((x) => x.id === it.id)!;
@@ -606,6 +685,7 @@ export class World {
     speed *= moveMultiplier(p.inv.equip);
     if (p.drawing) speed = Math.min(speed, PLAYER.walk * PLAYER.drawingSpeedMul);
     if (held & Btn.Aim) speed = Math.min(speed, PLAYER.walk * AIM.speedMul);
+    if (p.tangled) speed = p.cutT >= 0 ? 0 : Math.min(speed, PLAYER.walk * BOLAS.slowMul); // bolas round the legs
     const accel = (p.grounded ? PLAYER.accelGround : PLAYER.accelAir) * dt;
     const dvx = wx * speed - p.vel.x, dvz = wz * speed - p.vel.z;
     const dl = Math.hypot(dvx, dvz);
@@ -613,7 +693,7 @@ export class World {
     p.vel.x += dvx * k; p.vel.z += dvz * k;
 
     // Jump + gravity.
-    if ((pressed & Btn.Jump) && p.grounded && !p.crouch) { p.vel.y = PLAYER.jumpVel; p.grounded = false; }
+    if ((pressed & Btn.Jump) && p.grounded && !p.crouch && !p.tangled) { p.vel.y = PLAYER.jumpVel; p.grounded = false; }
     p.vel.y -= PLAYER.gravity * dt;
     const start = copy(p.pos), wasGrounded = p.grounded, H = this.height(p);
     let r = moveBody(p.pos, PLAYER.radius, H, v3(p.vel.x * dt, p.vel.y * dt, p.vel.z * dt), boxes);
@@ -691,7 +771,13 @@ export class World {
     if (want !== p.active && this.weaponIn(p, want) && p.swingT < 0) {
       p.active = want; p.drawing = false; p.draw = 0;
     }
-    if (pressed & Btn.Interact) this.interact(p);
+    p.throwCd = Math.max(0, p.throwCd - dt);
+    if (p.tangled) {
+      // E starts cutting the bolas off: stand still, hands busy, done after BOLAS.cutTime seconds.
+      if ((pressed & Btn.Interact) && p.cutT < 0) { p.cutT = 0; this.cancelUse(p, 'Cutting the bolas'); this.events.push({ type: 'useStarted', player: p.id, def: 'bolas', duration: BOLAS.cutTime }); }
+      if (p.cutT >= 0 && (p.cutT += dt) >= BOLAS.cutTime) { p.tangled = false; p.cutT = -1; this.events.push({ type: 'untangled', player: p.id }); }
+      if (p.cutT >= 0) { p.prevButtons = held; p.cooldown = Math.max(0, p.cooldown - dt); p.meleeCd = Math.max(0, p.meleeCd - dt); return; }
+    } else if (pressed & Btn.Interact) this.interact(p);
     if (pressed & Btn.Reload) this.reload(p);
 
     const weapon = this.activeWeapon(p);
@@ -782,25 +868,29 @@ export class World {
       a.vel.y -= BOW.gravity * (a.gravity ?? 1) * dt;
       const d = v3(a.vel.x * dt, a.vel.y * dt, a.vel.z * dt);
 
+      const bolas = a.ammo === 'bolas';
+      if (bolas && a.origin && Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z) > 26) { this.dropItemAt('bolas', 1, a.pos); this.arrows.splice(i, 1); continue; }
+      const gr = bolas ? BOLAS.hitGrow : 0;
+      const seg = (hb: Hitbox) => segBox(a.pos, d, gr ? v3(hb.min.x - gr, hb.min.y - gr, hb.min.z - gr) : hb.min, gr ? v3(hb.max.x + gr, hb.max.y + gr, hb.max.z + gr) : hb.max);
       let bestT = 2, victim: { id: number; zone: Zone } | null = null;
       for (const t of this.targets) {
         if (t.dead) continue;
         for (const hb of humanoidHitboxes(t.pos, PLAYER.height)) {
-          const tt = segBox(a.pos, d, hb.min, hb.max);
+          const tt = seg(hb);
           if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: t.id, zone: hb.zone }; }
         }
       }
       for (const p of this.players.values()) {
         if (p.id === a.owner || p.status !== 'alive') continue;
         for (const hb of humanoidHitboxes(p.pos, this.height(p))) {
-          const tt = segBox(a.pos, d, hb.min, hb.max);
+          const tt = seg(hb);
           if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: p.id, zone: hb.zone }; }
         }
       }
       if (!a.fromEnemy) for (const en of this.ai.enemies) {
         if (en.state === 'dead') continue;
         for (const hb of this.ai.hitboxes(en)) {
-          const tt = segBox(a.pos, d, hb.min, hb.max);
+          const tt = seg(hb);
           if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: en.id, zone: hb.zone }; }
         }
       }
@@ -811,7 +901,7 @@ export class World {
         if (tt >= 0 && tt < worldT) { worldT = tt; worldBox = b; }
       }
       // a player's arrow / stone hitting a crate or barrel = one hit; the shot falls inside and pops out when it breaks
-      const brk = !a.fromEnemy && worldT <= 1 && (!victim || bestT > worldT) && worldBox?.kind === 'container' ? this.breakables.find((b) => b.box === worldBox && !b.broken) : undefined;
+      const brk = !a.fromEnemy && !bolas && worldT <= 1 && (!victim || bestT > worldT) && worldBox?.kind === 'container' ? this.breakables.find((b) => b.box === worldBox && !b.broken) : undefined;
       if (brk) {
         brk.items.push({ def: a.ammo ?? 'arrows', qty: 1 });
         this.hitBreakable(brk, a.owner);
@@ -819,6 +909,17 @@ export class World {
         continue;
       }
 
+      if (bolas && victim && bestT <= worldT) {
+        const hitAt = v3(a.pos.x + d.x * bestT, a.pos.y + d.y * bestT, a.pos.z + d.z * bestT);
+        if (!this.tangle(victim.id, a.owner)) this.dropItemAt('bolas', 1, hitAt);
+        this.arrows.splice(i, 1);
+        continue;
+      }
+      if (bolas && worldT <= 1) { // hit a wall / the floor: falls down where it hit
+        this.dropItemAt('bolas', 1, v3(a.pos.x + d.x * worldT - Math.sign(d.x) * 0.25, a.pos.y + d.y * worldT, a.pos.z + d.z * worldT - Math.sign(d.z) * 0.25));
+        this.arrows.splice(i, 1);
+        continue;
+      }
       if (victim && bestT <= worldT) {
         const zoneMul = DAMAGE[victim.zone] / DAMAGE.body;
         let dmg = a.dmg * zoneMul * (a.fromEnemy ? 1 : a.power ?? 1);

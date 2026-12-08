@@ -356,6 +356,7 @@ export const RECIPES = [
   { id: 'bandage', out: 'bandage', qty: 1, cost: 3, label: 'Bandage' },
   { id: 'arrows', out: 'arrows', qty: 15, cost: 2, label: '15 arrows' },
   { id: 'stones', out: 'stones', qty: 15, cost: 2, label: '15 stones' },
+  { id: 'bolas', out: 'bolas', qty: 1, cost: 4, label: 'Bolas' }, // v1.181.0
 ];
 export const scrapCount = (p: Profile) => [...p.stash, ...p.loadout.backpack].reduce((n, x) => n + (x?.def === 'scrap' ? x.qty : 0), 0);
 function takeScrap(p: Profile, n: number) {

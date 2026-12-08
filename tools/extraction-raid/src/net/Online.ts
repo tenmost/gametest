@@ -151,8 +151,9 @@ interface PSnap {
   id: number; slot: number; n: string; p: number[]; v: number[]; y: number; pt: number; c: 0 | 1; g: 0 | 1; hp: number; s: PlayerState['status'];
   d: number; dr: 0 | 1; a: number; sw: number; u: number; cd: number; mc: number; ex: PlayerState['extracting']; z: string | null;
   xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1; /** dungeon entrance countdown (v1.162.0) */ dg?: { id: string; t: number } | null;
+  /** bolas (v1.181.0): tangled, cutting seconds, throw cooldown */ tg?: 0 | 1; ct?: number; tc?: number;
 }
-interface ESnap { id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; at: [number, string, number, number[]] | null }
+interface ESnap { id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; tl?: number; at: [number, string, number, number[]] | null }
 interface ASnap { id: number; o: number; p: number[]; v: number[]; s: 0 | 1; m: string; f: 0 | 1; g: number }
 
 function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
@@ -161,13 +162,14 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
     hp: p.hp, s: p.status, d: r2(p.draw), dr: p.drawing ? 1 : 0, a: p.active, sw: r2(p.swingT), u: r2(p.useT), cd: r2(p.cooldown), mc: r2(p.meleeCd),
     ex: p.extracting ? { id: p.extracting.id, t: r2(p.extracting.t) } : null, z: p.inZone, xa: p.extractedAt, ea: r2(p.endedAt), dc: p.deathCause, kb: p.killedBy, lv: info?.lv ?? 1, ac: info?.acc ? 1 : 0,
     ...(p.portal ? { dg: { id: p.portal.id, t: r2(p.portal.t) } } : {}),
+    ...(p.tangled || p.throwCd > 0 ? { tg: p.tangled ? 1 : 0, ct: r2(p.cutT), tc: r2(p.throwCd) } : {}),
   };
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
-  'dungeonStart', 'dungeonCancel', 'dungeonEnter']); // v1.162.0 (the factory: only the player concerned acts on them)
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 export class HostSession implements Session {
@@ -247,7 +249,7 @@ export class HostSession implements Session {
       const a = e.attack, ai = a ? e.attacks.indexOf(a.def) : -1;
       return {
         id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
-        en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
+        en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, ...((e.tangleT ?? 0) > 0 ? { tl: r2(e.tangleT!) } : {}), at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
       };
     });
     msg.ar = w.arrows.map((a): ASnap => ({ id: a.id, o: a.owner, p: vv(a.pos), v: vv(a.vel), s: a.stuck ? 1 : 0, m: a.ammo ?? 'arrows', f: a.fromEnemy ? 1 : 0, g: a.gravity ?? 1 }));
@@ -407,12 +409,13 @@ export class GuestSession implements Session {
       p.extracting = s.ex; p.portal = s.dg ?? null; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
       if (!(mine && p.status !== 'alive')) { p.status = s.s; p.deathCause = s.dc; }
       if (s.kb !== undefined) p.killedBy = s.kb;
+      p.tangled = !!s.tg; p.cutT = s.ct ?? -1; p.throwCd = s.tc ?? 0;
     }
     for (const s of m.en as ESnap[]) {
       const e = w.ai.byId(s.id);
       if (!e) continue;
       this.eTarget.set(s.id, { pos: toV(s.p), yaw: s.y });
-      e.vel = toV(s.v); e.hp = s.hp; e.state = s.st as any; e.stunT = s.su; e.target = s.tg; e.seesTarget = !!s.se; e.engaged = !!s.en;
+      e.vel = toV(s.v); e.hp = s.hp; e.state = s.st as any; e.stunT = s.su; e.target = s.tg; e.seesTarget = !!s.se; e.engaged = !!s.en; e.tangleT = s.tl ?? 0;
       if (!s.w && e.weapon) e.weapon = null;
       if (s.at && e.attacks[s.at[0]]) {
         const def = e.attacks[s.at[0]];

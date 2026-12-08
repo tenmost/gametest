@@ -49,6 +49,11 @@ export type SimEvent =
   | { type: 'dungeonEnter'; player: number; dungeon: string }
   | { type: 'dungeonCleared'; countdown: number }
   | { type: 'playerKilled'; victim: number; killer: number; weapon: string }
+  // Bolas (v1.181.0)
+  | { type: 'bolasThrown'; owner: number; arrow: number }
+  | { type: 'tangled'; player: number; by: number }
+  | { type: 'untangled'; player: number }
+  | { type: 'enemyTangled'; enemy: number; time: number; by: number }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
   | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
   | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }

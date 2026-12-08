@@ -39,6 +39,10 @@ export const ITEM_ICONS: Record<string, string> = {
     <path d="M22 24 L14 10 M22 24 L36 14" stroke="#9a6a3c" stroke-width="4.5" stroke-linecap="round"/>
     <path d="M14 10 Q26 22 36 14" fill="none" stroke="#d8c7a0" stroke-width="2"/><circle cx="25" cy="18" r="3.5" fill="#8d8d86"/>
     <path d="M9 38 l6 4" stroke="#5a3a20" stroke-width="3"/>`),
+  // v1.181.0 Bolas: three banded leather weights on cords from a centre knot
+  bolas: svg(`<path d="M24 22 Q19 15 14 10 M24 22 Q33 18 38 13 M24 22 Q25 31 23 39" fill="none" stroke="#d9b77c" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="22" r="2.6" fill="#c9a46a"/>
+    ${[[13, 9], [39, 12], [23, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#7b5536" stroke="#4a3020" stroke-width="1.2"/><rect x="${x - 5.5}" y="${y - 1.2}" width="11" height="2.4" fill="#c4462f"/>`).join('')}`),
   stones: svg(`<ellipse cx="17" cy="30" rx="8" ry="6" fill="#9a9a92"/><ellipse cx="31" cy="27" rx="7" ry="5.5" fill="#7f7f78"/>
     <ellipse cx="24" cy="19" rx="6.5" ry="5" fill="#a9a9a1"/>`),
   wood_helmet: svg(`<path d="M12 9 h24 l3 30 h-30 z" fill="#c08a4e" stroke="#7a5428" stroke-width="1.5"/>

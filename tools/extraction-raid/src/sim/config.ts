@@ -61,6 +61,21 @@ export const AXE = {
 export const INTERACT = { range: 2.4 };
 
 export const BANDAGE = { duration: 3, heal: 25 };
+/** Bolas (v1.181.0, Dainis): thrown from the hotbar, no damage. A hit PLAYER stays slow until they press
+ *  E (Interact) and spend `cutTime` seconds cutting it off (standing still, hands busy). A hit ENEMY is
+ *  slowed for `npc[kind]` seconds, then shakes it off (it drops at their feet). */
+export const BOLAS = {
+  speed: 22, gravity: 0.6, lift: 0.03, // throw speed m/s, gravity share, automatic upward lift (rad)
+  throwCd: 1.2, // seconds between throws
+  hitGrow: 0.22, // the spinning cords catch a little wider than an arrow
+  cutTime: 2, // seconds to cut yourself free (after pressing E)
+  slowMul: 0.3, // tangled player: speed × this (no sprint, no jump)
+  npcSlow: 0.25, // tangled enemy: speed × this (still attacks)
+  npc: { scavenger: 3, bandit: 3, elite: 2.5, miniboss: 1.5, boss: 1.2 } as Record<string, number>,
+  /** Where bolas turn up (own random stream). Enemies that carry one throw it (once) and drop the rest. */
+  loot: { spot: 0.08, box: 0.18 },
+  carry: { scavenger: 0.12, bandit: 0.3, elite: 0.4 } as Record<string, number>,
+};
 /** Where bandages turn up in a raid (chances). Rolled with their own random stream, so the rest of the raid's layout is unchanged. */
 export const BANDAGE_LOOT = { spot: 0.22, box: 0.45, enemy: { scavenger: 0.3, bandit: 0.35, elite: 0.5, miniboss: 1, boss: 1 } as Record<string, number> };
 
@@ -104,6 +119,6 @@ export const ECONOMY = {
   /** Given for free whenever a player would enter a raid without any weapon. */
   freeMelee: 'axe',
   /** Item types that count as extraction rewards and go to the stash. Ammo and keys are raid-only. */
-  persistentCategories: ['weapon', 'armor', 'helmet', 'medical', 'material'] as string[], // bandages are kept too
+  persistentCategories: ['weapon', 'armor', 'helmet', 'medical', 'material', 'throwable'] as string[], // bandages + bolas are kept too
 };
 
