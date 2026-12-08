@@ -8,6 +8,12 @@ import type { Box } from './mapData';
 import { type DProp, type DVehicle, type R2, propBoxes, vehicleBoxes } from './district';
 import { buildFbiCamp, type FbiCamp } from './fbiCamp';
 
+export interface ShopClimb {
+  cases: { x: number; z: number; w: number; l: number; h: number; y: number }[];
+  crates: { x: number; z: number; s: number; y: number }[];
+  /** wall-mounted units: x0..x1 sticks out of the west wall (x1 = the wall), y0 = bottom (walk under), y1 = top */
+  units: { kind: 'ac' | 'vent' | 'cab'; x0: number; z0: number; x1: number; z1: number; y0: number; y1: number }[];
+}
 export interface Fire { x: number; z: number; r: number; h: number }
 export interface CrashSite {
   /** Raised concrete forecourt (top at PAD_H) with a kerb. */
@@ -37,6 +43,11 @@ export interface CrashSite {
   area: { min: V3; max: V3 };
   scav: V3[];
   loot: V3[];
+  /** v1.182.0 (Dainis): a hidden way up onto the shop roof along its west wall — no stairs, just things you can
+   *  jump on: FBI cases → crates → an AC unit, a vent box and a meter cabinet bolted to the wall → over the parapet. */
+  climb: ShopClimb;
+  /** The shop roof is solid (walkable) with a low parapet; roof AC units are cover; a red crate + loot up there. */
+  roof: { y: number; parapet: number; ac: [number, number, number, number, number][]; crate: [number, number]; loot: V3[] };
   cases: [number, number][];
   boxes: Box[];
 }
@@ -152,11 +163,40 @@ export function buildCrashSite(hw: number): CrashSite {
   for (const [x0, z0, x1, z1] of tape) boxes.push(B(x0 - 0.08, 0, z0 - 0.08, x1 + 0.08, 2.6, z1 + 0.08, 'tape'));
   boxes.push(...camp.boxes);
 
+  // ---- v1.182.0: the secret roof route (west wall, north end) + the solid roof
+  // Each step rises ≤ 0.86 m (a jump lifts ~1.09 m), the gaps between them are small, and a 1.2 m lane stays free
+  // between the steps and the cordon tape so nobody's way is blocked.
+  const climb: ShopClimb = {
+    cases: [{ x: 47.3, z: 40.05, w: 1.0, l: 0.75, h: 0.45, y: 0 }, { x: 47.3, z: 40.05, w: 0.92, l: 0.68, h: 0.43, y: 0.45 }], // FBI cases, top 0.88
+    crates: [{ x: 47.45, z: 39.05, s: 0.9, y: 0 }, { x: 47.47, z: 39.05, s: 0.84, y: 0.9 }], // two crates, top 1.74
+    units: [
+      { kind: 'ac', x0: 47.1, z0: 37.4, x1: 48, z1: 38.5, y0: 1.98, y1: 2.6 }, // outdoor AC unit on brackets
+      { kind: 'vent', x0: 47.25, z0: 36.3, x1: 48, z1: 37.2, y0: 2.86, y1: 3.45 }, // extractor fan box (the conduit runs into it)
+      { kind: 'cab', x0: 47.3, z0: 35.2, x1: 48, z1: 36.1, y0: 3.72, y1: 4.3 }, // meter cabinet just under the parapet
+    ],
+  };
+  const PARA = 0.45; // parapet (with its cap) above the roof
+  const roof = {
+    y: shop.h, parapet: PARA,
+    ac: [[shop.x0 + 3, shop.z0 + 3, 1.4, 1.0, 0.8], [shop.x0 + 5.2, shop.z0 + 3.2, 1.0, 1.0, 0.6], [shop.x1 - 3, shop.z1 - 2.5, 1.6, 1.2, 0.9], [shop.x0 + 9, shop.z1 - 3, 0.6, 0.6, 1.0]] as [number, number, number, number, number][],
+    crate: [shop.x1 - 2.2, shop.z0 + 2.0] as [number, number], // red crate in the south-east corner, behind the parapet
+    loot: [v3(shop.x0 + 7.4, shop.h, shop.z0 + 5.6), v3(shop.x1 - 5.6, shop.h, shop.z1 - 1.4)],
+  };
+  { const { x0, z0, x1, z1, h } = shop;
+    boxes.push(B(x0, h - 0.3, z0, x1, h, z1)); // roof slab: solid, you can walk on it
+    const t = 0.3; // parapet all round (cap included)
+    boxes.push(B(x0 - 0.1, h, z0 - 0.1, x1 + 0.1, h + PARA, z0 + t), B(x0 - 0.1, h, z1 - t, x1 + 0.1, h + PARA, z1 + 0.1));
+    boxes.push(B(x0 - 0.1, h, z0 + t, x0 + t, h + PARA, z1 - t), B(x1 - t, h, z0 + t, x1 + 0.1, h + PARA, z1 - t));
+    for (const [x, z, w, l, hh] of roof.ac) boxes.push(B(x - w / 2, h, z - l / 2, x + w / 2, h + hh, z + l / 2)); }
+  for (const c of climb.cases) if (c.y === 0) boxes.push(B(c.x - c.w / 2, 0, c.z - c.l / 2, c.x + c.w / 2, climb.cases.filter((q) => Math.hypot(q.x - c.x, q.z - c.z) < 0.1).reduce((m, q) => Math.max(m, q.y + q.h), 0), c.z + c.l / 2));
+  for (const c of climb.crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
+  for (const u of climb.units) boxes.push(B(u.x0, u.y0, u.z0, u.x1, u.y1, u.z1));
+
   const scav = [v3(52, 0, 24.5), v3(56.5, 0, 36.3), v3(67.2, 0, 16.6), v3(74.6, 0, 33.2), v3(49.2, 0, 13.4)];
   // loot: around the camp + inside the shop (on the table, the counter, between the shelves)
   const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(55.2, 0, 27.4), v3(51.0, 0.77, 36.6), v3(50.6, 1.01, 32.75), v3(58, 0, 36.3), v3(59.8, 0, 39.0), v3(50.8, 0, 34.2), v3(60.95, 0.77, 16.85)]; // last = on the tent table
   return {
     pad, shop, shopIn, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, camp, rubble: rub, fires,
-    area: { min: v3(pad[0], 0, pad[1]), max: v3(pad[2], 0, pad[3]) }, scav, loot, cases, boxes,
+    area: { min: v3(pad[0], 0, pad[1]), max: v3(pad[2], 0, pad[3]) }, scav, loot, cases, boxes, climb, roof,
   };
 }

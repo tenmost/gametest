@@ -401,6 +401,8 @@ export function buildRaidMap(): MapData {
   boxes.push(...crash.boxes);
   for (const p of crash.loot) loot.push({ pos: p, tier: 'mid' });
   for (const [x, z] of crash.cases) addContainer(x, z, 'mid');
+  addContainer(crash.roof.crate[0], crash.roof.crate[1], 'high', crash.roof.y, 'crate'); // v1.182.0: red crate on the shop roof
+  for (const p of crash.roof.loot) loot.push({ pos: p, tier: 'mid' });
   // ---- Abandoned repair garage (area 4): south of the east road leg, across from the petrol station
   const garage = buildGarage(W / 2);
   boxes.push(...garage.boxes);

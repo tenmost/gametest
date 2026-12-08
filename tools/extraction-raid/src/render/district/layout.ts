@@ -15,7 +15,7 @@ import { tankGeo } from '../vehicles/tank';
 import { heliFrontGeo, heliRearGeo, bladeGeo, hubGeo, panelGeo } from '../vehicles/heli';
 import type { HeliCrash } from '../../sim/heliCrash';
 import { type Mound, moundY } from '../../sim/vegetation';
-import { type VEmit, outN, carGeo, truckGeo } from '../vehicles/geo';
+import { type VEmit, outN, carGeo, truckGeo, disc } from '../vehicles/geo';
 import { TRUCK_K } from '../../sim/district';
 import { PAL, VR, at } from '../vehicles/regions';
 import { suvGeo, pickupGeo, pumpGeo, pileGeo, chassisGeo, engineGeo, rimStack, skipGeo, caseGeo, barrierGeo, lightTowerGeo, podGeo, dishGeo, hoistGeo, tyreChangerGeo, toolChestGeo, propaneGeo, iceChestGeo, acGeo, awningGeo, partGeo, rectZ, tubePath } from '../vehicles/props';
@@ -671,6 +671,32 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
         const eb = vemit(frame(s.x0 - 0.13, Y0, 36.6, -Math.PI / 2), () => 1);
         softBar(eb, 'x', -0.36, 0.9, -0.12, 0.36, 1.75, 0.12, 0.04, 2, VR.heli); rectZ(eb, -0.15, 1.3, 0.15, 1.6, 0.125, 1, VR.warn);
         tubePath(eb, [[0.2, 1.75, 0], [0.2, H + 0.2 - Y0, 0]], 0.04, 6, VR.dark); tubePath(eb, [[-0.2, 0.9, 0], [-0.2, 0.05, 0]], 0.04, 6, VR.dark);
+      }
+      { // v1.182.0: the secret way up — FBI cases, two crates, then an AC unit, an extractor fan box and a meter
+        // cabinet bolted to the west wall on brackets (collision = sim/crashSite climb; tops match exactly)
+        const K = c.climb, E = vemit(frame(0, 0, 0, 0), () => 1);
+        for (const k of K.cases) caseGeo(vemit(frame(k.x, k.y, k.z, 0.04 - k.y * 0.2), () => 1), k.w, k.l, k.h, k.y > 0);
+        for (const k of K.crates) lbox(frame(k.x, k.y, k.z, k.y ? 0.07 : -0.03), -k.s / 2, 0, -k.s / 2, k.s / 2, k.s, k.s / 2, all('wood', [0.95, 0.85, 0.7]));
+        const brackets = (u: (typeof K.units)[number]) => { // two steel L-brackets under the unit, back to the wall
+          for (const z of [u.z0 + 0.14, u.z1 - 0.14]) {
+            softBar(E, 'x', u.x0 + 0.04, u.y0 - 0.06, z - 0.03, s.x0 - 0.005, u.y0, z + 0.03, 0.008, 1, VR.dark);
+            tubePath(E, [[u.x0 + 0.12, u.y0 - 0.04, z], [s.x0 - 0.01, u.y0 - 0.5, z]], 0.025, 5, VR.dark);
+          }
+        };
+        for (const u of K.units) {
+          const w = s.x0 - u.x0, l = u.z1 - u.z0, h = u.y1 - u.y0, cx = (u.x0 + s.x0) / 2, cz = (u.z0 + u.z1) / 2;
+          brackets(u);
+          if (u.kind === 'ac') acGeo(vemit(frame(cx, u.y0, cz, 0), () => 1), w, l, h);
+          else if (u.kind === 'vent') {
+            softBar(E, 'x', u.x0, u.y0, u.z0, s.x0 - 0.005, u.y1, u.z1, 0.05, 2, VR.paint(6));
+            disc(E, [u.x0 - 0.006, (u.y0 + u.y1) / 2, cz], Math.min(l, h) * 0.38, [-1, 0, 0], VR.dark, 12); // fan
+            for (const dz of [-0.16, 0, 0.16]) softBar(E, 'z', u.x0 - 0.02, (u.y0 + u.y1) / 2 - 0.01, cz + dz - 0.012, u.x0 - 0.008, (u.y0 + u.y1) / 2 + 0.01, cz + dz + 0.012, 0.003, 1, VR.paint(5)); // guard bars
+          } else {
+            softBar(E, 'x', u.x0, u.y0, u.z0, s.x0 - 0.005, u.y1, u.z1, 0.04, 2, VR.heli);
+            softBar(E, 'z', u.x0 - 0.03, u.y0 + h * 0.45, cz + l * 0.3, u.x0 - 0.005, u.y0 + h * 0.62, cz + l * 0.36, 0.008, 1, VR.dark); // handle
+            softBar(E, 'z', u.x0 - 0.02, u.y0 + h * 0.66, cz - l * 0.3, u.x0 - 0.004, u.y0 + h * 0.86, cz - l * 0.02, 0.006, 1, VR.warn); // warning sticker
+          }
+        }
       }
     }
     // ---- canopy: intact west part on pillars, east part broken and leaning onto the saucer
