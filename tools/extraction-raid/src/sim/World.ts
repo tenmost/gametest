@@ -1,5 +1,5 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
-// Designed to run unchanged on a future authoritative server for 4 players.
+// Designed to run unchanged on a future authoritative server for 6 players.
 import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
@@ -235,7 +235,7 @@ export class World {
     for (const e of this.ai.enemies) if (r.next() < (BOLAS.carry[e.kind] ?? 0)) { e.bolas = 1; e.attacks.push(BOLAS_ATTACK); }
   }
 
-  /** Unique spawn per player: up to MAX_PLAYERS (4) players over the map's spawn points (6). */
+  /** Unique spawn per player: up to MAX_PLAYERS (6) players over the map's spawn points (6). */
   freeSlots() {
     const taken = new Set([...this.players.values()].map((p) => p.slot));
     return this.map.spawns.map((s) => s.slot).filter((s) => !taken.has(s));

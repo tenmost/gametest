@@ -14,7 +14,7 @@ import { isFree } from '../sim/physics';
 import { PLAYER } from '../sim/config';
 import type { Session } from './Session';
 
-export const MAX_ONLINE = 4;
+export const MAX_ONLINE = 6;
 const SNAP_HZ = 12, IN_HZ = 15, FULL_EVERY = 2; // seconds between full loot / container / inventory resends
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const vv = (v: V3): [number, number, number] => [r2(v.x), r2(v.y), r2(v.z)];

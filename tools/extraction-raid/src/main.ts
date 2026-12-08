@@ -1,7 +1,7 @@
 import { playIntro, wantIntro } from './ui/Intro';
 import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession, type Session } from './net/Session';
-import { GuestSession, HostSession, OnlineRoom, type GoMsg } from './net/Online';
+import { GuestSession, HostSession, MAX_ONLINE, OnlineRoom, type GoMsg } from './net/Online';
 import { Matchmaker } from './net/Matchmaker';
 import { MatchUI } from './ui/MatchUI';
 import { RAID } from './sim/config';
@@ -470,12 +470,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (mm.active) await mm.stop(); if (room.connected) await room.leave();
     await enterRaid();
   };
-  // Host: START RAID in the room window. Seats: host = player 1, friends 2-4, all spawning on the same side.
-  // Host: countdown over → everyone who made it into the room gets a seat. Host = player 1, the rest 2-4,
+  // Host: START RAID in the room window. Seats: host = player 1, friends 2-6, all spawning on the same side.
+  // Host: countdown over → everyone who made it into the room gets a seat. Host = player 1, the rest 2-6,
   // all spawning on the same side.
   mm.onStartHost = (taken) => {
     if (phase !== 'lobby' || bgHost) return;
-    const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, 4);
+    const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, MAX_ONLINE);
     if (ms.length < 2) { room.leave(); mm.error = 'The other players left. Search again.'; mmPaint(); return; }
     const map = buildRaidMap(), side = Math.random() < 0.5 ? 'north' : 'south';
     const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);

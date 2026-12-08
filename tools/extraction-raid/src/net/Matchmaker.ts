@@ -1,7 +1,7 @@
 // FIND MATCH ONLINE: automatic matchmaking, no codes. Everyone searching sits in one presence channel
 // `ext-mm`. When at least 2 are searching, the one who has searched longest becomes the host: he opens a
 // raid room (OnlineRoom, random code nobody has to type) and starts a 10 s countdown, broadcast every
-// half second with the list of players taken (max 4). More searchers keep joining during the countdown.
+// half second with the list of players taken (max 6). More searchers keep joining during the countdown.
 // At 0 the host starts the raid with everyone who made it into the room; the guests follow its `go`.
 import { MAX_ONLINE, OnlineRoom, newCode } from './Online';
 
