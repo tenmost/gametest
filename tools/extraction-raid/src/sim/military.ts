@@ -17,7 +17,7 @@ import type { Box } from './mapData';
 import { type R2, toWorld, vehicleBoxes } from './district';
 import { type GWall, wallBoxes } from './garage';
 
-export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail' | 'crate' | 'tank' | 'barrel' | 'rocket';
+export type MLook = 'fence' | 'concrete' | 'metal' | 'wood' | 'sand' | 'olive' | 'truck' | 'canvas' | 'step' | 'barrier' | 'dark' | 'van' | 'leg' | 'ladder' | 'boom' | 'rail' | 'crate' | 'tank' | 'barrel' | 'rocket' | 'pole' | 'tent' | 'booth' | 'hedgehog' | 'target' | 'cans' | 'sacks' | 'ammo' | 'fuel';
 /** Cartoon supply crate (drawn by the toon kit): centre, size, what it stands on; army = painted green, else wood. */
 export interface MCrate { x: number; z: number; s: number; y: number; army: boolean }
 /** Parked tank (look only, solid hull + turret): local +z = nose; turret turned by `gun` (radians). */
@@ -40,6 +40,28 @@ export interface Military {
   hq: { x0: number; z0: number; x1: number; z1: number; floor: number; slab: number; top: number; t: number; bay: [number, number]; bayTop: number;
     hole: R2; balcony: R2; van: { x: number; z: number; yaw: number } };
   net: { x0: number; z0: number; x1: number; z1: number; y: number };
+  /** v1.152.0 (Dainis: "the base looks empty"): life in the yard — all solid. */
+  nets: { x0: number; z0: number; x1: number; z1: number; y: number }[];
+  /** Wall openings of both buildings (doors y0 = 0, windows) — the renderer frames them. */
+  openings: { axis: 'x' | 'z'; at: number; a: number; b: number; y0: number; y1: number }[];
+  /** A-frame army tents (closed), local +z = door end. */
+  tents: { x: number; z: number; yaw: number; w: number; l: number; h: number }[];
+  /** Checkpoint booth just inside the gate. */
+  booth: { x0: number; z0: number; x1: number; z1: number; h: number };
+  hedgehogs: { x: number; z: number; yaw: number }[];
+  flag: { x: number; z: number; h: number };
+  targets: { x: number; z: number; yaw: number }[];
+  /** Jerry-can rows (n cans side by side along local x). */
+  cans: { x: number; z: number; yaw: number; n: number }[];
+  /** Pallets of sandbag sacks / supplies. */
+  sacks: { x: number; z: number; yaw: number; n: number }[];
+  /** Olive ammo cases stacked (n high). */
+  ammo: { x: number; z: number; yaw: number; n: number }[];
+  /** Horizontal fuel tank on saddles, along local z. */
+  fuel: { x: number; z: number; yaw: number; len: number; r: number };
+  lights: [number, number][];
+  helipad: { x: number; z: number; r: number };
+  jeeps: { x: number; z: number; yaw: number }[];
   trucks: { x: number; z: number; yaw: number }[];
   crates: MCrate[];
   tank: { x: number; z: number; yaw: number; gun: number };
@@ -115,7 +137,8 @@ export function buildMilitary(hw: number): Military {
     [X0, Z0, X0, Z1],
   ];
   const sandbags: R2[] = [
-    [-66.6, 16.5, -62.9, 17.4], [-55.1, 16.5, -51.4, 17.4], // either side behind the gate
+    [-66.6, 16.5, -62.9, 17.4], // west side behind the gate (east side: the checkpoint booth)
+    [-46.9, 58.0, -43.3, 58.8], [-46.9, 63.6, -43.3, 64.4], // round the ammo dump (north-east)
     [-59.6, 40.9, -55.6, 41.8], // in front of the command building, west
   ];
   const rings = [{ x: -66.0, z: 34.5, r: 2.0, h: 1.3, gap: Math.PI * 0.8, gw: 0.5 }, { x: -50.5, z: 61.6, r: 2.0, h: 1.3, gap: -Math.PI / 2, gw: 0.5 }];
@@ -129,7 +152,7 @@ export function buildMilitary(hw: number): Military {
     hole: [-74.85, 58.4, -73.35, 64.2] as R2, balcony: [-71.4, 51.3, -63.8, 53] as R2, van: { x: -67.6, z: 60.6, yaw: Math.PI } };
   const net = { x0: -67, z0: 22.2, x1: -59.6, z1: 28.4, y: 2.75 };
   const trucks = [{ x: -51.2, z: 30.4, yaw: 0.14 }, { x: -52.6, z: 57.2, yaw: Math.PI / 2 }];
-  const barrels: [number, number][] = [[-45.6, 55.6], [-45.0, 56.1], [-79.4, 54.0], [-78.8, 54.5], [-79.5, 54.9], [-60.4, 27.6], [-61.0, 27.8], [-43.0, 66.6], [-42.9, 67.3], [-54.6, 25.4], [-54.0, 25.8], [-79.3, 16.0]];
+  const barrels: [number, number][] = [[-76.4, 46.2], [-75.8, 46.6], [-77.0, 45.6], [-45.6, 55.6], [-45.0, 56.1], [-79.4, 54.0], [-78.8, 54.5], [-79.5, 54.9], [-60.4, 27.6], [-61.0, 27.8], [-43.0, 66.6], [-42.9, 67.3], [-54.6, 25.4], [-54.0, 25.8], [-79.3, 16.0]];
   // supply crates (v1.119.0, Dainis: "too small to hide behind"): chunky cartoon crates 1.1 / 1.5 m, stacked
   const L = 1.5, M = 1.1, S = 0.8, crates: MCrate[] = [];
   const put = (x: number, z: number, sz: number, on = 0, army = true) => crates.push({ x, z, s: sz, y: on, army });
@@ -142,6 +165,7 @@ export function buildMilitary(hw: number): Military {
   put(-45.6, 45.0, S, 0, false); put(-45.6, 45.85, S); // inside the command building
   put(-71.9, 66.0, M); put(-70.3, 66.1, S, 0, false); put(-61.5, 54.5, S); // two-storey building, ground floor
   put(-66.7, 62.1, S, 4.3, false); put(-65.0, 62.1, M, 4.3); // ... upstairs (on the first-floor slab, y = hq.slab)
+  put(-45.1, 60.4, M); put(-45.15, 60.45, S, M, false); put(-44.4, 62.3, S); // ammo dump (between its sandbag walls)
   const tank = { x: -73.5, z: 36.6, yaw: Math.PI, gun: -0.75 }; // nose south, gun turned toward the gate
   const rocket = { x: -55.0, z: 65.3, yaw: -Math.PI / 2, len: 5.2 }; // on a trailer along the north fence, nose west
 
@@ -167,12 +191,17 @@ export function buildMilitary(hw: number): Military {
     add(B(t.x - h - 0.35, t.roof, t.z - h - 0.35, t.x + h + 0.35, t.roof + 0.25, t.z + h + 0.35), 'fence'); // roof
   }
   // ---- the two-storey building: walls with the garage bay, doors and windows on both floors
+  const openings: Military['openings'] = [{ axis: 'x', at: P.z0, a: P.door[0], b: P.door[1], y0: 0, y1: 2.3 }];
+  const wallRunO = (axis: 'x' | 'z', at: number, a: number, b: number, y0: number, y1: number, t: number, gaps: [number, number, number, number][]) => {
+    for (const g of gaps) openings.push({ axis, at, a: g[0], b: g[1], y0: g[2], y1: g[3] });
+    return wallRun(axis, at, a, b, y0, y1, t, gaps);
+  };
   { const H = hq, T = H.t, U = H.slab, W0 = U + 1.0, W1 = U + 2.25, w0 = 1.0, w1 = 2.25;
     for (const b of [
-      ...wallRun('x', H.z0, H.x0, H.x1, 0, H.top, T, [[H.bay[0], H.bay[1], 0, H.bayTop], [-62.6, -60.4, w0, w1], [-68.6, -66.6, U, U + 2.3], [-74, -72, W0, W1], [-62.6, -60.4, W0, W1]]), // south: bay, balcony door, windows
-      ...wallRun('x', H.z1, H.x0, H.x1, 0, H.top, T, [[-70.4, -68.4, w0, w1], [-64, -62, W0, W1], [-70.4, -68.4, W0, W1]]), // north
-      ...wallRun('z', H.x1, H.z0, H.z1, 0, H.top, T, [[63.6, 65.8, 0, 2.3], [56, 58, w0, w1], [55.6, 57.6, W0, W1], [61.4, 63.4, W0, W1]]), // east: side door + windows
-      ...wallRun('z', H.x0, H.z0, H.z1, 0, H.top, T, [[55, 57, W0, W1], [64.5, 66.3, W0, W1]]), // west
+      ...wallRunO('x', H.z0, H.x0, H.x1, 0, H.top, T, [[H.bay[0], H.bay[1], 0, H.bayTop], [-62.6, -60.4, w0, w1], [-68.6, -66.6, U, U + 2.3], [-74, -72, W0, W1], [-62.6, -60.4, W0, W1]]), // south: bay, balcony door, windows
+      ...wallRunO('x', H.z1, H.x0, H.x1, 0, H.top, T, [[-70.4, -68.4, w0, w1], [-64, -62, W0, W1], [-70.4, -68.4, W0, W1]]), // north
+      ...wallRunO('z', H.x1, H.z0, H.z1, 0, H.top, T, [[63.6, 65.8, 0, 2.3], [56, 58, w0, w1], [55.6, 57.6, W0, W1], [61.4, 63.4, W0, W1]]), // east: side door + windows
+      ...wallRunO('z', H.x0, H.z0, H.z1, 0, H.top, T, [[55, 57, W0, W1], [64.5, 66.3, W0, W1]]), // west
     ]) add(b, 'concrete');
     // first-floor slab with the stair hole
     const [hx0, hz0, hx1, hz1] = H.hole, ix0 = H.x0 + T / 2, ix1 = H.x1 - T / 2, iz0 = H.z0 + T / 2, iz1 = H.z1 - T / 2;
@@ -218,7 +247,32 @@ export function buildMilitary(hw: number): Military {
   // the tank: hull (tracks + body) + turret are solid; the gun is above head height
   add(obb(tank.x, tank.z, TANK.hw, TANK.hl, tank.yaw, 0, TANK.hull, 0.02), 'tank');
   { const [tx, tz] = toWorld(tank.x, tank.z, tank.yaw, 0, TANK.turret.z), r = TANK.turret.r; add(B(tx - r, TANK.turret.y0, tz - r, tx + r, TANK.turret.y1, tz + r), 'tank'); }
-  for (const [x, z] of [[-79.6, 14.8], [-43.0, 71.2], [-79.6, 46.0]]) add(B(x - 0.12, 0, z - 0.12, x + 0.12, 6.4, z + 0.12), 'metal'); // flood lights
+  const lights: [number, number][] = [[-79.6, 14.8], [-43.0, 71.2], [-79.6, 46.0], [-42.6, 42.0]];
+  for (const [x, z] of lights) add(B(x - 0.12, 0, z - 0.12, x + 0.12, 6.4, z + 0.12), 'pole'); // flood lights
+  // ---- v1.152.0: a lived-in yard (Dainis: "it feels like nothing is there")
+  const nets = [net, { x0: -53.7, z0: 26.4, x1: -48.6, z1: 35.0, y: 3.7 }]; // second net over the truck by the command building
+  for (const [x, z] of [[nets[1].x0, nets[1].z0], [nets[1].x1, nets[1].z0], [nets[1].x0, nets[1].z1], [nets[1].x1, nets[1].z1]]) add(B(x - 0.06, 0, z - 0.06, x + 0.06, nets[1].y, z + 0.06), 'metal');
+  const tents = [{ x: -77.2, z: 29.5, yaw: Math.PI / 2, w: 3.2, l: 4.4, h: 2.5 }, { x: -44.9, z: 25.6, yaw: Math.PI, w: 3.0, l: 4.4, h: 2.4 }];
+  for (const t of tents) add(obb(t.x, t.z, t.w / 2, t.l / 2, t.yaw, 0, t.h, 0.02), 'tent');
+  const booth = { x0: -52.9, z0: 16.6, x1: -50.7, z1: 18.8, h: 2.7 };
+  add(B(booth.x0, 0, booth.z0, booth.x1, booth.h, booth.z1), 'booth');
+  const hedgehogs = [{ x: -70.0, z: 19.6, yaw: 0.4 }, { x: -50.6, z: 24.6, yaw: -0.3 }, { x: -68.2, z: 21.4, yaw: 1.1 }];
+  for (const h of hedgehogs) add(B(h.x - 0.62, 0, h.z - 0.62, h.x + 0.62, 1.25, h.z + 0.62), 'hedgehog');
+  const flag = { x: -58.4, z: 43.2, h: 7.2 };
+  add(B(flag.x - 0.09, 0, flag.z - 0.09, flag.x + 0.09, flag.h, flag.z + 0.09), 'pole');
+  const targets = [{ x: -50.8, z: 70.9, yaw: Math.PI }, { x: -49.0, z: 70.9, yaw: Math.PI }];
+  for (const t of targets) add(B(t.x - 0.65, 0, t.z - 0.1, t.x + 0.65, 1.9, t.z + 0.1), 'target');
+  const cans = [{ x: -56.4, z: 34.8, yaw: 0.2, n: 4 }, { x: -78.0, z: 44.3, yaw: 0, n: 3 }, { x: -60.9, z: 56.0, yaw: Math.PI / 2, n: 3 }];
+  for (const c of cans) add(obb(c.x, c.z, c.n * 0.1 + 0.02, 0.27, c.yaw, 0, 0.5, 0.0), 'cans');
+  const sacks = [{ x: -77.0, z: 22.8, yaw: 0, n: 3 }, { x: -62.4, z: 23.3, yaw: 0.0, n: 2 }];
+  for (const k of sacks) add(obb(k.x, k.z, 0.62, 0.52, k.yaw, 0, 0.14 + k.n * 0.24, 0.02), 'sacks');
+  const ammo = [{ x: -43.6, z: 60.3, yaw: 0, n: 3 }, { x: -43.6, z: 61.6, yaw: 0, n: 2 }, { x: -46.4, z: 62.5, yaw: Math.PI / 2, n: 2 }, { x: -77.6, z: 50.0, yaw: 0.3, n: 2 }];
+  for (const a of ammo) add(obb(a.x, a.z, 0.5, 0.28, a.yaw, 0, a.n * 0.42, 0.0), 'ammo');
+  const fuel = { x: -78.0, z: 40.4, yaw: 0, len: 5.0, r: 0.78 };
+  add(obb(fuel.x, fuel.z, fuel.r, fuel.len / 2 + 0.1, fuel.yaw, 0, 0.55 + 2 * fuel.r, 0.0), 'fuel');
+  const helipad = { x: -65.5, z: 46.4, r: 3.3 };
+  const jeeps = [{ x: -72.4, z: 50.4, yaw: Math.PI / 2 }];
+  for (const j of jeeps) for (const b of vehicleBoxes({ kind: 'suv', x: j.x, z: j.z, yaw: j.yaw, color: [0.5, 0.7, 0.3], rust: 0 })) add(b, 'van');
 
   const guards = [v3(-59.5, 0, 33), v3(-48.5, 0, 41), v3(-66.5, 0, 47.5)];
   const sentries = towers.filter((t) => t.crew).map((t) => v3(t.x, t.deck, t.z));
@@ -238,6 +292,7 @@ export function buildMilitary(hw: number): Military {
 
   return {
     yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, crates, tank, rocket,
+    nets, openings, tents, booth, hedgehogs, flag, targets, cans, sacks, ammo, fuel, lights, helipad, jeeps,
     area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
   };
 }

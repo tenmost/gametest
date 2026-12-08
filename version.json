@@ -1,6 +1,18 @@
 {
-  "current": "1.151.0",
+  "current": "1.152.0",
   "releases": [
+    {
+      "v": "1.152.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "A busy military base",
+      "new": [
+        "The military base buildings got the bright cartoon look: warm walls, green roofs, white corners and green window frames.",
+        "Sandbags are real round bags now.",
+        "The yard is full of life: a helipad, two army tents, a checkpoint booth at the gate, a flag, a fuel tank, an army jeep, an ammo dump behind sandbags, jerry cans, anti-tank hedgehogs, shooting targets, a second camo net over a truck, flood lights, parking bays, mud and tyre tracks."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.151.0",
       "game": "extraction-raid",

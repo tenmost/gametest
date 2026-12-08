@@ -850,7 +850,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
   if (crash) crashGeo(crash);
   if (garage) garageGeo(garage, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality, vemit });
   if (garage?.scrap) scrapGeo(garage);
-  if (military) militaryGeo(military, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
+  if (military) militaryGeo(military, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality, vemit });
 
   let tris = 0, verts = 0;
   for (const b of bufs.values()) { tris += b.i.length / 3; verts += b.verts; }

@@ -371,7 +371,7 @@ export class DepotView {
       ...(map.garage?.stacks.slice(0, -1).filter((q) => q.kind === 'crate').flatMap((q) => { const s = Math.min(q.x1 - q.x0, q.z1 - q.z0), n = q.h > 1.25 ? 2 : 1, h = q.h / n;
         return Array.from({ length: n }, (_, i) => ({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2, s: Math.min(s, h), y: i * h, army: false })); }) ?? [])]; // + the helicopter's spilled cargo (v1.148.0) + scrap yard (v1.149.0)
     if (cr?.length) {
-      const k = militaryCrates(cr, map.garage?.scrap?.pallets ?? [], map.garage?.scrap?.racks ?? []);
+      const k = militaryCrates(cr, [...(map.garage?.scrap?.pallets ?? []), ...(map.military?.sacks ?? []).map((q) => ({ x: q.x, z: q.z, n: 1 }))], map.garage?.scrap?.racks ?? []);
       for (const [m, b] of k.bufs) {
         let o = all.get(m); if (!o) all.set(m, (o = { p: [], n: [], uv: [], c: [], i: [] }));
         const base = o.p.length / 3, cat = (to: number[], from: number[]) => { for (const v of from) to.push(v); };
