@@ -129,11 +129,12 @@ const fm = buildFreezerMap(), S = freezerSpec();
   ok(!w.clear && w.dungeonTally()!.guards === 5 && w.dungeonTally()!.boss === 0, 'guards down, Butcher alive: not cleared');
   w.ai.damage(foes.find((x) => x.tag === 'frost_butcher')!, p, 99999, 'body');
   let ev = run(w, 0.2);
-  ok(ev.some((e) => e.type === 'dungeonCleared' && e.countdown === 10), 'all down → FREEZER CLEARED, 10 s');
+  ok(ev.some((e) => e.type === 'dungeonCleared' && e.countdown === 0), 'all down → FREEZER CLEARED, no automatic exit');
   const t = w.raidTimeLeft; run(w, 4);
   ok(w.raidTimeLeft === t && p.status === 'alive', 'timer stopped, still looting');
-  ev = run(w, 7);
-  ok(p.status === 'extracted' && p.extractedAt === 'Abandoned Freezer', 'automatic extraction after 10 s');
+  ev = run(w, 120);
+  ok(p.status === 'alive', 'two minutes later: still there, nothing leaves on its own');
+  ok(w.leaveDungeon(p.id) && p.status === 'extracted' && p.extractedAt === 'Abandoned Freezer', 'LEAVE NOW: extracted when the player chooses');
 }
 {
   const w = new World(fm, 8); const p = w.addPlayer(1, 0, null); w.raidTimeLeft = 0.5; run(w, 1);

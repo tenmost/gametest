@@ -114,12 +114,13 @@ const atEntrance = (w: World, id: number) => { const p = w.players.get(id)!; p.p
   ok(!w.clear && !ev.some((e) => e.type === 'dungeonCleared') && w.dungeonTally()!.guards === 5 && w.dungeonTally()!.boss === 0, 'guards down: 5/5, boss 0/1 — not cleared yet');
   w.ai.damage(boss[0], p, 99999, 'body');
   ev = run(w, 0.2);
-  ok(ev.some((e) => e.type === 'dungeonCleared' && e.countdown === 10) && !!w.clear, 'all six down → FACTORY CLEARED, 10 s countdown');
+  ok(ev.some((e) => e.type === 'dungeonCleared' && e.countdown === 0) && !!w.clear, 'all six down → FACTORY CLEARED, no automatic exit');
   const tl1 = w.raidTimeLeft; run(w, 3);
   ok(w.raidTimeLeft === tl1 && tl1 < tl0, 'the dungeon timer stops');
   ok(p.status === 'alive', 'you can still loot during the countdown');
-  ev = run(w, 7.5);
-  ok(p.status === 'extracted' && p.extractedAt === 'Abandoned Factory' && ev.some((e) => e.type === 'raidEnded' && e.outcome === 'extracted'), 'after 10 s: extracted automatically');
+  ev = run(w, 120);
+  ok(p.status === 'alive', 'two minutes later: still there, nothing leaves on its own');
+  ok(w.leaveDungeon(p.id) && p.status === 'extracted' && p.extractedAt === 'Abandoned Factory' && w.events.some((e) => e.type === 'raidEnded' && e.outcome === 'extracted'), 'LEAVE NOW: extracted when the player chooses');
 }
 {
   // time out → MIA (failed raid rules)

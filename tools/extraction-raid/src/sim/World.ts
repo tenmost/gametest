@@ -161,13 +161,21 @@ export class World {
     if (!this.clear) {
       const foes = this.ai.enemies.filter((e) => e.tag === dg.guardTag || e.tag === dg.bossTag);
       if (foes.length && foes.every((e) => e.state === 'dead')) {
-        this.clear = { t: DUNGEONS[dg.id]?.clearCountdown ?? 10 };
+        this.clear = { t: DUNGEONS[dg.id]?.clearCountdown ?? 0 };
         this.events.push({ type: 'dungeonCleared', countdown: this.clear.t });
       }
       return;
     }
+    if (!(DUNGEONS[dg.id]?.clearCountdown > 0)) return; // no timer: take your time, leave when you want
     this.clear.t = Math.max(0, this.clear.t - dt);
-    if (this.clear.t === 0) for (const p of this.players.values()) if (p.status === 'alive') { p.extractedAt = DUNGEONS[dg.id]?.name ?? 'Dungeon'; this.endRaid(p, 'extracted'); }
+    if (this.clear.t === 0) for (const p of this.players.values()) if (p.status === 'alive') this.leaveDungeon(p.id);
+  }
+  /** v1.184.0: after the clear the player loots in peace and leaves when they want (X / LEAVE NOW). */
+  leaveDungeon(id: number) {
+    const dg = this.map.dungeon, p = this.players.get(id);
+    if (!dg || !this.clear || !p || p.status !== 'alive') return false;
+    p.extractedAt = DUNGEONS[dg.id]?.name ?? 'Dungeon'; this.endRaid(p, 'extracted');
+    return true;
   }
   /** Dungeon guards / boss still standing: [guards down, guards, boss down, bosses]. */
   dungeonTally() {

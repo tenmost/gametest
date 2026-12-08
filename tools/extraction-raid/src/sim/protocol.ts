@@ -48,6 +48,7 @@ export type SimEvent =
   | { type: 'dungeonCancel'; player: number; dungeon: string; reason: string }
   | { type: 'dungeonEnter'; player: number; dungeon: string }
   | { type: 'dungeonCleared'; countdown: number }
+  | { type: 'dungeonAlarm'; player: number }
   | { type: 'playerKilled'; victim: number; killer: number; weapon: string }
   // Bolas (v1.181.0)
   | { type: 'bolasThrown'; owner: number; arrow: number }

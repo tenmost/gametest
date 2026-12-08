@@ -57,6 +57,9 @@ export class EnemySystem {
   enemies: Enemy[] = [];
   nav: NavGrid;
   private pathsThisTick = 0;
+  /** v1.184.0 (Dainis: "dungeons must be hard"): once one dungeon enemy goes after a player, the alarm is up — every
+   *  enemy there (boss too) leaves its post and hunts that player down, always knowing where they are. */
+  hunt: number | null = null;
   stats = { thinks: 0, losChecks: 0, paths: 0 };
 
   constructor(private w: World, private rng: Rng) {
@@ -455,14 +458,29 @@ export class EnemySystem {
   private setState(e: Enemy, s: AIState) {
     if (e.state === s) return;
     e.state = s; e.stateT = 0; e.path = []; e.pathGoal = null; e.lookT = 0;
-    if (s === 'chase') { e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction); }
+    if (s === 'chase') { e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction); if (e.target !== null) this.raiseAlarm(e.target); }
     if (s === 'return' || s === 'guard' || s === 'patrol') e.engaged = false;
   }
 
+  /** Dungeon alarm: everyone hunts this player (no territories, no leash, no giving up). */
+  private raiseAlarm(pid: number) {
+    if (!this.w.map.dungeon || this.hunt !== null) return;
+    const p = this.w.players.get(pid);
+    if (!p || p.status !== 'alive') return;
+    this.hunt = pid;
+    this.w.pushEvent({ type: 'dungeonAlarm', player: pid });
+    const now = this.w.elapsed;
+    for (const o of this.enemies) {
+      if (o.state === 'dead') continue;
+      o.target = pid; o.awareness = 1.2; o.lastKnown = copy(p.pos); o.lastSeen = now; o.cover = null;
+      this.setState(o, 'chase');
+    }
+  }
   private inTerritory(e: Enemy, p: V3, margin = 0) {
     return !e.territory || inTerritory(e.territory, p, margin);
   }
   private leashOk(e: Enemy, p: V3) {
+    if (this.hunt !== null) return true; // dungeon alarm: they follow you anywhere
     // v1.180.0: an area's enemies may chase a little way out of it (Territory.pursue) — no more safe sniping from the road
     return e.territory ? this.inTerritory(e, p, e.territory.pursue ?? 0) : d2(p, e.home) <= e.type.leash;
   }
@@ -494,6 +512,14 @@ export class EnemySystem {
       }
     } else if (e.state !== 'chase') e.awareness = Math.max(0, e.awareness - dt * 0.15);
 
+    if (this.hunt !== null) { // dungeon alarm: they always know where you are and keep coming
+      const h = this.w.players.get(this.hunt);
+      if (!h || h.status !== 'alive') this.hunt = null;
+      else {
+        e.target = h.id; e.lastKnown = copy(h.pos); e.lastSeen = now; e.awareness = 1.2;
+        if (e.state !== 'chase') this.setState(e, 'chase');
+      }
+    }
     const target = e.target !== null ? this.w.players.get(e.target) : undefined;
     if (target && target.status !== 'alive') { e.target = null; this.setState(e, 'return'); }
 
@@ -706,10 +732,11 @@ export class EnemySystem {
     // Re-plan when the goal moved or the path is used up (budgeted per tick).
     const needPath = !e.pathGoal || d2(e.pathGoal, goal) > 2.5 || e.pathI >= e.path.length;
     if (needPath) {
-      if (this.nav.lineWalkable(e.pos, goal)) { e.path = [copy(goal)]; e.pathI = 0; e.pathGoal = copy(goal); }
+      const stuck = (e.stuckN ?? 0) >= 1; // caught on a corner: follow the cells exactly
+      if (!stuck && this.nav.lineWalkable(e.pos, goal)) { e.path = [copy(goal)]; e.pathI = 0; e.pathGoal = copy(goal); }
       else if (this.pathsThisTick < AI_LOD.maxPathsPerTick) {
         this.pathsThisTick++; this.stats.paths++;
-        const p = this.nav.findPath(e.pos, goal, e.lod === 'near' ? 6000 : 3000);
+        const p = this.nav.findPath(e.pos, goal, e.lod === 'near' ? 6000 : 3000, stuck);
         e.path = p ?? []; e.pathI = 0; e.pathGoal = copy(goal);
         if (!p) { e.vel = v3(); if (e.state !== 'chase') this.setState(e, 'return'); return; }
       } else if (!e.path.length) return; // wait for a path next tick
@@ -873,17 +900,18 @@ export class EnemySystem {
     if (attacker) {
       e.awareness = 1.2;
       e.target = attacker.id;
+      this.raiseAlarm(attacker.id); // dungeon: one hit and everyone comes
       const sees = this.canSee(e, attacker);
       e.lastKnown = sees ? copy(attacker.pos) : this.fuzz(attacker.pos, 3);
       e.lastSeen = now;
       // Anti-cheese: hit from outside its territory and can't hit back → fall back to cover and heal.
-      if (e.territory && !this.inTerritory(e, attacker.pos, 1 + (e.territory.pursue ?? 0))) {
+      if (this.hunt === null && e.territory && !this.inTerritory(e, attacker.pos, 1 + (e.territory.pursue ?? 0))) {
         const canShoot = e.attacks.some((a) => a.kind === 'ranged' && d2(e.pos, attacker.pos) <= a.range) && sees;
         if (!canShoot && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
       }
       // Cowardly categories run for cover when badly hurt.
       const flee = e.type.combat.fleeHp;
-      if (flee && e.hp < e.maxHp * flee && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
+      if (flee && this.hunt === null && e.hp < e.maxHp * flee && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
       if (e.state !== 'retreat') this.setState(e, 'chase');
     }
     return { dealt: ar.damage, absorbed: ar.absorbed, killed: false };

@@ -89,7 +89,8 @@ export class NavGrid {
   }
 
   /** A* path from a to b (8-directional, no corner cutting), smoothed. null if none within the budget. */
-  findPath(a: V3, b: V3, maxExpand = 5000): V3[] | null {
+  /** raw = every cell centre, no string-pulling (for big bodies that got stuck on a corner). */
+  findPath(a: V3, b: V3, maxExpand = 5000, raw = false): V3[] | null {
     const sa = this.nearestWalkable(a.x, a.z, 3), sb = this.nearestWalkable(b.x, b.z, 4);
     if (!sa || !sb) return null;
     const start = this.idx(sa.x, sa.z), goal = this.idx(sb.x, sb.z);
@@ -139,6 +140,7 @@ export class NavGrid {
     const cells: V3[] = [];
     for (let k = goal; k !== -1; k = this.from[k]) cells.push(this.center(k));
     cells.reverse();
+    if (raw) return cells;
     // String-pulling: skip waypoints while the straight line stays walkable.
     const out: V3[] = [];
     let anchor = v3(a.x, 0, a.z);

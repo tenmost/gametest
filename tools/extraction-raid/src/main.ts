@@ -513,6 +513,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     closedByEsc = false;
   };
   touch.onBag = () => inv.toggle(true);
+  hud.onLeave = () => { if (session && playing && !raidOver && world?.clear) world.leaveDungeon(me.id); };
   inv.onCustomize = () => {
     touch.releaseAll(); touch.show(false); input.reset();
     editHud(() => touch.show(isTouch() && !raidOver && !inv.open));
@@ -523,6 +524,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); if (!e.repeat) inv.toggle(); }
     else if (e.code === 'Escape' && inv.open) { closedByEsc = true; inv.toggle(false); }
     else if (e.code === 'KeyH' && !e.repeat) session.inventoryAction({ type: 'quickHeal' });
+    else if (e.code === 'KeyX' && !e.repeat && world?.clear) world.leaveDungeon(me.id);
     else if (!e.repeat) dev?.key(e.code); // developer-only shortcuts
   });
   // Adapt controls to the input actually being used: touch shows joystick/buttons, mouse/keyboard hides them.
@@ -633,6 +635,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (e.type === 'dungeonStart') { tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'}`, 2.5); continue; }
       if (e.type === 'dungeonCancel' && e.player !== session!.localId) continue;
       if (e.type === 'dungeonCancel') { hud.message(`Transfer cancelled: ${e.reason}`, 2); continue; }
+      if (e.type === 'dungeonAlarm') { if (e.player === me.id) hud.message('They know you\'re here! Everyone is coming for you', 3); continue; }
       if (e.type === 'dungeonCleared') { hud.message(`${DUNGEONS[world.map.dungeon?.id ?? '']?.short ?? 'Dungeon'} cleared! Grab the loot`, 2.5); continue; }
       if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon); return; } continue; }
       if (e.type === 'playerKilled') {
@@ -736,6 +739,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       : ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);
     const tally = world.dungeonTally();
     { const dd = DUNGEONS[world.map.dungeon?.id ?? ''];
+      hud.touchMode = isTouch();
       hud.setDungeon(tally ? { ...tally, name: dd?.name, short: dd?.short, foes: dd?.foes, clearT: world.clear ? world.clear.t : null } : null); }
     minimap.update(dt);
     hud.update(dt);

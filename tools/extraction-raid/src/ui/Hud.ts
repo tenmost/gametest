@@ -104,8 +104,12 @@ export class Hud {
   }
   /** Dungeon objective tracker + FACTORY CLEARED banner (v1.162.0). */
   private dgTrack = this.el('dgTrack'); private dgBanner = this.el('dgBanner'); private lastDg = '';
+  /** Tapped LEAVE NOW on the cleared banner (touch; on a computer the X key). */
+  onLeave: (() => void) | null = null;
+  touchMode = false;
+  private clearAt?: number;
   setDungeon(d: { name?: string; short?: string; foes?: string; guards: number; guardsAll: number; boss: number; bossAll: number; clearT: number | null } | null) {
-    const key = d ? `${d.guards}/${d.boss}/${d.clearT === null ? '' : Math.ceil(d.clearT)}` : '';
+    const key = d ? `${d.guards}/${d.boss}/${d.clearT === null ? '' : Math.ceil(d.clearT)}/${this.touchMode}` : '';
     if (key === this.lastDg) return;
     this.lastDg = key;
     this.dgTrack.classList.toggle('show', !!d);
@@ -113,7 +117,14 @@ export class Hud {
     if (!d) return;
     const row = (t: string, n: number, all: number) => `<div class="${n >= all ? 'done' : ''}"><i>${n >= all ? '✓' : ''}</i>${t}: <b>${n}/${all}</b></div>`;
     this.dgTrack.innerHTML = `<h4>${d.name ?? 'Abandoned Factory'}</h4>${row(d.foes === 'enemy' ? 'Enemies eliminated' : 'Guards eliminated', d.guards, d.guardsAll)}${row('Boss eliminated', d.boss, d.bossAll)}`;
-    if (d.clearT !== null) this.dgBanner.innerHTML = `<b>${d.short ?? 'FACTORY'} CLEARED</b><span>Automatic extraction in ${Math.ceil(d.clearT)} second${Math.ceil(d.clearT) === 1 ? '' : 's'}.</span>`;
+    if (d.clearT !== null) {
+      const n = Math.ceil(d.clearT);
+      if (this.clearAt === undefined) { this.clearAt = performance.now(); setTimeout(() => { this.lastDg = ''; }, 4100); }
+      this.dgBanner.classList.toggle('small', performance.now() - this.clearAt > 4000);
+      this.dgBanner.innerHTML = `<b>${d.short ?? 'FACTORY'} CLEARED</b><span>${n > 0 ? `Grab the loot · leaving in ${n} s` : 'Take your time · leave when you are ready'}</span>`
+        + `<button type="button" class="dgLeave">${this.touchMode ? 'LEAVE NOW' : '[X] Leave now'}</button>`;
+      (this.dgBanner.querySelector('.dgLeave') as HTMLElement).onpointerup = (e) => { e.stopPropagation(); this.onLeave?.(); };
+    } else this.clearAt = undefined;
   }
   update(dt: number) {
     if (this.hitT > 0 && (this.hitT -= dt) <= 0) this.hit.className = '';

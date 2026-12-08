@@ -18,6 +18,7 @@ export interface DungeonDef {
   /** dungeon timer (seconds); the main raid's timer does not carry over */
   duration: number;
   /** seconds from "cleared" to the automatic extraction */
+  /** seconds until the automatic exit after the clear; 0 = none, the player leaves with X / LEAVE NOW (v1.184.0) */
   clearCountdown: number;
   /** on the loading screen */
   tagline: string;
@@ -51,7 +52,7 @@ export interface DungeonDef {
 export const DUNGEONS: Record<string, DungeonDef> = {
   factory: {
     id: 'factory', name: 'Abandoned Factory', clue: 'factory_note', clueChance: 0.75,
-    transfer: 5, duration: 600, clearCountdown: 10, guards: 5,
+    transfer: 5, duration: 600, clearCountdown: 0, guards: 5,
     tagline: 'Eliminate all enemies. Defeat the boss. Collect valuable loot. Extract alive.',
     buildMap: buildFactoryMap,
     short: 'FACTORY', boss: 'The Foreman', foes: 'guard', pic: 'factory', badge: '#f0b445',
@@ -61,7 +62,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
   },
   sewers: {
     id: 'sewers', name: 'Abandoned Sewers', clue: 'sewer_note', clueChance: 0.6,
-    transfer: 5, duration: 600, clearCountdown: 10, get guards() { return SEWERS.guards; },
+    transfer: 5, duration: 600, clearCountdown: 0, get guards() { return SEWERS.guards; },
     tagline: 'Explore the darkness. Eliminate all enemies. Defeat the boss. Extract alive.',
     buildMap: buildSewersMap,
     short: 'SEWERS', boss: 'The Drainkeeper', foes: 'enemy', pic: 'sewers', badge: '#8fd16a',
@@ -71,7 +72,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
   },
   freezer: {
     id: 'freezer', name: 'Abandoned Freezer', clue: 'freezer_note', clueChance: 0.5,
-    transfer: 5, duration: 600, clearCountdown: 10, get guards() { return FREEZER.guards; },
+    transfer: 5, duration: 600, clearCountdown: 0, get guards() { return FREEZER.guards; },
     tagline: 'Enter the frozen darkness. Eliminate all enemies. Defeat The Butcher. Extract alive.',
     buildMap: buildFreezerMap,
     short: 'FREEZER', get boss() { return FREEZER.bossName; }, foes: 'guard', pic: 'freezer', badge: '#8fd8ff',

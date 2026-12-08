@@ -114,12 +114,13 @@ const sm = buildSewersMap(), S = sewerSpec();
   // both walkways of every arm are joined by a bridge
   for (const [a, bb] of [[[-20, -2.8], [-20, 2.8]], [[22, -2.8], [22, 2.8]], [[-2.8, -24], [2.8, -24]], [[-2.8, 10], [2.8, 10]]] as const)
     ok(nav.connected(v3(a[0], 0, a[1]), v3(bb[0], 0, bb[1])), `walkways ${a} ↔ ${bb} joined (bridge)`);
-  // the boss stays in his chamber while chasing
+  // v1.184.0: once he spots you the dungeon alarm is up and he leaves his chamber to hunt you
   const ch = sm.territories.drainkeeper.rect!;
   ok(b.pos.z > ch.min.z && b.pos.z < ch.max.z, 'The Drainkeeper starts in the cistern chamber');
-  p.pos = v3(0, 0, 14); p.prevPos = { ...p.pos };
+  p.pos = v3(0, 0, 14); p.prevPos = { ...p.pos }; p.hp = p.maxHp = 1e9;
+  w.ai.damage(b, p, 1, 'legs');
   run(w, 12);
-  ok(b.state === 'dead' || (b.pos.z > ch.min.z - 0.6), `he does not leave his chamber to chase (z ${b.pos.z.toFixed(1)})`);
+  ok(Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) < 4 && w.ai.hunt === p.id && b.state === 'chase', `hit: the alarm is up and he comes out after you (z ${b.pos.z.toFixed(1)})`);
   ok(w.breakables.length === 7 && w.breakables.filter((c) => c.tone === 'red').length === 3, '7 loot crates/barrels (3 red)');
 }
 // ---- player physics: wading into the water and back out; arrows hit the walls / ceiling
@@ -151,11 +152,12 @@ const sm = buildSewersMap(), S = sewerSpec();
   ok(!w.clear && w.dungeonTally()!.guards === SEWERS.guards && w.dungeonTally()!.boss === 0, 'enemies down, boss alive: not cleared');
   w.ai.damage(foes[foes.length - 1], p, 99999, 'body');
   ev = run(w, 0.2);
-  ok(ev.some((e) => e.type === 'dungeonCleared' && e.countdown === 10), 'all down → SEWERS CLEARED, 10 s');
+  ok(ev.some((e) => e.type === 'dungeonCleared' && e.countdown === 0), 'all down → SEWERS CLEARED, no automatic exit');
   const t = w.raidTimeLeft; run(w, 4);
   ok(w.raidTimeLeft === t && p.status === 'alive', 'timer stopped, still looting');
-  ev = run(w, 7);
-  ok(p.status === 'extracted' && p.extractedAt === 'Abandoned Sewers', 'automatic extraction after 10 s');
+  ev = run(w, 120);
+  ok(p.status === 'alive', 'two minutes later: still there, nothing leaves on its own');
+  ok(w.leaveDungeon(p.id) && p.status === 'extracted' && p.extractedAt === 'Abandoned Sewers', 'LEAVE NOW: extracted when the player chooses');
 }
 {
   const w = new World(sm, 8); const p = w.addPlayer(1, 0, null); w.raidTimeLeft = 0.5; run(w, 1);
