@@ -90,9 +90,9 @@ export const LOOT_SOURCES: Record<string, LootSource> = {
 };
 /** Extra gear rolls per enemy (on top of what they wear / wield) and drop chance of their worn gear. */
 export const ENEMY_DROPS: Record<string, { rolls: [number, number]; wornDropChance: number }> = {
-  scavenger: { rolls: [0, 1], wornDropChance: 0.6 },
-  bandit: { rolls: [0, 1], wornDropChance: 0.8 },
-  elite: { rolls: [1, 1], wornDropChance: 1 },
+  scavenger: { rolls: [0, 1], wornDropChance: 0.35 }, // v1.196.0: less gear everywhere (was .6 / .8 / 1)
+  bandit: { rolls: [0, 1], wornDropChance: 0.5 },
+  elite: { rolls: [1, 1], wornDropChance: 0.75 },
   miniboss: { rolls: [1, 2], wornDropChance: 1 },
   boss: { rolls: [2, 3], wornDropChance: 1 }, // guaranteed valuable gear
 };
@@ -101,3 +101,23 @@ export const ENEMY_DROPS: Record<string, { rolls: [number, number]; wornDropChan
 export const GEAR_SHARE = { low: 0.35, mid: 0.5, high: 0.7 };
 /** Free ammo at raid start for each ranged weapon carried (ammo is not kept after the raid). */
 export const RAID_AMMO = { arrows: 20, stones: 24 };
+
+/**
+ * v1.196.0 (Dainis: "there is far too much gear"): after the raid's loot is rolled, a pass with its own random stream
+ * takes part of the armour / helmets out of crates and enemy pockets and puts scrap, ammo and repair kits in.
+ * Weapons stay. Change the numbers here.
+ */
+export const LOOT_MIX = {
+  /** chance that an armour piece / helmet rolled into a crate is swapped for scrap parts */
+  crateArmorCut: 0.55,
+  /** chance that an extra (not worn) armour piece / helmet in an enemy's pocket is taken out */
+  enemyArmorCut: 0.5,
+  /** bosses / mini-bosses: chance that each extra roll beyond the first is taken out */
+  bossExtraCut: 0.5,
+  /** crates: chance of 1–3 scrap parts, of a repair kit (yellow / red) and of more ammo */
+  crateScrap: 0.5, crateRepair: { yellow: 0.06, red: 0.18 } as Record<'yellow' | 'red', number>, crateAmmo: 0.4,
+  /** loose loot spots: chance of scrap parts */
+  spotScrap: 0.14,
+  /** repair kit on a body: bosses / mini-bosses / elites */
+  enemyRepair: { boss: 0.5, miniboss: 0.35, elite: 0.1 } as Record<string, number>,
+};

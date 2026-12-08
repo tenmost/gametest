@@ -500,6 +500,16 @@
   .tk-guest .tk-story { color: var(--cream); }
   /* reward ready = green slip on top of the board */
   .tk-claims { display: flex; flex-direction: column; gap: 10px; }
+  /* v1.196.0: task lines (tabs on the board) */
+  .tk-lines { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tk-ln { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; border: 2px solid #5a3d20; background: linear-gradient(#3a2614,#2a1b0e); color: #e9dcc2; font: 700 13px system-ui, sans-serif; cursor: pointer; }
+  .tk-ln i { font-style: normal; font-size: 15px; } .tk-ln b { font-size: 12px; color: #d9c7a5; font-weight: 700; }
+  .tk-ln.on { background: linear-gradient(#f0c46a,#c98f34); border-color: #ffe0a0; color: #2a1607; } .tk-ln.on b { color: #3a2410; }
+  .tk-ln.all:not(.on) { border-color: #3f8a3a; }
+  .tk-all { align-self: flex-start; }
+  .tk-ln em { position: absolute; top: -7px; right: -6px; font-style: normal; background: #3fbf4a; color: #fff; border-radius: 9px; padding: 0 5px; font-size: 11px; box-shadow: 0 0 8px #6f6; }
+  @media (max-width: 760px), (max-height: 520px) { .tk-ln { padding: 4px 7px; font-size: 11px; } .tk-ln span { display: none; } .tk-ln.on span { display: inline; } }
+
   .tk-claim { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; color: #fff;
     background: linear-gradient(#4fb83c, #2b8a2e); border: 2px solid #b9f59a; box-shadow: 0 3px 0 #17561a, 0 0 18px rgba(120,230,90,.45); animation: tkGlow 1.8s ease-in-out infinite; }
   @keyframes tkGlow { 50% { box-shadow: 0 3px 0 #17561a, 0 0 30px rgba(150,250,110,.75); } }

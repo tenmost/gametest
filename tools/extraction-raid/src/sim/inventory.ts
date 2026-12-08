@@ -19,6 +19,8 @@ export interface Inventory {
   quick: (string | null)[];
   /** Permanent unlocks the player brings into a raid (v1.175.0: 'ice_pick'). Read-only in the raid, never saved back. */
   perma?: string[];
+  /** v1.196.0: courier items to place in this raid for this player (from the active Courier task). Never saved back. */
+  quests?: { def: string; n: number; where: string[]; spread?: boolean }[];
 }
 
 /** Client → server inventory requests. */

@@ -35,7 +35,8 @@ import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
-import { RaidTracker, areaAt, levelInfo } from './meta/tasks';
+import { RaidTracker, areaAt, levelInfo, questSpawns, type WeaponClass } from './meta/tasks';
+import { spotsAt } from './sim/areas';
 import { TaskToast, TaskTracker } from './ui/TaskToast';
 import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
@@ -110,7 +111,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const taskToast = new TaskToast();
   const taskTrack = new TaskTracker();
   const clueCard = new ClueCard();
-  let tracker: RaidTracker | null = null, trackT = 0;
+  let tracker: RaidTracker | null = null, trackT = 0, hotAt = -1;
   let dgRun: DungeonRun | null = null; // server-timed dungeon run (logged in only)
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
@@ -288,6 +289,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const kit: Inventory = JSON.parse(JSON.stringify(me.inv));
     Inv.remove(kit, d.clue, 1); // the note is used up by the transfer
     if (me.perma?.length) kit.perma = [...me.perma]; // permanent unlocks stay with you
+    if (profiles.owner) { const qs = questSpawns(profiles.get().tasks).filter((q) => q.where.includes(`dungeon:${id}`)); if (qs.length) kit.quests = qs; } // v1.196.0
+    if (tracker) { tracker.facts.time = world.elapsed; tracker.facts.left = world.raidTimeLeft; }
     const hp = me.hp, tr = tracker;
     tr?.event(`enter:${id}`);
     if (inv.open) inv.toggle(false);
@@ -335,6 +338,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     const r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
     if (!r.ok) { phase = 'lobby'; lobby.show(r.error); if (mode.host || mode.guest) room.leave(); return false; }
+    if (!profiles.owner) delete r.kit!.quests; // guests play no tasks: no courier items for them
+    hotAt = -1;
     results.hide(); mmUi.paint(false);
     loading.show(); lobby.hide();
     const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
@@ -415,6 +420,17 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
     if (outcome === 'extracted' && world.map.dungeon) tracker?.event(`extract:${world.map.dungeon.id}`); // Task #11
+    if (outcome === 'extracted' && tracker) { // v1.196.0: how the raid ended (side tasks)
+      const f = tracker.facts;
+      f.hp = Math.round(me.hp);
+      if (world.map.dungeon) f.dg = { id: world.map.dungeon.id, t: world.elapsed };
+      else {
+        f.time = world.elapsed; f.left = world.raidTimeLeft;
+        const ex = world.map.extracts.find((x) => x.id === me.extractedAt);
+        if (ex) { f.exit = ex.id; f.exitType = ex.type; tracker.event(`exitType:${ex.type}`); }
+      }
+      if (hotAt >= 0) f.hot = (world.map.dungeon ? Infinity : world.elapsed - hotAt);
+    }
     const dgName = world.map.dungeon ? DUNGEONS[world.map.dungeon.id]?.name ?? 'Dungeon' : '';
     const runP = outcome === 'extracted' && world.map.dungeon && dgRun ? dgRun.finish() : null; // the server stops the clock
     dgRun = null;
@@ -629,7 +645,20 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (!en) hud.message(e.killed ? `Target down! (${e.zone}, -${e.damage})` : `${critTxt}Hit ${e.zone} -${e.damage}`, e.killed ? 2 : 0.9);
         else if (!e.killed) hud.message(`${critTxt}${en.name}: ${e.zone} -${e.damage}${arm}`, 0.9);
       } else if (e.type === 'respawn') hud.message('Target respawned');
-      if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) { tracker.kill(e.kind ?? '', e.tag); trackT = 0; }
+      if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) {
+        tracker.kill(e.kind ?? '', e.tag, { w: e.w as WeaponClass | undefined, head: e.head, dist: e.dist, tangled: e.tangled, patrol: e.patrol, pure: e.pure }); trackT = 0; }
+      // v1.196.0: what the side tasks look at (damage taken, shots, bandages, bolas)
+      if (tracker) {
+        const me0 = session!.localId, f = tracker.facts;
+        if (e.type === 'playerHit') f.damage = (f.damage ?? 0) + e.damage;
+        else if (e.type === 'hit' && e.victim === me0 && e.owner !== me0) f.damage = (f.damage ?? 0) + e.damage;
+        else if (e.type === 'hurt') f.damage = (f.damage ?? 0) + e.damage;
+        else if (e.type === 'healed') tracker.count('bandages');
+        else if (e.type === 'tangled') f.tangled = true;
+        else if (e.type === 'enemyTangled' && e.by === me0) tracker.count('tangles');
+        else if (e.type === 'arrowFired' && e.owner === me0) f.shots = (f.shots ?? 0) + 1;
+        else if (e.type === 'pickup' && e.def === 'q_package' && hotAt < 0) hotAt = world.elapsed;
+      }
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
       // Dungeons (v1.162.0)
       if (e.type === 'pickup' && e.player === session!.localId && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); clueCard.show(d.id); continue; }
@@ -748,6 +777,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     // Task objectives reached in this raid (provisional until extraction).
     if (tracker && alive) {
       if (tracker.visit(areaAt(world.map, me.pos.x, me.pos.z))) trackT = 0;
+      for (const sp of spotsAt(world.map, me.pos)) if (tracker.event(sp)) trackT = 0;
       if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); taskTrack.set(tracker.view(me.inv), document.getElementById('dgTrack')); }
     }
     taskToast.update(dt); clueCard.update(dt);

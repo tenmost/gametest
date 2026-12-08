@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable' | 'storage';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable' | 'storage' | 'quest';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable', storage: 'Storage box',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable', storage: 'Storage box', quest: 'Task item',
 };
 
 export interface ItemDef {
@@ -199,6 +199,40 @@ export const ITEMS: Record<string, ItemDef> = {
   // v1.172.0: what you get when you scrap gear in the stash; spent at the camp workbench.
   scrap: def({ id: 'scrap', name: 'Scrap parts', short: 'SCR', category: 'material', maxStack: 99, color: '#b9b2a6', shape: 'box',
     description: 'Screws, plates and straps from scrapped gear. Spend them at the workbench in your stash for bandages, arrows and stones.' }),
+  // v1.196.0: courier task items — only placed in a raid while their task is active, not kept after the raid.
+  q_receipt: def({ id: 'q_receipt', name: 'Till receipt roll', short: 'RCT', category: 'quest', maxStack: 1, color: '#efe6d0', shape: 'note', rarity: 'rare',
+    description: 'A long till receipt from the Mega Mart. Someone wants to know what was bought on the last day.' }),
+  q_logbook: def({ id: 'q_logbook', name: 'Station logbook', short: 'LOG', category: 'quest', maxStack: 1, color: '#6a4a2a', shape: 'note', rarity: 'rare',
+    description: "The petrol station's logbook: who filled up before the crash." }),
+  q_photo: def({ id: 'q_photo', name: 'Old photograph', short: 'PHO', category: 'quest', maxStack: 1, color: '#d8c9a6', shape: 'note', rarity: 'rare',
+    description: 'A faded family photo found in the park.' }),
+  q_plug: def({ id: 'q_plug', name: 'Spark plug', short: 'PLG', category: 'quest', maxStack: 5, color: '#c9ced4', shape: 'gem', rarity: 'rare',
+    description: 'A spark plug from the Repair Garage. Bring three.' }),
+  q_manifest: def({ id: 'q_manifest', name: 'Delivery manifest', short: 'MNF', category: 'quest', maxStack: 1, color: '#f1e6c8', shape: 'note', rarity: 'rare',
+    description: 'The last delivery list of a warehouse.' }),
+  q_blueprint: def({ id: 'q_blueprint', name: 'Blueprint tube', short: 'BPT', category: 'quest', maxStack: 1, color: '#3f6fb0', shape: 'cyl', rarity: 'rare',
+    description: 'A tube of building plans from the Construction Site.' }),
+  q_dogtag: def({ id: 'q_dogtag', name: 'Dog tag', short: 'TAG', category: 'quest', maxStack: 5, color: '#b8bec4', shape: 'gem', rarity: 'rare',
+    description: "A soldier's dog tag from the Military Base. Bring three." }),
+  q_crystal: def({ id: 'q_crystal', name: 'Alien crystal shard', short: 'CRY', category: 'quest', maxStack: 5, color: '#b46cff', shape: 'gem', rarity: 'rare',
+    description: 'A glowing purple shard from the UFO crash. Handle with care.' }),
+  q_usb: def({ id: 'q_usb', name: 'FBI USB stick', short: 'USB', category: 'quest', maxStack: 1, color: '#2a2f36', shape: 'box', rarity: 'rare',
+    description: 'Evidence from the FBI camp at the UFO crash.' }),
+  q_blackbox: def({ id: 'q_blackbox', name: 'Flight recorder', short: 'BOX', category: 'quest', maxStack: 1, color: '#f07a20', shape: 'box', rarity: 'rare',
+    description: "The crashed helicopter's black box (it is orange)." }),
+  q_package: def({ id: 'q_package', name: 'Sealed package', short: 'PKG', category: 'quest', maxStack: 1, color: '#c79b5a', shape: 'box', rarity: 'rare',
+    description: 'A sealed package. It must be out of the raid within 6 minutes of picking it up.' }),
+  q_fuse: def({ id: 'q_fuse', name: 'Old fuse', short: 'FUS', category: 'quest', maxStack: 1, color: '#d9b44a', shape: 'cyl', rarity: 'rare',
+    description: 'A big industrial fuse from the Abandoned Factory.' }),
+  q_valve: def({ id: 'q_valve', name: 'Valve wheel', short: 'VLV', category: 'quest', maxStack: 1, color: '#b23a2a', shape: 'gem', rarity: 'rare',
+    description: 'A rusty valve wheel from the Abandoned Sewers.' }),
+  q_meattag: def({ id: 'q_meattag', name: 'Meat tag', short: 'MTG', category: 'quest', maxStack: 1, color: '#e9eef2', shape: 'note', rarity: 'rare',
+    description: 'A frozen meat tag from the Abandoned Freezer, with a strange number on it.' }),
+  q_radio: def({ id: 'q_radio', name: 'Radio part', short: 'RAD', category: 'quest', maxStack: 5, color: '#5a7a5a', shape: 'box', rarity: 'rare',
+    description: 'A part of an old army radio. Five of them could send a signal.' }),
+  // v1.196.0: fixes worn armour, helmets and weapons in the stash (workbench, crates).
+  repair_kit: def({ id: 'repair_kit', name: 'Repair kit', short: 'FIX', category: 'material', maxStack: 5, color: '#e07a2e', shape: 'box', rarity: 'uncommon',
+    description: 'Tools, rivets and leather patches. In your stash, use it on a worn armour piece, helmet or weapon to make it as good as new.' }),
   circuit: def({ id: 'circuit', name: 'Circuit board', short: 'PCB', category: 'valuable', maxStack: 1, color: '#2ecc71', shape: 'box', w: 2, rarity: 'uncommon',
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
 };

@@ -2,7 +2,7 @@
 // Designed to run unchanged on a future authoritative server for 6 players.
 import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
-import { BROKEN_WEAPON_DAMAGE, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
+import { BROKEN_WEAPON_DAMAGE, LOOT_MIX, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
 import { applyArmor, moveMultiplier, type DamageKind, type HitZone } from './armor';
 import { EnemySystem } from './ai/EnemySystem';
@@ -17,6 +17,7 @@ import { BoxGrid, isFree, moveBody } from './physics';
 import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
 import { FIRE } from './crashSite';
 import { DUNGEONS } from './dungeons';
+import { areaAt } from './areas';
 
 export interface PlayerState {
   id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
@@ -105,6 +106,52 @@ export class World {
     this.spawnBandages();
     this.spawnBolas();
     this.spawnClues();
+    this.rebalanceLoot();
+  }
+
+  /** v1.196.0: less armour, more scrap / ammo / repair kits (LOOT_MIX). Own random stream: the raid layout stays the same. */
+  private rebalanceLoot() {
+    const r = makeRng(this.seed ^ 0x10a7b1), M = LOOT_MIX;
+    const isArmor = (st: ItemStack) => ['armor', 'helmet'].includes(ITEMS[st.def].category) && !ITEMS[st.def].exclusive;
+    for (const b of this.breakables) {
+      b.items = b.items.map((st) => (isArmor(st) && r.next() < M.crateArmorCut ? { def: 'scrap', qty: r.int(1, 3) } : st));
+      if (r.next() < M.crateScrap) b.items.push({ def: 'scrap', qty: r.int(1, 3) });
+      if (r.next() < M.crateRepair[b.tone]) b.items.push({ def: 'repair_kit', qty: 1 });
+      if (r.next() < M.crateAmmo) b.items.push(r.next() < 0.5 ? { def: 'arrows', qty: r.int(6, 12) } : { def: 'stones', qty: r.int(8, 14) });
+    }
+    for (const l of this.map.lootPoints) if (r.next() < M.spotScrap) {
+      const st: ItemStack = { def: 'scrap', qty: r.int(1, 2) };
+      this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: { x: l.pos.x, y: l.pos.y, z: l.pos.z + 0.3 }, item: st });
+    }
+    for (const e of this.ai.enemies) {
+      const boss = !!e.type.boss || e.kind === 'miniboss';
+      let gear = 0;
+      e.loot = e.loot.filter((st) => {
+        if (!st.uid) return true;
+        gear++;
+        if (boss) return gear === 1 || r.next() >= M.bossExtraCut;
+        return !isArmor(st) || r.next() >= M.enemyArmorCut;
+      });
+      if (r.next() < (M.enemyRepair[e.kind] ?? 0)) e.loot.push({ def: 'repair_kit', qty: 1 });
+    }
+  }
+
+  /** v1.196.0: courier task items for one player (only while their task is active). Placed at loot spots of the right
+   *  area (spread = each in another area); own random stream per player. */
+  private spawnQuests(pid: number, list: NonNullable<Inventory['quests']>) {
+    const r = makeRng(this.seed ^ 0x9e57 ^ (pid * 7919));
+    const dg = this.map.dungeon?.id;
+    const at = (where: string) => this.map.lootPoints.filter((l) => where === 'any' ? !dg : where.startsWith('dungeon:') ? where === `dungeon:${dg}` : !dg && areaAt(this.map, l.pos.x, l.pos.z) === where);
+    for (const q of list) {
+      const areas = q.spread ? r.shuffle([...q.where]) : q.where;
+      const spots: { pos: V3 }[] = [];
+      if (q.spread) { for (const a of areas) { if (spots.length >= q.n) break; const c = at(a); if (c.length) spots.push(r.pick(c)); } }
+      else { const c = r.shuffle(areas.flatMap(at)); spots.push(...c.slice(0, q.n)); }
+      spots.forEach((l, k) => {
+        const st: ItemStack = { def: q.def, qty: 1 };
+        this.loot.push({ id: this.nextId++, def: q.def, qty: 1, pos: { x: l.pos.x - 0.25 + k * 0.05, y: l.pos.y, z: l.pos.z + 0.35 }, item: st });
+      });
+    }
   }
 
   // ---- Dungeons (v1.162.0) --------------------------------------------------------------------
@@ -276,6 +323,8 @@ export class World {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
       p.inv = JSON.parse(JSON.stringify(kit));
       p.perma = [...(kit.perma ?? [])]; delete p.inv.perma; // permanent unlocks (v1.175.0) live on the player, not in the bag
+      if (kit.quests?.length) this.spawnQuests(id, kit.quests); // v1.196.0
+      delete p.inv.quests;
       if (!p.inv.equip.backpack) p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
       p.active = [0, 1, 2].find((i) => this.weaponIn(p, i)) ?? 2;
       if (this.count(p, 'bolas')) this.autoQuick(p, 'bolas');
@@ -936,7 +985,7 @@ export class World {
         if (a.origin && a.range) { const dist = Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z); if (dist > a.range) dmg *= Math.max(0.5, 1 - (dist - a.range) / a.range); }
         const crit = !!a.crit && this.rng.next() < a.crit;
         if (crit) dmg *= a.critMult ?? 1.5;
-        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: 'projectile' });
+        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: 'projectile', w: a.ammo === 'stones' ? 'shooter' : 'bow', dist: a.origin ? Math.round(Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z)) : undefined });
         this.arrows.splice(i, 1);
       } else if (worldT <= 1) {
         const dl = Math.hypot(d.x, d.y, d.z) || 1;
@@ -981,7 +1030,7 @@ export class World {
     if (!victim || wallT < bestT) return;
     const v = victim as { id: number; zone: Zone };
     if (fist) {
-      this.damage(p.id, v.id, FIST.damage[v.zone], v.zone, 'axe', { kind: 'melee' });
+      this.damage(p.id, v.id, FIST.damage[v.zone], v.zone, 'axe', { kind: 'melee', w: 'fist' });
       this.noise(p.pos, NOISE.meleeHit, p.id);
       return;
     }
@@ -989,7 +1038,7 @@ export class World {
     let dmg = stat(w, 'damage') * zoneMul * (w && isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1);
     const crit = this.rng.next() < stat(w, 'critChance');
     if (crit) dmg *= stat(w, 'critMult');
-    this.damage(p.id, v.id, Math.round(dmg), v.zone, 'axe', { pen: stat(w, 'armorPen'), crit, kind: 'melee' });
+    this.damage(p.id, v.id, Math.round(dmg), v.zone, 'axe', { pen: stat(w, 'armorPen'), crit, kind: 'melee', w: w && (w.def === 'factory_hammer' || w.def === 'butcher_cleaver' || w.def === 'sledgehammer') ? 'hammer' : 'axe' });
     this.wearWeapon(p);
     this.noise(p.pos, NOISE.meleeHit, p.id);
   }
@@ -1018,10 +1067,15 @@ export class World {
     this.grid.remove(b.box);
   }
 
-  private damage(owner: number, id: number, dmg: number, zone: Zone, weapon: 'axe' | 'bow', opt: { pen?: number; crit?: boolean; kind?: DamageKind } = {}) {
+  private damage(owner: number, id: number, dmg: number, zone: Zone, weapon: 'axe' | 'bow', opt: { pen?: number; crit?: boolean; kind?: DamageKind; w?: string; dist?: number } = {}) {
     const kind = opt.kind ?? (weapon === 'axe' ? 'melee' : 'projectile');
     const en = this.ai.byId(id);
     if (en) {
+      if (this.players.has(owner)) { // v1.196.0: how players hit it (tasks: weapon, headshot, distance, melee only)
+        en.lastHit = { w: opt.w, head: zone === 'head', dist: opt.dist };
+        const m = kind === 'melee' ? 'm' : 'r', hb = (en.hitBy ??= {});
+        hb[owner] = hb[owner] && hb[owner] !== m ? 'x' : m;
+      }
       const r = this.ai.damage(en, this.players.get(owner), dmg, zone, kind, opt.pen ?? 0);
       this.events.push({ type: 'hit', owner, victim: id, damage: r.dealt, zone, killed: r.killed, weapon, absorbed: r.absorbed, crit: !!opt.crit });
       return;

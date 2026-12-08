@@ -8,7 +8,8 @@ import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
 import { rollItem } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
-import { type RaidFacts, type TaskNews, type TaskState, PACK_START, STASH_START, applyRaid, claimable, newTaskState, packSizeOf, stashSizeOf, taskById } from './tasks';
+import { type RaidFacts, type TaskNews, type TaskState, PACK_START, STASH_START, applyLobby, applyRaid, claimable, failRaid, newTaskState, packSizeOf, questSpawns, stashSizeOf, taskById } from './tasks';
+import { durabilityOf } from '../sim/armor';
 import { crateSize, isCrate, rollCrate } from './crates';
 import { boxAccepts, boxContents, boxEmpty, boxSlots, isBox, putInBoxes } from './boxes';
 
@@ -150,6 +151,8 @@ export function startRaid(prev: Profile, raidId: string, now = Date.now()) {
   // Raid ammo: free for each ranged weapon you bring (ammo is not kept after the raid).
   const kit = clone(p.loadout);
   if (p.unlocks?.length) kit.perma = [...p.unlocks]; // permanent tools come along (not as items)
+  const qs = questSpawns(p.tasks ?? newTaskState());
+  if (qs.length) kit.quests = qs; // v1.196.0: courier items appear only while their task is active
   const ammo = new Set<string>();
   for (const s of ['primary', 'secondary'] as EquipSlot[]) { const w = kit.equip[s]; const a = w && ITEMS[w.def].ammo; if (a) ammo.add(a); }
   for (const a of ammo) addStack(kit, { def: a, qty: (RAID_AMMO as Record<string, number>)[a] ?? 20 });
@@ -167,7 +170,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
   const p = clone(prev);
   const receipt: Receipt = { raidId: r.raidId, outcome: r.outcome, time: r.time, extract: r.extract, kept: [], lost: [], overflow: [] };
   if (r.outcome === 'extracted') {
-    const inv = clone(r.inventory); delete inv.perma;
+    const inv = clone(r.inventory); delete inv.perma; delete inv.quests;
     // 0. Permanent tools carried out unlock for good (never twice) — they don't go to the stash (v1.175.0)
     for (const def of PERMANENT_TOOLS) {
       if (![...inv.backpack, ...Object.values(inv.equip)].some((s) => s?.def === def)) continue;
@@ -207,6 +210,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     p.loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
     p.loadout.quick = quick; // hotbar assignments are preferences, not items
     if (r.outcome === 'dead') p.stats.died++; else p.stats.mia++;
+    p.tasks = failRaid(p.tasks ?? newTaskState()); // the extraction streak starts again
   }
   p.stats.raids++;
   p.lastRaid = { outcome: r.outcome, at: Date.now(), time: Math.round(r.time), extract: r.extract, kept: receipt.kept.length, lost: receipt.lost.length };
@@ -236,6 +240,8 @@ export type LobbyAction =
   | { type: 'scrapCommon' }
   /** v1.172.0: spend scrap parts at the workbench. */
   | { type: 'craft'; recipe: string }
+  /** v1.196.0: use one repair kit on a worn armour piece / helmet / weapon (back to full durability). */
+  | { type: 'repair'; from: LobbyRef }
   /** v1.193.0: put an item into a storage box (`box` = that box's stash slot, else the first box that takes it). */
   | { type: 'boxIn'; from: LobbyRef; box?: number };
 
@@ -329,6 +335,7 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       lset(p, a.from, null);
       const n = scrapValue(st);
       if (stashAdd(p.stash, 'scrap', n) < n) { error = 'No room in the stash for the parts'; break; }
+      p.tasks = applyLobby(p.tasks ?? newTaskState(), 'scrap', n);
       ok = true; break;
     }
     case 'scrapCommon': {
@@ -336,6 +343,7 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       p.stash = p.stash.map((x) => { if (x && isCommonGear(x)) { n++; parts += scrapValue(x); return null; } return x; });
       if (!n) { error = 'No Common weapons or armour in your stash'; break; }
       if (stashAdd(p.stash, 'scrap', parts) < parts) { error = 'No room in the stash for the parts'; break; }
+      p.tasks = applyLobby(p.tasks ?? newTaskState(), 'scrap', parts);
       ok = true; break;
     }
     case 'craft': {
@@ -344,6 +352,16 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       if (scrapCount(p) < r.cost) { error = `You need ${r.cost} scrap parts`; break; }
       takeScrap(p, r.cost); // parts first: an emptied slot can take the new item
       if (stashAdd(p.stash, r.out, r.qty) < r.qty) { error = 'Stash is full'; break; }
+      p.tasks = applyLobby(p.tasks ?? newTaskState(), 'craft', 1);
+      ok = true; break;
+    }
+    case 'repair': {
+      const st = valid(p, a.from) ? lget(p, a.from) : null;
+      const d = st ? durabilityOf(st) : null;
+      if (!st || !d) { error = 'Only armour, helmets and weapons can be repaired'; break; }
+      if ((st.dur ?? d.max) >= d.max) { error = 'It is not worn'; break; }
+      if (!takeItem(p, 'repair_kit', 1)) { error = 'You need a repair kit'; break; }
+      st.dur = d.max;
       ok = true; break;
     }
     case 'boxIn': {
@@ -381,12 +399,24 @@ export const RECIPES = [
   { id: 'arrows', out: 'arrows', qty: 15, cost: 2, label: '15 arrows' },
   { id: 'stones', out: 'stones', qty: 15, cost: 2, label: '15 stones' },
   { id: 'bolas', out: 'bolas', qty: 1, cost: 4, label: 'Bolas' }, // v1.181.0
+  { id: 'repair_kit', out: 'repair_kit', qty: 1, cost: 6, label: 'Repair kit' }, // v1.196.0
 ];
 export const scrapCount = (p: Profile) => [...p.stash, ...boxContents(p.stash), ...p.loadout.backpack].reduce((n, x) => n + (x?.def === 'scrap' ? x.qty : 0), 0);
 /** Add items to the stash, putting them in a storage box that takes them first (v1.193.0). Returns the amount added. */
 export function stashAdd(stash: (ItemStack | null)[], def: string, qty: number) {
   const inBox = putInBoxes(stash, { def, qty });
   return inBox + (qty > inBox ? addToStash(stash, def, qty - inBox) : 0);
+}
+/** Count / take any stackable item from the stash, its boxes and the backpack (repair kits). */
+export const itemCount = (p: Profile, def: string) => [...p.stash, ...boxContents(p.stash), ...p.loadout.backpack].reduce((n, x) => n + (x?.def === def ? x.qty : 0), 0);
+function takeItem(p: Profile, def: string, n: number) {
+  if (itemCount(p, def) < n) return false;
+  const boxes = p.stash.filter((b) => b && isBox(b.def) && b.box).map((b) => b!.box!);
+  for (const arr of [p.stash, ...boxes, p.loadout.backpack]) for (let i = 0; i < arr.length && n > 0; i++) {
+    const x = arr[i]; if (x?.def !== def) continue;
+    const k = Math.min(n, x.qty); x.qty -= k; n -= k; if (!x.qty) arr[i] = null;
+  }
+  return true;
 }
 function takeScrap(p: Profile, n: number) {
   const boxes = p.stash.filter((b) => b && isBox(b.def) && b.box).map((b) => b!.box!);

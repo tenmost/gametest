@@ -3,7 +3,7 @@
 import type { Receipt } from '../meta/economy';
 import { ITEMS } from '../sim/items';
 import { itemIcon, rarityColor } from './icons';
-import { LEVEL_MAX, TASK_XP } from '../meta/tasks';
+import { levelOf } from '../meta/tasks';
 import { fmtRun, type DgFinish } from '../meta/dungeonBoard';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 
@@ -59,7 +59,7 @@ export class ResultsScreen {
       </div>` : '';
     const xp = r.tasks?.xp;
     const lvLine = xp && xp[1] > xp[0] ? (() => {
-      const a = Math.min(LEVEL_MAX, 1 + Math.floor(xp[0] / TASK_XP)), b = Math.min(LEVEL_MAX, 1 + Math.floor(xp[1] / TASK_XP));
+      const a = levelOf(xp[0]).level, b = levelOf(xp[1]).level;
       return `<div class="rs-lv">${b > a ? `⬆ LEVEL UP! You are now level ${b}` : `+${xp[1] - xp[0]} XP · level ${b}`}</div>`;
     })() : '';
     const dg = (r as any).dgRun as (DgFinish & { name: string }) | null | undefined;

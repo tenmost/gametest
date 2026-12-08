@@ -57,7 +57,7 @@ body.in-lobby #taskTrack { display: none !important; }
   #taskTrack h4 { font-size: 13px; } #taskTrack .tt-n { font-size: 12px; } #taskTrack .tt-r { margin-top: 2px; } }
 `;
 
-export type TaskView = { id: string; title: string; done: boolean; rows: { text: string; now: number; n: number; extract: boolean }[] };
+export type TaskView = { id: string; title: string; done: boolean; rows: { text: string; now: number; n: number; extract: boolean }[]; more?: string[] };
 
 /** The active task, always on screen in the top-left corner during a raid; tap it to fold it to the title. */
 export class TaskTracker {
@@ -85,7 +85,8 @@ export class TaskTracker {
         this.el.innerHTML = `<h4><small>📜 Task</small><em>${v.done ? '✓' : `${left} to do`}</em></h4><div class="tt-n">${esc(v.title)}</div><div class="tt-b">${
           v.rows.map((r) => { const ok = !r.extract && r.now >= r.n;
             return `<div class="tt-r${ok ? ' ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${esc(r.text)}</span>${r.n > 1 ? `<b>${Math.min(r.now, r.n)}/${r.n}</b>` : ''}</div>`; }).join('')}${
-          v.done ? '<div class="tt-x">Get out alive to finish it!</div>' : ''}</div>`;
+          v.done ? '<div class="tt-x">Get out alive to finish it!</div>' : ''}${
+          v.more?.length ? `<div class="tt-x">Also moving: ${v.more.map(esc).join(', ')}</div>` : ''}</div>`;
         this.el.classList.toggle('mini', this.mini);
         if (prev && prev.id === v.id) { this.el.classList.remove('flash'); void this.el.offsetWidth; this.el.classList.add('flash'); }
       }

@@ -45,6 +45,8 @@ export interface Enemy {
   tag?: string;
   /** Bolas (v1.181.0): seconds left tangled (slowed), and how many it still carries to throw. */
   tangleT?: number; bolas?: number;
+  /** v1.196.0 (tasks): the last hit a player gave it (weapon class, head, distance) and how each player hit it. */
+  lastHit?: { w?: string; head?: boolean; dist?: number }; hitBy?: Record<number, 'm' | 'r' | 'x'>;
 }
 
 const ZONE_MUL: Record<HitZone, number> = { head: 2.2, body: 1, legs: 0.65 };
@@ -926,11 +928,15 @@ export class EnemySystem {
     // stats and whatever durability is left. Nothing is re-rolled on death.
     const dc = e.dropChance;
     for (const [st, ch] of [[e.weapon, dc?.weapon], [e.armor.helmet, dc?.helmet], [e.armor.armor, dc?.armor]] as const) if (st && !ITEMS[st.def].legacy && this.rng.next() < (ch ?? e.wornDrop)) items.push(st);
-    for (let n = (e.bolas ?? 0) + ((e.tangleT ?? 0) > 0 ? 1 : 0); n > 0; n--) items.push({ def: 'bolas', qty: 1 }); // unthrown + the one round its legs
+    const tangled = (e.tangleT ?? 0) > 0;
+    for (let n = (e.bolas ?? 0) + (tangled ? 1 : 0); n > 0; n--) items.push({ def: 'bolas', qty: 1 }); // unthrown + the one round its legs
     e.tangleT = 0;
     e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
     this.w.noise(e.pos, 12, null);
-    this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss, kind: e.kind, ...(e.tag ? { tag: e.tag } : {}), ...(killer !== undefined ? { killer } : {}) });
+    this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss, kind: e.kind, ...(e.tag ? { tag: e.tag } : {}), ...(killer !== undefined ? { killer } : {}),
+      // v1.196.0: how it died (for tasks)
+      ...(killer !== undefined && e.lastHit ? { w: e.lastHit.w, head: e.lastHit.head, dist: e.lastHit.dist } : {}),
+      ...(tangled ? { tangled } : {}), ...(e.area === 'road' ? { patrol: true } : {}), ...(killer !== undefined && e.hitBy?.[killer] === 'm' ? { pure: true } : {}) });
   }
 
   /** Hitboxes for projectile / melee checks (scaled for big enemies). */

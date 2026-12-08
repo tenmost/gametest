@@ -169,7 +169,7 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
-  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled']); // v1.162.0 (the factory: only the player concerned acts on them)
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 export class HostSession implements Session {

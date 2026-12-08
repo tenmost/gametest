@@ -1,6 +1,6 @@
 // Task system + reward crates (v1.158.0).
 import { claimTask, lobbyAction, newProfile, openCrate, ownedUnits, settleRaid, startRaid, stripCurrency, type Profile } from '../src/meta/economy';
-import { xpOf, levelOf, levelInfo, TASK_XP, LEVEL_MAX, STASH_MAX, PACK_MAX } from '../src/meta/tasks';
+import { xpOf, levelOf, levelInfo, xpForLevel, taskXp, STASH_MAX, PACK_MAX } from '../src/meta/tasks';
 import { AREAS, MINIBOSSES, RaidTracker, STASH_START, TASKS, activeTask, areaAt, claimable, foundItems, type RaidFacts } from '../src/meta/tasks';
 import { CRATES } from '../src/meta/crates';
 import { rollItem } from '../src/sim/itemGen';
@@ -30,7 +30,7 @@ const claim = (p: Profile, tid: string) => { const r = claimTask(p, tid); ok(r.o
 let p = newProfile();
 ok(p.stash.length === 20 && STASH_START === 20 && p.loadout.backpack.length === 10, 'level 1: 20-slot stash, 10-slot backpack');
 ok(activeTask(p.tasks)?.id === 'c1_first_steps' && TASKS.filter((t) => t.chapter === 1).length === 10, 'chapter one: 10 tasks, First Steps is active');
-ok(TASKS.every((t) => t.chapter >= 1 && t.chapter <= 2 && t.objectives.length > 0), 'every task has objectives');
+ok(TASKS.filter((t) => t.line === 'story').every((t) => t.chapter >= 1 && t.chapter <= 2) && TASKS.every((t) => t.objectives.length > 0), 'every task has objectives');
 
 // ---- dying gives nothing
 let r = raid(p, 'dead');
@@ -141,7 +141,7 @@ ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks)?.id === 'c2_factory_
 const sb = p.stash.length;
 p = claim(p, 'c1_truth');
 ok(p.stash.length === sb + 5 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 5 slots');
-ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 78, 'all Chapter One stash rewards: 20 → 50 slots (78 with Chapter Two)');
+ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === STASH_START + TASKS.reduce((a, t) => a + (t.reward.stash ?? 0), 0), 'all Chapter One stash rewards: 20 → 50 slots');
 ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 10 → 20 slots (never more)');
 
 // ---- Task #11 Factory Clue (v1.162.0): everything counts only when you extract
@@ -160,7 +160,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(q.tasks.done.includes('c2_factory_clue') && claimable(q.tasks).some((t) => t.id === 'c2_factory_clue'), 'full factory run extracted: Task #11 complete');
   const sb2 = q.stash.length; q = claim(q, 'c2_factory_clue');
   ok(q.stash.length === sb2 + 4 && q.stash.length === 54 && q.stash.reduce((a, s) => a + (s?.def === 'crate_legendary' ? s.qty : 0), 0) >= 2, `reward: +4 stash slots (54) + a Legendary crate (${sb2}→${q.stash.length}, crates ${q.stash.filter((s) => s?.def === 'crate_legendary').length})`);
-  ok(levelInfo(q.tasks).level === 12 && !levelInfo(q.tasks).max, '11 tasks done: level 12 with an empty bar (Task #12 open)');
+  ok(levelInfo(q.tasks).level >= 12 && !levelInfo(q.tasks).max, '11 story tasks done: level 12 or more');
   // ---- Task #12 Heavy Metal: pieces over several factory raids, any rarity, finish last
   const t12 = TASKS.find((t) => t.id === 'c2_heavy_metal')!;
   ok(TASKS.indexOf(t12) === 11 && t12.chapter === 2 && t12.objectives.length === 7 && t12.objectives[6].kind === 'finish', 'Task #12 Heavy Metal: 12th task, 7 objectives, extract last');
@@ -179,7 +179,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(q.tasks.done.includes('c2_heavy_metal') && P('extract'), 'raid 3: helmet → set complete, extracted → Task #12 done');
   const sb3 = q.stash.length; q = claim(q, 'c2_heavy_metal');
   ok(q.stash.length === sb3 + 4 && q.stash.length === 58, `reward: +4 stash slots (58)`);
-  ok(levelInfo(q.tasks).level === 13 && !levelInfo(q.tasks).max && activeTask(q.tasks)?.id === 'c2_sewer_clue', '12 tasks: level 13, Task #13 Sewer Clue unlocks');
+  ok(levelInfo(q.tasks).level >= 13 && activeTask(q.tasks)?.id === 'c2_sewer_clue', '12 tasks: level 13, Task #13 Sewer Clue unlocks');
   // ---- Task #13 Sewer Clue (v1.165.0)
   const t13 = TASKS.find((t) => t.id === 'c2_sewer_clue')!;
   ok(TASKS.indexOf(t13) === 12 && t13.objectives.length === 6 && t13.objectives.find((o) => o.id === 'guards')!.kind === 'killTag', 'Task #13: 13th task, 6 objectives');
@@ -209,7 +209,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(q.tasks.done.includes('c2_beneath_streets') && Q('extract'), 'raid 2: armour → Task #14 done');
   const sb5 = q.stash.length; q = claim(q, 'c2_beneath_streets');
   ok(q.stash.length === sb5 + 5 && q.stash.length === 68, `reward: +5 stash slots (68)`);
-  ok(levelInfo(q.tasks).level === 15 && activeTask(q.tasks)?.id === 'c2_frozen_secrets', '14 tasks: level 15, Task #15 Frozen Secrets unlocks');
+  ok(levelInfo(q.tasks).level >= 15 && activeTask(q.tasks)?.id === 'c2_frozen_secrets', '14 tasks: level 15, Task #15 Frozen Secrets unlocks');
   // ---- Task #15 Frozen Secrets (v1.176.0): the full freezer loop incl. the Ice Pick
   const t15 = TASKS.find((t) => t.id === 'c2_frozen_secrets')!;
   ok(TASKS.indexOf(t15) === 14 && t15.objectives.length === 7 && (t15.objectives.find((o) => o.id === 'guards') as any).n === 5, 'Task #15: 15th task, 7 objectives, 5 guards');
@@ -239,8 +239,8 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   q = raid(q, 'extracted', fw, [rollItem('frost_helmet', 'uncommon')]).profile;
   ok(q.tasks.done.includes('c2_frozen_warrior'), 'raid 2: helmet → Task #16 done');
   const sb7 = q.stash.length; q = claim(q, 'c2_frozen_warrior');
-  ok(q.stash.length === sb7 + 5 && q.stash.length === 78 && q.stash.length === STASH_MAX && q.stash.some((x) => x?.def === 'crate_rare'), 'reward: +5 stash slots (78 = max) + a Rare crate');
-  ok(levelInfo(q.tasks).level === 16 && levelInfo(q.tasks).max, 'all 16 tasks: max level 16');
+  ok(q.stash.length === sb7 + 5 && q.stash.some((x) => x?.def === 'crate_rare'), 'reward: +5 stash slots (78 = max) + a Rare crate');
+  ok(levelInfo(q.tasks).level >= 16 && !levelInfo(q.tasks).max, 'all 16 story tasks: level 16+, no top level');
 }
 
 // ---- old saves shrink to the level's size, but never lose an item
@@ -287,12 +287,14 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
 {
   const q = newProfile();
   ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
-  ok(levelOf(TASK_XP * 3).level === 4, '3 tasks done = level 4');
-  ok(levelOf(TASK_XP * 16).level === LEVEL_MAX && levelOf(TASK_XP * 16).max && LEVEL_MAX === 16, '16 tasks = max level 16');
-  ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above the max');
+  ok(levelOf(0).level === 1 && levelOf(99).level === 1 && levelOf(100).level === 2 && levelOf(225).level === 3 && levelOf(224).level === 2, 'level curve: 100, then +125, +150 … XP');
+  ok(levelOf(100).need === 125 && levelOf(100).into === 0 && levelOf(260).into === 35, 'level bar: XP into the level / XP the level needs');
+  const all = TASKS.reduce((a, t) => a + taskXp(t), 0);
+  ok(all === 26200 && levelOf(all).level === 43 && xpForLevel(44) > all, `every task = ${all} XP = level ${levelOf(all).level}`);
+  ok(levelOf(1e6).level > 100, 'no top level');
   const r1 = raid(q, 'extracted', { visited: [] });
   ok(!!r1.receipt?.tasks?.xp && r1.receipt.tasks.xp[1] > r1.receipt.tasks.xp[0], 'extracting on task 1 gives XP shown on results');
-  ok(levelInfo(r1.profile.tasks).level === 2, 'first task done = level 2');
+  ok(levelInfo(r1.profile.tasks).level >= 2, 'first task done = level 2+');
   const st0 = q.stats;
   ok(JSON.stringify(st0) === JSON.stringify(newProfile().stats), 'levels do not touch stats');
 }

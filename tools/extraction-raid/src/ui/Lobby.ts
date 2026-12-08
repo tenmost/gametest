@@ -3,7 +3,8 @@ import { openAccountPage } from '../meta/account';
 // Main lobby: Play (character + loadout + Enter Raid), Stash, Statistics, Settings.
 // The lobby never edits the profile itself: every change goes through the ProfileService.
 import type { LobbyAction, LobbyRef, Profile } from '../meta/economy';
-import { RECIPES, canScrap, isCommonGear, lget, refKeyL, scrapCount, scrapValue, stashOver } from '../meta/economy';
+import { RECIPES, canScrap, isCommonGear, itemCount, lget, refKeyL, scrapCount, scrapValue, stashOver } from '../meta/economy';
+import { durabilityOf } from '../sim/armor';
 import type { ProfileService } from '../meta/ProfileService';
 import { ECONOMY, EXTRACT_TYPES, RAID } from '../sim/config';
 import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
@@ -11,7 +12,7 @@ import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
 import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
-import { CHAPTERS, LEVEL_MAX, PACK_MAX, STASH_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText, stashSizeOf } from '../meta/tasks';
+import { CHAPTERS, DIFF_LABEL, LINES, PACK_MAX, STASH_MAX, TASKS, type LineId, type TaskDef, activeIn, activeTask, claimable, levelInfo, lineTasks, objTarget, progressOf, rewardText, stashSizeOf, taskXp } from '../meta/tasks';
 import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
 import { BOXES, boxAccepts, boxSlots, boxUsed, isBox } from '../meta/boxes';
@@ -76,6 +77,8 @@ export class Lobby {
   private placing = false;
   /** Stash slot of the storage box whose contents are shown (v1.193.0). */
   private openBox: number | null = null;
+  /** v1.196.0: which task line the Tasks page shows. */
+  private tkLine: LineId = 'story';
   private drag: { ref: Sel; x: number; y: number; id: number; ghost: HTMLDivElement | null } | null = null;
   private toastT = 0;
   private confirmReset = false;
@@ -326,6 +329,8 @@ export class Lobby {
         ${b('quick', 'Add to hotbar', k !== 'q' && !!d.quick && !onBar)}
         ${b('unquick', 'Remove from hotbar', k === 'q' || (!!d.quick && onBar && k === 'bp'))}
         ${b('move', this.placing ? 'Tap where…' : 'Move', k !== 'q' && !d.fixed, this.placing ? 'on' : '')}
+        ${(() => { const it = k !== 'q' ? lget(p, sel) : null, du = it ? durabilityOf(it) : null, kits = itemCount(p, 'repair_kit');
+          return b('repair', kits ? `🔧 Repair (${kits} kit${kits > 1 ? 's' : ''})` : '🔧 Repair (no kit)', !!du && du.cur < du.max && kits > 0 && k !== 'q', 'ok'); })()}
         ${b('scrap', this.confirmScrap === selKey(sel) ? `♻ Tap again: scrap for ${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts` : `♻ Scrap (+${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts)`, (k === 'st' || k === 'bp' || k === 'bx') && !!lget(p, sel) && canScrap(lget(p, sel)!), 'ok')}
         ${b('discard', this.confirmDiscard === selKey(sel) ? '🗑 Tap again: gone for good' : '🗑 Throw away', (k === 'st' || k === 'bp' || k === 'bx') && !d.fixed && !(isBox(def) && boxUsed(lget(p, sel)!) > 0), 'warn')}
       </div></div>`;
@@ -406,41 +411,49 @@ export class Lobby {
       <div class="tk-ch">${esc(CHAPTERS[0].title)}</div><h3>Log in to play the story</h3>
       <p class="tk-story">Tasks, crates and stash upgrades are saved to your joyjoy.gg account, so you need to log in first. It's free.</p>
       <button class="ib on tk-login" data-act="login">Log in / create account</button>
-      <p class="lb-note">${TASKS.length} story tasks are waiting, with reward crates and extra stash slots.</p></div></section>`;
+      <p class="lb-note">${TASKS.length} tasks are waiting, with reward crates, storage boxes and extra stash slots.</p></div></section>`;
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
     const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip sp"><i class="tk-ri">▦</i><span><b>+${t.reward.stash}</b> stash slots</span></span>`] : [])
       .concat(t.reward.pack ? [`<span class="tk-chip sp"><i class="tk-ri">🎒</i><span><b>+${t.reward.pack}</b> backpack slots</span></span>`] : [])
       .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i><span>${ITEMS[c].name}</span></span>`)).join('')}</div>`;
-    const claims = claim.map((t) => `<div class="tk-claim"><div class="tk-cl-t"><b>★ ${esc(t.title)}</b><span>Task complete — your reward:</span>${chips(t)}</div><button class="ib ok" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
+    const claims = claim.filter((t) => t.line === this.tkLine).map((t) => `<div class="tk-claim"><div class="tk-cl-t"><b>★ ${esc(t.title)}</b><span>Task complete — your reward:</span>${chips(t)}</div><button class="ib ok" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
     const objs = (t: TaskDef) => t.objectives.map((o) => {
       const n = objTarget(o), v = progressOf(s, t, o), ok = v >= n;
       return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${esc(o.text)}</span>${n > 1 || o.kind === 'collect' ? `<em>${v}/${n}</em>` : ''}</li>`;
     }).join('');
-    const ch = act ? CHAPTERS.find((c) => c.n === act.chapter) : null;
-    const note = act ? `<article class="tk-paper">
-        <div class="tk-ch">${esc(ch?.title ?? '')} · Task ${TASKS.indexOf(act) + 1}</div>
-        <h3>${esc(act.title)}</h3><p class="tk-story">${esc(act.story)}</p>
-        <div class="tk-rh">To do</div><ul class="tk-obj">${objs(act)}</ul>
-        <div class="tk-rh">Reward</div>${chips(act)}
-        <p class="tk-rule">Progress only counts when you <b>extract alive</b>.</p>
-      </article>`
-      : '<article class="tk-paper"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></article>';
-    const chapters = CHAPTERS.map((c) => {
-      const list = TASKS.filter((t) => t.chapter === c.n), nd = list.filter((t) => s.done.includes(t.id)).length;
-      const dots = list.map((t) => { const i = TASKS.indexOf(t), done = s.done.includes(t.id), cur = act?.id === t.id;
-        const st = done ? (s.claimed.includes(t.id) ? 'done' : 'claim') : cur ? 'cur' : 'lock';
-        return `<i class="tk-dot ${st}" title="${i + 1}. ${esc(t.title)}${st === 'lock' ? ' (locked)' : ''}">${st === 'done' ? '✓' : st === 'claim' ? '★' : i + 1}</i>`; }).join('');
-      return `<div class="tk-cp"><div class="tk-cph"><span>${esc(c.title)}</span><b>${nd} / ${list.length}</b></div><div class="tk-dots">${dots}</div></div>`;
+    const line = this.tkLine, L = LINES.find((x) => x.id === line)!, list = lineTasks(line), cur = activeIn(s, line);
+    const tabs = LINES.map((l) => {
+      const lt = lineTasks(l.id), nd = lt.filter((t) => s.done.includes(t.id)).length, star = lt.some((t) => claim.includes(t));
+      return `<button class="tk-ln${l.id === line ? ' on' : ''}${nd === lt.length ? ' all' : ''}" data-act="tkline" data-line="${l.id}"><i>${l.icon}</i><span>${esc(l.title)}</span><b>${nd}/${lt.length}</b>${star ? '<em>★</em>' : ''}</button>`;
     }).join('');
-    const ai = act ? TASKS.indexOf(act) : TASKS.length;
-    const next = TASKS.slice(ai + 1, ai + 3).map((t) => `<div class="tk-next"><i>🔒</i><div><b>${TASKS.indexOf(t) + 1}. ${esc(t.title)}</b><small>${esc(rewardText(t.reward))}</small></div></div>`).join('');
+    const head = (t: TaskDef) => t.line === 'story'
+      ? `${esc(CHAPTERS.find((c) => c.n === t.chapter)?.title ?? '')} · Task ${list.indexOf(t) + 1}`
+      : `${esc(L.title)} · Task ${list.indexOf(t) + 1} / ${list.length} · ${DIFF_LABEL[t.diff]} · +${taskXp(t)} XP`;
+    const note = cur ? `<article class="tk-paper">
+        <div class="tk-ch">${head(cur)}</div>
+        <h3>${esc(cur.title)}</h3><p class="tk-story">${esc(cur.story || L.blurb)}</p>
+        <div class="tk-rh">To do</div><ul class="tk-obj">${objs(cur)}</ul>
+        <div class="tk-rh">Reward</div>${chips(cur)}
+        <p class="tk-rule">Progress only counts when you <b>extract alive</b>.${cur.line === 'courier' ? ' Task items only appear in raids while this task is active.' : ''}</p>
+      </article>`
+      : line === 'story' ? '<article class="tk-paper"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></article>'
+      : `<article class="tk-paper"><div class="tk-ch">${esc(L.title)}</div><h3>Line complete!</h3><p class="tk-story">You have finished every ${esc(L.title)} task. More are coming.</p></article>`;
+    const dots = list.map((t, i) => { const done = s.done.includes(t.id), on = cur?.id === t.id;
+      const st = done ? (s.claimed.includes(t.id) ? 'done' : 'claim') : on ? 'cur' : 'lock';
+      return `<i class="tk-dot ${st}" title="${i + 1}. ${esc(t.title)}${st === 'lock' ? ' (locked)' : ''}">${st === 'done' ? '✓' : st === 'claim' ? '★' : i + 1}</i>`; }).join('');
+    const nd = list.filter((t) => s.done.includes(t.id)).length;
+    const ci = cur ? list.indexOf(cur) : list.length;
+    const next = list.slice(ci + 1, ci + 3).map((t) => `<div class="tk-next"><i>🔒</i><div><b>${list.indexOf(t) + 1}. ${esc(t.title)}</b><small>${esc(rewardText(t.reward))}</small></div></div>`).join('');
     const bar = (lbl: string, v: number, mx: number) => `<div class="tk-bar"><span>${lbl}</span><div><i style="width:${Math.round((v / mx) * 100)}%"></i></div><b>${v} / ${mx}</b></div>`;
+    const Lv = levelInfo(s);
     return `<section class="lb-tasks">
-      <div class="tk-board">${claims ? `<div class="tk-claims">${claims}</div>` : ''}${note}</div>
-      <div class="card tk-side"><h3>Story progress</h3>${chapters}
+      <div class="tk-board"><div class="tk-lines">${tabs}</div>${claim.length > 1 ? `<button class="ib ok tk-all" data-act="claimall">🎁 Claim all rewards (${claim.length})</button>` : ''}${claims ? `<div class="tk-claims">${claims}</div>` : ''}${note}</div>
+      <div class="card tk-side"><h3>${L.icon} ${esc(L.title)}</h3>
+        <div class="tk-cp"><div class="tk-cph"><span>Tasks done</span><b>${nd} / ${list.length}</b></div><div class="tk-dots">${dots}</div></div>
         ${next ? `<div class="tk-sh">Next up</div>${next}` : ''}
+        <div class="tk-sh">Your level</div>${bar(`Level ${Lv.level}`, Lv.into, Lv.need)}
         <div class="tk-sh">Your space</div>${bar('Stash', p.stash.length, STASH_MAX)}${bar('Backpack', p.loadout.backpack.length, PACK_MAX)}
-        <p class="tk-foot">Story tasks open more slots.</p></div>
+        <p class="tk-foot">Every line runs at the same time: one raid can move many tasks.</p></div>
     </section>`;
   }
 
@@ -501,7 +514,7 @@ export class Lobby {
     const guest = this.isGuest(), L = levelInfo(p.tasks);
     const who = guest
       ? `<div class="lb-set"><span>Player</span><b>Guest</b><span class="lb-note">Log in on joyjoy.gg to save your stash in your account, level up through the story and add friends.</span><button class="ib on" data-act="login">Log in / create account</button></div>`
-      : `<div class="lb-set lb-pcard"><i class="lb-shield">${SHIELD}</i><div><b data-noi18n>${this.ownerName()}</b><span>Level ${L.level} / ${LEVEL_MAX}</span><div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP`} · XP comes from story tasks</small></div><button class="ib" data-act="account">Account page</button></div>`;
+      : `<div class="lb-set lb-pcard"><i class="lb-shield">${SHIELD}</i><div><b data-noi18n>${this.ownerName()}</b><span>Level ${L.level}</span><div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.into} / ${L.need} XP · XP comes from tasks and raids</small></div><button class="ib" data-act="account">Account page</button></div>`;
     let fr = '';
     if (guest || !this.friends) fr = `<div class="lb-set"><span>Friends</span><span class="lb-note">${guest ? 'Log in to add friends.' : 'Friends are not available right now.'}</span></div>`;
     else {
@@ -590,6 +603,14 @@ export class Lobby {
       this.toast(r.ok ? `Reward claimed: ${task ? rewardText(task.reward) : ''}${task?.reward.crates?.length ? ' — open crates in your stash' : ''}` : r.error ?? 'Could not claim', r.ok ? 4000 : 3500);
       return;
     }
+    if (act === 'claimall') {
+      let n = 0, err = '';
+      for (const t of claimable(this.p().tasks)) { const r = this.svc.claimTask(t.id); if (r.ok) n++; else { err = r.error ?? ''; break; } }
+      this.render();
+      this.toast(n ? `${n} rewards claimed — open crates and boxes in your stash${err ? `. ${err}` : ''}` : err || 'Could not claim', 4500);
+      return;
+    }
+    if (act === 'tkline') { this.tkLine = (t.closest('[data-line]') as HTMLElement).dataset.line as LineId; this.render(); return; }
     if (act === 'closebox') { this.openBox = null; this.selected = null; this.render(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
@@ -615,6 +636,7 @@ export class Lobby {
       return;
     }
     if (act === 'unquick' && st) { const i = this.p().loadout.quick.indexOf(st.def); if (i >= 0) this.act({ type: 'assignQuick', index: i, def: null }); return; }
+    if (act === 'repair' && st) { this.act({ type: 'repair', from: sel } as LobbyAction); return; }
     if (act === 'scrap' && st) {
       const key = selKey(sel);
       if (this.confirmScrap !== key) { this.confirmScrap = key; this.refreshSel(); return; }
