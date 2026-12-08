@@ -171,7 +171,7 @@ export function weaponAttack(type: EnemyType, weapon: ItemStack): AttackDef {
   if (d.weapon === 'axe') {
     const heavy = !!type.boss, ms = meleeSpec(weapon.def), hammer = ms !== AXE;
     return {
-      ...common, id: 'weapon', kind: 'melee', label: hammer ? 'Hammer smash' : heavy ? 'Heavy cleave' : 'Axe swing',
+      ...common, id: 'weapon', kind: 'melee', label: weapon.def === 'butcher_cleaver' ? 'Cleaver chop' : hammer ? 'Hammer smash' : heavy ? 'Heavy cleave' : 'Axe swing',
       windup: (heavy ? 0.7 : 0.42) * (hammer ? 1.25 : 1) * c.windupMul / speed,
       recovery: (hammer ? 0.7 : 0.45) * c.tempo / recovery,
       cooldown: (ms.cooldown + 0.5) * c.tempo / ((speed + recovery) / 2),

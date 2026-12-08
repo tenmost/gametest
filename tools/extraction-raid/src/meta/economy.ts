@@ -28,6 +28,8 @@ export interface Profile {
   gifts?: string[];
   /** Story tasks: confirmed progress, completed / claimed tasks, stash slots earned (v1.158.0). */
   tasks: TaskState;
+  /** Permanent unlocks (v1.175.0): 'ice_pick' = carried out of a raid once → a permanent utility tool. */
+  unlocks?: string[];
   /** Short summary of the last finished raid, shown on the Camp page (v1.170.5). */
   lastRaid?: { outcome: Outcome; at: number; time: number; extract: string | null; kept: number; lost: number };
 }
@@ -41,7 +43,11 @@ export interface Receipt {
   overflow: ItemStack[]; // kept items that did not fit in the stash (left in the backpack)
   /** Task progress confirmed by this raid (extracted only). */
   tasks?: TaskNews;
+  /** Permanent tools unlocked by this raid (v1.175.0); `already` = carried out again, nothing new. */
+  unlocked?: { def: string; already: boolean }[];
 }
+/** Items that unlock for good when carried out of a raid (v1.175.0). */
+export const PERMANENT_TOOLS = ['ice_pick'];
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
@@ -142,6 +148,7 @@ export function startRaid(prev: Profile, raidId: string, now = Date.now()) {
   p.activeRaid = { id: raidId, startedAt: now };
   // Raid ammo: free for each ranged weapon you bring (ammo is not kept after the raid).
   const kit = clone(p.loadout);
+  if (p.unlocks?.length) kit.perma = [...p.unlocks]; // permanent tools come along (not as items)
   const ammo = new Set<string>();
   for (const s of ['primary', 'secondary'] as EquipSlot[]) { const w = kit.equip[s]; const a = w && ITEMS[w.def].ammo; if (a) ammo.add(a); }
   for (const a of ammo) addStack(kit, { def: a, qty: (RAID_AMMO as Record<string, number>)[a] ?? 20 });
@@ -159,7 +166,14 @@ export function settleRaid(prev: Profile, r: RaidReport) {
   const p = clone(prev);
   const receipt: Receipt = { raidId: r.raidId, outcome: r.outcome, time: r.time, extract: r.extract, kept: [], lost: [], overflow: [] };
   if (r.outcome === 'extracted') {
-    const inv = clone(r.inventory);
+    const inv = clone(r.inventory); delete inv.perma;
+    // 0. Permanent tools carried out unlock for good (never twice) — they don't go to the stash (v1.175.0)
+    for (const def of PERMANENT_TOOLS) {
+      if (![...inv.backpack, ...Object.values(inv.equip)].some((s) => s?.def === def)) continue;
+      const have = (p.unlocks ??= []).includes(def);
+      if (!have) p.unlocks.push(def);
+      (receipt.unlocked ??= []).push({ def, already: have });
+    }
     // 1. Drop raid-only items (ammo, keys, legacy valuables). Only current equipment is kept;
     // legacy items (old saves) are never handed out as raid rewards.
     const keep = (st: ItemStack | null) => (!st || !!ITEMS[st.def].fixed || (!ITEMS[st.def].legacy && ECONOMY.persistentCategories.includes(ITEMS[st.def].category))) ? st : null;

@@ -37,6 +37,8 @@ export const STAT_RANGES: Record<string, StatRanges> = {
     bonus: { ...WEAPON_BONUS } },
   // The Foreman's hammer (v1.164.0): bigger hits, slower swing (its base swing is already slower, see MELEE in config).
   factory_hammer: { core: { damage: [50, 72], speed: [0.85, 1.05], recovery: [0.85, 1.15], durability: [140, 240] }, bonus: { ...WEAPON_BONUS } },
+  // The Butcher's cleaver (v1.175.0): boss-only, never drops — big slow chops.
+  butcher_cleaver: { core: { damage: [58, 74], speed: [0.85, 0.95], recovery: [0.85, 1.0], durability: [200, 260] }, bonus: { ...WEAPON_BONUS } },
   // Armour: reduction applies to all damage on its zone; projectile / melee protection add on top.
   wood_armor: { core: { reduction: [0.1, 0.18], durability: [50, 100], weight: [6, 9], moveMod: [-0.03, -0.01] }, bonus: { projProt: [0.04, 0.1], meleeProt: [0, 0.04] } },
   leather_armor: { core: { reduction: [0.12, 0.2], durability: [70, 130], weight: [3, 5], moveMod: [-0.01, 0] }, bonus: { projProt: [0, 0.05], meleeProt: [0.05, 0.11] } },
@@ -52,7 +54,12 @@ STAT_RANGES.foreman_helmet = STAT_RANGES.steel_helmet;
 export const FOREMAN_DROPS = { hammer: 1, armor: 0.35, helmet: 0.35, rarity: { common: 10, uncommon: 32, rare: 38, epic: 17, legendary: 3 } as Record<Rarity, number> };
 STAT_RANGES.drain_armor = STAT_RANGES.steel_armor;
 STAT_RANGES.drain_helmet = STAT_RANGES.steel_helmet;
+STAT_RANGES.frost_armor = STAT_RANGES.steel_armor;
+STAT_RANGES.frost_helmet = STAT_RANGES.steel_helmet;
 /** The Drainkeeper's drops (v1.165.0): the hammer sometimes, his armour + helmet by chance. */
+/** The Butcher's drops (v1.175.0, Abandoned Freezer): armour + helmet by chance, the cleaver never (boss-only),
+ *  the Ice Pick always (it is in his loot, not his gear). Rarity uses `rarity`. */
+export const FROST_DROPS = { cleaver: 0, armor: 0.35, helmet: 0.35, icePick: 1, rarity: { common: 8, uncommon: 28, rare: 40, epic: 20, legendary: 4 } as Record<Rarity, number> };
 export const DRAIN_DROPS = { hammer: 0.4, armor: 0.35, helmet: 0.35, rarity: { common: 8, uncommon: 30, rare: 39, epic: 19, legendary: 4 } as Record<Rarity, number> };
 /** Armour bonuses roll for uncommon+ (1) and rare+ (2). */
 export const ARMOR_BONUS_COUNT: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 2, legendary: 2 };

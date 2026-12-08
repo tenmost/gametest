@@ -1,5 +1,5 @@
 // Item registry. Pure data shared by world loot, inventory, future server and economy.
-export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer';
+export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer' | 'pick';
 export type Material = 'wood' | 'leather' | 'steel';
 export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
 
@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool',
 };
 
 export interface ItemDef {
@@ -32,7 +32,7 @@ export interface ItemDef {
   /** Armour material (wood / leather / steel). */
   material?: Material;
   /** Visual variant (v1.164.0): 'foreman' = The Foreman's exclusive look (dark steel, yellow markings). */
-  look?: 'foreman' | 'drain';
+  look?: 'foreman' | 'drain' | 'frost';
   /** Only dropped by one named enemy (never in loot tables, boxes or reward crates). */
   exclusive?: string;
   /** Generated with random rarity + stats (weapons and armour of the current loot system). */
@@ -84,6 +84,18 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Weathered dark steel with a slit visor, green markings and rust. Same protection as a steel helmet. Only dropped by The Drainkeeper.' }),
   drain_armor: def({ id: 'drain_armor', name: "Drainkeeper's Steel Armour", short: 'DAR', category: 'armor', maxStack: 1, color: '#4a524c', shape: 'plate', material: 'steel', look: 'drain', equip: ['armor'], equipment: true, exclusive: 'drainkeeper',
     description: 'Rounded, rust-streaked steel plates with green markings, bolts and an olive hood. Same protection as steel armour. Only dropped by The Drainkeeper.' }),
+  // ---- The Butcher's set (v1.175.0, Abandoned Freezer): steel stats exactly, a Viking-style winter look; only his body drops it.
+  frost_helmet: def({ id: 'frost_helmet', name: "Butcher's Frost Steel Helmet", short: 'BHL', category: 'helmet', maxStack: 1, color: '#6f7d92', shape: 'helm', material: 'steel', look: 'frost', equip: ['helmet'], equipment: true, exclusive: 'frost_butcher',
+    description: 'Heavy horned helmet of worn blue-grey steel, fur round the neck, fangs and frost on every edge. Same protection as a steel helmet. Only dropped by The Butcher in the Abandoned Freezer.' }),
+  frost_armor: def({ id: 'frost_armor', name: "Butcher's Frost Steel Armour", short: 'BAR', category: 'armor', maxStack: 1, color: '#6f7d92', shape: 'plate', material: 'steel', look: 'frost', equip: ['armor'], equipment: true, exclusive: 'frost_butcher',
+    description: 'Rounded blue-grey steel plates under a thick fur mantle, hung with animal fangs and bone, strapped with dark leather. Same protection as steel armour. Only dropped by The Butcher in the Abandoned Freezer.' }),
+  // His cleaver is a BOSS-ONLY weapon (Dainis): he fights with it, it never drops, nothing else generates it.
+  butcher_cleaver: def({ id: 'butcher_cleaver', name: "Butcher's Cleaver", short: 'CLV', category: 'weapon', maxStack: 1, color: '#9aa3ab', shape: 'axe',
+    equip: ['melee', 'primary', 'secondary'], weapon: 'axe', equipment: true, h: 3, exclusive: 'frost_butcher',
+    description: 'An oversized butcher\'s cleaver. Only The Butcher carries it.' }),
+  // ---- Permanent tools (v1.175.0): carried OUT of a raid they unlock for good (profile.unlocks) instead of going to the stash.
+  ice_pick: def({ id: 'ice_pick', name: 'Ice Pick', short: 'ICE', category: 'tool', maxStack: 1, color: '#9fd8ff', shape: 'pick', rarity: 'legendary',
+    description: 'A mountaineering ice pick. Extract with it to unlock it for good: it takes a permanent utility slot, is never lost, and opens the Mountain climb extraction on the north cliff.' }),
   stones: def({ id: 'stones', name: 'Stones', short: 'STO', category: 'ammo', maxStack: 30, color: '#8d8d86', shape: 'stones',
     description: 'Smoothed river stones for the Stone Shooter. Raid ammunition: not kept after extraction.' }),
   // ---- Armour by material (wooden / leather / steel). Stats are rolled per item.
@@ -158,6 +170,8 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'A crumpled page with a hand-drawn map. Keep it in your backpack: the hidden factory entrance shows on your minimap.' }),
   sewer_note: def({ id: 'sewer_note', name: 'Sewer Access Note', short: 'NOTE', category: 'key', maxStack: 1, color: '#c9d2a8', shape: 'note', rarity: 'epic',
     description: 'A damp, dirty page with a drain map. Keep it in your backpack: the hidden sewer entrance shows on your minimap.' }),
+  freezer_note: def({ id: 'freezer_note', name: 'Freezer Access Note', short: 'NOTE', category: 'key', maxStack: 1, color: '#e9eef2', shape: 'note', rarity: 'epic',
+    description: 'An old frozen document stamped with a freezer sign. Keep it in your backpack: the hidden freezer entrance inside the Mega Mart shows on your minimap.' }),
   // Reward crates (v1.158.0, task rewards): opened from the lobby stash, never taken into a raid.
   crate_common: def({ id: 'crate_common', name: 'Common Equipment Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#7fa0b8', shape: 'crate', rarity: 'uncommon',
     description: 'Open it in your stash for 2 pieces of random equipment.' }),

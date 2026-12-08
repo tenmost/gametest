@@ -30,12 +30,14 @@ export interface Box { min: V3; max: V3; kind: BoxKind }
 export interface SpawnPoint { slot: number; name: string; side: Side; pos: V3; yaw: number }
 export interface ExtractPoint {
   id: string; // 'A' | 'B' | 'C' | 'D'
-  type: 'standard' | 'bunker'; // looked up in EXTRACT_TYPES (config) for timing + requirements
+  type: 'standard' | 'bunker' | 'mountain'; // looked up in EXTRACT_TYPES (config) for timing + requirements
   /** spawns on this side may NOT use it; 'any' = open to everyone (v1.174.0) */
   side: Side | 'any';
   min: V3; max: V3; // rectangular zone (y range = standing room)
   /** not drawn in the world (no floor, no posts); still on the minimap */
   hidden?: boolean;
+  /** only for players who permanently unlocked this (v1.175.0: 'ice_pick' = the Mountain climb) */
+  needs?: string;
 }
 export interface Area { name: string; min: V3; max: V3; tier: LootTier }
 export interface Road { pts: [number, number][]; width: number }
@@ -100,13 +102,19 @@ export interface MapData {
   factory?: import('./factory').Factory;
   /** The Abandoned Sewers' layout (v1.165.0; drawn by render/sewers). */
   sewers?: import('./sewers').Sewers;
+  /** The Abandoned Freezer's layout (v1.175.0; drawn by render/freezer). */
+  freezer?: import('./freezer').Freezer;
   /** Rectangles the AI never walks into (v1.165.0: the sewer water channels). */
   aiBlock?: Rect[];
 }
 /** Hidden dungeon entrance: a rectangle at a standing height. `dungeon` = id in sim/dungeons DUNGEONS. */
 export interface DungeonEntrance { dungeon: string; min: V3; max: V3;
   /** something drawn there (v1.165.0): 'manhole' = a round cover in the road at the trigger's centre */
-  look?: 'manhole' }
+  look?: 'manhole' | 'freezer' }
+/** The Mountain climb extraction at the foot of the north cliff (v1.175.0): x range + south edge of the zone. */
+export const MOUNTAIN = { x0: 40, x1: 48, z0: 95.6, rope: [41.6, 46.4] };
+/** The frozen door inside the Mega Mart shop (v1.175.0): on the shop face of the divider wall, centre x, face z. */
+export const FREEZER_DOOR = { x: -4.8, z: -6.15, w: 1.9, h: 2.45 };
 /** The sewer manhole on the front road (v1.165.0): centre of the cover. */
 export const MANHOLE = { x: -24, z: -54.2, r: 0.62 };
 
@@ -470,6 +478,11 @@ export function buildRaidMap(): MapData {
   // after 5 min) for EVERY spawn, on the south lane of the east road where it leaves for the city; the wreck on the north
   // lane is cover while you wait. Halfway between the north and south spawns, so it is fair to both sides.
   extracts.push({ id: 'E', type: 'standard', side: 'any', min: v3(W / 2 - 7.4, 0, -2.2), max: v3(W / 2 - 0.6, 3, 2.5) });
+  // v1.175.0 (Dainis): the Mountain climb — a route up the north cliff for players who permanently unlocked the Ice
+  // Pick (Abandoned Freezer). Open to every side, standard timing, nothing used up; drawn + on the minimap only for them.
+  extracts.push({ id: 'M', type: 'mountain', side: 'any', needs: 'ice_pick', min: v3(MOUNTAIN.x0, 0, MOUNTAIN.z0), max: v3(MOUNTAIN.x1, 3, D / 2 - 0.6) });
+  // its gear at the foot of the cliff (solid): a supply crate east of the zone, a route sign west of it
+  boxes.push(box(MOUNTAIN.x1 + 1.2, 0, D / 2 - 1.6, MOUNTAIN.x1 + 2.1, 0.8, D / 2 - 0.7, 'prop'), box(MOUNTAIN.x0 - 1.0, 0, D / 2 - 1.3, MOUNTAIN.x0 - 0.8, 2.2, D / 2 - 1.1, 'prop'));
 
   const roads: Road[] = [district.road.centre, ...district.road.branches].map((pts) => ({ pts, width: district.road.width }));
 
@@ -581,6 +594,9 @@ export function buildRaidMap(): MapData {
     entrances: [
       { dungeon: 'factory', min: v3(-76.5, construction.building.floor1 - 0.3, -71.2), max: v3(-73.4, construction.building.floor1 + 2.2, -66.3) },
       { dungeon: 'sewers', min: v3(MANHOLE.x - 1.3, -0.3, MANHOLE.z - 1.3), max: v3(MANHOLE.x + 1.3, 2.2, MANHOLE.z + 1.3), look: 'manhole' },
+      // v1.175.0: the Abandoned Freezer — a heavy frozen door on the shop side of the divider wall (decorative); the
+      // trigger is the floor right in front of it. The shop's boss doesn't have to be beaten first.
+      { dungeon: 'freezer', min: v3(FREEZER_DOOR.x - 1.4, -0.3, FREEZER_DOOR.z - 2.4), max: v3(FREEZER_DOOR.x + 1.4, 2.2, FREEZER_DOOR.z), look: 'freezer' },
     ],
     aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,

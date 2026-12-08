@@ -37,6 +37,7 @@ export class ResultsScreen {
       body = `
         <div class="rs-sub">Extracted equipment (${r.kept.length})</div>
         <div class="rs-list">${kept}</div>
+        ${(r.unlocked ?? []).map((u) => `<div class="rs-unlock${u.already ? ' old' : ''}"><span class="rs-ic">${itemIcon(u.def)}</span><span>${u.already ? `${esc(ITEMS[u.def].name)}: already unlocked (nothing changes)` : `<b>${esc(ITEMS[u.def].name)} unlocked!</b> It's yours for good: it takes no space and comes along in every raid. The Mountain climb exit at the north cliff is now open to you.`}</span></div>`).join('')}
         <p class="rs-note">Equipped gear stays on you; everything in your backpack moved to the stash with its exact stats and durability. Ammo is not kept.</p>
         ${r.tasks && (r.tasks.lines.length || r.tasks.completed.length) ? `<div class="rs-sub">📜 Task progress saved</div><div class="rs-tasks">${r.tasks.lines.map((l) => `<div>${esc(l)}</div>`).join('')}${r.tasks.completed.map((t) => `<div class="done">★ Task complete: ${esc(t)} — claim the reward in the lobby (Tasks)</div>`).join('')}</div>` : ''}
         ${r.overflow.length ? `<p class="rs-warn">Stash full: ${r.overflow.map((s) => ITEMS[s.def].name).join(', ')} stayed in your backpack.</p>` : ''}`;

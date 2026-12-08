@@ -28,6 +28,8 @@ export interface PlayerState {
   swingT: number; // seconds into axe swing, -1 when idle
   meleeCd: number;
   /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
+  /** Permanent unlocks brought in from the profile (v1.175.0: 'ice_pick' opens the Mountain climb extraction). */
+  perma?: string[];
   status: 'alive' | 'extracted' | 'dead' | 'mia' | 'dungeon'; // dungeon = left the main raid for a dungeon (v1.162.0)
   /** Extraction in progress (zone id + seconds spent), null when not extracting. */
   extracting: { id: string; t: number } | null;
@@ -220,7 +222,8 @@ export class World {
   /** Players spawning north may only extract south, and vice versa. */
   allowedExtracts(p: PlayerState): ExtractPoint[] {
     const side = this.spawnOf(p).side;
-    return this.map.extracts.filter((e) => e.side !== side);
+    // v1.175.0: an exit that needs a permanent unlock (the Mountain climb) only exists for players who have it
+    return this.map.extracts.filter((e) => e.side !== side && (!e.needs || (p.perma ?? []).includes(e.needs)));
   }
 
   /** Extraction status for one zone, as this player sees it. */
@@ -248,6 +251,7 @@ export class World {
     if (kit) {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
       p.inv = JSON.parse(JSON.stringify(kit));
+      p.perma = [...(kit.perma ?? [])]; delete p.inv.perma; // permanent unlocks (v1.175.0) live on the player, not in the bag
       if (!p.inv.equip.backpack) p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
       p.active = [0, 1, 2].find((i) => this.weaponIn(p, i)) ?? 2;
     } else {

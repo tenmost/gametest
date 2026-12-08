@@ -56,6 +56,13 @@ export class Minimap {
       for (const p of S.props) rect(p.r, 'rgba(58,60,58,0.95)');
       this.stat = c; return;
     }
+    if (m.freezer) { // dungeon (v1.175.0): the freezer — corridor, room, the two meat rows, props
+      const Z = m.freezer;
+      for (const fl of Z.floors) rect(fl.r, fl.room === 'hall' ? 'rgba(96,112,130,0.95)' : 'rgba(110,128,148,0.95)');
+      for (const p of Z.props) rect(p.r, 'rgba(64,72,84,0.95)');
+      for (const r of Z.rows) rect([r.x0, r.z - 0.35, r.x1, r.z + 0.35], 'rgba(190,96,100,0.95)');
+      this.stat = c; return;
+    }
     if (m.factory) { // dungeon (v1.162.0): the factory floor plan
       const F = m.factory, h = F.hall;
       rect([h.x0, h.z0, h.x1, h.z1], 'rgba(120,120,116,0.95)');
@@ -199,6 +206,12 @@ export class Minimap {
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
         g.lineWidth = 1.4 * d; g.beginPath(); g.arc(x, y, r * 0.55, 0, Math.PI * 2); g.stroke();
         for (const k of [-0.3, 0, 0.3]) { g.beginPath(); g.moveTo(x + k * r, y - r * 0.5); g.lineTo(x + k * r, y + r * 0.5); g.stroke(); }
+      } else if (on && e.dungeon === 'freezer') { // a frosty door badge with a snowflake
+        g.fillStyle = '#16212c'; g.strokeStyle = '#8fd8ff'; g.lineWidth = 2 * d;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.lineWidth = 1.5 * d; g.beginPath();
+        for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3, cx = Math.cos(a) * r * 0.62, cy = Math.sin(a) * r * 0.62; g.moveTo(x - cx, y - cy); g.lineTo(x + cx, y + cy); }
+        g.stroke();
       } else if (on) {
         g.fillStyle = '#1d1a14'; g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * d;
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();

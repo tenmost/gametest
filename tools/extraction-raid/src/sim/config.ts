@@ -49,7 +49,7 @@ export const FIST = { damage: { head: 12, body: 8, legs: 6 }, range: 1.7, cooldo
 export const BREAKABLE = { hits: { yellow: 2, red: 3 } as Record<'yellow' | 'red', number>, axeChance: 0.14 };
 /** Per-weapon melee timing (v1.164.0). Anything not listed swings like the axe. */
 export const HAMMER = { swingTime: 0.82, hitTime: 0.38, cooldown: 1.15, range: 2.65 };
-export const meleeSpec = (def: string | null | undefined) => (def === 'factory_hammer' ? HAMMER : AXE);
+export const meleeSpec = (def: string | null | undefined) => (def === 'factory_hammer' || def === 'butcher_cleaver' ? HAMMER : AXE); // v1.175.0: the Butcher's cleaver swings like the hammer
 export const AXE = {
   swingTime: 0.45, // full animation length
   hitTime: 0.14, // moment in the swing when damage is checked
@@ -70,11 +70,16 @@ export const RAID = {
 };
 
 // Extraction balance. Times in seconds. Requirements are checked by handlers in extraction.ts.
-export const EXTRACT_TYPES: Record<'standard' | 'bunker', import('./extraction').ExtractType> = {
+export const EXTRACT_TYPES: Record<'standard' | 'bunker' | 'mountain', import('./extraction').ExtractType> = {
   standard: { label: 'Standard', opensAt: 5 * 60, countdown: 15, requirements: [] },
   bunker: {
     label: 'Tunnel (key)', opensAt: 0, countdown: 10,
     requirements: [{ type: 'item', item: 'bunker_key', qty: 1, consume: true, label: 'Extraction key' }],
+  },
+  // v1.175.0: climb out over the north cliff with the permanently unlocked Ice Pick — standard timing, nothing used up
+  mountain: {
+    label: 'Mountain climb (Ice Pick)', opensAt: 5 * 60, countdown: 15,
+    requirements: [{ type: 'perma', item: 'ice_pick', label: 'Ice Pick' }],
   },
 };
 

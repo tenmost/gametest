@@ -98,6 +98,36 @@ export const ITEM_ICONS: Record<string, string> = {
   factory_note: svg(`<path d="M11 7 h21 l6 6 v28 h-27 z" fill="#f4ead0" stroke="#8a7a52" stroke-width="1.5" transform="rotate(-6 24 24)"/>
     <g transform="rotate(-6 24 24)"><path d="M15 30 v-6 l4 -3 v3 l4 -3 v3 l4 -3 v9 z" fill="#3a3a3a"/><rect x="28" y="17" width="3" height="13" fill="#3a3a3a"/>
     <path d="M15 34 h18 M15 37 h12" stroke="#9a8a66" stroke-width="1.4"/><path d="M32 7 v6 h6" fill="#e2d4b0" stroke="#8a7a52" stroke-width="1.2"/></g>`),
+  // v1.175.0 — Abandoned Freezer: the note (old page, freezer-door stamp + snowflake, frozen edges), The Butcher's set, the Ice Pick
+  freezer_note: svg(`<path d="M10 9 h22 l6 6 v27 h-28 z" fill="#efe6cf" stroke="#7a8aa0" stroke-width="1.5" transform="rotate(-5 24 24)"/>
+    <g transform="rotate(-5 24 24)"><rect x="15" y="17" width="16" height="17" rx="1.5" fill="none" stroke="#2a3a5a" stroke-width="2"/>
+    <rect x="18" y="20" width="10" height="11" fill="none" stroke="#2a3a5a" stroke-width="1.2"/>
+    <path d="M23 21.5 v8 M19.6 23.5 l6.8 4 M19.6 27.5 l6.8 -4" stroke="#2a6ab0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M13 38 h12 M13 13 h10" stroke="#a8977a" stroke-width="1.3"/>
+    <path d="M10 9 h22 l6 6 v4 l-2 3 -2 -3 -3 4 -2 -4 -3 3 -2 -3 -3 4 -2 -4 -3 3 -2 -3 v-10 z" fill="#d8f2ff" opacity=".85"/>
+    <path d="M14 18 l1 5 1 -5 M30 18 l1 4 1 -4" fill="#d8f2ff"/>
+    <path d="M32 9 v6 h6" fill="#cfe6f2" stroke="#7a8aa0" stroke-width="1.2"/></g>`),
+  frost_helmet: svg(`<path d="M10 30 C10 12, 38 12, 38 30 L38 37 L10 37 Z" fill="#6f7d92" stroke="#3a4250" stroke-width="1.5"/>
+    <path d="M10 18 C4 16, 3 8, 6 4 C7 10, 9 12, 13 14 Z M38 18 C44 16, 45 8, 42 4 C41 10, 39 12, 35 14 Z" fill="#efe3c4" stroke="#8a7a5a" stroke-width="1.2"/>
+    <rect x="22" y="14" width="4" height="22" fill="#4a5566"/><path d="M14 26 h7 M27 26 h7" stroke="#0b0d12" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M9 37 C12 44, 36 44, 39 37 C35 40, 13 40, 9 37 Z" fill="#b9b2c6" stroke="#7a7290" stroke-width="1"/>
+    <path d="M17 39 l1 6 1 -6 M29 39 l1 6 1 -6" fill="#efe3c4"/><path d="M11 31 l1 3 1 -3 M35 31 l1 3 1 -3" fill="#cdeeff"/>
+    <path d="M12 22 C16 15, 32 15, 36 22" fill="none" stroke="#cdeeff" stroke-width="1.4"/>`),
+  frost_armor: svg(`<path d="M13 12 h22 l3 5 v22 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-22 z" fill="#6f7d92" stroke="#3a4250" stroke-width="1.6"/>
+    <path d="M6 14 C9 6, 39 6, 42 14 C40 19, 34 18, 30 17 C26 20, 22 20, 18 17 C14 18, 8 19, 6 14 Z" fill="#b9b2c6" stroke="#7a7290" stroke-width="1.2"/>
+    <path d="M17 18 l1.5 6 1.5 -6 M22.5 19 l1.5 7 1.5 -7 M28 18 l1.5 6 1.5 -6" fill="#efe3c4" stroke="#8a7a5a" stroke-width=".6"/>
+    <path d="M15 24 L33 38 M33 24 L15 38" stroke="#4a3020" stroke-width="3"/><circle cx="24" cy="31" r="3" fill="none" stroke="#9aa0a6" stroke-width="1.6"/>
+    <rect x="12" y="36" width="24" height="3.5" fill="#4a3020"/><path d="M14 40 l1 3 1 -3 M32 40 l1 3 1 -3" fill="#cdeeff"/>`),
+  butcher_cleaver: svg(`<path d="M10 40 L19 31" stroke="#6a4226" stroke-width="5" stroke-linecap="round"/>
+    <path d="M17 29 L30 8 L42 15 L30 36 Z" fill="#b0bac4" stroke="#4f5864" stroke-width="1.5"/><path d="M42 15 L30 36" stroke="#eef4fa" stroke-width="2"/>
+    <circle cx="25" cy="16" r="2" fill="#1a1d22"/><path d="M18 28 L29 9" stroke="#d8f2ff" stroke-width="1.6"/>`),
+  ice_pick: svg(`<path d="M15 44 L31 9" stroke="#3f8fcf" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M15 44 l-2 3" stroke="#b8c2cc" stroke-width="3" stroke-linecap="round"/>
+    <path d="M17 39 l4 1 M18.6 35.5 l4 1 M20.2 32 l4 1 M21.8 28.5 l4 1" stroke="#7a4a2a" stroke-width="3"/>
+    <path d="M24 8 C30 4, 40 6, 45 14 C39 11, 33 10, 29 12 Z" fill="#b8c2cc" stroke="#4f5864" stroke-width="1.3"/>
+    <path d="M30 8 L22 5 L20 9 L28 12 Z" fill="#b8c2cc" stroke="#4f5864" stroke-width="1.3"/>
+    <rect x="27.5" y="7" width="6" height="7" rx="1" fill="#4f5864" transform="rotate(24 30 10)"/>
+    <path d="M23 6 h8" stroke="#d8f2ff" stroke-width="1.5"/><circle cx="13" cy="43" r="2.5" fill="none" stroke="#4f5864" stroke-width="1.3"/>`),
   sewer_note: svg(`<path d="M10 8 h22 l6 6 v28 h-28 z" fill="#c9d2a8" stroke="#5e6a3a" stroke-width="1.5" transform="rotate(5 24 24)"/>
     <g transform="rotate(5 24 24)"><ellipse cx="17" cy="35" rx="5" ry="3" fill="#7d7a4a" opacity=".55"/><ellipse cx="31" cy="13" rx="3" ry="2" fill="#6b6440" opacity=".5"/>
     <path d="M14 22 H34 M24 14 V32" stroke="#4a5a8a" stroke-width="2.2" stroke-linecap="round"/>

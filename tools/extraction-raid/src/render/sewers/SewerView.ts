@@ -116,8 +116,8 @@ export function buildSewerGeo(s: Sewers, q: Quality) {
   let wallN = 0, ledgeN = 0;
   for (const k of runs((a, b) => G.at(a[0], a[1]) >= 0 && G.at(b[0], b[1]) < 0)) {
     // the wall faces back into the room: n points from the wall (b) to the room (a)
-    const n: V = [-k.n[0], 0, -k.n[2]];
-    const ci = Math.floor((((k.x0 + k.x1) / 2) - n[0] * 0.25 - G.x0) / GRID), cj = Math.floor((((k.z0 + k.z1) / 2) - n[2] * 0.25 - G.z0) / GRID);
+    const n: V = [k.n[0], 0, k.n[2]] /* k.n points into the room (cell a) */;
+    const ci = Math.floor((((k.x0 + k.x1) / 2) + n[0] * 0.25 - G.x0) / GRID), cj = Math.floor((((k.z0 + k.z1) / 2) + n[2] * 0.25 - G.z0) / GRID);
     if (G.at(ci, cj) < 0) continue;
     const top = springOf(ci, cj), wetR = wet(ci, cj), y0 = wetR ? WATER_BED : 0;
     const L = Math.hypot(k.x1 - k.x0, k.z1 - k.z0), D: V = [(k.x1 - k.x0) / L, 0, (k.z1 - k.z0) / L];
@@ -146,7 +146,7 @@ export function buildSewerGeo(s: Sewers, q: Quality) {
   }
   // headers where a low room opens into a high one (the door into the boss chamber)
   for (const k of runs((a, b) => G.at(a[0], a[1]) >= 0 && G.at(b[0], b[1]) >= 0 && roomOf(a[0], a[1]).room === 'chamber' && roomOf(b[0], b[1]).room === 'door')) {
-    const n: V = [-k.n[0], 0, -k.n[2]];
+    const n: V = [k.n[0], 0, k.n[2]] /* k.n points into the room (cell a) */;
     poly('brick', [[k.x0, 2.6, k.z0], [k.x1, 2.6, k.z1], [k.x1, 6, k.z1], [k.x0, 6, k.z0]], BRICK, null, n);
     beam('concrete', [k.x0 - 0.3, 2.77, k.z0 + n[2] * 0.17], [k.x1 + 0.3, 2.77, k.z1 + n[2] * 0.17], 0.3, 0.3, CONC_D, [0, 0, 1]); // lintel (off the wall)
   }

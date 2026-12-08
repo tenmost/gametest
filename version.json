@@ -1,6 +1,23 @@
 {
-  "current": "1.174.0",
+  "current": "1.175.0",
   "releases": [
+    {
+      "v": "1.175.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "The Abandoned Freezer",
+      "new": [
+        "Third dungeon: the Abandoned Freezer. Find the rare Freezer Access Note, then stand at the frozen FREEZER door at the back of the Mega Mart shop for 5 seconds.",
+        "Inside: a dark, icy cold room with two rows of hanging frozen meat to hide behind, five guards and The Butcher with his huge cleaver.",
+        "The Butcher wears Viking frost armour and a horned frost helmet (same protection as steel) \u2014 he may drop them.",
+        "The Ice Pick: The Butcher always drops it. Get out alive with it and it is yours for good \u2014 it takes no space and comes along in every raid.",
+        "New Mountain climb exit at the north cliff for players who own the Ice Pick (opens after 5 minutes).",
+        "Your gear panel now shows your permanent tool slot."
+      ],
+      "fixed": [
+        "The walls of the Abandoned Sewers were see-through from inside \u2014 they show now."
+      ]
+    },
     {
       "v": "1.174.0",
       "game": "extraction-raid",

@@ -49,7 +49,7 @@ const count = (w: World, def: string) => w.breakables.reduce((a, b) => a + b.ite
 const E = map.entrances!.find((e) => e.dungeon === 'sewers')!;
 const mid = v3(MANHOLE.x, 0, MANHOLE.z);
 {
-  ok(!!E && E.look === 'manhole' && map.entrances!.length === 2, 'two hidden entrances: factory + a manhole for the sewers');
+  ok(!!E && E.look === 'manhole' && map.entrances!.length >= 2, 'hidden entrances include factory + a manhole for the sewers');
   const onRoad = map.district.road.rects.some((r) => mid.x > r[0] + 1.4 && mid.x < r[2] - 1.4 && mid.z > r[1] + 1.4 && mid.z < r[3] - 1.4);
   ok(onRoad, 'the manhole is in the road (front road)');
   ok(isFree(v3(mid.x, 0.02, mid.z), 0.6, 1.8, map.boxes), 'free to stand on (no vehicle / prop there)');

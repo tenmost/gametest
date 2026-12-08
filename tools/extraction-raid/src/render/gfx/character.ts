@@ -25,6 +25,7 @@ export function weaponIdOf(st: ItemStack | null | undefined): WeaponId | null {
   if (!st) return null;
   const w = ITEMS[st.def]?.weapon;
   if (st.def === 'factory_hammer') return 'hammer';
+  if (st.def === 'butcher_cleaver') return 'cleaver';
   return w === 'axe' ? 'axe' : w === 'bow' ? 'bow' : w === 'shooter' ? 'stone_shooter' : null;
 }
 
@@ -34,6 +35,7 @@ const HOLD: Record<WeaponId, { hand: 'handL' | 'handR'; p: [number, number, numb
   bow: { hand: 'handR', p: [0, -0.085, 0.02], r: [Math.PI / 2, 0, 0] }, // Arrow Thrower: held like the Stone Thrower
   stone_shooter: { hand: 'handR', p: [0, -0.085, 0.02], r: [Math.PI / 2, 0, 0] },
   hammer: { hand: 'handR', p: [0, -0.06, 0.0], r: [Math.PI / 2, 0, 0] }, // two-handed: held low, head forward-up
+  cleaver: { hand: 'handR', p: [0, -0.08, 0.0], r: [Math.PI / 2, 0, 0] },
 };
 
 export class CharacterView {
@@ -56,14 +58,14 @@ export class CharacterView {
     if (this.weaponMesh) { this.keyLight && (this.keyLight.includedOnlyMeshes = this.keyLight.includedOnlyMeshes.filter((m: any) => m !== this.weaponMesh)); this.weaponMesh.dispose(); this.weaponMesh = null; }
     const id = weaponIdOf(st);
     this.weaponDef = st?.def ?? null;
-    this.weaponKind = !id ? 'none' : id === 'hammer' ? 'heavy' : id === 'axe' ? (this.opt.heavy ? 'heavy' : 'axe') : 'shooter'; // both ranged weapons: two-handed, shoulder-aimed
+    this.weaponKind = !id ? 'none' : id === 'hammer' || id === 'cleaver' ? 'heavy' : id === 'axe' ? (this.opt.heavy ? 'heavy' : 'axe') : 'shooter'; // both ranged weapons: two-handed, shoulder-aimed
     if (!id || !st) return;
     const tier = tierOf(st.rarity);
     const m = weaponSolid(id, tier).toMesh('wpn', this.scene, atlasMaterial(this.scene, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]));
     const h = HOLD[id];
     m.parent = this.rig.nodes[h.hand];
     m.position.set(...h.p); m.rotation.set(...h.r);
-    if (this.weaponKind === 'heavy') m.scaling.setAll(id === 'hammer' ? 1.08 : 1.55);
+    if (this.weaponKind === 'heavy') m.scaling.setAll(id === 'hammer' ? 1.08 : id === 'cleaver' ? 1.3 : 1.55);
     this.weaponMesh = m;
     this.keyLight?.includedOnlyMeshes.push(m);
   }

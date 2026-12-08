@@ -198,13 +198,16 @@ export class Lobby {
       const st = e[s];
       return `<button class="lb-gt${st ? ' has' : ''}" data-sec="stash" title="${st ? esc(ITEMS[st.def].name) : SLOT_LABEL[s] + ': empty'}"${st ? ` style="--rc:${rarityColor(st)}"` : ''}><i>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${s === 'backpack' && st ? `Bag ${bp.length}/${p.loadout.backpack.length}` : st ? esc(ITEMS[st.def].name) : SHORT[s]}</span></button>`;
     }).join('');
+    // v1.175.0: the permanent utility slot (Ice Pick) — no stash/backpack space, never lost once unlocked
+    const pick = (p.unlocks ?? []).includes('ice_pick');
+    const util = `<div class="lb-util${pick ? ' has' : ''}" title="${pick ? 'Ice Pick: permanent tool. Lets you use the Mountain climb exit at the north cliff.' : 'Permanent tool slot: recover the Ice Pick from The Butcher in the Abandoned Freezer and extract with it.'}"><i>${pick ? itemIcon('ice_pick') : '🔒'}</i><span><b>${pick ? 'Ice Pick' : 'Tool slot'}</b><small>${pick ? 'Permanent · Mountain climb exit unlocked' : 'Locked · found in the Abandoned Freezer'}</small></span></div>`;
     const noWeapon = !e.primary && !e.secondary && !e.melee;
     const st = EXTRACT_TYPES.standard, bu = EXTRACT_TYPES.bunker;
     const info = (ic: string, t: string, cls = '') => `<li class="${cls}"><b>${ic}</b><span>${t}</span></li>`;
     return `
       <section class="lb-play">
         <div class="lb-char">${this.campNotes(p)}<i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i></div>
-        <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div>
+        <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div>${util}
           <ul class="lb-info">
             ${noWeapon ? info('🪓', `No weapon: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
           </ul>

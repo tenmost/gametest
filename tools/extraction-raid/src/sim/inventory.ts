@@ -17,6 +17,8 @@ export interface Inventory {
   equip: Record<EquipSlot, ItemStack | null>;
   /** Hotbar consumable assignments by item type (quantity = total in backpack). */
   quick: (string | null)[];
+  /** Permanent unlocks the player brings into a raid (v1.175.0: 'ice_pick'). Read-only in the raid, never saved back. */
+  perma?: string[];
 }
 
 /** Client → server inventory requests. */

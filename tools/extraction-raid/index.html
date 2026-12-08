@@ -322,6 +322,15 @@
   .cn-last small { display: block; font: 600 13px system-ui, sans-serif; color: #e9dcc2; }
   /* Camp page gear tiles (v1.170.4) */
   .lb-gear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lb-util { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: 10px; border: 2px dashed #6b5435; background: rgba(20,13,7,.55); color: #d9c7a5; }
+  .lb-util.has { border: 2px solid #8fd8ff; background: linear-gradient(180deg, rgba(40,70,95,.75), rgba(20,32,46,.8)); color: #fbf0d8; box-shadow: 0 0 10px rgba(143,216,255,.25); }
+  .lb-util i { width: 34px; height: 34px; flex: none; display: grid; place-items: center; font-style: normal; font-size: 20px; }
+  .lb-util i svg { width: 100%; height: 100%; }
+  .lb-util span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+  .lb-util small { font-size: 12px; color: #d9c7a5; }
+  .rs-unlock { display: flex; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(60,120,160,.25); border: 1px solid #8fd8ff; }
+  .rs-unlock.old { opacity: .85; border-color: #556; background: rgba(255,255,255,.05); }
+  .rs-unlock .rs-ic { width: 34px; height: 34px; flex: none; } .rs-unlock .rs-ic svg { width: 100%; height: 100%; }
   .lb-gt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 10px; cursor: pointer; min-width: 0;
     background: #1c140d; border: 2px dashed #5a4329; color: #d9c7a5; font: 700 12px system-ui, sans-serif; }
   .lb-gt i { width: 46px; height: 46px; display: block; opacity: .45; } .lb-gt i svg { width: 100%; height: 100%; display: block; }
@@ -685,6 +694,7 @@
   .rl-dgpic { width: min(760px, 100%, 74vh); aspect-ratio: 912 / 786; max-height: 48vh; background: #2b2a28 center / cover no-repeat; border: 4px solid #ffb347; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 3px rgba(0,0,0,.35); }
   .rl-tag { margin: 0; text-align: center; font: italic 700 clamp(14px, 2.6vh, 22px)/1.35 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #20160c, 0 0 14px rgba(0,0,0,.8); background: rgba(20,14,8,.55); padding: 8px 16px; border-radius: 12px; }
   .rl-dgpic.wide { aspect-ratio: 1984 / 442; width: min(900px, 100%); max-height: none; }
+  .rl-dgpic.w32 { aspect-ratio: 3 / 2; width: min(760px, 100%, 66vh); }
   @media (max-height: 560px) { .rl-dgpic { max-height: 34vh; } }
   @media (max-height: 560px) {
     .rl-wrap { gap: 8px; } .rl-txt p { display: none; } .rl-txt { padding: 4px 6px 6px; } .rl-soon { margin-top: 2px; padding: 1px 8px; }

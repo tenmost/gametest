@@ -9,7 +9,7 @@
 import { Geo, type V3, shade } from './geo';
 import { T } from './atlas';
 
-export type WeaponId = 'axe' | 'bow' | 'stone_shooter' | 'hammer';
+export type WeaponId = 'axe' | 'bow' | 'stone_shooter' | 'hammer' | 'cleaver';
 export interface WeaponParts { body: Geo; spin?: Geo; lever?: Geo }
 
 const TIER = {
@@ -24,6 +24,7 @@ export function buildWeapon(id: WeaponId, tier: number): WeaponParts {
   tier = Math.max(0, Math.min(4, tier | 0));
   if (id === 'axe') return { body: axe(tier) };
   if (id === 'hammer') return { body: hammer(tier) };
+  if (id === 'cleaver') return { body: cleaver(tier) };
   if (id === 'bow') return arrowThrower(tier);
   return thrower(tier);
 }
@@ -93,6 +94,46 @@ function hammer(t: number) {
       g.ball(0.017 * K, 0.017 * K, 0.017 * K, { p: [Math.cos(a) * 0.137 * K, HY + Math.sin(a) * 0.137 * K, s * 0.17 * K] }, { c: t >= 4 ? '#ffd36a' : '#3e4248', t: T.METAL }, { seg: 6 }); }
   }
   if (t >= 4) g.ball(0.022, 0.022, 0.012, { p: [sx0 + 0.004, HY + 0.09, 0], r: [0, Math.PI / 2, 0] }, { c: '#ff6a3a', t: T.GLOW }, { seg: 6 });
+  return g;
+}
+
+// ---------------------------------------------------------------- THE BUTCHER'S CLEAVER (v1.175.0, boss-only)
+// An oversized rectangular blade (thickness along X, height up Y, edge toward +Z), a pierced hole near the spine,
+// a bolster and a riveted wooden handle; frost on the spine, a bright honed edge.
+function cleaver(t: number) {
+  const g = new Geo(), steel = ['#9aa3ab', '#a2abb3', '#b0bac4', '#a8acc6', '#c4bca4'][t], dark = '#5a6270', ice = '#d8f2ff';
+  g.cyl(0.03, 0.034, 0.34, { p: [0, 0.1, 0] }, { c: '#6a4226', t: T.WOOD, uv: [1, 3] }, { sides: 8 }); // handle
+  for (const y of [0.02, 0.16]) g.ball(0.012, 0.012, 0.012, { p: [0.032, y, 0] }, { c: '#c9ccd0', t: T.METAL }, { seg: 6 });
+  g.ball(0.04, 0.03, 0.04, { p: [0, -0.08, 0] }, { c: dark, t: T.METAL }, { seg: 8 }); // butt cap
+  g.cyl(0.042, 0.036, 0.05, { p: [0, 0.29, 0] }, { c: dark, t: T.METAL }, { sides: 8 }); // bolster
+  // the blade: outline in z/y (spine at z −0.04, edge at z 0.3), slightly wider at the bottom like a real cleaver
+  const blade: [number, number][] = [[-0.04, 0.3], [-0.045, 0.86], [0.0, 0.9], [0.3, 0.92], [0.33, 0.88], [0.31, 0.34], [0.26, 0.3]];
+  g.extrude(blade, 0.024, { p: [0, 0, 0], r: [0, -Math.PI / 2, 0] }, { c: steel, t: T.METAL }, { bev: 0.006 });
+  const edge: [number, number][] = [[0.27, 0.31], [0.31, 0.35], [0.33, 0.87], [0.31, 0.9], [0.295, 0.86], [0.285, 0.36]];
+  g.extrude(edge, 0.028, { p: [0, 0, 0], r: [0, -Math.PI / 2, 0] }, { c: t >= 4 ? '#ffdf8a' : '#eef4fa', t: t >= 4 ? T.GLOW : T.METAL }, { sharp: true });
+  g.cyl(0.028, 0.028, 0.032, { p: [0, 0.8, 0.02], r: [0, 0, Math.PI / 2] }, { c: '#1a1d22' }, { sides: 10 }); // the hole
+  g.box(0.03, 0.56, 0.03, { p: [0, 0.6, -0.04] }, { c: ice, t: T.PLAIN }, { bev: 0.01 }); // frost along the spine
+  for (const [y, L] of [[0.42, 0.06], [0.58, 0.045], [0.74, 0.07]] as [number, number][]) g.cyl(0.012, 0, L, { p: [0, y, -0.06], r: [Math.PI / 2, 0, 0] }, { c: ice, t: T.PLAIN }, { sides: 5 });
+  return g;
+}
+
+// ---------------------------------------------------------------- ICE PICK (v1.175.0, permanent tool — not a weapon)
+// Mountaineering ice axe: shaft up +Y with a cross-wrapped leather grip, a spike + carabiner ring at the bottom, a
+// curved serrated pick toward +Z and a flat adze toward −Z at the top; a little frost.
+export function icePick() {
+  const g = new Geo(), steel = '#b8c2cc', dark = '#4f5864', lth = '#7a4a2a', ice = '#d8f2ff';
+  g.box(0.03, 0.68, 0.042, { p: [0, 0.3, 0] }, { c: '#3f8fcf', t: T.METAL }, { bev: 0.01 }); // blue alloy shaft
+  for (let k = 0; k < 7; k++) g.box(0.038, 0.03, 0.05, { p: [0, 0.02 + k * 0.045, 0], r: [0, 0, (k % 2 ? 1 : -1) * 0.35] }, { c: k % 2 ? lth : '#5a3420', t: T.LEATHER }, { bev: 0.008 }); // cross wrap
+  g.cyl(0.024, 0, 0.1, { p: [0, -0.08, 0] }, { c: steel, t: T.METAL }, { sides: 6 }); // spike
+  g.cyl(0.03, 0.03, 0.012, { p: [0, -0.03, 0.035], r: [0, Math.PI / 2, Math.PI / 2] }, { c: dark, t: T.METAL }, { sides: 12 }); // ring
+  g.box(0.05, 0.09, 0.07, { p: [0, 0.66, 0] }, { c: dark, t: T.METAL }, { bev: 0.012 }); // head socket
+  const pick: [number, number][] = [[0.02, 0.69], [0.12, 0.66], [0.22, 0.6], [0.3, 0.5], [0.31, 0.47], [0.24, 0.54], [0.13, 0.6], [0.02, 0.63]];
+  g.extrude(pick, 0.02, { p: [0, 0, 0], r: [0, -Math.PI / 2, 0] }, { c: steel, t: T.METAL }, { bev: 0.004 });
+  for (const [z, y] of [[0.12, 0.6], [0.17, 0.575], [0.22, 0.545]] as [number, number][]) g.cyl(0, 0.008, 0.02, { p: [0, y - 0.01, z] }, { c: steel, t: T.METAL }, { sides: 4 }); // teeth
+  const adze: [number, number][] = [[-0.02, 0.69], [-0.14, 0.7], [-0.17, 0.66], [-0.15, 0.63], [-0.02, 0.63]];
+  g.extrude(adze, 0.05, { p: [0, 0, 0], r: [0, -Math.PI / 2, 0] }, { c: steel, t: T.METAL }, { bev: 0.006 });
+  g.box(0.06, 0.012, 0.1, { p: [0, 0.715, 0] }, { c: ice, t: T.PLAIN }, { bev: 0.004 }); // frost on top
+  g.cyl(0.008, 0, 0.04, { p: [0, 0.6, 0.06] }, { c: ice, t: T.PLAIN }, { sides: 5 });
   return g;
 }
 

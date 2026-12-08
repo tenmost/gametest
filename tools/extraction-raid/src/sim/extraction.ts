@@ -31,6 +31,8 @@ const HANDLERS: Record<string, RequirementHandler> = {
     met: (w, p, r) => w.count(p, r.item) >= r.qty,
     consume: (w, p, r) => { if (r.consume) w.removeItem(p, r.item, r.qty); },
   },
+  // v1.175.0: a permanent unlock (profile) — never used up
+  perma: { met: (_w, p, r) => (p.perma ?? []).includes(r.item) },
 };
 export function registerRequirement(type: string, handler: RequirementHandler) { HANDLERS[type] = handler; }
 

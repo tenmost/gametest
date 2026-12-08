@@ -81,7 +81,7 @@ export class Sound implements SoundSink {
 
   // ---- Dungeon room tone (v1.167.0, Dainis's recordings): a quiet loop under everything in the factory / sewers ----
   /** Level of the room tone under the master volume (the files are levelled to the same loudness). */
-  static AMB_VOL = { factory: 0.55, sewers: 0.55, outdoor: 0.6, mega: 0.6 } as Record<string, number>;
+  static AMB_VOL = { factory: 0.55, sewers: 0.55, freezer: 0.6, outdoor: 0.6, mega: 0.6 } as Record<string, number>;
   private amb: { name: string; a: HTMLAudioElement; g: GainNode | null; lv: GainNode | null; lp: BiquadFilterNode | null } | null = null;
   /** One streamed loop: source → low-pass → fade gain → level gain → master. */
   private loop(name: string, fadeIn: number) {

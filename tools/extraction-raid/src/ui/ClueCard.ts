@@ -43,7 +43,7 @@ export class ClueCard {
     this.el.classList.toggle('fac', dungeon === 'factory');
     const pic = this.el.querySelector('.cc-pic') as HTMLElement;
     pic.style.backgroundImage = `url('loading/entrance-${dungeon}.jpg?v=1')`;
-    pic.style.setProperty('--py', dungeon === 'factory' ? '40%' : '49%'); // where the entrance is in the picture
+    pic.style.setProperty('--py', dungeon === 'factory' ? '40%' : dungeon === 'freezer' ? '47%' : '49%'); // where the entrance is in the picture
     this.el.querySelector('.cc-ic')!.innerHTML = itemIcon(d.clue);
     this.el.querySelector('b')!.textContent = `${d.name}: hidden entrance`;
     this.el.querySelector('p')!.textContent = `${d.where} Keep the note in your backpack and stand there for ${d.transfer} seconds. It is marked on your minimap.`;

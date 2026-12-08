@@ -3,7 +3,7 @@
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
-import { ENEMY_DROPS, FOREMAN_DROPS, DRAIN_DROPS, LOOT_SOURCES } from '../lootConfig';
+import { ENEMY_DROPS, FOREMAN_DROPS, DRAIN_DROPS, FROST_DROPS, LOOT_SOURCES } from '../lootConfig';
 import type { DamageKind } from '../armor';
 import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
@@ -13,6 +13,7 @@ import { AI_LOD, type AttackDef, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type 
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
 import { SEWERS } from '../sewers';
+import { FREEZER } from '../freezer';
 
 export type AIState = 'guard' | 'patrol' | 'investigate' | 'chase' | 'search' | 'return' | 'retreat' | 'dead';
 export interface EnemyAttack { def: AttackDef; phase: 'windup' | 'active' | 'recovery'; t: number; aim: V3; dir: V3; hitDone: boolean; shotsLeft: number; shotT: number }
@@ -69,6 +70,7 @@ export class EnemySystem {
     const m = this.w.map, r = this.rng;
     if (m.dungeon && m.factory) return this.spawnFactory(newId);
     if (m.dungeon && m.sewers) return this.spawnSewers(newId);
+    if (m.dungeon && m.freezer) return this.spawnFreezer(newId);
     const spawns = m.spawns.map((s) => s.pos);
     const okSpot = (p: V3) => spawns.every((s) => d2(s, p) >= ENEMY_SPAWN.minDistFromPlayerSpawn) && this.nav.walkableAt(p.x, p.z);
     // A spot must be reachable on foot from the anchor (walls between them = different room) and pass `extra`.
@@ -224,6 +226,49 @@ export class EnemySystem {
     hammer.dur = Math.round(hammer.stats!.durability * (0.6 + r.next() * 0.4));
     this.equipWeapon(e, hammer);
     e.dropChance = { weapon: DRAIN_DROPS.hammer, helmet: DRAIN_DROPS.helmet, armor: DRAIN_DROPS.armor };
+  }
+
+  /** The Abandoned Freezer (v1.175.0): five guards behind / between the meat rows + The Butcher at the back.
+   *  He is a bigger, heavier, slower Brute with his own type (size / health / speed / damage from FREEZER). */
+  private spawnFreezer(newId: () => number) {
+    const m = this.w.map, f = m.freezer!, dg = m.dungeon!;
+    const room = m.territories.freezer, bossT = m.territories.butcher;
+    const at = (x: number, z: number) => this.nav.nearestWalkable(x, z, 3) ?? v3(x, 0, z);
+    const NAME = { scavenger: 'Freezer scavenger', bandit: 'Freezer guard', elite: 'Cold-room warden' } as const;
+    for (const g of f.guards.slice(0, Math.max(0, Math.min(f.guards.length, FREEZER.guards)))) {
+      const p = at(g.x, g.z), route = g.route.map(([x, z]) => at(x, z));
+      const e = this.add(newId(), g.kind, p, 'freezer', route.length > 1 ? route : [p], room);
+      e.tag = dg.guardTag; e.name = NAME[g.kind];
+      e.hp = e.maxHp = Math.round(e.maxHp * FREEZER.guardHp);
+      e.yaw = e.homeYaw = Math.PI; // facing the way you come in (south)
+    }
+    const e = this.add(newId(), 'miniboss', at(f.boss.x, f.boss.z), 'freezer', [], bossT);
+    const base = ENEMY_TYPES.miniboss, slam = ENEMY_TYPES.boss.special.find((a) => a.id === 'slam')!;
+    const K = FREEZER.bossDamage;
+    e.type = {
+      ...base, name: FREEZER.bossName, hp: FREEZER.bossHp, scale: FREEZER.bossScale, walk: FREEZER.bossWalk, run: FREEZER.bossRun, leash: 22,
+      combat: { ...base.combat, meleeDmg: base.combat.meleeDmg * K, windupMul: base.combat.windupMul * 1.15 },
+      special: [
+        { ...base.special[0], label: 'Cleaver sweep', damage: Math.round(base.special[0].damage * K), windup: 0.7, range: 2.9 },
+        { ...slam, label: 'Frozen stomp', damage: Math.round(slam.damage * K * 0.9), windup: 1.05, cooldown: 4.2 },
+      ],
+    };
+    e.name = FREEZER.bossName; e.tag = dg.bossTag;
+    e.hp = e.maxHp = FREEZER.bossHp;
+    e.yaw = e.homeYaw = Math.PI;
+    // His exclusive frost armour + helmet (same rolled items drop by FROST_DROPS chance), the boss-only cleaver
+    // (never drops) and the Ice Pick in his loot (always).
+    const r = this.rng, rar = () => rollRarity(FROST_DROPS.rarity, r);
+    for (const [slot, def] of [['helmet', 'frost_helmet'], ['armor', 'frost_armor']] as const) {
+      const st = rollItem(def, rar(), r);
+      st.dur = Math.round(st.stats!.durability * (ENEMY_SPAWN.wornArmorDurability[0] + r.next() * (ENEMY_SPAWN.wornArmorDurability[1] - ENEMY_SPAWN.wornArmorDurability[0])));
+      e.armor[slot] = st;
+    }
+    const cleaver = rollItem('butcher_cleaver', rar(), r);
+    cleaver.dur = Math.round(cleaver.stats!.durability * (0.7 + r.next() * 0.3));
+    this.equipWeapon(e, cleaver);
+    e.dropChance = { weapon: FROST_DROPS.cleaver, helmet: FROST_DROPS.helmet, armor: FROST_DROPS.armor };
+    if (r.next() < FROST_DROPS.icePick) e.loot.push(newStack('ice_pick'));
   }
 
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */

@@ -4,6 +4,7 @@
 import type { MapData } from './mapData';
 import { buildFactoryMap } from './factory';
 import { buildSewersMap, SEWERS } from './sewers';
+import { buildFreezerMap, FREEZER } from './freezer';
 
 export interface DungeonDef {
   id: string;
@@ -67,6 +68,17 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     loadLines: ['Lifting the manhole cover…', 'Something is moving in the dark…'],
     clueSeed: 0x5e3e, clueOnEnemy: 0.5, clueRedOnly: true, clueNoScav: true,
     where: 'A round manhole cover in the main road in front of the Mega Mart, west of the car park.',
+  },
+  freezer: {
+    id: 'freezer', name: 'Abandoned Freezer', clue: 'freezer_note', clueChance: 0.5,
+    transfer: 5, duration: 600, clearCountdown: 10, get guards() { return FREEZER.guards; },
+    tagline: 'Enter the frozen darkness. Eliminate all enemies. Defeat The Butcher. Extract alive.',
+    buildMap: buildFreezerMap,
+    short: 'FREEZER', get boss() { return FREEZER.bossName; }, foes: 'guard', pic: 'freezer', badge: '#8fd8ff',
+    loadLines: ['Forcing the freezer door…', 'Frost on every hook…'],
+    // relatively hard to find (Dainis): only half the raids have one, never on scavengers
+    clueSeed: 0xf2ee, clueOnEnemy: 0.45, clueNoScav: true,
+    where: 'A heavy frozen FREEZER door inside the Mega Mart shop, on the back wall between the broken stairs and the shelves.',
   },
 };
 export const dungeonByClue = (def: string) => Object.values(DUNGEONS).find((d) => d.clue === def) ?? null;

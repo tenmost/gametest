@@ -99,6 +99,7 @@ export class RaidLoading {
     const pe = this.el.querySelector('.rl-dgpic') as HTMLElement;
     pe.style.backgroundImage = `url('${ART}${pic}.jpg?v=1')`;
     pe.classList.toggle('wide', pic === 'sewers'); // v1.165.0: the sewer picture is a wide banner
+    pe.classList.toggle('w32', pic === 'freezer'); // v1.175.0: the freezer picture is 3:2
     this.el.classList.add('dg');
     const w = name.toUpperCase().split(' '), last = w.pop() ?? '';
     this.el.querySelector('.rl-dgt span')!.textContent = w.join(' ');

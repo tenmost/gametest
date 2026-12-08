@@ -261,6 +261,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     phase = 'loading'; km.enabled = false; touch.enabled = false;
     const kit: Inventory = JSON.parse(JSON.stringify(me.inv));
     Inv.remove(kit, d.clue, 1); // the note is used up by the transfer
+    if (me.perma?.length) kit.perma = [...me.perma]; // permanent unlocks stay with you
     const hp = me.hp, tr = tracker;
     tr?.event(`enter:${id}`);
     if (inv.open) inv.toggle(false);

@@ -30,7 +30,7 @@ export interface SoundSink {
   play(name: SfxName, o: SfxOpts): void;
   /** Background wind, 0–1 + indoors (muffled). Optional (test sinks don't need it). */
   wind?(level: number, muffle: boolean): void;
-  /** looping dungeon room tone (v1.167.0): 'factory' | 'sewers' | null */
+  /** looping dungeon room tone (v1.167.0): 'factory' | 'sewers' | 'freezer' (v1.175.0) | null */
   ambience?(name: string | null): void;
   ambienceAt?(level: number, muffle: boolean, mega?: number): void;
 }
@@ -192,7 +192,7 @@ export class AudioDirector {
     if (!me) return;
     const L = { x: me.pos.x, y: me.pos.y + 1.6, z: me.pos.z };
     S.listener(L.x, L.y, L.z, yaw);
-    if (S.ambience) S.ambience(w.map.sewers ? 'sewers' : w.map.factory ? 'factory' : 'outdoor'); // dungeon room tone / main-map birds + wind (no-op when unchanged)
+    if (S.ambience) S.ambience(w.map.sewers ? 'sewers' : w.map.freezer ? 'freezer' : w.map.factory ? 'factory' : 'outdoor'); // dungeon room tone / main-map birds + wind (no-op when unchanged)
     if (!this.indoorMap && S.ambienceAt) { // main map (v1.168.0, Dainis's recording replaces the synth wind loop): quieter + muffled inside halls
       const mega = this.megaAt(me.pos.x, me.pos.z);
       const inside = mega < 0.5 && INDOOR.includes(this.surface(me.pos.x, me.pos.z, me.pos.y));

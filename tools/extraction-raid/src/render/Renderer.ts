@@ -9,7 +9,7 @@ import { CrashView } from './crash/CrashView';
 import { FirstPerson } from './gfx/viewmodel';
 import { ImpactFX, stoneGeo } from './gfx/fx';
 import { atlasMaterial } from './gfx/atlas';
-import { weaponSolid } from './gfx/weapons';
+import { weaponSolid, icePick } from './gfx/weapons';
 import { gearSolid, tierOf } from './gfx/outfits';
 import type { MapData, BoxKind } from '../sim/mapData';
 import { WarehouseView } from './warehouse/WarehouseView';
@@ -21,6 +21,8 @@ import { ClutterView } from './clutter/ClutterView';
 import { FactoryView } from './factory/FactoryView';
 import { SewerView } from './sewers/SewerView';
 import { ManholeView } from './sewers/Manhole';
+import { FreezerView, FreezerDoorView } from './freezer/FreezerView';
+import { MountainView } from './freezer/Mountain';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import { applyFog, fogFromUrl, type FogConfig } from './fog';
@@ -93,7 +95,7 @@ export class Renderer {
     const dungeon = !!world.map.dungeon;
     if (dungeon) { // indoor dungeon (v1.162.0): no sky haze, no distance fog
       this.setFog({ mode: 'off' } as Partial<FogConfig>);
-      scene.clearColor = world.map.sewers ? new BB.Color4(0.04, 0.05, 0.045, 1) : new BB.Color4(0.12, 0.12, 0.14, 1);
+      scene.clearColor = world.map.sewers ? new BB.Color4(0.04, 0.05, 0.045, 1) : world.map.freezer ? new BB.Color4(0.03, 0.045, 0.07, 1) : new BB.Color4(0.12, 0.12, 0.14, 1);
     }
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;
@@ -168,11 +170,16 @@ export class Renderer {
   factory: FactoryView | null = null;
   /** The Abandoned Sewers (v1.165.0). */
   sewers: SewerView | null = null;
+  /** The Abandoned Freezer (v1.175.0). */
+  freezer: FreezerView | null = null;
   private buildMap(map: MapData) {
     const BB = B();
     if (map.factory) { this.factory = new FactoryView(this.scene, map.factory, this.quality); return; }
     if (map.sewers) { this.sewers = new SewerView(this.scene, map.sewers, this.quality); return; }
+    if (map.freezer) { this.freezer = new FreezerView(this.scene, map.freezer, this.quality); return; }
     if (map.entrances?.some((e) => e.look === 'manhole')) new ManholeView(this.scene); // the sewer manhole (v1.165.0)
+    if (map.entrances?.some((e) => e.look === 'freezer')) new FreezerDoorView(this.scene, this.quality); // the frozen door in the shop (v1.175.0)
+    if (map.extracts.some((e) => e.type === 'mountain')) new MountainView(this.scene, map.size.d / 2, this.quality); // the climbing route (v1.175.0)
     const colors: Record<BoxKind, string> = {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
@@ -237,6 +244,7 @@ export class Renderer {
     const same = (a: typeof map.extracts[0], b: typeof map.extracts[0]) => a.min.x === b.min.x && a.min.z === b.min.z && a.max.x === b.max.x && a.max.z === b.max.z;
     for (const e of map.extracts) {
       if (e.hidden) continue; // v1.148.0: D shares B's spot in front of the tunnel and is not drawn
+      if (e.needs && !allowed.has(e.id)) continue; // v1.175.0: the Mountain climb only exists for Ice Pick owners
       const mine = allowed.has(e.id) || map.extracts.some((o) => o.hidden && allowed.has(o.id) && same(o, e));
       const zw = e.max.x - e.min.x, zd = e.max.z - e.min.z, cx = (e.min.x + e.max.x) / 2, cz = (e.min.z + e.max.z) / 2;
       const fill = BB.MeshBuilder.CreateGround(`ex${e.id}`, { width: zw, height: zd }, this.scene);
@@ -327,6 +335,12 @@ export class Renderer {
   /** Equipment on the ground uses the real model for its rarity (built once per item + rarity). */
   private lootTemplate(def: string, rarity?: string) {
     const d = ITEMS[def];
+    if (def === 'ice_pick' && !this.lootTemplates.has('ice_pick:m')) { // v1.175.0: its own model, lying flat
+      const t = icePick().toMesh('lt_icepick', this.scene, atlasMaterial(this.scene, 'w4', '#ffcf5a'));
+      t.rotation.set(0, 0, Math.PI / 2); t.position.y = 0.03; t.bakeCurrentTransformIntoVertices(); t.isVisible = false; t.isPickable = false;
+      this.keyLight.includedOnlyMeshes.push(t); this.lootTemplates.set('ice_pick:m', t);
+    }
+    if (def === 'ice_pick') return this.lootTemplates.get('ice_pick:m');
     if (!d?.equipment) return this.lootTemplates.get(def);
     const key = def + ':' + (rarity ?? 'common');
     let t = this.lootTemplates.get(key);
@@ -334,7 +348,7 @@ export class Renderer {
     const tier = tierOf(rarity), sc = this.scene;
     const mat = atlasMaterial(sc, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]);
     if (d.weapon) {
-      const id = def === 'factory_hammer' ? 'hammer' : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
+      const id = def === 'factory_hammer' ? 'hammer' : def === 'butcher_cleaver' ? 'cleaver' : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
       t = weaponSolid(id as any, tier).toMesh('lt_' + key, sc, mat);
       const ranged = d.weapon === 'shooter' || d.weapon === 'bow';
       t.rotation.set(ranged || id === 'hammer' ? 0 : Math.PI / 2, 0, ranged ? 0 : Math.PI / 2); // lie flat
@@ -434,6 +448,7 @@ export class Renderer {
       this.roomLight(dt);
       this.factory?.update(dt);
       this.sewers?.update(dt);
+      this.freezer?.update(dt);
 
       const weapon = w.activeWeapon(me);
       // Aim (right mouse / AIM button): zoom in, strongest with the bow.
@@ -533,7 +548,7 @@ export class Renderer {
       out: [1.05, 1, 1, 1], shop: [0.9, 1, 0.9, 0.78], storage: [0.75, 0.92, 0.94, 1], tunnel: [0.45, 1, 0.85, 0.7],
       chamber: [0.62, 1, 0.55, 0.5], ramp: [0.7, 0.95, 0.95, 1],
     };
-    const [k, r, g, b] = this.world.map.sewers ? [0.56, 0.86, 1, 0.86] as const : this.world.map.dungeon ? [0.66, 0.9, 0.9, 1] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
+    const [k, r, g, b] = this.world.map.sewers ? [0.56, 0.86, 1, 0.86] as const : this.world.map.freezer ? [0.62, 0.78, 0.9, 1.15] as const : this.world.map.dungeon ? [0.66, 0.9, 0.9, 1] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
     L.k += (k - L.k) * a; L.r += (r - L.r) * a; L.g += (g - L.g) * a; L.b += (b - L.b) * a;
     this.hemi.intensity = L.k; this.hemi.diffuse.set(L.r, L.g, L.b);
     this.keyLight.intensity = 0.7 * Math.min(1, L.k / 0.9);
