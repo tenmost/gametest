@@ -18,7 +18,7 @@ import { type Mound, moundY } from '../../sim/vegetation';
 import { type VEmit, outN, carGeo, truckGeo } from '../vehicles/geo';
 import { TRUCK_K } from '../../sim/district';
 import { PAL, VR, at } from '../vehicles/regions';
-import { suvGeo, pumpGeo, pileGeo, chassisGeo, engineGeo, rimStack, skipGeo, caseGeo, barrierGeo, lightTowerGeo, podGeo, dishGeo, hoistGeo, tyreChangerGeo, toolChestGeo, propaneGeo, iceChestGeo, acGeo, awningGeo, partGeo, rectZ, tubePath } from '../vehicles/props';
+import { suvGeo, pickupGeo, pumpGeo, pileGeo, chassisGeo, engineGeo, rimStack, skipGeo, caseGeo, barrierGeo, lightTowerGeo, podGeo, dishGeo, hoistGeo, tyreChangerGeo, toolChestGeo, propaneGeo, iceChestGeo, acGeo, awningGeo, partGeo, rectZ, tubePath } from '../vehicles/props';
 import { topRect, sideRect, vcyl, through } from '../vehicles/tank';
 import { softBar } from '../vehicles/geo';
 import { STACK_H, STACK_LO, crush } from '../../sim/scrapyard';
@@ -368,6 +368,11 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     if (v.kind === 'suv') { // v1.149.0: rounded cartoon SUV (FBI: black, markings, light bar)
       const g = (ly: number) => 0.92 + 0.12 * Math.min(1, Math.max(0, (ly - 0.4) / 0.9)), E0 = vemit(xf, g);
       suvGeo(v.tint ? tintE(E0, v.tint) : E0, { pal: v.pal ?? 5, fbi: !!v.fbi, doorOpen: v.doorOpen, hatchOpen: v.hatchOpen, smashed: v.smashed, q: quality });
+      return;
+    }
+    if (v.kind === 'pickup') { // v1.156.0 (Dainis: the boxy pickup didn't fit): rounded cartoon pickup
+      const g = (ly: number) => (v.wreck ? 0.86 : 0.94) + 0.12 * Math.min(1, Math.max(0, (ly - 0.4) / 0.9));
+      pickupGeo(vemit(xf, g), { pal: v.pal ?? palFor(v), smashed: !!v.smashed, q: quality });
       return;
     }
     if (v.kind === 'tank') { // v1.148.0: cartoon tank (also the military outpost's)

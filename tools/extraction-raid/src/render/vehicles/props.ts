@@ -111,6 +111,61 @@ export function suvGeo(E: VEmit, o: SuvOpts) {
   }
 }
 
+// ============================================================================ pickup (v1.156.0, Dainis: the old boxy pickup didn't fit)
+/** Rounded cartoon pickup, ~5.2 × 1.9 m (= VEH.pickup): short two-door cab, covered bed with rails, chunky soft tyres. */
+export function pickupGeo(E: VEmit, o: { pal: number; smashed?: boolean; q: 0 | 1 | 2 }) {
+  const n = o.q === 0 ? 2 : 3, side = VR.carSide(o.pal), paint = VR.paint(o.pal), hl = 2.6, YB = 0.44, YT = 1.05;
+  const ST: [number, number, number, number, number][] = [
+    [-hl, 0.9, 0.5, 0.98, 0.14], [-hl + 0.14, 0.96, 0.46, YT, 0.18], [-1.0, 0.97, YB, YT, 0.2], [1.3, 0.97, YB, YT, 0.22], [2.25, 0.95, 0.48, 0.98, 0.2], [hl, 0.86, 0.52, 0.9, 0.16]];
+  const ring = (s: typeof ST[number]) => rrect(s[1], s[2], s[3], s[4], 0.08, n);
+  const sideUV = (p: V3): UV => at(side, (p[2] + hl) / (2 * hl), Math.min(1, Math.max(0, (p[1] - YB) / (YT - YB))));
+  const topUV = (p: V3): UV => at(paint, (p[0] + 1) / 2, (p[2] + hl) / (2 * hl));
+  const faceUV = (p: V3): UV => at(paint, (p[0] + 1) / 2, Math.min(1, p[1] / 1.2));
+  for (let i = 0; i < ST.length - 1; i++) {
+    const A = ring(ST[i]), B = ring(ST[i + 1]), za = ST[i][0], zb = ST[i + 1][0];
+    for (let k = 0; k < A.length; k++) {
+      const k2 = (k + 1) % A.length, P: V3[] = [[A[k].p[0], A[k].p[1], za], [A[k2].p[0], A[k2].p[1], za], [B[k2].p[0], B[k2].p[1], zb], [B[k].p[0], B[k].p[1], zb]];
+      const ref: V3 = [0, (ST[i][2] + ST[i][3]) / 2, (za + zb) / 2], N = outN(P, ref), L = Math.hypot(...N) || 1, nx = N[0] / L, ny = N[1] / L, nz = N[2] / L;
+      E(P, ny < -0.6 ? P.map(() => at(VR.dark, 0.5, 0.5)) : Math.abs(nx) >= Math.max(ny, Math.abs(nz)) * 0.8 ? P.map(sideUV) : ny >= Math.abs(nz) ? P.map(topUV) : P.map(faceUV), ref);
+    }
+  }
+  for (const [s, dir] of [[ST[0], -1], [ST[ST.length - 1], 1]] as [typeof ST[number], number][]) { const P = ring(s).map((q) => [q.p[0], q.p[1], s[0]] as V3); E(P, P.map(faceUV), [0, (s[2] + s[3]) / 2, s[0] - dir]); }
+  // short cab
+  const CB: [number, number, number, number, number][] = [[1.0, 0.95, -0.6, 1.4, 0.24], [1.12, 0.93, -0.57, 1.28, 0.23], [1.7, 0.86, -0.49, 0.62, 0.2], [1.8, 0.8, -0.42, 0.47, 0.16]];
+  const cring = (c: typeof CB[number]) => { const out: { p: V3; tag: number }[] = [], [y, xe, z0, z1, rc] = c;
+    ([[xe - rc, z1 - rc, 0], [-xe + rc, z1 - rc, Math.PI / 2], [-xe + rc, z0 + rc, Math.PI], [xe - rc, z0 + rc, Math.PI * 1.5]] as [number, number, number][]).forEach(([cx, cz, a0], tag) => {
+      for (let k = 0; k <= n; k++) { const a = a0 + (k / n) * Math.PI / 2; out.push({ p: [cx + Math.cos(a) * rc, y, cz + Math.sin(a) * rc], tag }); } });
+    return out; };
+  const glassF = o.smashed ? VR.windshieldX : VR.windshield, glassS = o.smashed ? VR.sideX : VR.side;
+  for (let i = 0; i < CB.length - 1; i++) {
+    const A = cring(CB[i]), B = cring(CB[i + 1]), ref: V3 = [0, CB[0][0] - 0.3, (CB[i][2] + CB[i][3]) / 2];
+    for (let k = 0; k < A.length; k++) {
+      const k2 = (k + 1) % A.length, P = [A[k].p, A[k2].p, B[k2].p, B[k].p], corner = A[k].tag === A[k2].tag;
+      let uv: UV[];
+      if (i !== 1 || corner) uv = P.map((p) => Math.abs(p[0]) > 0.5 ? at(paint, (p[2] + hl) / (2 * hl), (p[1] - 1.0) / 0.9) : at(paint, (p[0] + 1) / 2, (p[1] - 1.0) / 0.9));
+      else { const edge = A[k].tag, c2 = (p: V3) => (p[1] < 1.4 ? CB[1] : CB[2]), vv = (p: V3) => (p[1] < 1.4 ? 0 : 1);
+        if (edge === 0 || edge === 2) { const reg = edge === 0 ? glassF : VR.rear, s = edge === 0 ? 1 : -1; uv = P.map((p) => { const c = c2(p), xh = c[1] - c[4]; return at(reg, 0.5 + s * p[0] / (2 * xh) * 0.999, vv(p)); }); }
+        else uv = P.map((p) => { const c = c2(p), z0 = c[2] + c[4], z1 = c[3] - c[4]; return at(glassS, (p[2] - z0) / (z1 - z0), vv(p)); }); }
+      E(P, uv, ref);
+    }
+  }
+  { const T = cring(CB[CB.length - 1]).map((q) => q.p); E(T, T.map(topUV), [0, 1.2, 0]); }
+  // covered bed: dark canvas cover with rounded rails along the sides, tailgate handle
+  { const y = YT + 0.006, z0 = -hl + 0.22, z1 = -0.68, D = at(VR.dark, 0.5, 0.5); E([[-0.74, y, z0], [0.74, y, z0], [0.74, y, z1], [-0.74, y, z1]], [D, D, D, D], [0, 0.6, (z0 + z1) / 2]); }
+  for (const sx of [-1, 1]) softBar(E, 'z', sx > 0 ? 0.78 : -0.96, YT - 0.04, -hl + 0.08, sx > 0 ? 0.96 : -0.78, YT + 0.1, -0.64, 0.04, n, paint);
+  softBar(E, 'x', -0.78, YT - 0.04, -0.68, 0.78, YT + 0.1, -0.6, 0.03, 1, paint);
+  rectZ(E, -0.2, 0.8, 0.2, 0.88, -hl - 0.008, -1, VR.dark);
+  // front: grille, headlights (off), bumpers; back: tail lights, plate, tow hitch
+  for (const sx of [-1, 1]) disc(E, [sx * 0.6, 0.8, hl + 0.006], 0.12, [0, 0, 1], VR.head, n * 4);
+  rectZ(E, -0.36, 0.56, 0.36, 0.84, hl + 0.008, 1, VR.grille);
+  for (const sx of [-1, 1]) rectZ(E, sx > 0 ? 0.6 : -0.82, 0.72, sx > 0 ? 0.82 : -0.6, 0.94, -hl - 0.006, -1, VR.tail);
+  rectZ(E, -0.24, 0.56, 0.24, 0.7, -hl - 0.008, -1, VR.plate);
+  for (const s of [-1, 1]) softBar(E, 'x', -0.95, 0.32, s > 0 ? hl - 0.08 : -hl - 0.16, 0.95, 0.56, s > 0 ? hl + 0.16 : -hl + 0.08, 0.07, n, VR.bumper);
+  softBar(E, 'z', -0.06, 0.36, -hl - 0.34, 0.06, 0.44, -hl - 0.15, 0.02, 1, VR.dark);
+  for (const sx of [-1, 1]) softBar(E, 'z', sx > 0 ? 0.92 : -1.08, 1.1, 1.0, sx > 0 ? 1.08 : -0.92, 1.26, 1.17, 0.03, 1, paint); // mirrors
+  for (const [sx, z] of [[-1, -1.7], [1, -1.7], [-1, 1.7], [1, 1.7]] as [number, number][]) softWheel(E, sx, 0.84, 0.42, z, 0.3, o.q === 0 ? 10 : 14, false);
+}
+
 // ============================================================================ petrol pump (on the island top)
 export function pumpGeo(E: VEmit, q: 0 | 1 | 2) {
   const n = q === 0 ? 2 : 3, seg = q === 0 ? 6 : 10;
