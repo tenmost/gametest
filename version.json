@@ -1,6 +1,19 @@
 {
-  "current": "1.199.0",
+  "current": "1.200.0",
   "releases": [
+    {
+      "v": "1.200.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: play in a party",
+      "new": [
+        "👥 Party: tap the 👥 button in the camp, see everyone who is online with their level, and invite a friend or any player. They tap ✓ Join.",
+        "▶ The party leader presses START RAID and the whole party goes into the same raid, starting next to each other.",
+        "🗺 Your party shows on your minimap. Other players don't, and there are no names over heads any more.",
+        "💬 Party quick chat in a raid: press T (or tap 💬) and pick a line like Follow me or Help me! — only your party sees it, and your spot flashes on their minimap."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.199.0",
       "game": "extraction-raid",

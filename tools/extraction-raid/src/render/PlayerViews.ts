@@ -54,7 +54,7 @@ export class PlayerViews {
       const k = Math.min(1, dt * 12);
       v.x += (p.pos.x - v.x) * k; v.y += (p.pos.y - v.y) * k; v.z += (p.pos.z - v.z) * k;
       const show = !gone && seen({ x: v.x, y: v.y + 1, z: v.z });
-      v.ch.setEnabled(show); v.tag.setEnabled(show && p.status === 'alive');
+      v.ch.setEnabled(show); v.tag.setEnabled(false); // v1.200.0 (Dainis): no names over heads — your party shows on the minimap
       const tangled = show && p.status === 'alive' && p.tangled;
       if (tangled && !v.wrap) { v.wrap = bolasWrap(this.scene, `pwrap${p.id}`); v.wrap.parent = v.ch.rig.root; }
       v.wrap?.setEnabled(tangled);

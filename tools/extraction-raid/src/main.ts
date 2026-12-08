@@ -6,6 +6,9 @@ import { LocalSession, type Session } from './net/Session';
 import { GuestSession, HostSession, MAX_ONLINE, OnlineRoom, type GoMsg } from './net/Online';
 import { Matchmaker } from './net/Matchmaker';
 import { MatchUI } from './ui/MatchUI';
+import { Party } from './net/Party';
+import { PartyUI } from './ui/PartyUI';
+import { PartyChat } from './ui/PartyChat';
 import { RAID } from './sim/config';
 import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
 import { type Account, getAccount } from './meta/account';
@@ -209,8 +212,59 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const mmPaint = () => { if (lobby.visible) lobby.refreshMM(); mmUi.paint(lobby.visible && phase === 'lobby'); };
   mm.onUpdate = mmPaint;
   setInterval(mmPaint, 250); // search timer / countdown
-  lobby.onOnline = () => { if (bgHost) { lobby.toast('Your friends are still in your last raid. Wait until they finish, or start an offline raid.', 4000); return; } mm.start(); };
+  lobby.onOnline = () => { if (party.inParty && !party.isLeader) { lobby.toast(`${party.leaderName()} starts the raid for the party`, 3000); return; } if (bgHost) { lobby.toast('Your friends are still in your last raid. Wait until they finish, or start an offline raid.', 4000); return; } mm.start(); };
   lobby.onCancelOnline = () => { mm.stop(); };
+  // ---- Party (v1.200.0): invite friends or random players in the camp; the leader searches for everyone ----
+  const party = new Party(room);
+  mmUi.party = party;
+  mm.party = () => party.others();
+  party.mmState = () => ({ st: mm.state, since: mm.since, left: mm.left, n: mm.members.length, low: mm.low, code: (mm.state === 'host' || mm.state === 'match') && room.connected ? room.code : '' });
+  party.onNote = (t) => { if (phase === 'lobby') lobby.toast(t, 3200); };
+  // Member: follow the leader into its raid room (or out of it when the search goes back / stops).
+  party.onFollow = async (code) => {
+    if (phase !== 'lobby' || bgHost) return;
+    if (!code) { if (room.connected) await room.leave(); return; }
+    if (room.connected && room.code === code) return;
+    if (mm.active) await mm.stop();
+    const err = await room.join(code, false);
+    if (err && phase === 'lobby') lobby.toast(err, 3500);
+  };
+  const partyUi = new PartyUI(party, () => phase === 'lobby' && lobby.visible);
+  partyUi.onAccept = () => { if (mm.active) mm.stop(); };
+  lobby.onParty = (act) => {
+    if (act === 'party-leave') { party.leave(); if (room.connected && phase === 'lobby') room.leave(); mmPaint(); return; }
+    if (!party.connected) party.connect();
+    partyUi.show();
+  };
+  party.onUpdate = () => { partyUi.paint(); };
+  setInterval(() => {
+    party.setStatus(phase !== 'lobby' ? 'raid' : mm.active || (party.inParty && !party.isLeader && party.mirror && party.mirror.st !== 'idle') ? 'search' : 'camp');
+    partyUi.paint();
+  }, 500);
+  party.connect();
+  const partyChat = new PartyChat();
+  /** v1.200.0: who is in my party in this raid (only they show on my minimap and get my quick-chat lines). */
+  const setParty = (go: GoMsg | null) => {
+    const ids = new Set<number>();
+    if (go?.pl && session) {
+      const lead = go.pl[room.key];
+      for (const [k, st] of Object.entries(go.seats)) if (k !== room.key && lead && go.pl[k] === lead) ids.add(st.id);
+    }
+    minimap.party = ids;
+    partyChat.enable(ids.size > 0);
+    room.onChat = ids.size ? (m) => {
+      const id = Math.round(+m.id);
+      if (!ids.has(id) || phase !== 'play') return;
+      partyChat.show((session as any)?.names?.get(id) ?? 'Party', Math.round(+m.i));
+      if (Number.isFinite(+m.x) && Number.isFinite(+m.z)) minimap.ping(+m.x, +m.z);
+    } : null;
+    partyChat.onSend = (i) => {
+      if (!session || phase !== 'play') return;
+      room.send({ t: 'pc', id: session.localId, i, x: Math.round(me.pos.x * 10) / 10, z: Math.round(me.pos.z * 10) / 10 });
+      partyChat.show(room.name, i);
+      minimap.ping(me.pos.x, me.pos.z);
+    };
+  };
   type Mode = { host?: GoMsg; guest?: GoMsg };
   // ---- Raid lifecycle (v1.161.0) ----
   // lobby → loading (ENTERING RAID screen; nothing runs) → play → ending → teardown → lobby.
@@ -234,6 +288,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
 
   /** Throw the finished (or failed) raid away completely. Keeps shared caches (textures, sounds, engine). */
   const teardown = () => {
+    partyChat.enable(false); room.onChat = null;
     if (session instanceof HostSession && session.guestsInRaid() > 0) {
       bgHost = session; // friends still playing: the simulation keeps running for them (no drawing)
       lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000);
@@ -307,6 +362,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       await step(0.2, d.loadLines[1]);
       session = new LocalSession(map, kit, 0, d.duration);
       await prepareWorld(step);
+      partyChat.enable(false); // a dungeon is one player only
       me.hp = hp; // same health as when you walked in
       raidOver = false; pendingResult = null; killer = null; taskToast.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer };
@@ -354,6 +410,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       room.setBusy(!!(mode.host || mode.guest));
       await prepareWorld(step);
       raidOver = false; pendingResult = null; killer = null;
+      setParty(mode.host ?? mode.guest ?? null);
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
       const kit = r.kit!;
       tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
@@ -491,16 +548,25 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // Host: START RAID in the room window. Seats: host = player 1, friends 2-6, all spawning on the same side.
   // Host: countdown over → everyone who made it into the room gets a seat. Host = player 1, the rest 2-6,
   // all spawning on the same side.
-  mm.onStartHost = (taken) => {
+  mm.onStartHost = (taken, units) => {
     if (phase !== 'lobby' || bgHost) return;
     const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, MAX_ONLINE);
     if (ms.length < 2) { room.leave(); mm.error = 'The other players left. Search again.'; mmPaint(); return; }
     const map = buildRaidMap(), side = Math.random() < 0.5 ? 'north' : 'south';
-    const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);
-    const seats: GoMsg['seats'] = {};
-    const order = [room.key, ...ms.map((m) => m.key).filter((k) => k !== room.key)];
-    order.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i] }; });
-    const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats };
+    // v1.200.0: each party gets one side of the map together (my party on side A, the others where they fit).
+    const here = new Set(ms.map((m) => m.key));
+    const groups = (units.length ? units : [[room.key]]).map((u) => u.filter((k) => here.has(k))).filter((u) => u.length);
+    for (const k of here) if (!groups.some((u) => u.includes(k))) groups.push([k]);
+    const sideA = map.spawns.filter((s) => s.side === side).map((s) => s.slot), sideB = map.spawns.filter((s) => s.side !== side).map((s) => s.slot);
+    const seats: GoMsg['seats'] = {}, pl: Record<string, string> = {};
+    let id = 1;
+    const place = (u: string[]) => {
+      const pool = u[0] === room.key ? sideA : sideB.length >= u.length ? sideB : sideA.length >= u.length ? sideA : sideB.length ? sideB : sideA;
+      for (const k of u) { const slot = pool.shift() ?? sideA.shift() ?? sideB.shift(); if (slot === undefined) continue; seats[k] = { id: id++, slot }; pl[k] = u[0]; }
+    };
+    place(groups.find((u) => u[0] === room.key) ?? [room.key]);
+    for (const u of groups.filter((u) => u[0] !== room.key).sort((a, b) => b.length - a.length)) place(u);
+    const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats, pl };
     enterRaid({ host: go });
   };
   function clickToPlay() {

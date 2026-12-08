@@ -13,7 +13,7 @@ export const FULL_START = 5;
 /** Fewer players than this in matchmaking = show the 'few players online' warning. */
 export const LOW_PLAYERS = MAX_ONLINE;
 type St = 'idle' | 'search' | 'host' | 'match';
-interface Pres { key: string; n: string; st: St; t: number; c: number }
+interface Pres { key: string; n: string; st: St; t: number; c: number; pm: string[] }
 
 export class Matchmaker {
   state: St = 'idle';
@@ -27,7 +27,11 @@ export class Matchmaker {
   error = '';
   onUpdate: () => void = () => {};
   /** Host: countdown over → start the raid with these players. */
-  onStartHost: (members: string[]) => void = () => {};
+  onStartHost: (members: string[], units: string[][]) => void = () => {};
+  /** v1.200.0: my party (other members' keys) when I lead one — they come with me as one unit. */
+  party: () => string[] = () => [];
+  /** Host: the parties taken (each unit = leader first), for seating. */
+  units: string[][] = [];
   private ch: any = null;
   private timer = 0;
   private end = 0;
@@ -79,20 +83,20 @@ export class Matchmaker {
 
   private track() {
     if (!this.ch) return Promise.resolve();
-    return this.ch.track({ n: this.room.name, st: this.state, t: this.since, c: this.members.length }).catch?.(() => {});
+    return this.ch.track({ n: this.room.name, st: this.state, t: this.since, c: this.members.length, pm: this.party() }).catch?.(() => {});
   }
 
   private readPresence() {
     if (!this.ch) return;
     const st = this.ch.presenceState() as Record<string, any[]>;
-    this.pres = Object.entries(st).map(([key, metas]) => { const m = metas[metas.length - 1]; return { key, n: String(m.n ?? ''), st: m.st, t: +m.t || 0, c: +m.c || 0 }; });
-    this.online = this.pres.length;
+    this.pres = Object.entries(st).map(([key, metas]) => { const m = metas[metas.length - 1]; return { key, n: String(m.n ?? ''), st: m.st, t: +m.t || 0, c: +m.c || 0, pm: Array.isArray(m.pm) ? m.pm.map(String).slice(0, 5) : [] }; });
+    this.online = this.pres.reduce((n, p) => n + 1 + p.pm.length, 0);
   }
 
   private async backToSearch() {
     if (this.room.connected) await this.room.leave();
     if (this.state === 'idle') return;
-    this.state = 'search'; this.members = []; this.left = 0; this.hostKey = '';
+    this.state = 'search'; this.members = []; this.units = []; this.left = 0; this.hostKey = '';
     await this.track(); this.onUpdate();
   }
 
@@ -102,27 +106,35 @@ export class Matchmaker {
     const me = this.room.key, now = Date.now();
     if (this.state === 'search' && !this.joining) {
       // A countdown with free places is already running: wait to be taken into it.
-      const open = this.pres.some((p) => p.st === 'host' && p.c < MAX_ONLINE && p.key !== me);
+      const mine = 1 + this.party().length;
+      const open = this.pres.some((p) => p.st === 'host' && p.c + mine <= MAX_ONLINE && p.key !== me);
       const searching = this.pres.filter((p) => p.st === 'search').sort((a, b) => a.t - b.t || a.key.localeCompare(b.key));
-      if (!open && searching.length >= 2 && searching[0].key === me) {
+      const people = searching.reduce((n, p) => n + 1 + p.pm.length, 0); // a party counts as all its players
+      if (!open && people >= 2 && searching[0].key === me) {
         // Longest searcher hosts: open the raid room, then start the countdown.
         this.joining = true;
         const err = await this.room.join(newCode(), true);
         this.joining = false;
         if (this.state !== 'search') return;
         if (err) { this.error = err; this.onUpdate(); return; }
-        this.state = 'host'; this.members = [me]; this.found = now; this.end = now + MATCH_WAIT * 1000;
+        this.state = 'host'; this.units = [[me, ...this.party()]]; this.members = this.units[0].slice(); this.found = now; this.end = now + MATCH_WAIT * 1000;
         await this.track();
       }
     }
     if (this.state === 'host') {
       // Drop players who left matchmaking; take new searchers while there is room.
-      this.members = this.members.filter((k) => k === me || this.pres.some((p) => p.key === k));
-      const before = this.members.length;
+      // Units (a party, or one player) whose leader left matchmaking are dropped; my own unit follows my party.
+      this.units = this.units.filter((u) => u[0] === me || this.pres.some((p) => p.key === u[0]));
+      this.units[0] = [me, ...this.party()];
+      const before = this.units.reduce((n, u) => n + u.length, 0);
+      let count = before;
       for (const p of this.pres.filter((p) => p.st === 'search').sort((a, b) => a.t - b.t)) {
-        if (this.members.length >= MAX_ONLINE) break;
-        if (!this.members.includes(p.key)) this.members.push(p.key);
+        if (this.units.some((u) => u.includes(p.key))) continue;
+        const unit = [p.key, ...p.pm];
+        if (count + unit.length > MAX_ONLINE) continue;
+        this.units.push(unit); count += unit.length;
       }
+      this.members = this.units.flat();
       const t = Date.now();
       if (this.members.length > before && before >= 2) this.end = Math.max(this.end, Math.min(t + MATCH_WAIT * 1000, this.found + MATCH_MAX * 1000));
       if (this.members.length >= MAX_ONLINE) this.end = Math.min(this.end, t + FULL_START * 1000); // full raid: go soon
@@ -131,9 +143,9 @@ export class Matchmaker {
       this.ch.send({ type: 'broadcast', event: 'cd', payload: { host: me, code: this.room.code, members: this.members, left: this.left } }).catch?.(() => {});
       this.track();
       if (this.left <= 0) {
-        const members = this.members.slice();
+        const members = this.members.slice(), units = this.units.map((u) => u.slice());
         await this.stop(false);
-        this.onStartHost(members);
+        this.onStartHost(members, units);
         return;
       }
     }

@@ -94,6 +94,8 @@ export class Lobby {
   onIntro: () => void = () => {};
   onOnline: () => void = () => {};
   onCancelOnline: () => void = () => {};
+  /** v1.200.0: party buttons in the start box (👥 Party, Leave party). */
+  onParty: (act: string) => void = () => {};
   /** The FIND MATCH ONLINE + ENTER RAID buttons at the bottom of the menu (state comes from the matchmaker). */
   mmHtml: () => string = () => '<button class="lb-go start" data-act="enter">▶ Start raid</button>';
   /** Update only the match buttons (the rest of the lobby, e.g. a drag in the stash, is left alone). */
@@ -591,6 +593,7 @@ export class Lobby {
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
+    if (act === 'party' || act === 'party-leave') { this.onParty(act); return; }
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'fs') { toggleFullscreen((m) => this.toast(m, 7000)); return; }

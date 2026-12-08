@@ -1075,4 +1075,19 @@ export const LV: Dict = {
   // v1.198.0: dungeon difficulty
   'Hidden entrance found — entering the {} ({})': 'Atrasta slēpta ieeja — ieiet: {} ({})',
   'Extreme': 'Ekstrēms', 'Difficulty: {}': 'Grūtība: {}',
+  // v1.200.0 party
+  'Party invite': 'Uzaicinājums komandā', 'Lv {} wants you in their party': 'Lv {} aicina tevi savā komandā', 'Join': 'Pievienoties',
+  'Party {}': 'Komanda {}', 'Your party': 'Tava komanda', 'Party': 'Komanda', 'Invite to party': 'Uzaicināt komandā', 'Leader': 'Līderis',
+  "You're on your own. Invite up to {} players below — you start the raid together and see each other on the minimap.": 'Tu esi viens. Uzaicini līdz {} spēlētājiem — reidu sāksiet kopā un redzēsiet viens otru minikartē.',
+  'Players in the camp ({})': 'Spēlētāji nometnē ({})', 'In the camp': 'Nometnē', 'Searching for a raid': 'Meklē reidu', 'In a raid': 'Reidā', 'In a party ({})': 'Komandā ({})',
+  'Invited': 'Uzaicināts', 'Busy': 'Aizņemts', 'Invite': 'Uzaicināt', 'In party': 'Komandā', 'End the party': 'Beigt komandu', 'Leave party': 'Iziet no komandas', '(you)': '(tu)', 'Connecting': 'Savienojas',
+  'Nobody else is in the camp right now. Ask a friend to open Fallscar — they show up here.': 'Nometnē pašlaik neviena cita nav. Palūdz draugam atvērt Fallscar — viņš parādīsies šeit.',
+  'Only the party leader can invite players.': 'Uzaicināt var tikai komandas līderis.', 'Your party is full.': 'Tava komanda ir pilna.',
+  'The leader presses START RAID — everyone in the party goes together. Friendly fire is on, so watch where you shoot!': 'Līderis nospiež SĀKT REIDU — visa komanda iet kopā. Var trāpīt arī savējiem, tāpēc skaties, kur šauj!',
+  'the leader starts the raid': 'reidu sāk līderis', 'your party leader is looking for a raid': 'komandas līderis meklē reidu', 'your party ({}) + other players': 'tava komanda ({}) + citi spēlētāji',
+  '{} left the party': '{} izgāja no komandas', 'You left the party': 'Tu izgāji no komandas', '{} was removed from the party': '{} izmests no komandas', '{} joined your party': '{} pievienojās tavai komandai',
+  '{} said no': '{} atteica', "{}'s party is full or already in a raid": '{} komanda ir pilna vai jau reidā', "You joined {}'s party": 'Tu pievienojies {} komandai',
+  'You were removed from the party': 'Tevi izmeta no komandas', '{} ended the party': '{} beidza komandu', '{} left — the party is over': '{} aizgāja — komanda beigusies',
+  '{} starts the raid for the party': '{} sāk reidu visai komandai', 'Party chat': 'Komandas čats', 'T · party chat': 'T · komandas čats',
+  'Hi': 'Sveiki', 'Follow me': 'Nāc man līdzi', 'Help me': 'Palīdzi', 'Enemy here': 'Ienaidnieks te', 'Loot here': 'Te ir laupījums', 'Go to the exit': 'Ejam uz izeju', 'Wait for me': 'Pagaidi mani', 'OK': 'Labi',
 };

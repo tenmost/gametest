@@ -29,7 +29,12 @@ export class Minimap {
 
   /** Raid over: drop the finished raid (v1.161.0). */
   clear() { (this as any).world = null; (this as any).me = null; this.stat = null; }
-  setWorld(world: World, me: PlayerState) { this.world = world; this.me = me; this.stat = null; this.acc = 1; }
+  /** v1.200.0: only these players (your party) are drawn; strangers never show on your map. */
+  party = new Set<number>();
+  private pings: { x: number; z: number; t: number }[] = [];
+  /** Party quick-chat line: a pulsing ring at that spot for 4 s. */
+  ping(x: number, z: number) { this.pings.push({ x, z, t: performance.now() }); if (this.pings.length > 6) this.pings.shift(); }
+  setWorld(world: World, me: PlayerState) { this.world = world; this.me = me; this.stat = null; this.acc = 1; this.party = new Set(); }
 
   private fit() {
     const w = this.world!, r = this.canvas.getBoundingClientRect();
@@ -222,11 +227,18 @@ export class Minimap {
         g.lineTo(x + r * 0.45, y + r * 0.45); g.closePath(); g.fill();
       }
     }
-    // Online friends: green dots.
+    // Your party: green dots (other players are never shown).
     for (const o of w.players.values()) {
-      if (o === me || o.status !== 'alive') continue;
+      if (o === me || o.status !== 'alive' || !this.party.has(o.id)) continue;
       g.fillStyle = '#7ddc4f'; g.strokeStyle = '#000'; g.lineWidth = 1 * f.dpr;
       g.beginPath(); g.arc(f.toX(o.pos.x), f.toY(o.pos.z), 3.6 * f.dpr, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    const now = performance.now();
+    this.pings = this.pings.filter((p) => now - p.t < 4000);
+    for (const p of this.pings) {
+      const k = ((now - p.t) % 1000) / 1000;
+      g.strokeStyle = `rgba(255,211,107,${1 - k})`; g.lineWidth = 2.5 * f.dpr;
+      g.beginPath(); g.arc(f.toX(p.x), f.toY(p.z), (4 + k * 10) * f.dpr, 0, Math.PI * 2); g.stroke();
     }
     // Player arrow.
     const px = f.toX(me.pos.x), py = f.toY(me.pos.z), a = me.yaw, L = 7 * f.dpr;

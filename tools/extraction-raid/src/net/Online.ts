@@ -25,7 +25,9 @@ export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, ''
 
 export interface Member { key: string; name: string; host: boolean; busy: boolean }
 /** What the host tells everyone when a raid starts. */
-export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host: string; seats: Record<string, { id: number; slot: number }> }
+export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host: string; seats: Record<string, { id: number; slot: number }>;
+  /** v1.200.0: party leader of every seated player (a solo player = itself). Missing = old host: all start by the host. */
+  pl?: Record<string, string> }
 
 // ------------------------------------------------------------------ room (lobby + transport)
 export class OnlineRoom {
@@ -40,6 +42,8 @@ export class OnlineRoom {
   /** Raid traffic (snapshots, inputs …) goes to the active session. */
   onRaid: ((m: any) => void) | null = null;
   onLeave: ((key: string) => void) | null = null;
+  /** v1.200.0: party quick-chat lines in a raid (`pc`). */
+  onChat: ((m: any) => void) | null = null;
   private ch: any = null;
   private client: any = null;
   private lastGo: GoMsg | null = null;
@@ -124,13 +128,19 @@ export class OnlineRoom {
       this.lastGo = m; this.onGo(m);
       return;
     }
+    if (m.t === 'pc') { this.onChat?.(m); return; }
     this.onRaid?.(m);
   }
 }
 
 /** Friends start next to the host (same side of the map = same exits), not 30-60 m apart. Same result on every browser. */
 export function groupSpawn(w: World, p: PlayerState, go: GoMsg) {
-  const lead = go.seats[go.host], sp = w.map.spawns[lead.slot];
+  // v1.200.0: with party info a player starts next to ITS party leader (a solo player at its own spawn).
+  const myKey = Object.keys(go.seats).find((k) => go.seats[k].id === p.id);
+  const leadKey = go.pl ? (myKey ? go.pl[myKey] ?? myKey : '') : go.host;
+  const lead = go.seats[leadKey];
+  if (!lead) return;
+  const sp = w.map.spawns[lead.slot];
   if (!sp || p.id === lead.id || w.map.spawns[p.slot]?.side !== sp.side) return;
   const i = p.id - 1, hw = w.map.size.w / 2 - 1.5, hd = w.map.size.d / 2 - 1.5;
   const cand: [number, number][] = [];
