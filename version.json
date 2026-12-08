@@ -1,6 +1,18 @@
 {
-  "current": "1.188.0",
+  "current": "1.189.0",
   "releases": [
+    {
+      "v": "1.189.0",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "New game: Hide in the Painting",
+      "new": [
+        "Hide in the Painting is here (test version)! Turn into a lamp, a cat, a teapot or a teddy and hide in a cartoon painting. Your friend has 3 taps to find you.",
+        "Hidden things blink and look around — watch closely! A wrong tap gives a clue: hot, warm or cold.",
+        "Play against the computer (Easy, Normal, Hard) or online with a friend using a link."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.188.0",
       "game": "extraction-raid",

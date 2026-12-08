@@ -250,9 +250,40 @@ GAMES['needle-drop'] = dict(
        ('Why does it say test version?', 'The game is new and still being built. Levels, points and the look can change.'),
        ('Does it work on phones?', 'Yes — one tap anywhere on the screen. It works held upright or sideways.')])
 
-ORDER = ['needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+GAMES['hide-in-the-painting'] = dict(
+  name='Hide in the Painting', emoji='🙈',
+  title='Hide in the Painting (test) — Hide and Seek Game Online | joyjoy.gg',
+  desc='Hide in the Painting is a hide-and-seek game in a cartoon painting: turn into a lamp, a cat or a teapot and hide. Your friend has 3 taps to find you. Play vs the computer or online. Test version.',
+  sub='HIDE AND SEEK IN A PAINTING · TEST VERSION',
+  genre=['Puzzle', 'Casual', 'Party'], modes=['SinglePlayer', 'MultiPlayer'],
+  lead='Hide in the Painting is hide-and-seek inside a cartoon painting. One player <b>hides</b>: pick one of the things in the picture — a lamp, a sleepy cat, a teapot, a teddy — choose its colour and put it anywhere on a shelf, a windowsill or the floor. The other player <b>seeks</b> and has only <b>3 taps</b> to find it. But hidden things can\'t stay perfectly still: every few seconds they <b>blink</b> and look around! Take turns, 3 hides each, and the best hider and seeker wins. This is an early <b>test version</b> — things will change.',
+  rules=['The hider picks an object and a colour, taps where to stand, then presses <b>HIDE HERE</b> (25 seconds).',
+         'The seeker has <b>25 seconds</b> and <b>3 taps</b>. Watch closely: the hidden one <b>blinks</b> and its eyes look around.',
+         'A wrong tap gives a clue: <b>🔥 hot</b> (very close), <b>🙂 warm</b> or <b>❄️ cold</b> (far away).',
+         'Found on the 1st tap = <b>+3</b> for the seeker, 2nd tap = +2, 3rd tap = +1.',
+         'Not found = <b>+2</b> for the hider. The hider can <b>WIGGLE</b> for +1 more each time (up to 3) — but a wiggle is easy to spot!'],
+  keys='Tap or click the painting. Hiding: tap an object and a colour at the bottom, tap the painting to move, then HIDE HERE.',
+  modes_cards=[('🤖 Vs computer', 'Easy, Normal or Hard. The Hard computer notices blinks fast and uses every clue.'),
+               ('🌍 Online', 'Play a friend with a link, invite someone from the list, or get a random player.'),
+               ('🙈 3 hides each', 'Six rounds: you hide three times and seek three times.'),
+               ('😜 Wiggle', 'Hiders can wiggle for bonus points — risky!')],
+  extra_title='Three paintings',
+  extra_intro='Every round picks one of the paintings and fills it with different things.',
+  extra_cards=[('🛋️ Cozy Living Room', 'Bookshelf, window, side table — lamps, cats, clocks, globes and teddies.'),
+               ('🍳 Busy Kitchen', 'Counter, shelves and floor full of kettles, teapots, jars and toasters.'),
+               ('🧸 Toy Attic', 'Shelves of toys, a big blue chest — ducks, robots, drums and boots.')],
+  tips=['Hide next to lots of the same thing, in the same colour.',
+        'As the seeker, look at the whole painting at once and wait for a blink before you tap.',
+        'Use the clues: after a 🔥 HOT tap, the hider is very close to it.',
+        'Wiggle only when the seeker has already used two taps far away.'],
+  faq=[('Is Hide in the Painting free?', 'Yes, it is free in your browser with no download.'),
+       ('Can I play with a friend?', 'Yes — press Play online and send your friend the link, or invite a player from the list. No account needed.'),
+       ('Why does it say test version?', 'The game is new and still being built. Paintings, points and the look can change.'),
+       ('Does it work on phones?', 'Yes. Turn your phone sideways for the biggest painting.')])
+
+ORDER = ['hide-in-the-painting', 'needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'hide-in-the-painting': 'Hide in a painting — 3 taps to find you. Test version.', 'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -266,9 +297,9 @@ AD_SLOTS = {'side': '', 'bottom': ''}
 LOGO = {'fallscar': '/fallscar/logo-s.webp?v=3'}  # game logos shown at the top of About (v1.177.2)
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'fallscar': '/fallscar/og-image.jpg?v=2'}
 MINW = {'rps-rivals': 900}
-NOINDEX = {'fallscar', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
+NOINDEX = {'fallscar', 'needle-drop', 'hide-in-the-painting'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
+ICON = {'hide-in-the-painting': '🙈', 'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'hide-in-the-painting': 'Puzzle · hide and seek · online · test version', 'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 

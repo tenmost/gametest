@@ -9,6 +9,7 @@ The CSS is /site.css, the behaviour /site.js — both linked by head_links()."""
 import re, os
 
 GAMES_MENU = [  # (slug, icon, name, new? — True = NEW pill, 'TEST' = TEST pill)
+    ('hide-in-the-painting', '🙈', 'Hide in the Painting', 'TEST'),
     ('needle-drop', '🪡', 'Needle Drop', 'TEST'),
     ('fallscar', '🏹', 'Fallscar', 'TEST'),
     ('stunt-bike', '🏍️', 'Stunt Bike', True),
@@ -21,8 +22,8 @@ CATS = [  # (hash, icon, name, games) — the catalog filters its grid by #hash
     ('racing', '🏍️', 'Racing', ['stunt-bike']),
     ('action', '🔥', 'Action', ['needle-drop', 'fallscar', 'dragon-blaze', 'stunt-bike']),
     ('board', '🎲', 'Board games', ['four-in-a-row', 'sea-battle']),
-    ('puzzle', '🧩', 'Puzzle & strategy', ['four-in-a-row', 'sea-battle', 'rps-rivals']),
-    ('online', '👥', 'Play online', ['dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']),
+    ('puzzle', '🧩', 'Puzzle & strategy', ['hide-in-the-painting', 'four-in-a-row', 'sea-battle', 'rps-rivals']),
+    ('online', '👥', 'Play online', ['hide-in-the-painting', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']),
 ]
 
 VER = '3'
