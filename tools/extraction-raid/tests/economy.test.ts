@@ -1,4 +1,5 @@
 import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, stashOver, isCommonGear, scrapCount, type Profile } from '../src/meta/economy';
+import { newStack } from '../src/sim/items';
 import { ECONOMY } from '../src/sim/config';
 import { rollItem } from '../src/sim/itemGen';
 import { makeRng } from '../src/sim/rng';
@@ -123,4 +124,53 @@ ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, 
   ok(d.ok && scrapCount(d.profile) === 1, '15 arrows cost 2 parts');
   ok(!lobbyAction(d.profile, { type: 'craft', recipe: 'bandage' } as any).ok, 'not enough parts → refused, nothing lost');
   ok(!lobbyAction(d.profile, { type: 'scrap', from: { kind: 'eq', slot: 'backpack' } } as any).ok, 'equipped gear and the backpack can\'t be scrapped');
+}
+
+// ---- Storage boxes (v1.193.0) ----
+{
+
+  const rng = makeRng(77);
+  let q: any = stripCurrency(newProfile());
+  q.stash[0] = newStack('box_armor'); q.stash[1] = newStack('box_ammo'); q.stash[2] = newStack('box_scrap');
+  q.stash[3] = rollItem('leather_armor', 'rare', rng); q.stash[4] = rollItem('steel_helmet', 'common', rng); q.stash[5] = rollItem('bow', 'common', rng);
+  q.stash[6] = newStack('arrows', 20);
+  const units = (x: any) => JSON.stringify(Object.entries(ownedUnits(x)).sort());
+  const units0 = units(q);
+  const armUid = q.stash[3].uid;
+  let a = lobbyAction(q, { type: 'boxIn', from: { kind: 'st', i: 3 } } as any);
+  ok(a.ok && !a.profile.stash[3] && a.profile.stash[0]!.box![0]?.uid === armUid, 'armour goes into the armour box (same item)');
+  a = lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 4 } } as any);
+  ok(a.ok && a.profile.stash[0]!.box!.filter(Boolean).length === 2, 'a helmet goes into the armour box too');
+  ok(!lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 5 } } as any).ok, 'a weapon has no box → refused');
+  ok(!lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 5 }, box: 0 } as any).ok, 'a weapon can\'t go into the armour box');
+  a = lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 6 } } as any);
+  ok(a.ok && a.profile.stash[1]!.box![0]?.qty === 20, 'arrows go into the ammo box');
+  ok(units(a.profile) === units0, 'boxing items never adds or removes anything');
+  ok(!lobbyAction(a.profile, { type: 'move', from: { kind: 'st', i: 5 }, to: { kind: 'bx', b: 0, i: 5 } } as any).ok, 'dragging a weapon into an armour-box slot is refused');
+  ok(!lobbyAction(a.profile, { type: 'pack', from: { kind: 'st', i: 0 } } as any).ok, 'a box can\'t go into the backpack');
+  ok(!lobbyAction(a.profile, { type: 'discard', from: { kind: 'st', i: 0 } } as any).ok, 'a box with things inside can\'t be thrown away');
+  ok(!lobbyAction(a.profile, { type: 'move', from: { kind: 'st', i: 0 }, to: { kind: 'bx', b: 1, i: 3 } } as any).ok, 'a box can\'t go inside another box');
+  let e = lobbyAction(a.profile, { type: 'equip', from: { kind: 'bx', b: 0, i: 0 } } as any);
+  ok(e.ok && e.profile.loadout.equip.armor?.uid === armUid, 'equip armour straight out of the box');
+  e = lobbyAction(e.profile, { type: 'pack', from: { kind: 'bx', b: 1, i: 0 } } as any);
+  ok(e.ok && e.profile.loadout.backpack.some((x: any) => x?.def === 'arrows' && x.qty === 20), 'arrows from the box into the backpack');
+  ok(units(e.profile) === units0, 'equip / pack from a box keep every item');
+  // moving the box keeps its contents
+  const m = lobbyAction(e.profile, { type: 'move', from: { kind: 'st', i: 0 }, to: { kind: 'st', i: 12 } } as any);
+  ok(m.ok && m.profile.stash[12]?.def === 'box_armor' && m.profile.stash[12]!.box!.filter(Boolean).length === 1, 'moving a box in the stash keeps what is inside');
+  // scrap parts land in the scrap box and the workbench uses them
+  let s2 = lobbyAction(m.profile, { type: 'scrap', from: { kind: 'st', i: 5 } } as any);
+  ok(s2.ok && s2.profile.stash[2]!.box![0]?.def === 'scrap' && scrapCount(s2.profile) === 1, 'scrap parts go into the scrap box');
+  // after a raid, found gear goes straight into a box that takes it
+  const st = startRaid(s2.profile, 'rbox');
+  const inv = clone(st.kit);
+  inv.backpack[0] = rollItem('wood_armor', 'uncommon', rng); inv.backpack[1] = { def: 'bandage', qty: 2 };
+  const done = settleRaid(st.profile, { raidId: 'rbox', outcome: 'extracted', inventory: inv, time: 60, extract: 'E' });
+  ok(done.ok && done.profile.stash[12]!.box!.some((x: any) => x?.def === 'wood_armor'), 'armour found in a raid goes into the armour box');
+  ok(done.ok && done.profile.stash.some((x: any) => x?.def === 'bandage'), 'things with no box still go to the stash');
+  // a full box: the rest goes to free stash slots
+  let f: any = stripCurrency(newProfile()); f.stash[0] = newStack('box_weapon');
+  for (let i = 0; i < 11; i++) f.stash[i + 1] = rollItem('axe', 'common', rng);
+  for (let i = 1; i <= 11; i++) { const r2 = lobbyAction(f, { type: 'boxIn', from: { kind: 'st', i } } as any); if (r2.ok) f = r2.profile; else { ok(i === 11 && r2.error === 'The box is full', 'the 11th weapon: box full, item stays'); } }
+  ok(f.stash[0].box.filter(Boolean).length === 10 && f.stash[11]?.def === 'axe', 'a weapon box holds exactly 10');
 }

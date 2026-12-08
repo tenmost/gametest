@@ -10,6 +10,7 @@ import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
 import { type RaidFacts, type TaskNews, type TaskState, PACK_START, STASH_START, applyRaid, claimable, newTaskState, packSizeOf, stashSizeOf, taskById } from './tasks';
 import { crateSize, isCrate, rollCrate } from './crates';
+import { boxAccepts, boxContents, boxEmpty, boxSlots, isBox, putInBoxes } from './boxes';
 
 export interface Profile {
   version: 3;
@@ -183,7 +184,10 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     for (const s of EQUIP_SLOTS) { const st = inv.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.kept.push({ ...st }); }
     inv.backpack = inv.backpack.map((st) => {
       if (!st) return null;
-      const moved = st.uid ? addInstanceToStash(p.stash, st) : addToStash(p.stash, st.def, st.qty, st.dur);
+      // v1.193.0: a storage box that takes this kind of item gets it first, the rest goes to free stash slots
+      const inBox = putInBoxes(p.stash, st);
+      const rest = st.qty - inBox;
+      const moved = inBox + (!rest ? 0 : st.uid ? addInstanceToStash(p.stash, st) : addToStash(p.stash, st.def, rest, st.dur));
       if (moved) receipt.kept.push(st.uid ? st : { def: st.def, qty: moved, ...(st.dur !== undefined ? { dur: st.dur } : {}) });
       if (moved === st.qty) return null;
       if (st.uid) { receipt.overflow.push(st); return st; } // a unique item stays whole in the backpack
@@ -213,7 +217,8 @@ export function settleRaid(prev: Profile, r: RaidReport) {
 }
 
 // ---- Stash / loadout management ------------------------------------------------------------
-export type LobbyRef = { kind: 'st'; i: number } | { kind: 'bp'; i: number } | { kind: 'eq'; slot: EquipSlot };
+/** `bx` = slot `i` inside the storage box that sits in stash slot `b` (v1.193.0). */
+export type LobbyRef = { kind: 'st'; i: number } | { kind: 'bp'; i: number } | { kind: 'eq'; slot: EquipSlot } | { kind: 'bx'; b: number; i: number };
 export type LobbyAction =
   | { type: 'move'; from: LobbyRef; to: LobbyRef }
   | { type: 'equip'; from: LobbyRef }
@@ -230,31 +235,36 @@ export type LobbyAction =
   /** v1.172.0: scrap every Common weapon / armour piece in the stash at once. */
   | { type: 'scrapCommon' }
   /** v1.172.0: spend scrap parts at the workbench. */
-  | { type: 'craft'; recipe: string };
+  | { type: 'craft'; recipe: string }
+  /** v1.193.0: put an item into a storage box (`box` = that box's stash slot, else the first box that takes it). */
+  | { type: 'boxIn'; from: LobbyRef; box?: number };
 
+const boxAt = (p: Profile, b: number) => { const x = Number.isInteger(b) ? p.stash[b] : null; return x && isBox(x.def) ? x : null; };
 const valid = (p: Profile, r: LobbyRef) =>
   r.kind === 'st' ? Number.isInteger(r.i) && r.i >= 0 && r.i < p.stash.length
     : r.kind === 'bp' ? Number.isInteger(r.i) && r.i >= 0 && r.i < p.loadout.backpack.length
-      : EQUIP_SLOTS.includes(r.slot);
-export const lget = (p: Profile, r: LobbyRef) => (r.kind === 'st' ? p.stash[r.i] : r.kind === 'bp' ? p.loadout.backpack[r.i] : p.loadout.equip[r.slot]);
-const lset = (p: Profile, r: LobbyRef, s: ItemStack | null) => { if (r.kind === 'st') p.stash[r.i] = s; else if (r.kind === 'bp') p.loadout.backpack[r.i] = s; else p.loadout.equip[r.slot] = s; };
-const accepts = (r: LobbyRef, def: string) => r.kind !== 'eq' || !!ITEMS[def].equip?.includes(r.slot);
-export const refKeyL = (r: LobbyRef) => (r.kind === 'eq' ? `eq:${r.slot}` : `${r.kind}:${r.i}`);
+      : r.kind === 'bx' ? !!boxAt(p, r.b) && Number.isInteger(r.i) && r.i >= 0 && r.i < boxSlots(boxAt(p, r.b)!).length
+        : EQUIP_SLOTS.includes(r.slot);
+export const lget = (p: Profile, r: LobbyRef) => (r.kind === 'st' ? p.stash[r.i] : r.kind === 'bp' ? p.loadout.backpack[r.i] : r.kind === 'bx' ? (boxAt(p, r.b)?.box?.[r.i] ?? null) : p.loadout.equip[r.slot]);
+const lset = (p: Profile, r: LobbyRef, s: ItemStack | null) => { if (r.kind === 'st') p.stash[r.i] = s; else if (r.kind === 'bp') p.loadout.backpack[r.i] = s; else if (r.kind === 'bx') boxSlots(boxAt(p, r.b)!)[r.i] = s; else p.loadout.equip[r.slot] = s; };
+const accepts = (p: Profile, r: LobbyRef, def: string) => (r.kind === 'eq' ? !!ITEMS[def].equip?.includes(r.slot) : r.kind === 'bx' ? boxAccepts(boxAt(p, r.b)!.def, def) : true);
+export const refKeyL = (r: LobbyRef) => (r.kind === 'eq' ? `eq:${r.slot}` : r.kind === 'bx' ? `bx:${r.b}:${r.i}` : `${r.kind}:${r.i}`);
 
 function moveL(p: Profile, from: LobbyRef, to: LobbyRef): boolean {
   if (!valid(p, from) || !valid(p, to) || refKeyL(from) === refKeyL(to)) return false;
   const a = lget(p, from), b = lget(p, to);
-  if (!a || !accepts(to, a.def) || ITEMS[a.def].fixed || (b && ITEMS[b.def].fixed)) return false;
-  // Reward crates live in the stash only (they are opened in the lobby, never carried into a raid).
-  if ((isCrate(a.def) && to.kind !== 'st') || (b && isCrate(b.def) && from.kind !== 'st')) return false;
-  if (b && b.def === a.def && ITEMS[a.def].maxStack > 1) {
+  if (!a || !accepts(p, to, a.def) || ITEMS[a.def].fixed || (b && ITEMS[b.def].fixed)) return false;
+  // Reward crates and storage boxes live in the stash only (they are opened in the lobby, never carried into a raid).
+  const stashOnly = (d: string) => isCrate(d) || isBox(d);
+  if ((stashOnly(a.def) && to.kind !== 'st') || (b && stashOnly(b.def) && from.kind !== 'st')) return false;
+  if (b && b.def === a.def && ITEMS[a.def].maxStack > 1 && !a.uid && !b.uid) {
     const k = Math.min(a.qty, ITEMS[a.def].maxStack - b.qty);
     if (k <= 0) return false;
     b.qty += k; a.qty -= k;
     if (!a.qty) lset(p, from, null);
     return true;
   }
-  if (b && !accepts(from, b.def)) return false;
+  if (b && !accepts(p, from, b.def)) return false;
   lset(p, to, a); lset(p, from, b);
   return true;
 }
@@ -284,6 +294,8 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       const st = valid(p, a.from) ? lget(p, a.from) : null;
       if (!st || ITEMS[st.def].fixed) break;
       if (a.type === 'pack' && isCrate(st.def)) { error = 'Crates stay in your stash: open them here'; break; }
+      if (a.type === 'pack' && isBox(st.def)) { error = 'Storage boxes stay in your stash'; break; }
+      if (a.type === 'store' && a.from.kind === 'st') break;
       const target = a.type === 'store' ? p.stash : p.loadout.backpack;
       const d = ITEMS[st.def];
       // Merge into stacks first, then an empty slot.
@@ -300,8 +312,9 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
     case 'discard': {
       const st = valid(p, a.from) ? lget(p, a.from) : null;
       if (!st || a.from.kind === 'eq' || ITEMS[st.def].fixed) { error = 'Cannot throw this away'; break; }
+      if (isBox(st.def) && !boxEmpty(st)) { error = 'Empty the box first'; break; }
       lset(p, a.from, null);
-      if (!p.stash.some((x) => x?.def === st.def) && !p.loadout.backpack.some((x) => x?.def === st.def)) p.loadout.quick = p.loadout.quick.map((d) => (d === st.def ? null : d));
+      if (!p.stash.some((x) => x?.def === st.def) && !boxContents(p.stash).some((x) => x?.def === st.def) && !p.loadout.backpack.some((x) => x?.def === st.def)) p.loadout.quick = p.loadout.quick.map((d) => (d === st.def ? null : d));
       ok = true; break;
     }
     case 'discardCommon': {
@@ -315,22 +328,33 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       if (!st || a.from.kind === 'eq' || !canScrap(st)) { error = 'Only weapons and armour can be scrapped'; break; }
       lset(p, a.from, null);
       const n = scrapValue(st);
-      if (addToStash(p.stash, 'scrap', n) < n) { error = 'No room in the stash for the parts'; break; }
+      if (stashAdd(p.stash, 'scrap', n) < n) { error = 'No room in the stash for the parts'; break; }
       ok = true; break;
     }
     case 'scrapCommon': {
       let n = 0, parts = 0;
       p.stash = p.stash.map((x) => { if (x && isCommonGear(x)) { n++; parts += scrapValue(x); return null; } return x; });
       if (!n) { error = 'No Common weapons or armour in your stash'; break; }
-      if (addToStash(p.stash, 'scrap', parts) < parts) { error = 'No room in the stash for the parts'; break; }
+      if (stashAdd(p.stash, 'scrap', parts) < parts) { error = 'No room in the stash for the parts'; break; }
       ok = true; break;
     }
     case 'craft': {
       const r = RECIPES.find((x) => x.id === a.recipe);
       if (!r) break;
       if (scrapCount(p) < r.cost) { error = `You need ${r.cost} scrap parts`; break; }
-      if (addToStash(p.stash, r.out, r.qty) < r.qty) { error = 'Stash is full'; break; }
-      takeScrap(p, r.cost);
+      takeScrap(p, r.cost); // parts first: an emptied slot can take the new item
+      if (stashAdd(p.stash, r.out, r.qty) < r.qty) { error = 'Stash is full'; break; }
+      ok = true; break;
+    }
+    case 'boxIn': {
+      const st = valid(p, a.from) ? lget(p, a.from) : null;
+      if (!st || a.from.kind === 'eq' || a.from.kind === 'bx' || ITEMS[st.def].fixed) break;
+      if (a.box !== undefined && (!boxAt(p, a.box) || !boxAccepts(boxAt(p, a.box)!.def, st.def))) { error = 'That box does not take this item'; break; }
+      if (!p.stash.some((x) => x && boxAccepts(x.def, st.def))) { error = 'No storage box for this item'; break; }
+      const k = putInBoxes(p.stash, st, a.box);
+      if (!k) { error = 'The box is full'; break; }
+      st.qty -= k;
+      if (!st.qty) lset(p, a.from, null);
       ok = true; break;
     }
     case 'assignQuick': {
@@ -358,9 +382,15 @@ export const RECIPES = [
   { id: 'stones', out: 'stones', qty: 15, cost: 2, label: '15 stones' },
   { id: 'bolas', out: 'bolas', qty: 1, cost: 4, label: 'Bolas' }, // v1.181.0
 ];
-export const scrapCount = (p: Profile) => [...p.stash, ...p.loadout.backpack].reduce((n, x) => n + (x?.def === 'scrap' ? x.qty : 0), 0);
+export const scrapCount = (p: Profile) => [...p.stash, ...boxContents(p.stash), ...p.loadout.backpack].reduce((n, x) => n + (x?.def === 'scrap' ? x.qty : 0), 0);
+/** Add items to the stash, putting them in a storage box that takes them first (v1.193.0). Returns the amount added. */
+export function stashAdd(stash: (ItemStack | null)[], def: string, qty: number) {
+  const inBox = putInBoxes(stash, { def, qty });
+  return inBox + (qty > inBox ? addToStash(stash, def, qty - inBox) : 0);
+}
 function takeScrap(p: Profile, n: number) {
-  for (const arr of [p.stash, p.loadout.backpack]) for (let i = 0; i < arr.length && n > 0; i++) {
+  const boxes = p.stash.filter((b) => b && isBox(b.def) && b.box).map((b) => b!.box!);
+  for (const arr of [p.stash, ...boxes, p.loadout.backpack]) for (let i = 0; i < arr.length && n > 0; i++) {
     const x = arr[i]; if (x?.def !== 'scrap') continue;
     const k = Math.min(n, x.qty); x.qty -= k; n -= k; if (!x.qty) arr[i] = null;
   }
@@ -408,6 +438,6 @@ export function openCrate(prev: Profile, i: number, rng?: { next(): number }) {
 export function ownedUnits(p: Profile) {
   const out: Record<string, number> = {};
   const add = (s: ItemStack | null) => { if (s) out[s.def] = (out[s.def] ?? 0) + s.qty; };
-  p.stash.forEach(add); p.loadout.backpack.forEach(add); EQUIP_SLOTS.forEach((s) => add(p.loadout.equip[s]));
+  p.stash.forEach(add); boxContents(p.stash).forEach(add); p.loadout.backpack.forEach(add); EQUIP_SLOTS.forEach((s) => add(p.loadout.equip[s]));
   return out;
 }

@@ -159,6 +159,18 @@ ITEM_ICONS.crate_legendary = crateIcon('#f0a030', '#ffd36b');
 ITEM_ICONS.crate_weapon = crateIcon('#d2693a');
 ITEM_ICONS.crate_armor = crateIcon('#7aa64e');
 
+/** Storage box icon (v1.193.0): sturdy painted chest with a coloured lid band and the kind of thing it holds. */
+const boxIcon = (band: string, sym: string) => svg(`<rect x="6" y="16" width="36" height="26" rx="3" fill="#7d5a36" stroke="#3a2614" stroke-width="2"/>
+  <path d="M6 26 H42" stroke="#5b3e22" stroke-width="1.5"/>
+  <rect x="4" y="9" width="40" height="10" rx="3" fill="${band}" stroke="#2c2014" stroke-width="1.8"/>
+  <rect x="20" y="14" width="8" height="8" rx="1.5" fill="#e8c46a" stroke="#4a3410" stroke-width="1.3"/>
+  <circle cx="24" cy="33" r="7.5" fill="#f6ecd4" stroke="#3a2614" stroke-width="1.4"/>${sym}`);
+ITEM_ICONS.box_armor = boxIcon('#6d8a4a', '<path d="M19.5 29.5 h9 l1 4 -2.5 4.5 h-6 l-2.5-4.5 z" fill="#6d8a4a" stroke="#2c3a1c" stroke-width="1.1"/>');
+ITEM_ICONS.box_weapon = boxIcon('#c06a38', '<path d="M20 38 L28 28.5 M26 27.5 l3.5 1 -1 3.5" stroke="#5b3a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/>');
+ITEM_ICONS.box_ammo = boxIcon('#c9a24a', '<path d="M19.5 37.5 L28.5 28.5 M25 28 h3.5 v3.5" stroke="#6b4a1c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="21" cy="30" r="1.6" fill="#8d8d86"/>');
+ITEM_ICONS.box_med = boxIcon('#d9534f', '<path d="M22 28.5 h4 v3 h3 v4 h-3 v3 h-4 v-3 h-3 v-4 h3 z" fill="#d9534f"/>');
+ITEM_ICONS.box_scrap = boxIcon('#8a8f96', '<circle cx="24" cy="33" r="4.2" fill="none" stroke="#5a6068" stroke-width="2.4" stroke-dasharray="2 1.6"/><circle cx="24" cy="33" r="1.5" fill="#5a6068"/>');
+
 export const itemIcon = (def: string) => ITEM_ICONS[def] ?? svg('<rect x="10" y="10" width="28" height="28" rx="4" fill="#777"/>');
 
 /** Full-body placeholder silhouette for the equipment screen. */

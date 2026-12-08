@@ -1,6 +1,19 @@
 {
-  "current": "1.193.0",
+  "current": "1.194.0",
   "releases": [
+    {
+      "v": "1.194.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: storage boxes in your stash",
+      "new": [
+        "Storage boxes: an Armour Box, Weapon Box, Ammo Box, Medical Box and Scrap Box. Each one takes only one stash slot but holds 10 slots inside.",
+        "Drag an item onto a box (or pick it and press Into box) to put it inside. Double-click a box to open it.",
+        "Gear you bring home goes straight into a box that takes it, and the workbench uses the scrap parts inside the Scrap Box.",
+        "Boxes will be rewards for new story tasks that are coming soon."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.193.0",
       "game": "hide-in-the-painting",

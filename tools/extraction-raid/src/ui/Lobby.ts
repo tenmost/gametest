@@ -14,6 +14,7 @@ import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
 import { CHAPTERS, LEVEL_MAX, PACK_MAX, STASH_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText, stashSizeOf } from '../meta/tasks';
 import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
+import { BOXES, boxAccepts, boxSlots, boxUsed, isBox } from '../meta/boxes';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 import { summary } from '../sim/itemGen';
 import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscreen } from './fullscreen';
@@ -32,6 +33,7 @@ function parseSel(k: string): Sel | null {
   const [a, b] = k.split(':');
   if (a === 'st' || a === 'bp' || a === 'q') return { kind: a, i: +b } as Sel;
   if (a === 'eq') return { kind: 'eq', slot: b as EquipSlot };
+  if (a === 'bx') return { kind: 'bx', b: +b, i: +k.split(':')[2] };
   return null;
 }
 
@@ -72,6 +74,8 @@ export class Lobby {
   private confirmCommon = false;
   private selected: Sel | null = null;
   private placing = false;
+  /** Stash slot of the storage box whose contents are shown (v1.193.0). */
+  private openBox: number | null = null;
   private drag: { ref: Sel; x: number; y: number; id: number; ghost: HTMLDivElement | null } | null = null;
   private toastT = 0;
   private confirmReset = false;
@@ -236,10 +240,12 @@ export class Lobby {
       inner += `<span class="sl">${4 + ref.i}</span>`;
     } else {
       inner = st ? stackHtml(st) : '';
+      if (st && isBox(st.def)) inner += `<span class="bxn">${boxUsed(st)}/${BOXES[st.def].slots}</span>`;
       if (label) inner += `<span class="sl">${label}</span>`;
     }
     const cls = ['slot', ref.kind === 'eq' ? 'eq' : '', ref.kind === 'q' ? 'qs' : '', st || (ref.kind === 'q' && p.loadout.quick[ref.i]) ? 'filled' : '',
-      this.selected && selKey(this.selected) === k ? 'sel' : '', this.placing ? 'target' : '', ref.kind === 'st' && ref.i >= stashSizeOf(p.tasks) ? 'over' : ''].filter(Boolean).join(' ');
+      this.selected && selKey(this.selected) === k ? 'sel' : '', this.placing ? 'target' : '', ref.kind === 'st' && ref.i >= stashSizeOf(p.tasks) ? 'over' : '',
+      ref.kind === 'st' && ref.i === this.openBox ? 'boxopen' : ''].filter(Boolean).join(' ');
     const rc = st ? `--rc:${rarityColor(st)};` : ref.kind === 'q' && p.loadout.quick[ref.i] ? `--rc:${rarityColor(p.loadout.quick[ref.i]!)};` : '';
     const style = ref.kind === 'eq' ? ` style="grid-area:${ref.slot};${rc}"` : rc ? ` style="${rc}"` : '';
     return `<div class="${cls}" data-ref="${k}"${style}>${inner}</div>`;
@@ -261,12 +267,22 @@ export class Lobby {
         <div class="card lb-stashcard">
           <h3>Stash <span class="cap">${used} / ${stashSizeOf(p.tasks)} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span></h3>
           ${this.overWarn(p)}
+          ${this.boxPanel(p)}
           <div class="lb-grid st">${p.stash.map((_, i) => this.slot(p, { kind: 'st', i })).join('')}</div>
           ${this.workbench(p)}
           <p class="lb-hint">${matchMedia('(pointer: coarse)').matches ? 'Tap an item for options. Move, then tap a slot to place it.' : 'Drag items between stash, backpack and equipment. Double-click to equip or unequip. Drop consumables on the hotbar.'}</p>
         </div>
         ${this.renderCtx(p)}
       </section>`;
+  }
+
+  /** v1.193.0: the open storage box — its own small grid above the stash. */
+  private boxPanel(p: Profile) {
+    const b = this.openBox, st = b === null ? null : p.stash[b];
+    if (b === null || !st || !isBox(st.def)) { this.openBox = null; return ''; }
+    const slots = boxSlots(st);
+    return `<div class="bxp" style="--bc:${ITEMS[st.def].color}"><div class="bxp-h"><i>${itemIcon(st.def)}</i><b>${esc(ITEMS[st.def].name)}</b><span>${boxUsed(st)} / ${slots.length} · only ${BOXES[st.def].holds}</span><button class="ib" data-act="closebox">✕ Close</button></div>
+      <div class="lb-grid bx">${slots.map((_, i) => this.slot(p, { kind: 'bx', b, i })).join('')}</div></div>`;
   }
 
   /** v1.172.0: spend scrap parts on supplies. */
@@ -301,15 +317,17 @@ export class Lobby {
       <div class="cx-desc">${sel.kind === 'q' ? '' : statBlockFor(lget(p, sel)!, p.loadout.equip, sel.kind === 'eq')}<div class="cx-text">${d.description}</div></div>
       <div class="cx-btns">
         ${b('open', '🎁 Open crate', k === 'st' && isCrate(def), 'on')}
+        ${b('openbox', this.openBox !== null && sel.kind === 'st' && sel.i === this.openBox ? '📦 Close box' : '📦 Open box', k === 'st' && isBox(def), 'on')}
         ${b('equip', 'Equip', k !== 'eq' && k !== 'q' && !!d.equip)}
         ${b('unequip', 'Unequip', k === 'eq' && !d.fixed)}
-        ${b('pack', 'To backpack', k === 'st' && !isCrate(def))}
-        ${b('store', 'To stash', k === 'bp')}
+        ${b('pack', 'To backpack', (k === 'st' || k === 'bx') && !isCrate(def) && !isBox(def))}
+        ${b('store', 'To stash', k === 'bp' || k === 'bx')}
+        ${b('boxin', '📦 Into box', (k === 'st' || k === 'bp') && p.stash.some((x) => x && boxAccepts(x.def, def!)))}
         ${b('quick', 'Add to hotbar', k !== 'q' && !!d.quick && !onBar)}
         ${b('unquick', 'Remove from hotbar', k === 'q' || (!!d.quick && onBar && k === 'bp'))}
         ${b('move', this.placing ? 'Tap where…' : 'Move', k !== 'q' && !d.fixed, this.placing ? 'on' : '')}
-        ${b('scrap', this.confirmScrap === selKey(sel) ? `♻ Tap again: scrap for ${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts` : `♻ Scrap (+${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts)`, (k === 'st' || k === 'bp') && !!lget(p, sel) && canScrap(lget(p, sel)!), 'ok')}
-        ${b('discard', this.confirmDiscard === selKey(sel) ? '🗑 Tap again: gone for good' : '🗑 Throw away', (k === 'st' || k === 'bp') && !d.fixed, 'warn')}
+        ${b('scrap', this.confirmScrap === selKey(sel) ? `♻ Tap again: scrap for ${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts` : `♻ Scrap (+${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts)`, (k === 'st' || k === 'bp' || k === 'bx') && !!lget(p, sel) && canScrap(lget(p, sel)!), 'ok')}
+        ${b('discard', this.confirmDiscard === selKey(sel) ? '🗑 Tap again: gone for good' : '🗑 Throw away', (k === 'st' || k === 'bp' || k === 'bx') && !d.fixed && !(isBox(def) && boxUsed(lget(p, sel)!) > 0), 'warn')}
       </div></div>`;
   }
 
@@ -572,12 +590,15 @@ export class Lobby {
       this.toast(r.ok ? `Reward claimed: ${task ? rewardText(task.reward) : ''}${task?.reward.crates?.length ? ' — open crates in your stash' : ''}` : r.error ?? 'Could not claim', r.ok ? 4000 : 3500);
       return;
     }
+    if (act === 'closebox') { this.openBox = null; this.selected = null; this.render(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
     if (act === 'reset-yes') { this.svc.reset(); this.confirmReset = false; this.render(); this.toast('Profile reset'); return; }
     const sel = this.selected;
     if (!sel) return;
     if (act === 'move') { this.placing = !this.placing; this.refreshSel(); return; }
+    if (act === 'openbox' && sel.kind === 'st') { this.openBox = this.openBox === sel.i ? null : sel.i; this.selected = null; this.render(); return; }
+    if (act === 'boxin' && sel.kind !== 'q') { this.selected = null; if (!this.act({ type: 'boxIn', from: sel } as LobbyAction)) this.render(); return; }
     if (act === 'open' && sel.kind === 'st') {
       const crate = lget(this.p(), sel)?.def;
       const r = this.svc.openCrate(sel.i);
@@ -641,7 +662,14 @@ export class Lobby {
     const st = lget(this.p(), from);
     if (!st) return false;
     if (to.kind === 'q') return this.act({ type: 'assignQuick', index: to.i, def: st.def });
-    return this.act({ type: 'move', from, to });
+    // v1.193.0: dropped on a storage box in the stash → into that box
+    const tgt = to.kind === 'st' ? this.p().stash[to.i] : null;
+    if (tgt && isBox(tgt.def) && !isBox(st.def) && from.kind !== 'bx' && from.kind !== 'eq') return this.act({ type: 'boxIn', from, box: (to as { i: number }).i } as LobbyAction);
+    // the open box follows its own move inside the stash
+    const ob = this.openBox;
+    const ok = this.act({ type: 'move', from, to });
+    if (ok && ob !== null && from.kind === 'st' && to.kind === 'st') { if (from.i === ob) this.openBox = to.i; else if (to.i === ob) this.openBox = from.i; this.render(); }
+    return ok;
   }
 
   private down(e: PointerEvent) {
@@ -690,7 +718,9 @@ export class Lobby {
     const st = lget(this.p(), ref);
     if (!st) return;
     this.selected = null;
+    if (ref.kind === 'st' && isBox(st.def)) { this.openBox = this.openBox === ref.i ? null : ref.i; this.render(); return; }
     if (ref.kind === 'eq') this.act({ type: 'unequip', from: ref });
+    else if (ref.kind === 'bx' && !ITEMS[st.def].equip) this.act({ type: 'pack', from: ref });
     else if (ITEMS[st.def].equip) this.act({ type: 'equip', from: ref });
     else this.act({ type: ref.kind === 'st' ? 'pack' : 'store', from: ref });
   }

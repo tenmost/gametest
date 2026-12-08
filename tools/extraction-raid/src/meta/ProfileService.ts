@@ -3,7 +3,8 @@
 // and returns the new profile; the client never decides items on its own.
 import { rollItem } from '../sim/itemGen';
 import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency } from './economy';
-import type { ItemStack } from '../sim/items';
+import { ITEMS, type ItemStack, newStack } from '../sim/items';
+import { isBox } from './boxes';
 
 export interface ProfileService {
   get(): Profile;
@@ -119,7 +120,7 @@ export class LocalProfileService implements ProfileService {
   devGive(defs: string[]) {
     if (this.p.activeRaid) return;
     const p: Profile = JSON.parse(JSON.stringify(this.p));
-    for (const d of defs) addInstanceToStash(p.stash, rollItem(d, 'common'));
+    for (const d of defs) addInstanceToStash(p.stash, isBox(d) || !ITEMS[d]?.equip ? newStack(d, 1) : rollItem(d, 'common'));
     this.persist(p);
   }
 }

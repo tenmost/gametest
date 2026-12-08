@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable' | 'storage';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable', storage: 'Storage box',
 };
 
 export interface ItemDef {
@@ -185,6 +185,17 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Open it in your stash for one random weapon (Uncommon or better).' }),
   crate_armor: def({ id: 'crate_armor', name: 'Armor Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#6d8a4a', shape: 'crate', rarity: 'rare',
     description: 'Open it in your stash for one body armour and one helmet (Uncommon or better).' }),
+  // Storage boxes (v1.193.0, task rewards): one stash slot each, open it for 10 slots of one kind of item. Stash only.
+  box_armor: def({ id: 'box_armor', name: 'Armour Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#6d8a4a', shape: 'crate', rarity: 'uncommon',
+    description: 'Takes one stash slot and holds 10 pieces of body armour and helmets. Open it in your stash.' }),
+  box_weapon: def({ id: 'box_weapon', name: 'Weapon Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#b9653a', shape: 'crate', rarity: 'uncommon',
+    description: 'Takes one stash slot and holds 10 weapons. Open it in your stash.' }),
+  box_ammo: def({ id: 'box_ammo', name: 'Ammo Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#c9a24a', shape: 'crate', rarity: 'uncommon',
+    description: 'Takes one stash slot and holds 10 stacks of arrows, stones and bolas. Open it in your stash.' }),
+  box_med: def({ id: 'box_med', name: 'Medical Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#d9534f', shape: 'crate', rarity: 'uncommon',
+    description: 'Takes one stash slot and holds 10 stacks of bandages. Open it in your stash.' }),
+  box_scrap: def({ id: 'box_scrap', name: 'Scrap Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#8a8f96', shape: 'crate', rarity: 'uncommon',
+    description: 'Takes one stash slot and holds 10 stacks of scrap parts. The workbench uses the parts inside too.' }),
   // v1.172.0: what you get when you scrap gear in the stash; spent at the camp workbench.
   scrap: def({ id: 'scrap', name: 'Scrap parts', short: 'SCR', category: 'material', maxStack: 99, color: '#b9b2a6', shape: 'box',
     description: 'Screws, plates and straps from scrapped gear. Spend them at the workbench in your stash for bandages, arrows and stones.' }),
@@ -212,6 +223,8 @@ export interface ItemStack {
   stats?: Record<string, number>;
   /** Came out of a reward crate: never counts for "find it in a raid" task objectives. */
   crate?: boolean;
+  /** Storage box contents (v1.193.0): a box takes one stash slot and holds this many slots of one kind of item. */
+  box?: (ItemStack | null)[];
 }
 export const rarityOf = (st: ItemStack): Rarity => st.rarity ?? ITEMS[st.def].rarity;
 export type { Inventory } from './inventory';
