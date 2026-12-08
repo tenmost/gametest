@@ -1,6 +1,20 @@
 {
-  "current": "1.163.0",
+  "current": "1.164.0",
   "releases": [
+    {
+      "v": "1.164.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "The Foreman's Heavy Metal set + Task #12",
+      "new": [
+        "The Foreman now fights with his own Heavy Industrial Hammer and wears his own dark steel armour and helmet with yellow safety markings",
+        "Beat him to take the hammer home every time \u2014 his armour and helmet drop only sometimes. Each one has its own random rarity and stats, so it is worth going back for better ones",
+        "The hammer is a two-handed melee weapon: longer reach and much heavier hits than the axe, but a slow, heavy swing",
+        "The Foreman's armour and helmet protect exactly like normal steel armour and helmets \u2014 they just look like his",
+        "New story task #12 \u201cHeavy Metal\u201d: go back into the factory, defeat The Foreman and bring home his hammer, armour and helmet (over as many factory raids as you need)"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.163.0",
       "game": "extraction-raid",

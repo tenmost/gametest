@@ -13,7 +13,7 @@ import { BACKPACK_SIZE, EQUIP_SLOTS, type Inventory } from '../sim/inventory';
 // ---- Configurable balance ------------------------------------------------------------------
 /** Stash: every player starts with 20 slots (2 rows of 10); task rewards add +5 at a time up to 50 (v1.160.0). */
 export const STASH_START = 20;
-export const STASH_MAX = 54; // 50 from Chapter One + 4 from Factory Clue (v1.162.0)
+export const STASH_MAX = 58; // 50 from Chapter One + 4 from Factory Clue (v1.162.0) + 4 from Heavy Metal (v1.164.0)
 /** Backpack (raid bag): level 1 starts with 10 slots; tasks open +5 up to the full 20 (= BACKPACK_SIZE). */
 export const PACK_START = 10;
 export const PACK_MAX = BACKPACK_SIZE;
@@ -53,10 +53,15 @@ export type Objective =
   | { id: string; kind: 'killTag'; tag: string; text: string; /** how many with that tag (default 1) */ n?: number }
   /** something that happened in the raid (RaidFacts.events), e.g. 'clue:factory', 'enter:factory', 'extract:factory' */
   | { id: string; kind: 'event'; event: string; text: string }
-  | { id: string; kind: 'collect'; defs?: string[]; cats?: string[]; tier: TierId; text: string };
+  /** an item found in a raid and carried out; no `tier` = any rarity */
+  | { id: string; kind: 'collect'; defs?: string[]; cats?: string[]; tier?: TierId; text: string }
+  /** the raid is extracted AND every other objective of the task is done (put it last) */
+  | { id: string; kind: 'finish'; text: string };
 
 export interface Reward { stash?: number; pack?: number; crates?: string[] }
-export interface TaskDef { id: string; chapter: number; title: string; story: string; objectives: Objective[]; reward: Reward }
+export interface TaskDef { id: string; chapter: number; title: string; story: string; objectives: Objective[]; reward: Reward;
+  /** Only raids that START with this task active count (a raid that finishes the task before it gives it nothing). */
+  fresh?: boolean }
 
 export const CHAPTERS: { n: number; title: string }[] = [
   { n: 1, title: 'Chapter One — The Fall' },
@@ -109,6 +114,18 @@ export const TASKS: TaskDef[] = [
       { id: 'foreman', kind: 'killTag', tag: 'foreman', text: 'Defeat The Foreman' },
       { id: 'extract', kind: 'event', event: 'extract:factory', text: 'Successfully extract from the factory' },
     ], reward: { stash: 4, crates: ['crate_legendary'] } },
+  // v1.164.0 — The Foreman's exclusive set; the three pieces may come home over several factory raids
+  { id: 'c2_heavy_metal', chapter: 2, title: 'Heavy Metal', fresh: true,
+    story: "Return to the Abandoned Factory and recover The Foreman's unique industrial weapon and protective equipment.",
+    objectives: [
+      { id: 'note', kind: 'event', event: 'clue:factory', text: 'Find another Factory Access Note' },
+      { id: 'enter', kind: 'event', event: 'enter:factory', text: 'Enter the Abandoned Factory' },
+      { id: 'foreman', kind: 'killTag', tag: 'foreman', text: 'Defeat The Foreman' },
+      { id: 'hammer', kind: 'collect', defs: ['factory_hammer'], text: 'Obtain the Heavy Industrial Hammer (any rarity)' },
+      { id: 'armor', kind: 'collect', defs: ['foreman_armor'], text: "Obtain Foreman's Steel Armour (any rarity)" },
+      { id: 'helmet', kind: 'collect', defs: ['foreman_helmet'], text: "Obtain Foreman's Steel Helmet (any rarity)" },
+      { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
+    ], reward: { stash: 4, crates: ['crate_rare'] } },
 ];
 export const taskById = (id: string) => TASKS.find((t) => t.id === id);
 const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.reduce((a, id) => a + (taskById(id)?.reward[k] ?? 0), 0);
@@ -145,7 +162,7 @@ export const taskComplete = (s: TaskState, t: TaskDef) => t.objectives.every((o)
 // Level comes ONLY from story tasks (no stat boosts). Each task is worth TASK_XP; objectives done in the
 // active task fill the bar part of the way. Chapter One = levels 1–10; finishing all ten tasks fills Level 10.
 export const TASK_XP = 100;
-export const LEVEL_MAX = 11; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
+export const LEVEL_MAX = 12; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
 export interface LevelInfo { level: number; xp: number; into: number; need: number; max: boolean }
 export function xpOf(s: TaskState): number {
   let xp = s.done.length * TASK_XP;
@@ -188,7 +205,8 @@ function objCount(o: Objective, f: RaidFacts, found: ItemStack[]): number {
     case 'kill': return f.kills.filter((k) => o.kinds.includes(k.kind) && !k.tag).length;
     case 'killTag': return o.n ? f.kills.filter((k) => k.tag === o.tag).length : f.kills.some((k) => k.tag === o.tag) ? 1 : 0;
     case 'event': return (f.events ?? []).includes(o.event) ? 1 : 0;
-    case 'collect': return found.some((s) => (!o.defs || o.defs.includes(s.def)) && (!o.cats || o.cats.includes(ITEMS[s.def].category)) && tierOf(rarityOf(s)) === o.tier) ? 1 : 0;
+    case 'collect': return found.some((s) => (!o.defs || o.defs.includes(s.def)) && (!o.cats || o.cats.includes(ITEMS[s.def].category)) && (!o.tier || tierOf(rarityOf(s)) === o.tier)) ? 1 : 0;
+    case 'finish': return 1; // checked in applyRaid: only once everything else is done
   }
 }
 
@@ -202,12 +220,15 @@ export function applyRaid(prev: TaskState, f: RaidFacts, inv: Inventory): { stat
   const s: TaskState = JSON.parse(JSON.stringify(prev));
   const found = foundItems(inv, f.broughtIn);
   const news: TaskNews = { lines: [], completed: [] };
+  const startId = activeTask(prev)?.id;
   for (let guard = 0; guard < TASKS.length; guard++) {
     const t = activeTask(s);
     if (!t) break;
+    if (t.fresh && t.id !== startId) break; // became active during this raid: progress starts next raid
     for (const o of t.objectives) {
       const before = progressOf(s, t, o), n = objTarget(o);
       if (before >= n) continue;
+      if (o.kind === 'finish' && !t.objectives.every((x) => x === o || progressOf(s, t, x) >= objTarget(x))) continue;
       const add = objCount(o, f, found);
       if (!add) continue;
       const after = Math.min(n, before + add);

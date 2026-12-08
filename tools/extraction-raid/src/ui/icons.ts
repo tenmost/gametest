@@ -55,6 +55,25 @@ export const ITEM_ICONS: Record<string, string> = {
   steel_armor: svg(`<path d="M11 9 h26 l1 30 h-28 z" fill="#8e959c" stroke="#5f666d" stroke-width="1.5"/>
     <path d="M11 24 h27" stroke="#6f777e" stroke-width="1.5"/>
     ${[[14, 12], [34, 12], [14, 36], [34, 36], [14, 24], [34, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#555c63"/>`).join('')}`),
+  // The Foreman's exclusive set (v1.164.0): dark steel + yellow hazard markings
+  factory_hammer: svg(`<line x1="9" y1="42" x2="27" y2="20" stroke="#9a5a32" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M9 42 l4 -5" stroke="#5a3a22" stroke-width="6" stroke-linecap="round"/><circle cx="8" cy="43" r="3" fill="#5f6f80"/>
+    <g transform="rotate(40 29 17)"><rect x="15" y="9" width="28" height="16" rx="3" fill="#575c63" stroke="#2c2f33" stroke-width="1.6"/>
+    <rect x="13" y="8" width="6" height="18" rx="2" fill="#7d8188" stroke="#2c2f33" stroke-width="1.3"/><rect x="39" y="8" width="6" height="18" rx="2" fill="#7d8188" stroke="#2c2f33" stroke-width="1.3"/>
+    <rect x="22" y="10" width="14" height="14" fill="#f2b21c"/><path d="M23 24 l6 -14 M28 24 l6 -14 M33 24 l3 -7" stroke="#26282b" stroke-width="2.2"/>
+    <circle cx="16" cy="12" r="1" fill="#2c2f33"/><circle cx="16" cy="22" r="1" fill="#2c2f33"/><circle cx="42" cy="12" r="1" fill="#2c2f33"/><circle cx="42" cy="22" r="1" fill="#2c2f33"/></g>`),
+  foreman_helmet: svg(`<path d="M9 32 C9 9, 39 9, 39 32 Z" fill="#575c63" stroke="#2c2f33" stroke-width="1.6"/>
+    <path d="M20.5 15.2 C22.5 14.2, 25.5 14.2, 27.5 15.2 L28 32 H20 Z" fill="#f2b21c"/>
+    <rect x="4" y="31" width="40" height="6" rx="3" fill="#6d727a" stroke="#2c2f33" stroke-width="1.5"/>
+    <path d="M14 34 h5 M29 34 h5" stroke="#4a4e54" stroke-width="1.2"/>
+    <circle cx="13.5" cy="26" r="1.8" fill="#2f3237"/><circle cx="34.5" cy="26" r="1.8" fill="#2f3237"/><circle cx="16" cy="18.5" r="1.6" fill="#2f3237"/><circle cx="32" cy="18.5" r="1.6" fill="#2f3237"/>`),
+  foreman_armor: svg(`<path d="M13 10 h22 l3 5 v24 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-24 z" fill="#575c63" stroke="#2c2f33" stroke-width="1.6"/>
+    <ellipse cx="9" cy="15" rx="6" ry="5" fill="#62676f" stroke="#2c2f33" stroke-width="1.4"/><ellipse cx="39" cy="15" rx="6" ry="5" fill="#62676f" stroke="#2c2f33" stroke-width="1.4"/>
+    <path d="M4 17 a6 5 0 0 1 4 -6.5 M44 17 a6 5 0 0 0 -4 -6.5" stroke="#f2b21c" stroke-width="2.2" fill="none"/>
+    <rect x="16" y="23" width="16" height="7" fill="#f2b21c"/><path d="M17 30 l4 -7 M22 30 l4 -7 M27 30 l4 -7" stroke="#26282b" stroke-width="1.8"/>
+    <rect x="16" y="13" width="16" height="5" rx="1.5" fill="#6d727a"/>
+    <rect x="11" y="16" width="2.4" height="20" fill="#f2b21c"/><rect x="34.6" y="16" width="2.4" height="20" fill="#f2b21c"/>
+    <circle cx="16" cy="35" r="1.5" fill="#2f3237"/><circle cx="32" cy="35" r="1.5" fill="#2f3237"/><circle cx="18" cy="20.5" r="1.3" fill="#2f3237"/><circle cx="30" cy="20.5" r="1.3" fill="#2f3237"/>`),
   bunker_key: svg(`<circle cx="15" cy="24" r="9" fill="none" stroke="#e0b44a" stroke-width="5"/>
     <path d="M24 24 H43 M35 24 V31 M41 24 V30" stroke="#e0b44a" stroke-width="5" stroke-linecap="square"/>
     <circle cx="15" cy="24" r="3" fill="#7a5a14"/>`),

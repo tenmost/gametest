@@ -141,7 +141,7 @@ ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks)?.id === 'c2_factory_
 const sb = p.stash.length;
 p = claim(p, 'c1_truth');
 ok(p.stash.length === sb + 5 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 5 slots');
-ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 54, 'all Chapter One stash rewards: 20 → 50 slots (54 with Chapter Two)');
+ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 58, 'all Chapter One stash rewards: 20 → 50 slots (58 with Chapter Two)');
 ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 10 → 20 slots (never more)');
 
 // ---- Task #11 Factory Clue (v1.162.0): everything counts only when you extract
@@ -153,11 +153,33 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_')), 'dying in the factory: no Task #11 progress');
   q = raid(q, 'extracted', { events: ['clue:factory'], kills: [{ kind: 'bandit', tag: 'fguard' }] }).profile;
   ok(q.tasks.progress['c2_factory_clue.note'] === 1 && q.tasks.progress['c2_factory_clue.guards'] === 1 && !q.tasks.done.includes('c2_factory_clue'), 'found the note + 1 guard, extracted from the main map: confirmed, not done');
-  const r2 = raid(q, 'extracted', all); q = r2.profile;
+  // the hammer found in the SAME raid that finishes Task #11 must not count for Task #12
+  const pre = rollItem('factory_hammer', 'rare');
+  const r2 = raid(q, 'extracted', all, [pre]); q = r2.profile;
+  ok(activeTask(q.tasks)?.id === 'c2_heavy_metal' && !Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_heavy_metal')), 'Task #12 unlocks after #11; that raid (and its hammer) gives #12 nothing');
   ok(q.tasks.done.includes('c2_factory_clue') && claimable(q.tasks).some((t) => t.id === 'c2_factory_clue'), 'full factory run extracted: Task #11 complete');
   const sb2 = q.stash.length; q = claim(q, 'c2_factory_clue');
   ok(q.stash.length === sb2 + 4 && q.stash.length === 54 && q.stash.reduce((a, s) => a + (s?.def === 'crate_legendary' ? s.qty : 0), 0) >= 2, `reward: +4 stash slots (54) + a Legendary crate (${sb2}→${q.stash.length}, crates ${q.stash.filter((s) => s?.def === 'crate_legendary').length})`);
-  ok(levelInfo(q.tasks).level === 11 && levelInfo(q.tasks).max, 'all 11 tasks: max level 11');
+  ok(levelInfo(q.tasks).level === 12 && !levelInfo(q.tasks).max, '11 tasks done: level 12 with an empty bar (Task #12 open)');
+  // ---- Task #12 Heavy Metal: pieces over several factory raids, any rarity, finish last
+  const t12 = TASKS.find((t) => t.id === 'c2_heavy_metal')!;
+  ok(TASKS.indexOf(t12) === 11 && t12.chapter === 2 && t12.objectives.length === 7 && t12.objectives[6].kind === 'finish', 'Task #12 Heavy Metal: 12th task, 7 objectives, extract last');
+  const fac = { events: ['clue:factory', 'enter:factory', 'extract:factory'], kills: [{ kind: 'miniboss', tag: 'foreman' }] };
+  q = raid(q, 'dead', fac, [rollItem('factory_hammer', 'epic')]).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_heavy_metal')), 'dying with the hammer: no progress');
+  q = raid(q, 'extracted', fac, [rollItem('factory_hammer', 'common')]).profile;
+  const P = (o: string) => q.tasks.progress[`c2_heavy_metal.${o}`] ?? 0;
+  ok(P('note') && P('enter') && P('foreman') && P('hammer') && !P('armor') && !P('helmet') && !P('extract') && !q.tasks.done.includes('c2_heavy_metal'), 'raid 1: note + entry + Foreman + a Common hammer; armour/helmet missing, not finished');
+  const crateArmor = rollItem('foreman_armor', 'legendary'); crateArmor.crate = true;
+  q = raid(q, 'extracted', {}, [crateArmor]).profile;
+  ok(!P('armor'), 'a crate-marked armour does not count');
+  q = raid(q, 'extracted', fac, [rollItem('foreman_armor', 'uncommon')]).profile;
+  ok(P('armor') && !P('helmet') && !q.tasks.done.includes('c2_heavy_metal'), 'raid 2: armour (any rarity) counts, still waiting for the helmet');
+  q = raid(q, 'extracted', fac, [rollItem('foreman_helmet', 'legendary')]).profile;
+  ok(q.tasks.done.includes('c2_heavy_metal') && P('extract'), 'raid 3: helmet → set complete, extracted → Task #12 done');
+  const sb3 = q.stash.length; q = claim(q, 'c2_heavy_metal');
+  ok(q.stash.length === sb3 + 4 && q.stash.length === 58, `reward: +4 stash slots (58)`);
+  ok(levelInfo(q.tasks).level === 12 && levelInfo(q.tasks).max, 'all 12 tasks: max level 12');
 }
 
 // ---- old saves shrink to the level's size, but never lose an item
@@ -205,7 +227,7 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
   const q = newProfile();
   ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
   ok(levelOf(TASK_XP * 3).level === 4, '3 tasks done = level 4');
-  ok(levelOf(TASK_XP * 11).level === LEVEL_MAX && levelOf(TASK_XP * 11).max && LEVEL_MAX === 11, '11 tasks = max level 11');
+  ok(levelOf(TASK_XP * 12).level === LEVEL_MAX && levelOf(TASK_XP * 12).max && LEVEL_MAX === 12, '12 tasks = max level 12');
   ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above the max');
   const r1 = raid(q, 'extracted', { visited: [] });
   ok(!!r1.receipt?.tasks?.xp && r1.receipt.tasks.xp[1] > r1.receipt.tasks.xp[0], 'extracting on task 1 gives XP shown on results');

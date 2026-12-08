@@ -15,7 +15,7 @@ export interface CharOptions { cls: ClassKey; seed: number; helmet?: ItemStack |
 export function gearOf(st: ItemStack | null | undefined): GearLook | null {
   if (!st) return null;
   const m = ITEMS[st.def]?.material;
-  if (m) return { material: m, tier: tierOf(st.rarity) };
+  if (m) return { material: m, tier: tierOf(st.rarity), ...(ITEMS[st.def].look ? { variant: ITEMS[st.def].look } : {}) };
   // legacy armour from old saves: closest look
   const cat = ITEMS[st.def]?.category;
   if (cat === 'helmet' || cat === 'armor') return { material: /plate|ballistic|riot|heavy/.test(st.def) ? 'steel' : 'leather', tier: tierOf(ITEMS[st.def].rarity) };
@@ -24,6 +24,7 @@ export function gearOf(st: ItemStack | null | undefined): GearLook | null {
 export function weaponIdOf(st: ItemStack | null | undefined): WeaponId | null {
   if (!st) return null;
   const w = ITEMS[st.def]?.weapon;
+  if (st.def === 'factory_hammer') return 'hammer';
   return w === 'axe' ? 'axe' : w === 'bow' ? 'bow' : w === 'shooter' ? 'stone_shooter' : null;
 }
 
@@ -32,11 +33,13 @@ const HOLD: Record<WeaponId, { hand: 'handL' | 'handR'; p: [number, number, numb
   axe: { hand: 'handR', p: [0, -0.085, 0.01], r: [Math.PI / 2, 0, 0] },
   bow: { hand: 'handR', p: [0, -0.085, 0.02], r: [Math.PI / 2, 0, 0] }, // Arrow Thrower: held like the Stone Thrower
   stone_shooter: { hand: 'handR', p: [0, -0.085, 0.02], r: [Math.PI / 2, 0, 0] },
+  hammer: { hand: 'handR', p: [0, -0.06, 0.0], r: [Math.PI / 2, 0, 0] }, // two-handed: held low, head forward-up
 };
 
 export class CharacterView {
   rig: Rig; anim: Animator; scale: number;
   weaponKind: WeaponKind = 'none';
+  weaponDef: string | null = null;
   private weaponMesh: any = null;
   private flashT = 0;
   constructor(private scene: any, public opt: CharOptions, private keyLight?: any) {
@@ -52,14 +55,15 @@ export class CharacterView {
   setWeapon(st: ItemStack | null) {
     if (this.weaponMesh) { this.keyLight && (this.keyLight.includedOnlyMeshes = this.keyLight.includedOnlyMeshes.filter((m: any) => m !== this.weaponMesh)); this.weaponMesh.dispose(); this.weaponMesh = null; }
     const id = weaponIdOf(st);
-    this.weaponKind = !id ? 'none' : id === 'axe' ? (this.opt.heavy ? 'heavy' : 'axe') : 'shooter'; // both ranged weapons: two-handed, shoulder-aimed
+    this.weaponDef = st?.def ?? null;
+    this.weaponKind = !id ? 'none' : id === 'hammer' ? 'heavy' : id === 'axe' ? (this.opt.heavy ? 'heavy' : 'axe') : 'shooter'; // both ranged weapons: two-handed, shoulder-aimed
     if (!id || !st) return;
     const tier = tierOf(st.rarity);
     const m = weaponSolid(id, tier).toMesh('wpn', this.scene, atlasMaterial(this.scene, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]));
     const h = HOLD[id];
     m.parent = this.rig.nodes[h.hand];
     m.position.set(...h.p); m.rotation.set(...h.r);
-    if (this.weaponKind === 'heavy') m.scaling.setAll(1.55);
+    if (this.weaponKind === 'heavy') m.scaling.setAll(id === 'hammer' ? 1.08 : 1.55);
     this.weaponMesh = m;
     this.keyLight?.includedOnlyMeshes.push(m);
   }

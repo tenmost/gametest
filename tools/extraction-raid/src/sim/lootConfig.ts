@@ -35,6 +35,8 @@ export const STAT_RANGES: Record<string, StatRanges> = {
     bonus: { ...WEAPON_BONUS } },
   stone_shooter: { core: { damage: [28, 43], fireDelay: [0.7, 1.0], velocity: [45, 56], accuracy: [0.84, 0.96], range: [30, 48], durability: [60, 140] },
     bonus: { ...WEAPON_BONUS } },
+  // The Foreman's hammer (v1.164.0): bigger hits, slower swing (its base swing is already slower, see MELEE in config).
+  factory_hammer: { core: { damage: [50, 72], speed: [0.85, 1.05], recovery: [0.85, 1.15], durability: [140, 240] }, bonus: { ...WEAPON_BONUS } },
   // Armour: reduction applies to all damage on its zone; projectile / melee protection add on top.
   wood_armor: { core: { reduction: [0.1, 0.18], durability: [50, 100], weight: [6, 9], moveMod: [-0.03, -0.01] }, bonus: { projProt: [0.04, 0.1], meleeProt: [0, 0.04] } },
   leather_armor: { core: { reduction: [0.12, 0.2], durability: [70, 130], weight: [3, 5], moveMod: [-0.01, 0] }, bonus: { projProt: [0, 0.05], meleeProt: [0.05, 0.11] } },
@@ -43,6 +45,11 @@ export const STAT_RANGES: Record<string, StatRanges> = {
   leather_helmet: { core: { reduction: [0.12, 0.2], durability: [40, 80], weight: [1, 2], moveMod: [0, 0] }, bonus: { projProt: [0, 0.05], meleeProt: [0.05, 0.11] } },
   steel_helmet: { core: { reduction: [0.22, 0.32], durability: [80, 140], weight: [3.5, 5], moveMod: [-0.03, -0.02] }, bonus: { projProt: [0.05, 0.12], meleeProt: [0.05, 0.12] } },
 };
+// The Foreman's armour + helmet are LOOKS of steel: exactly the steel ranges (same objects, so they can never drift).
+STAT_RANGES.foreman_armor = STAT_RANGES.steel_armor;
+STAT_RANGES.foreman_helmet = STAT_RANGES.steel_helmet;
+/** The Foreman's exclusive drops (v1.164.0): hammer always; armour + helmet by chance. Rarity uses `rarity`. */
+export const FOREMAN_DROPS = { hammer: 1, armor: 0.35, helmet: 0.35, rarity: { common: 10, uncommon: 32, rare: 38, epic: 17, legendary: 3 } as Record<Rarity, number> };
 /** Armour bonuses roll for uncommon+ (1) and rare+ (2). */
 export const ARMOR_BONUS_COUNT: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 2, legendary: 2 };
 

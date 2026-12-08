@@ -1,6 +1,6 @@
 // Online: the OTHER players as full characters (outfit + the armour / helmet / weapon they really carry),
 // a name tag over the head, smoothed movement and the same procedural animator the enemies use.
-import { AXE } from '../sim/config';
+import { AXE, meleeSpec } from '../sim/config';
 import { WEAPON_SLOTS } from '../sim/inventory';
 import type { World } from '../sim/World';
 import { CharacterView } from './gfx/character';
@@ -58,7 +58,8 @@ export class PlayerViews {
       root.position.set(v.x, v.y, v.z);
       root.rotation.y = p.yaw;
       v.tag.position.set(v.x, v.y + (p.crouch ? 1.6 : 2.15), v.z);
-      const swing = p.swingT >= 0 ? { kind: 'melee' as const, phase: (p.swingT < AXE.hitTime ? 'windup' : 'active') as 'windup' | 'active', k: Math.min(1, p.swingT / AXE.swingTime) } : null;
+      const ms = meleeSpec(v.ch.weaponDef), hm = ms !== AXE; // the hammer's windup fills its own (longer) windup
+      const swing = p.swingT >= 0 ? { kind: 'melee' as const, phase: (p.swingT < ms.hitTime ? 'windup' : 'active') as 'windup' | 'active', k: Math.min(1, p.swingT / (hm && p.swingT < ms.hitTime ? ms.hitTime : ms.swingTime)) } : null;
       v.ch.update(dt, {
         vx: p.vel.x, vz: p.vel.z, yaw: p.yaw, aimYaw: p.yaw, aimPitch: p.pitch * 0.6, weapon: v.ch.weaponKind,
         attack: swing, draw: p.draw, crouch: p.crouch, dead: p.status === 'dead',

@@ -3,7 +3,7 @@
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
-import { ENEMY_DROPS, LOOT_SOURCES } from '../lootConfig';
+import { ENEMY_DROPS, FOREMAN_DROPS, LOOT_SOURCES } from '../lootConfig';
 import type { DamageKind } from '../armor';
 import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
@@ -29,6 +29,8 @@ export interface Enemy {
   stunT: number; lastHurt: number; cover: V3 | null;
   thinkAcc: number; lod: 'near' | 'mid' | 'far';
   loot: ItemStack[]; weapon: ItemStack | null; bodyId: number | null; engaged: boolean; wornDrop: number;
+  /** Per-slot drop chance of the gear in use (overrides wornDrop) — The Foreman's exclusive set. */
+  dropChance?: { weapon: number; helmet: number; armor: number };
   /** Attacks this enemy can make: its weapon's attack first, then category specials. */
   attacks: AttackDef[]; prefRange: [number, number] | null;
   reactUntil: number; // no attacks before this time (reaction after spotting)
@@ -179,6 +181,18 @@ export class EnemySystem {
     }
     const e = this.add(newId(), 'miniboss', at(f.boss.x, f.boss.z), 'factory', [], boss);
     e.name = 'The Foreman'; e.tag = dg.bossTag;
+    // v1.164.0: his own exclusive set — he fights with the hammer and wears the armour + helmet; the SAME rolled
+    // items drop (hammer always, armour/helmet by FOREMAN_DROPS chance). Nothing else ever generates them.
+    const r = this.rng, rar = () => rollRarity(FOREMAN_DROPS.rarity, r);
+    for (const [slot, def] of [['helmet', 'foreman_helmet'], ['armor', 'foreman_armor']] as const) {
+      const st = rollItem(def, rar(), r);
+      st.dur = Math.round(st.stats!.durability * (ENEMY_SPAWN.wornArmorDurability[0] + r.next() * (ENEMY_SPAWN.wornArmorDurability[1] - ENEMY_SPAWN.wornArmorDurability[0])));
+      e.armor[slot] = st;
+    }
+    const hammer = rollItem('factory_hammer', rar(), r);
+    hammer.dur = Math.round(hammer.stats!.durability * (0.6 + r.next() * 0.4));
+    this.equipWeapon(e, hammer);
+    e.dropChance = { weapon: FOREMAN_DROPS.hammer, helmet: FOREMAN_DROPS.helmet, armor: FOREMAN_DROPS.armor };
   }
 
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */
@@ -750,7 +764,8 @@ export class EnemySystem {
     const items = [...e.loot];
     // The weapon and worn armour used in the fight drop as the SAME item instances: same uid, rarity,
     // stats and whatever durability is left. Nothing is re-rolled on death.
-    for (const st of [e.weapon, e.armor.helmet, e.armor.armor]) if (st && !ITEMS[st.def].legacy && this.rng.next() < e.wornDrop) items.push(st);
+    const dc = e.dropChance;
+    for (const [st, ch] of [[e.weapon, dc?.weapon], [e.armor.helmet, dc?.helmet], [e.armor.armor, dc?.armor]] as const) if (st && !ITEMS[st.def].legacy && this.rng.next() < (ch ?? e.wornDrop)) items.push(st);
     e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
     this.w.noise(e.pos, 12, null);
     this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss, kind: e.kind, ...(e.tag ? { tag: e.tag } : {}), ...(killer !== undefined ? { killer } : {}) });

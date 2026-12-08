@@ -28,7 +28,11 @@ function armGeo(armor: ItemStack | null, left: boolean): Geo {
   g.box(0.025, 0.05, 0.026, { p: [left ? 0.048 : -0.048, -0.02, 0.03], r: [0, 0, left ? -0.4 : 0.4] }, { c: glove, t: T.LEATHER }, { bev: 0.008 });
   if (look) {
     const t = look.tier, acc = RARITY_ACCENT[t];
-    if (look.material === 'steel') {
+    if (look.variant === 'foreman') { // The Foreman's bracer: dark rounded steel + yellow band + bolts
+      g.box(0.104, 0.17, 0.1, { p: [0, 0.17, 0] }, { c: '#575c63', t: T.METAL }, { bev: 0.03, top: [1.1, 1.1] });
+      g.box(0.108, 0.03, 0.104, { p: [0, 0.22, 0] }, { c: '#f2b21c', t: T.PLAIN }, { bev: 0.008 });
+      for (const y of [0.12, 0.27]) g.ball(0.011, 0.011, 0.011, { p: [0, y, 0.052] }, { c: t >= 4 ? '#ffd36a' : '#3f4349', t: T.METAL }, { seg: 5 });
+    } else if (look.material === 'steel') {
       g.box(0.1, 0.16, 0.095, { p: [0, 0.17, 0] }, { c: t >= 4 ? '#d8c070' : '#9aa3ab', t: T.METAL }, { bev: 0.02, top: [1.1, 1.1] });
       g.box(0.104, 0.02, 0.1, { p: [0, 0.25, 0] }, { c: t >= 2 ? acc : '#6e757c', t: T.METAL }, { bev: 0.006 });
       for (const y of [0.12, 0.21]) g.ball(0.008, 0.008, 0.008, { p: [0, y, 0.05] }, { c: '#e0e4e8', t: T.RIVET }, { seg: 5 });
@@ -56,7 +60,7 @@ export class FirstPerson {
   private w: any = null; private spin: any = null; private lever: any = null;
   private armR: any = null; private armL: any = null; private arrow: any = null;
   private spinV = 0; private spinA = 0; private kick = 0; private leverK = 0; private prevCd = 0;
-  private drum = 0; private drumT = 0;
+  private drum = 0; private drumT = 0; private hammer = false; private idleT = 0;
 
   constructor(private scene: any, camera: any, private layer: number, private arrowTemplate: any, private keyLight?: any) {
     this.root = new BABYLON.TransformNode('fpRoot', scene);
@@ -91,7 +95,8 @@ export class FirstPerson {
       this.armR = arm(false); this.armL = arm(true);
       return;
     }
-    const id: WeaponId = s.kind === 'shooter' ? 'stone_shooter' : s.kind;
+    const hammer = s.weapon.def === 'factory_hammer', id: WeaponId = hammer ? 'hammer' : s.kind === 'shooter' ? 'stone_shooter' : s.kind;
+    this.hammer = hammer;
     const tier = tierOf(s.weapon.rarity);
     const mat = atlasMaterial(sc, 'w' + tier, GLOW[tier]);
     const base = atlasMaterial(sc);
@@ -112,7 +117,10 @@ export class FirstPerson {
       return n;
     };
     this.armR = arm(false); this.armL = arm(true);
-    if (s.kind === 'axe') {
+    if (hammer) { // two hands on the haft: right low on the grip, left up near the second wrap
+      this.place(this.armR, [0, -0.02, 0], [0.35, -0.55, -0.75]);
+      this.place(this.armL, [0, 0.42, 0], [-0.55, -0.45, -0.7]);
+    } else if (s.kind === 'axe') {
       this.place(this.armR, [0, -0.03, 0], [0.25, -0.6, -0.75]);
       this.armL.setEnabled(false);
     } else {
@@ -142,7 +150,19 @@ export class FirstPerson {
       this.place(this.armL, [-0.23, -0.29 - 0.03 * p, 0.4 - 0.04 * p], [-0.3, -0.8, -0.5]);
       return true;
     }
-    if (s.kind === 'axe') {
+    if (s.kind === 'axe' && this.hammer) {
+      // HEAVY SWING (v1.164.0): long windup lifting the hammer up and back over the shoulder, a hard smash down
+      // through the centre of the view (hit ≈ 0.46 of the swing), then a slow heave back to the rest pose.
+      const t = s.swing, HIT = 0.46;
+      // k: 0 rest → 1 lifted (windup) ; m: 0 → 1 smash (down into the middle of the view) ; then back to rest
+      const lift = t >= 1 ? 0 : t < HIT ? ease(t / HIT) : t < 0.58 ? 1 - (t - HIT) / 0.12 : 0;
+      const m = t >= 1 ? 0 : t < HIT ? 0 : t < 0.58 ? Math.pow((t - HIT) / 0.12, 2) : 1 - ease((t - 0.58) / 0.42);
+      const sway = t >= 1 ? Math.sin(this.idleT * 1.6) * 0.012 : 0;
+      w.position.set(0.34 + 0.1 * lift - 0.24 * m, -0.46 + bob + 0.3 * lift - 0.16 * m + sway, 0.62 - 0.06 * lift + 0.14 * m);
+      w.rotation.set(0.15 - 0.6 * lift + 1.25 * m, -0.45 + 0.35 * m, 0.28 + 0.22 * lift - 0.25 * m);
+      w.scaling.setAll(0.56);
+      this.idleT += dt;
+    } else if (s.kind === 'axe') {
       // idle: haft tilted forward, head up; windup pulls it back over the shoulder, strike chops down-left
       const t = s.swing;
       const rx = t < 0.25 ? lerp(0.35, -0.55, ease(t / 0.25)) : t < 0.45 ? lerp(-0.55, 1.45, (t - 0.25) / 0.2) : lerp(1.45, 0.35, ease((t - 0.45) / 0.55));

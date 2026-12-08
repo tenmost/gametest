@@ -1,5 +1,5 @@
 // Item registry. Pure data shared by world loot, inventory, future server and economy.
-export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note';
+export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer';
 export type Material = 'wood' | 'leather' | 'steel';
 export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
 
@@ -31,6 +31,10 @@ export interface ItemDef {
   ammo?: string;
   /** Armour material (wood / leather / steel). */
   material?: Material;
+  /** Visual variant (v1.164.0): 'foreman' = The Foreman's exclusive look (dark steel, yellow markings). */
+  look?: 'foreman';
+  /** Only dropped by one named enemy (never in loot tables, boxes or reward crates). */
+  exclusive?: string;
   /** Generated with random rarity + stats (weapons and armour of the current loot system). */
   equipment?: boolean;
   /** Old item kept only so existing saves still load. Never generated as loot, enemy drops or rewards. */
@@ -67,6 +71,14 @@ export const ITEMS: Record<string, ItemDef> = {
   axe: def({ id: 'axe', name: 'Axe', short: 'AXE', category: 'weapon', maxStack: 1, color: '#9aa3ab', shape: 'axe',
     equip: ['melee', 'primary', 'secondary'], weapon: 'axe', equipment: true, h: 3,
     description: 'Hatchet. Short-range swings, strongest to the head.' }),
+  // ---- The Foreman's exclusive set (v1.164.0): only he carries it, only his body drops it.
+  factory_hammer: def({ id: 'factory_hammer', name: 'Heavy Industrial Hammer', short: 'HMR', category: 'weapon', maxStack: 1, color: '#5c6168', shape: 'hammer',
+    equip: ['melee', 'primary', 'secondary'], weapon: 'axe', equipment: true, h: 3, exclusive: 'foreman',
+    description: 'The Foreman\'s two-handed hammer. Longer reach and much heavier hits than an axe, but slow to swing and slow to recover. Only The Foreman carries it.' }),
+  foreman_helmet: def({ id: 'foreman_helmet', name: "Foreman's Steel Helmet", short: 'FHL', category: 'helmet', maxStack: 1, color: '#575c63', shape: 'helm', material: 'steel', look: 'foreman', equip: ['helmet'], equipment: true, exclusive: 'foreman',
+    description: 'Dark steel helmet with a yellow safety stripe. Same protection as a steel helmet. Only dropped by The Foreman.' }),
+  foreman_armor: def({ id: 'foreman_armor', name: "Foreman's Steel Armour", short: 'FAR', category: 'armor', maxStack: 1, color: '#575c63', shape: 'plate', material: 'steel', look: 'foreman', equip: ['armor'], equipment: true, exclusive: 'foreman',
+    description: 'Dark, rounded steel plates with yellow hazard markings and heavy bolts. Same protection as steel armour. Only dropped by The Foreman.' }),
   stones: def({ id: 'stones', name: 'Stones', short: 'STO', category: 'ammo', maxStack: 30, color: '#8d8d86', shape: 'stones',
     description: 'Smoothed river stones for the Stone Shooter. Raid ammunition: not kept after extraction.' }),
   // ---- Armour by material (wooden / leather / steel). Stats are rolled per item.

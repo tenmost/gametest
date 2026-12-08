@@ -9,7 +9,7 @@
 import { Geo, type V3, shade } from './geo';
 import { T } from './atlas';
 
-export type WeaponId = 'axe' | 'bow' | 'stone_shooter';
+export type WeaponId = 'axe' | 'bow' | 'stone_shooter' | 'hammer';
 export interface WeaponParts { body: Geo; spin?: Geo; lever?: Geo }
 
 const TIER = {
@@ -23,6 +23,7 @@ const TIER = {
 export function buildWeapon(id: WeaponId, tier: number): WeaponParts {
   tier = Math.max(0, Math.min(4, tier | 0));
   if (id === 'axe') return { body: axe(tier) };
+  if (id === 'hammer') return { body: hammer(tier) };
   if (id === 'bow') return arrowThrower(tier);
   return thrower(tier);
 }
@@ -52,6 +53,46 @@ function axe(t: number) {
     g.box(0.074, 0.02, 0.08, { p: [0, hy + 0.07, -0.005] }, { c: '#e0b040', t: T.METAL }, { bev: 0.006 });
     g.ball(0.016, 0.016, 0.016, { p: [0.037, hy, 0.02] }, { c: '#ff6a3a', t: T.GLOW }, { seg: 6 });
   }
+  return g;
+}
+
+// ---------------------------------------------------------------- HEAVY INDUSTRIAL HAMMER (The Foreman's, v1.164.0)
+// Long copper-brown haft with two leather grip wraps, a blue-grey pommel; a heavy octagonal steel head across the
+// haft (+Z / −Z striking faces) with a yellow hazard sleeve + black stripes, thick end caps, rings and bolts.
+// Rarity: brighter steel, light trim rings (rare+), glowing stripe (epic+), gold rings + bolts (legendary).
+export const HAMMER_HEAD_Y = 0.94;
+function hammer(t: number) {
+  const g = new Geo(), HY = HAMMER_HEAD_Y;
+  const steel = ['#5c6168', '#62686f', '#6b727b', '#6c6f86', '#70747c'][t], cap = ['#7d8188', '#858a91', '#8f969e', '#8d90a8', '#9a9688'][t];
+  const ring = t >= 4 ? '#e0b040' : t >= 2 ? TIER.trim[t] : '#43474d', yel = '#f2b21c', blk = '#26282b';
+  const wrap = t >= 1 ? TIER.grip[t] : '#6a3e22';
+  // haft + grips + pommel
+  g.cyl(0.026, 0.03, 0.98, { p: [0, 0.32, 0] }, { c: '#9a5a32', t: T.WOOD, uv: [1, 3] }, { sides: 8 });
+  g.cyl(0.036, 0.036, 0.28, { p: [0, -0.01, 0] }, { c: wrap, t: T.WRAP, uv: [1, 3] }, { sides: 8 });
+  g.cyl(0.035, 0.035, 0.16, { p: [0, 0.44, 0] }, { c: shade(wrap, 0.9), t: T.WRAP, uv: [1, 2] }, { sides: 8 });
+  for (const y of [-0.155, 0.135, 0.355, 0.525]) g.cyl(0.039, 0.039, 0.022, { p: [0, y, 0] }, { c: '#3b2a1e', t: T.LEATHER }, { sides: 8 });
+  g.cyl(0.05, 0.044, 0.075, { p: [0, -0.205, 0] }, { c: '#5f6f80', t: T.METAL }, { sides: 8 });
+  g.ball(0.042, 0.03, 0.042, { p: [0, -0.245, 0] }, { c: '#4e5c6a', t: T.METAL }, { seg: 8 });
+  // collar + socket straps up into the head
+  g.cyl(0.056, 0.046, 0.1, { p: [0, 0.77, 0] }, { c: steel, t: T.METAL }, { sides: 8 });
+  for (const s of [-1, 1]) g.box(0.018, 0.16, 0.06, { p: [s * 0.045, 0.79, 0] }, { c: shade(steel, 0.85), t: T.RIVET }, { bev: 0.006 });
+  // head core (octagon along Z), hazard sleeve, black stripes — big and chunky (K = head scale)
+  const K = 1.32;
+  g.cyl(0.112 * K, 0.112 * K, 0.34 * K, { p: [0, HY, 0], r: [Math.PI / 2, 0, 0] }, { c: steel, t: t ? T.METAL : T.RUST }, { sides: 8 });
+  g.box(0.236 * K, 0.236 * K, 0.19 * K, { p: [0, HY, 0] }, { c: yel, t: T.PLAIN }, { bev: 0.03 * K });
+  const sx0 = 0.118 * K + 0.0015;
+  for (const sx of [-1, 1]) for (const z of [-0.055, 0, 0.055]) g.box(0.004, 0.034 * K, 0.1 * K, { p: [sx * sx0, HY, z * K], r: [0.75, 0, 0] }, { c: blk, t: T.PLAIN }, { bev: 0.001 });
+  for (const z of [-0.055, 0, 0.055]) g.box(0.034 * K, 0.004, 0.1 * K, { p: [0, HY + sx0, z * K], r: [0, 0.75, 0] }, { c: blk, t: T.PLAIN }, { bev: 0.001 });
+  if (t >= 3) for (const z of [-0.097, 0.097]) g.box(0.24 * K, 0.24 * K, 0.008, { p: [0, HY, z * K] }, { c: TIER.glow[t], t: T.GLOW }, { bev: 0.03 * K });
+  // rings, thick end caps, striking faces, bolts
+  for (const s of [-1, 1]) {
+    g.cyl(0.126 * K, 0.126 * K, 0.028 * K, { p: [0, HY, s * 0.112 * K], r: [Math.PI / 2, 0, 0] }, { c: ring, t: T.METAL }, { sides: 8 });
+    g.cyl(0.142 * K, 0.142 * K, 0.08 * K, { p: [0, HY, s * 0.17 * K], r: [Math.PI / 2, 0, 0] }, { c: cap, t: t ? T.METAL : T.RUST }, { sides: 8 });
+    g.cyl(0.142 * K, 0.118 * K, 0.04 * K, { p: [0, HY, s * 0.23 * K], r: [s * Math.PI / 2, 0, 0] }, { c: shade(cap, 0.92), t: T.METAL }, { sides: 8 });
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 8 + (k * Math.PI) / 2;
+      g.ball(0.017 * K, 0.017 * K, 0.017 * K, { p: [Math.cos(a) * 0.137 * K, HY + Math.sin(a) * 0.137 * K, s * 0.17 * K] }, { c: t >= 4 ? '#ffd36a' : '#3e4248', t: T.METAL }, { seg: 6 }); }
+  }
+  if (t >= 4) g.ball(0.022, 0.022, 0.012, { p: [sx0 + 0.004, HY + 0.09, 0], r: [0, Math.PI / 2, 0] }, { c: '#ff6a3a', t: T.GLOW }, { seg: 6 });
   return g;
 }
 

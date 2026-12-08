@@ -47,6 +47,9 @@ export const FIST = { damage: { head: 12, body: 8, legs: 6 }, range: 1.7, cooldo
 /** Breakable crates + barrels (v1.122.0): weapons and armour are only found inside. Paint tells the hits:
  *  yellow = 2 hits, red = 3 hits (better loot). Loose loot on the floor/shelves = ammo, bandages and now and then an axe. */
 export const BREAKABLE = { hits: { yellow: 2, red: 3 } as Record<'yellow' | 'red', number>, axeChance: 0.14 };
+/** Per-weapon melee timing (v1.164.0). Anything not listed swings like the axe. */
+export const HAMMER = { swingTime: 0.82, hitTime: 0.38, cooldown: 1.15, range: 2.65 };
+export const meleeSpec = (def: string | null | undefined) => (def === 'factory_hammer' ? HAMMER : AXE);
 export const AXE = {
   swingTime: 0.45, // full animation length
   hitTime: 0.14, // moment in the swing when damage is checked

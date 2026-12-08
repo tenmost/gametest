@@ -1,6 +1,6 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 4 players.
-import { AIM, AXE, BANDAGE, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
+import { AIM, AXE, meleeSpec, BANDAGE, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
@@ -701,13 +701,14 @@ export class World {
     // Axe: press to swing; damage lands part-way through the swing.
     if (p.swingT >= 0) {
       const before = p.swingT;
+      const ms = meleeSpec(this.weaponItem(p)?.def);
       p.swingT += dt * this.weaponStats(p).speed;
-      if (before < AXE.hitTime && p.swingT >= AXE.hitTime) this.meleeHit(p);
-      if (p.swingT >= AXE.swingTime) p.swingT = -1;
+      if (before < ms.hitTime && p.swingT >= ms.hitTime) this.meleeHit(p);
+      if (p.swingT >= ms.swingTime) p.swingT = -1;
     }
     if ((weapon === 'axe' || !weapon) && (pressed & Btn.Fire) && p.meleeCd === 0 && p.swingT < 0 && p.useT < 0) {
       const ws = this.weaponStats(p);
-      p.swingT = 0; p.meleeCd = weapon ? AXE.cooldown / ((ws.speed + ws.recovery) / 2) : FIST.cooldown; // no weapon = punch
+      p.swingT = 0; p.meleeCd = weapon ? meleeSpec(this.weaponItem(p)?.def).cooldown / ((ws.speed + ws.recovery) / 2) : FIST.cooldown; // no weapon = punch
       this.events.push({ type: 'melee', owner: p.id });
       this.noise(p.pos, NOISE.meleeSwing, p.id);
     }
@@ -830,7 +831,7 @@ export class World {
 
   private meleeHit(p: PlayerState) {
     const e = this.eyePos(p), f = forward(p.yaw, p.pitch);
-    const w = this.weaponItem(p), fist = !w || ITEMS[w.def].weapon !== 'axe', range = fist ? FIST.range : AXE.range;
+    const w = this.weaponItem(p), fist = !w || ITEMS[w.def].weapon !== 'axe', range = fist ? FIST.range : meleeSpec(w?.def).range;
     const d = v3(f.x * range, f.y * range, f.z * range);
     let bestT = 2, victim: { id: number; zone: Zone } | null = null;
     const test = (id: number, hbs: Hitbox[]) => {

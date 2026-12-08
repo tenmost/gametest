@@ -8,7 +8,7 @@ import { BONE, restLayout } from './rig';
 import { heroBody, playerStyle, scavengerStyle, banditStyle, eliteStyle } from './toonBody';
 
 export type ClassKey = 'player' | 'scavenger' | 'bandit' | 'elite' | 'boss' | 'brute';
-export interface GearLook { material: 'wood' | 'leather' | 'steel'; tier: number } // tier 0 common … 4 legendary
+export interface GearLook { material: 'wood' | 'leather' | 'steel'; tier: number; /** 'foreman' = The Foreman's exclusive look */ variant?: 'foreman' } // tier 0 common … 4 legendary
 export interface Look {
   cls: ClassKey; seed: number;
   helmet: GearLook | null; armor: GearLook | null;
@@ -69,6 +69,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
   if (look.cls === 'player') { // cartoon survivor body (toonBody.ts)
     const st = playerStyle(look.seed);
     if (look.armor) { st.vest = null; st.crossStrap = false; } // armour is worn instead of the vest
+    if (look.helmet?.variant === 'foreman') st.hairStyle = 'buzz'; // the round Foreman helmet sits close to the head
     heroBody(g, at, st, bulk, wide);
     if (look.armor) paintArmor(g, at, look.armor, look.cls);
     if (look.helmet) paintHelmet(g, at, look.helmet, look.cls);
@@ -77,6 +78,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
   if ((['scavenger', 'bandit', 'elite'] as ClassKey[]).includes(look.cls)) { // v1.154.0: cartoon body for the enemies too
     const st = look.cls === 'scavenger' ? scavengerStyle(look.seed) : look.cls === 'bandit' ? banditStyle(look.seed) : eliteStyle(look.seed);
     if (look.armor) { st.vest = null; st.crossStrap = false; }
+    if (look.helmet?.variant === 'foreman') st.hairStyle = 'buzz';
     heroBody(g, at, st, bulk, wide);
     if (look.cls === 'bandit') { // red bandana over the lower face + knot at the back
       const h = { bone: BONE.head };
@@ -222,7 +224,8 @@ function classExtras(g: Geo, at: At, look: Look, P: Palette) {
       break;
     }
     case 'boss': case 'brute': {
-      // fur mantle, red sash, skull emblem, iron knuckles
+      // fur mantle, red sash, skull emblem, iron knuckles (The Foreman's own armour replaces the mantle + sash)
+      if (look.armor?.variant === 'foreman') { for (const h of ['handL', 'handR'] as BoneName[]) g.box(0.1 * bulk, 0.035, 0.06 * bulk, { p: at(h, [0, -0.085, 0.01]) }, { c: '#575c63', t: T.METAL, bone: bn(h) }, { bev: 0.01 }); break; }
       g.box(0.6 * wide, 0.17, 0.4 * bulk, { p: at('chest', [0, 0.2, -0.01]) }, { c: '#4a3a2a', t: T.FUR, bone: bn('chest') }, { bev: 0.075, top: [0.8, 0.85] });
       for (const s of [-1, 1]) g.ball(0.13, 0.11, 0.17, { p: at('chest', [s * 0.27 * wide, 0.17, -0.01]) }, { c: '#4a3a2a', t: T.FUR, bone: bn('chest') }, { seg: 8 });
       g.box(0.4 * wide, 0.08, 0.25 * bulk, { p: at('spine', [0, -0.02, 0.01]), r: [0, 0, 0.12] }, { c: '#8e2420', t: T.CLOTH, bone: bn('spine') }, { bev: 0.025 });
@@ -258,6 +261,17 @@ export function paintHelmet(g: Geo, at: At, gear: GearLook, cls: ClassKey) {
   const h = { bone: BONE.head }, t = gear.tier, acc = RARITY_ACCENT[t];
   const c = (o: V3): V3 => at('head', [o[0], o[1] + 0.11, o[2]]); // helmet centre ≈ head centre
   const gold = '#d4a63a', trim = t >= 4 ? gold : t >= 2 ? '#c7ccd2' : '#7a6a58';
+  if (gear.variant === 'foreman') { // The Foreman's helmet (v1.164.0): rounded dark dome, yellow stripe, brim, bolts
+    const dk = t >= 3 ? '#62676f' : '#575c63';
+    g.ball(0.178, 0.22, 0.19, { p: c([0, 0.045, -0.01]) }, { c: dk, t: T.METAL, ...h }, { seg: 12, half: true, smooth: true });
+    g.ball(0.045, 0.232, 0.197, { p: c([0, 0.045, -0.01]) }, { c: '#f2b21c', t: T.PLAIN, ...h }, { seg: 12, half: true, smooth: true }); // stripe
+    g.cyl(0.215, 0.205, 0.04, { p: c([0, 0.04, -0.005]) }, { c: '#6c7178', t: T.METAL, ...h }, { sides: 14 }); // brim
+    g.box(0.3, 0.09, 0.05, { p: c([0, -0.02, -0.17]), r: [-0.35, 0, 0] }, { c: dk, t: T.METAL, ...h }, { bev: 0.02 }); // neck guard
+    for (const s of [-1, 1]) for (const a of [0.55, 1.05]) g.ball(0.019, 0.019, 0.019, { p: c([s * Math.sin(a) * 0.176, 0.045 + Math.cos(a) * 0.216, 0.03]) }, { c: t >= 4 ? gold : '#3f4349', t: T.METAL, ...h }, { seg: 6 });
+    if (t >= 3) g.cyl(0.21, 0.207, 0.012, { p: c([0, 0.065, -0.005]) }, { c: t >= 4 ? gold : acc, t: T.METAL, ...h }, { sides: 14 });
+    if (t >= 4) g.box(0.06, 0.04, 0.02, { p: c([0, 0.18, 0.15]), r: [-0.7, 0, 0] }, { c: '#ffb020', t: T.GLOW, ...h }, { bev: 0.008 }); // lamp
+    return;
+  }
   if (gear.material === 'wood') {
     // crate helmet: plank box with an eye slit (like a wooden crate worn on the head)
     const wood = t >= 3 ? '#8a5a32' : t >= 1 ? '#b07a44' : '#c08a4e';
@@ -319,6 +333,35 @@ export function paintArmor(g: Geo, at: At, gear: GearLook, cls: ClassKey) {
   const wide = buildOf(cls).width, bulk = buildOf(cls).bulk, gold = '#d4a63a';
   const C = (o: V3) => at('chest', o), Sp = (o: V3) => at('spine', o);
   const pauldron = (fn: (s: 1 | -1, ua: BoneName) => void) => { for (const s of [-1, 1] as const) fn(s, s < 0 ? 'uaL' : 'uaR'); };
+  if (gear.variant === 'foreman') { // The Foreman's armour (v1.164.0): rounded dark plates, yellow hazard markings, heavy bolts
+    const dk = t >= 3 ? '#62676f' : '#575c63', lt = '#6d727a', yel = '#f2b21c', blk = '#26282b', bolt = t >= 4 ? gold : '#3f4349';
+    const fz = 0.152 * bulk;
+    g.box(0.5 * wide, 0.38, 0.3 * bulk, { p: C([0, 0.055, 0.005]) }, { c: dk, t: T.METAL, bone: bn('chest') }, { bev: 0.09, bot: [0.9, 0.92] });
+    g.box(0.4 * wide, 0.1, 0.05, { p: C([0, 0.16, fz]) }, { c: lt, t: T.METAL, bone: bn('chest') }, { bev: 0.025 }); // upper plate
+    g.box(0.27 * wide, 0.1, 0.03, { p: C([0, 0.01, fz + 0.005]) }, { c: yel, t: T.PLAIN, bone: bn('chest') }, { bev: 0.012 }); // hazard panel
+    for (const x of [-0.08, 0, 0.08]) g.box(0.03, 0.12, 0.004, { p: C([x * wide, 0.01, fz + 0.022]), r: [0, 0, 0.7] }, { c: blk, t: T.PLAIN, bone: bn('chest') }, { bev: 0.001 });
+    for (const s of [-1, 1]) {
+      g.box(0.035, 0.26, 0.03, { p: C([s * 0.215 * wide, 0.04, fz - 0.03]) }, { c: yel, t: T.PLAIN, bone: bn('chest') }, { bev: 0.01 }); // yellow edge
+      for (const y of [0.17, -0.1]) g.ball(0.022, 0.022, 0.015, { p: C([s * 0.16 * wide, y, fz + 0.02]) }, { c: bolt, t: T.METAL, bone: bn('chest') }, { seg: 6 });
+    }
+    g.cyl(0.135, 0.12, 0.09, { p: C([0, 0.25, 0]) }, { c: lt, t: T.METAL, bone: bn('chest') }, { sides: 10 }); // gorget
+    for (const [i, y] of [0.07, -0.02].entries()) g.box((0.38 - i * 0.02) * wide, 0.09, 0.255 * bulk, { p: Sp([0, y, 0.005]) }, { c: shade(dk, 0.95 - i * 0.06), t: T.METAL, bone: bn('spine') }, { bev: 0.03 });
+    g.box(0.42 * wide, 0.06, 0.27 * bulk, { p: at('hips', [0, 0.06, 0]) }, { c: '#5a3a22', t: T.LEATHER, bone: bn('hips') }, { bev: 0.015 }); // belt
+    g.box(0.08, 0.07, 0.02, { p: at('hips', [0, 0.06, 0.14 * bulk]) }, { c: '#8a8f96', t: T.METAL, bone: bn('hips') }, { bev: 0.01 }); // buckle
+    for (const s of [-1, 1]) g.box(0.16, 0.17, 0.045, { p: at('hips', [s * 0.1 * wide, -0.09, 0.13 * bulk]), r: [0.12, 0, s * 0.08] }, { c: dk, t: T.METAL, bone: bn('hips') }, { bev: 0.03 });
+    pauldron((s, ua) => {
+      g.ball(0.135 * bulk, 0.12, 0.145 * bulk, { p: at(ua, [s * 0.03, 0.03, 0]) }, { c: dk, t: T.METAL, bone: bn(ua) }, { seg: 10, half: true, smooth: true });
+      g.cyl(0.14 * bulk, 0.14 * bulk, 0.04, { p: at(ua, [s * 0.03, 0.045, 0]) }, { c: yel, t: T.PLAIN, bone: bn(ua) }, { sides: 12, caps: false }); // yellow rim band
+      for (const z of [-0.05, 0.05]) g.ball(0.022, 0.022, 0.022, { p: at(ua, [s * 0.05, 0.13, z]) }, { c: bolt, t: T.METAL, bone: bn(ua) }, { seg: 6 });
+    });
+    for (const fa of ['faL', 'faR'] as BoneName[]) {
+      g.box(0.13 * bulk, 0.16, 0.13 * bulk, { p: at(fa, [0, -0.14, 0]) }, { c: dk, t: T.METAL, bone: bn(fa) }, { bev: 0.035 }); // bracers
+      g.box(0.136 * bulk, 0.03, 0.136 * bulk, { p: at(fa, [0, -0.09, 0]) }, { c: yel, t: T.PLAIN, bone: bn(fa) }, { bev: 0.01 });
+    }
+    if (t >= 3) g.box(0.3 * wide, 0.02, 0.06, { p: C([0, 0.215, fz - 0.005]) }, { c: t >= 4 ? gold : acc, t: T.METAL, bone: bn('chest') }, { bev: 0.006 });
+    if (t >= 4) g.box(0.05, 0.05, 0.012, { p: C([0, 0.16, fz + 0.03]), r: [0, 0, Math.PI / 4] }, { c: '#ffb020', t: T.GLOW, bone: bn('chest') }, { bev: 0.004 });
+    return;
+  }
   if (gear.material === 'wood') {
     const wood = t >= 3 ? '#8a5a32' : t >= 1 ? '#b07a44' : '#c08a4e';
     // front + back plank panels tied with rope

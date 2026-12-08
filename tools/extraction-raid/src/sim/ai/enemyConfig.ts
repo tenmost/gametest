@@ -1,5 +1,5 @@
 // All enemy tuning in one place (temporary test values). Times in seconds, distances in metres.
-import { AXE, BOW } from '../config';
+import { AXE, BOW, meleeSpec } from '../config';
 import { ITEMS, type ItemStack } from '../items';
 import { isBroken, stat } from '../itemGen';
 import { BROKEN_WEAPON_DAMAGE } from '../lootConfig';
@@ -169,14 +169,14 @@ export function weaponAttack(type: EnemyType, weapon: ItemStack): AttackDef {
   const speed = stat(weapon, 'speed') || 1, recovery = stat(weapon, 'recovery') || 1;
   const common = { fromWeapon: true, critChance: stat(weapon, 'critChance'), critMult: stat(weapon, 'critMult'), pen: stat(weapon, 'armorPen'), weight: 3 };
   if (d.weapon === 'axe') {
-    const heavy = !!type.boss;
+    const heavy = !!type.boss, ms = meleeSpec(weapon.def), hammer = ms !== AXE;
     return {
-      ...common, id: 'weapon', kind: 'melee', label: heavy ? 'Heavy cleave' : 'Axe swing',
-      windup: (heavy ? 0.7 : 0.42) * c.windupMul / speed,
-      recovery: 0.45 * c.tempo / recovery,
-      cooldown: (AXE.cooldown + 0.5) * c.tempo / ((speed + recovery) / 2),
+      ...common, id: 'weapon', kind: 'melee', label: hammer ? 'Hammer smash' : heavy ? 'Heavy cleave' : 'Axe swing',
+      windup: (heavy ? 0.7 : 0.42) * (hammer ? 1.25 : 1) * c.windupMul / speed,
+      recovery: (hammer ? 0.7 : 0.45) * c.tempo / recovery,
+      cooldown: (ms.cooldown + 0.5) * c.tempo / ((speed + recovery) / 2),
       damage: Math.round(stat(weapon, 'damage') * c.meleeDmg * broken),
-      range: AXE.range + (heavy ? 0.5 : 0), arc: heavy ? 110 : 70,
+      range: ms.range + (heavy ? 0.5 : 0), arc: heavy ? (hammer ? 130 : 110) : 70,
     };
   }
   const stones = d.ammo === 'stones';

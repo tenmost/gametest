@@ -1,7 +1,7 @@
 // Babylon.js view of the simulation. Reads World state, never mutates it.
 import { setKitLow } from './toon/kit';
 import { BreakableView } from './toon/BreakableView';
-import { AIM, AXE, PLAYER } from '../sim/config';
+import { AIM, PLAYER, meleeSpec } from '../sim/config';
 import { ITEMS } from '../sim/items';
 import { EnemyViews } from './EnemyViews';
 import { PlayerViews } from './PlayerViews';
@@ -328,14 +328,14 @@ export class Renderer {
     const tier = tierOf(rarity), sc = this.scene;
     const mat = atlasMaterial(sc, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]);
     if (d.weapon) {
-      const id = d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
+      const id = def === 'factory_hammer' ? 'hammer' : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
       t = weaponSolid(id as any, tier).toMesh('lt_' + key, sc, mat);
       const ranged = d.weapon === 'shooter' || d.weapon === 'bow';
-      t.rotation.set(ranged ? 0 : Math.PI / 2, 0, ranged ? 0 : Math.PI / 2); // lie flat
-      t.position.y = ranged ? 0.1 : 0.04;
+      t.rotation.set(ranged || id === 'hammer' ? 0 : Math.PI / 2, 0, ranged ? 0 : Math.PI / 2); // lie flat
+      t.position.y = ranged ? 0.1 : id === 'hammer' ? 0.143 : 0.04; // the hammer rests on its head
     } else {
       const kind = d.category === 'helmet' ? 'helmet' : 'armor';
-      t = gearSolid(kind, { material: d.material as any, tier }).toMesh('lt_' + key, sc, mat);
+      t = gearSolid(kind, { material: d.material as any, tier, ...(d.look ? { variant: d.look } : {}) }).toMesh('lt_' + key, sc, mat);
       t.position.y = kind === 'helmet' ? 0.02 : 0.2;
       if (kind === 'armor') t.rotation.x = -Math.PI / 2 + 0.25; // laid on its back
     }
@@ -436,7 +436,7 @@ export class Renderer {
       const wst = w.weaponIn(me, me.active);
       this.fp.update({
         weapon: wst, armor: me.inv.equip.armor, kind: weapon, draw: me.draw,
-        swing: me.swingT < 0 ? 1 : me.swingT / AXE.swingTime, cooldown: me.cooldown,
+        swing: me.swingT < 0 ? 1 : me.swingT / meleeSpec(wst?.def).swingTime, cooldown: me.cooldown,
         hasAmmo: w.count(me, weapon === 'shooter' ? 'stones' : 'arrows') > 0, aim: this.aimBlend, bobY, dt,
       });
     }
