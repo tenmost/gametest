@@ -206,7 +206,11 @@ export type LobbyAction =
   | { type: 'unequip'; from: LobbyRef }
   | { type: 'store'; from: LobbyRef } // backpack → stash
   | { type: 'pack'; from: LobbyRef } // stash → backpack
-  | { type: 'assignQuick'; index: number; def: string | null };
+  | { type: 'assignQuick'; index: number; def: string | null }
+  /** v1.171.0: throw an item away for good (stash or backpack; not equipped, not fixed). */
+  | { type: 'discard'; from: LobbyRef }
+  /** v1.171.0: throw away every Common-rarity weapon / armour piece lying in the stash. */
+  | { type: 'discardCommon' };
 
 const valid = (p: Profile, r: LobbyRef) =>
   r.kind === 'st' ? Number.isInteger(r.i) && r.i >= 0 && r.i < p.stash.length
@@ -273,6 +277,19 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       ok = true;
       break;
     }
+    case 'discard': {
+      const st = valid(p, a.from) ? lget(p, a.from) : null;
+      if (!st || a.from.kind === 'eq' || ITEMS[st.def].fixed) { error = 'Cannot throw this away'; break; }
+      lset(p, a.from, null);
+      if (!p.stash.some((x) => x?.def === st.def) && !p.loadout.backpack.some((x) => x?.def === st.def)) p.loadout.quick = p.loadout.quick.map((d) => (d === st.def ? null : d));
+      ok = true; break;
+    }
+    case 'discardCommon': {
+      let n = 0;
+      p.stash = p.stash.map((x) => { if (x && isCommonGear(x)) { n++; return null; } return x; });
+      if (!n) { error = 'No Common weapons or armour in your stash'; break; }
+      ok = true; break;
+    }
     case 'assignQuick': {
       if (!Number.isInteger(a.index) || a.index < 0 || a.index >= p.loadout.quick.length) break;
       if (a.def !== null && !ITEMS[a.def]?.quick) { error = 'Only consumables go on the hotbar'; break; }
@@ -285,6 +302,11 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
   // Partial "store" keeps whatever moved; total item count never changes.
   return { ok: true as const, profile: fitProfile(p) };
 }
+
+/** A generated Common weapon / armour piece (the bulk 'throw away all Common' button only takes these). */
+export const isCommonGear = (x: ItemStack) => !!x.uid && (x.rarity ?? ITEMS[x.def].rarity) === 'common' && !!ITEMS[x.def].equip;
+/** How many items sit beyond the stash's real size (old saves kept them when the stash shrank). */
+export const stashOver = (p: Profile) => Math.max(0, p.stash.filter(Boolean).length - stashSizeOf(p.tasks ?? newTaskState()));
 
 // ---- Tasks + reward crates (v1.158.0) ---------------------------------------------------------
 const freeSlots = (stash: (ItemStack | null)[]) => stash.filter((s) => !s).length;

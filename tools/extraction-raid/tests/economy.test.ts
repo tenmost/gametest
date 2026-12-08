@@ -1,4 +1,4 @@
-import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, type Profile } from '../src/meta/economy';
+import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, stashOver, isCommonGear, type Profile } from '../src/meta/economy';
 import { ECONOMY } from '../src/sim/config';
 import { rollItem } from '../src/sim/itemGen';
 import { makeRng } from '../src/sim/rng';
@@ -87,3 +87,21 @@ ok(s3.ok && s3.kit!.equip.melee?.def === ECONOMY.freeMelee && s3.freeMelee, 'no 
 const ab = settleRaid(s3.profile, { raidId: 'raid-3', outcome: 'abandoned', inventory: s3.profile.loadout, time: 0, extract: null });
 ok(ab.ok && !ab.profile.activeRaid && ab.profile.stats.mia === p.stats.mia + 1, 'abandoned raid settles as a loss');
 ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, time: 1, extract: 'A' }).ok, 'cannot settle a raid that was never started');
+
+// ---- v1.171.0: throw items away + an old over-full stash (60 items, room for 20) ----
+{
+  const sc = stripCurrency;
+  const rng = makeRng(77);
+  let q: any = newProfile();
+  q.stash = Array.from({ length: 60 }, (_, i) => rollItem(i % 3 ? 'axe' : 'wood_helmet', i % 2 ? 'common' : 'rare', rng));
+  q = sc(q);
+  ok(q.stash.length === 60 && stashOver(q) === 40, `old 60-item save keeps every item, 40 over the 20-slot limit (${q.stash.length}, over ${stashOver(q)})`);
+  const r1 = lobbyAction(q, { type: 'discard', from: { kind: 'st', i: 0 } });
+  ok(r1.ok && r1.profile.stash.filter(Boolean).length === 59, 'Throw away removes exactly one item');
+  const eqTry = lobbyAction(r1.profile, { type: 'discard', from: { kind: 'eq', slot: 'backpack' } });
+  ok(!eqTry.ok, 'equipped items can\'t be thrown away from the equip slot');
+  const nCommon = r1.profile.stash.filter((x: any) => x && isCommonGear(x)).length;
+  const r2 = lobbyAction(r1.profile, { type: 'discardCommon' });
+  ok(r2.ok && r2.profile.stash.filter(Boolean).length === 59 - nCommon && !r2.profile.stash.some((x: any) => x && isCommonGear(x)), `throw away all Common removes ${nCommon} common pieces, keeps the rest`);
+  ok(r2.profile.stash.length >= 20 && (stashOver(r2.profile) === 0) === (r2.profile.stash.length === 20), `stash shrinks back toward its real size once items are gone (${r2.profile.stash.length} slots, over ${stashOver(r2.profile)})`);
+}

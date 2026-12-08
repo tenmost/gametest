@@ -2,7 +2,7 @@ import { openAccountPage } from '../meta/account';
 // Main lobby: Play (character + loadout + Enter Raid), Stash, Statistics, Settings.
 // The lobby never edits the profile itself: every change goes through the ProfileService.
 import type { LobbyAction, LobbyRef, Profile } from '../meta/economy';
-import { lget, refKeyL } from '../meta/economy';
+import { isCommonGear, lget, refKeyL, stashOver } from '../meta/economy';
 import type { ProfileService } from '../meta/ProfileService';
 import { ECONOMY, EXTRACT_TYPES, RAID } from '../sim/config';
 import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
@@ -10,7 +10,7 @@ import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
 import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
-import { CHAPTERS, LEVEL_MAX, PACK_MAX, STASH_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText } from '../meta/tasks';
+import { CHAPTERS, LEVEL_MAX, PACK_MAX, STASH_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText, stashSizeOf } from '../meta/tasks';
 import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
@@ -65,6 +65,8 @@ function figure(p: Profile) {
 export class Lobby {
   el: HTMLDivElement;
   private section: Section = 'play';
+  private confirmDiscard = '';
+  private confirmCommon = false;
   private selected: Sel | null = null;
   private placing = false;
   private drag: { ref: Sel; x: number; y: number; id: number; ghost: HTMLDivElement | null } | null = null;
@@ -229,7 +231,7 @@ export class Lobby {
       if (label) inner += `<span class="sl">${label}</span>`;
     }
     const cls = ['slot', ref.kind === 'eq' ? 'eq' : '', ref.kind === 'q' ? 'qs' : '', st || (ref.kind === 'q' && p.loadout.quick[ref.i]) ? 'filled' : '',
-      this.selected && selKey(this.selected) === k ? 'sel' : '', this.placing ? 'target' : ''].filter(Boolean).join(' ');
+      this.selected && selKey(this.selected) === k ? 'sel' : '', this.placing ? 'target' : '', ref.kind === 'st' && ref.i >= stashSizeOf(p.tasks) ? 'over' : ''].filter(Boolean).join(' ');
     const rc = st ? `--rc:${rarityColor(st)};` : ref.kind === 'q' && p.loadout.quick[ref.i] ? `--rc:${rarityColor(p.loadout.quick[ref.i]!)};` : '';
     const style = ref.kind === 'eq' ? ` style="grid-area:${ref.slot};${rc}"` : rc ? ` style="${rc}"` : '';
     return `<div class="${cls}" data-ref="${k}"${style}>${inner}</div>`;
@@ -249,12 +251,21 @@ export class Lobby {
           <div class="lb-grid q">${Array.from({ length: QUICK_SLOTS }, (_, i) => this.slot(p, { kind: 'q', i })).join('')}</div>
         </div>
         <div class="card lb-stashcard">
-          <h3>Stash <span class="cap">${used} / ${p.stash.length} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span></h3>
+          <h3>Stash <span class="cap">${used} / ${stashSizeOf(p.tasks)} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span></h3>
+          ${this.overWarn(p)}
           <div class="lb-grid st">${p.stash.map((_, i) => this.slot(p, { kind: 'st', i })).join('')}</div>
           <p class="lb-hint">${matchMedia('(pointer: coarse)').matches ? 'Tap an item for options. Move, then tap a slot to place it.' : 'Drag items between stash, backpack and equipment. Double-click to equip or unequip. Drop consumables on the hotbar.'}</p>
         </div>
         ${this.renderCtx(p)}
       </section>`;
+  }
+
+  /** v1.171.0: an old save can hold more items than the stash has room for — say so and offer a quick clean-up. */
+  private overWarn(p: Profile) {
+    const over = stashOver(p), size = stashSizeOf(p.tasks), common = p.stash.filter((x) => x && isCommonGear(x)).length;
+    if (!over) return '';
+    return `<div class="st-over"><b>⚠ Your stash is over its limit: ${over} item${over > 1 ? 's' : ''} too many</b><span>Your stash has room for ${size}. Throw away items you don't need (select an item → 🗑 Throw away) until it fits. Loot you bring home can't go in while it's full.</span>
+      ${common ? `<button class="ib warn" data-act="discard-common">${this.confirmCommon ? `Tap again: throw away ${common} Common item${common > 1 ? 's' : ''} for good` : `🗑 Throw away all Common weapons & armour (${common})`}</button>` : ''}</div>`;
   }
 
   private renderCtx(p: Profile) {
@@ -280,6 +291,7 @@ export class Lobby {
         ${b('quick', 'Add to hotbar', k !== 'q' && !!d.quick && !onBar)}
         ${b('unquick', 'Remove from hotbar', k === 'q' || (!!d.quick && onBar && k === 'bp'))}
         ${b('move', this.placing ? 'Tap where…' : 'Move', k !== 'q' && !d.fixed, this.placing ? 'on' : '')}
+        ${b('discard', this.confirmDiscard === selKey(sel) ? '🗑 Tap again: gone for good' : '🗑 Throw away', (k === 'st' || k === 'bp') && !d.fixed, 'warn')}
       </div></div>`;
   }
 
@@ -507,6 +519,12 @@ export class Lobby {
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
     if (act === 'mode') { const md = (t.closest('[data-mode]') as HTMLElement).dataset.mode; try { localStorage.setItem('ext_mode', md === 'online' ? 'online' : 'solo'); } catch { /* */ } this.refreshMM(); return; }
+    if (act === 'discard-common') {
+      if (!this.confirmCommon) { this.confirmCommon = true; this.render(); return; }
+      this.confirmCommon = false; this.selected = null;
+      this.act({ type: 'discardCommon' } as LobbyAction);
+      return;
+    }
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
@@ -544,6 +562,13 @@ export class Lobby {
       return;
     }
     if (act === 'unquick' && st) { const i = this.p().loadout.quick.indexOf(st.def); if (i >= 0) this.act({ type: 'assignQuick', index: i, def: null }); return; }
+    if (act === 'discard' && st) {
+      const key = selKey(sel);
+      if (this.confirmDiscard !== key) { this.confirmDiscard = key; this.refreshSel(); return; }
+      this.confirmDiscard = ''; this.selected = null;
+      this.act({ type: 'discard', from: sel } as LobbyAction);
+      return;
+    }
     if (act === 'equip' || act === 'unequip' || act === 'store' || act === 'pack') {
       this.selected = null;
       this.act({ type: act, from: sel } as LobbyAction);

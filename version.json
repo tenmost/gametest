@@ -1,6 +1,19 @@
 {
-  "current": "1.170.7",
+  "current": "1.171.0",
   "releases": [
+    {
+      "v": "1.171.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Throw items away",
+      "new": [
+        "You can now throw items away: select an item in your stash or backpack and press Throw away (tap twice, it is gone for good).",
+        "If your stash holds more than it has room for, a red warning says how many items are too many, with a button to throw away all Common weapons and armour at once."
+      ],
+      "fixed": [
+        "Old saves with a full 60-slot stash at level 1 can be cleaned up now."
+      ]
+    },
     {
       "v": "1.170.7",
       "game": "extraction-raid",
