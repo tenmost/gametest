@@ -1,6 +1,17 @@
 {
-  "current": "1.172.1",
+  "current": "1.173.0",
   "releases": [
+    {
+      "v": "1.173.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Task tracker in raids",
+      "new": [
+        "Your current task now shows in the top-left corner while you play, with a tick for every step you finish \u2014 no more forgetting what you were looking for",
+        "Tap or click the task box to fold it down to just the title"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.172.1",
       "game": "extraction-raid",

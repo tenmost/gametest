@@ -33,7 +33,7 @@ import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
 import { RaidTracker, areaAt, levelInfo } from './meta/tasks';
-import { TaskToast } from './ui/TaskToast';
+import { TaskToast, TaskTracker } from './ui/TaskToast';
 import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
 import { RaidLoading } from './ui/RaidLoading';
@@ -83,6 +83,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const results = new ResultsScreen();
   const minimap = new Minimap(document.getElementById('minimap')!);
   const taskToast = new TaskToast();
+  const taskTrack = new TaskTracker();
   const clueCard = new ClueCard();
   let tracker: RaidTracker | null = null, trackT = 0;
 
@@ -213,7 +214,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     renderer?.dispose();
     renderer = null; session = null; audio = null; tracker = null;
     sound.hush(); // wind + every raid sound stop at once
-    taskToast.clear(); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -277,7 +278,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       session = new LocalSession(map, kit, 0, d.duration);
       await prepareWorld(step);
       me.hp = hp; // same health as when you walked in
-      raidOver = false; pendingResult = null; killer = null; taskToast.clear(); trackT = 0;
+      raidOver = false; pendingResult = null; killer = null; taskToast.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer };
       await step(1, 'Ready');
       await loading.minTime();
@@ -323,7 +324,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
       const kit = r.kit!;
       tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
-      taskToast.clear(); trackT = 0;
+      taskToast.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
       // Online: everyone starts together.
       if (session instanceof HostSession) {
@@ -678,7 +679,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     // Task objectives reached in this raid (provisional until extraction).
     if (tracker && alive) {
       if (tracker.visit(areaAt(world.map, me.pos.x, me.pos.z))) trackT = 0;
-      if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); }
+      if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); taskTrack.set(tracker.view(me.inv), document.getElementById('dgTrack')); }
     }
     taskToast.update(dt); clueCard.update(dt);
   });

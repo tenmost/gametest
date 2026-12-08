@@ -291,6 +291,18 @@ export class RaidTracker {
   /** A story moment (v1.162.0). */
   event(e: string) { const ev = (this.facts.events ??= []); if (ev.includes(e)) return false; ev.push(e); return true; }
 
+  /** v1.173.0: the active task as it stands right now (saved progress + this raid, not confirmed yet) for the in-raid tracker. */
+  view(inv: Inventory): { id: string; title: string; done: boolean; rows: { text: string; now: number; n: number; extract: boolean }[] } | null {
+    const t = activeTask(this.state);
+    if (!t) return null;
+    const preview = applyRaid(this.state, this.facts, inv), fin = preview.state.done.includes(t.id);
+    const rows = t.objectives.map((o) => { const n = objTarget(o);
+      return { text: o.text, n, extract: o.kind === 'extract' || o.kind === 'finish', now: fin ? n : Math.max(progressOf(this.state, t, o), progressOf(preview.state, t, o)) }; });
+    // extract / finish steps only count after you get out — show them open until then
+    for (const r of rows) if (r.extract) r.now = 0;
+    return { id: t.id, title: t.title, done: rows.every((r) => r.extract || r.now >= r.n), rows };
+  }
+
   /** New provisional messages since the last call (each objective step is announced once). */
   check(inv: Inventory): string[] {
     const t = activeTask(this.state);
