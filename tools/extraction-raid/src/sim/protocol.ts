@@ -43,6 +43,7 @@ export type SimEvent =
   | { type: 'extractStarted'; player: number; extract: string; duration: number }
   | { type: 'extractCancelled'; player: number; extract: string; reason: string }
   | { type: 'extractBlocked'; player: number; extract: string; reason: string }
+  | { type: 'playerKilled'; victim: number; killer: number; weapon: string }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
   | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
   | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }

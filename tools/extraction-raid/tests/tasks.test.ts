@@ -1,5 +1,6 @@
 // Task system + reward crates (v1.158.0).
 import { claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency, type Profile } from '../src/meta/economy';
+import { xpOf, levelOf, levelInfo, TASK_XP, LEVEL_MAX } from '../src/meta/tasks';
 import { AREAS, MINIBOSSES, RaidTracker, STASH_START, TASKS, activeTask, areaAt, claimable, foundItems, type RaidFacts } from '../src/meta/tasks';
 import { CRATES } from '../src/meta/crates';
 import { rollItem } from '../src/sim/itemGen';
@@ -173,3 +174,26 @@ tr2.visit('megamart');
 const msg = tr2.check(newProfile().loadout);
 ok(msg.length === 1 && /Mega Mart/.test(msg[0]), `tracker: area discovered → "${msg[0]}"`);
 ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announced once');
+
+// ---- v1.159.0: levels (XP from tasks only) + PvP kill info
+{
+  const q = newProfile();
+  ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
+  ok(levelOf(TASK_XP * 3).level === 4, '3 tasks done = level 4');
+  ok(levelOf(TASK_XP * 10).level === LEVEL_MAX && levelOf(TASK_XP * 10).max, '10 tasks = max level 10');
+  ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above 10');
+  const r1 = raid(q, 'extracted', { visited: [] });
+  ok(!!r1.receipt?.tasks?.xp && r1.receipt.tasks.xp[1] > r1.receipt.tasks.xp[0], 'extracting on task 1 gives XP shown on results');
+  ok(levelInfo(r1.profile.tasks).level === 2, 'first task done = level 2');
+  const st0 = q.stats;
+  ok(JSON.stringify(st0) === JSON.stringify(newProfile().stats), 'levels do not touch stats');
+}
+{
+  const map = buildRaidMap(1);
+  const w = new World(map, 7);
+  w.addPlayer(1); w.addPlayer(2);
+  (w as any).damage(2, 1, 9999, 'body', 'axe');
+  const ev = w.events.find((e: any) => e.type === 'playerKilled') as any;
+  ok(!!ev && ev.victim === 1 && ev.killer === 2, 'player kills player → playerKilled event with killer id');
+  ok(w.players.get(1)!.killedBy === 2 && w.players.get(1)!.status === 'dead', 'victim remembers who killed it');
+}

@@ -32,8 +32,9 @@ import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
-import { RaidTracker, areaAt } from './meta/tasks';
+import { RaidTracker, areaAt, levelInfo } from './meta/tasks';
 import { TaskToast } from './ui/TaskToast';
+import { Friends } from './meta/friends';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -93,7 +94,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       window.addEventListener('pagehide', () => cloud.push());
     }
   }
-  const lobby = new Lobby(profiles);
+  const friends = acct.account ? new Friends(acct.account.client, acct.account.name) : null;
+  if (friends) results.addFriend = async (n) => (await friends.request(n)) === 'accepted' ? '✓ You are friends now' : '✓ Friend request sent';
+  const lobby = new Lobby(profiles, friends);
+  (window as any).__ui = { lobby, results, profiles }; // test hook
   const gfxQ = new URLSearchParams(location.search).get('gfx'); // testing: ?gfx=low|medium|high
   const quality = () => resolveQuality(gfxQ ?? profiles.get().settings.graphics, mobile);
   // Sound (v1.126.0): all synthesised; the audio context starts on the first click / key / touch.
@@ -131,6 +135,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
 
   // ---- Raid-scoped objects (replaced on every new raid) ----
   let session: (Session & { names?: Map<number, string> }) | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
+  let killer: { name: string; lv: number; acc: boolean; me: boolean } | null = null;
   let raidOver = false, resultShownIn = -1, pendingResult: Receipt | null = null, raidId = '';
 
   const count = (def: string) => world.count(me, def);
@@ -162,6 +167,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let netName = acct.account?.name ?? '';
   if (!netName) { try { netName = localStorage.getItem('ext_net_name') || ''; if (!netName) { netName = `Guest-${Math.floor(1000 + Math.random() * 9000)}`; localStorage.setItem('ext_net_name', netName); } } catch { netName = 'Guest'; } }
   const room = new OnlineRoom(netName);
+  const syncRoom = () => { room.level = profiles.owner ? levelInfo(profiles.get().tasks).level : 1; room.acc = !!profiles.owner; };
+  syncRoom();
   const mm = new Matchmaker(room);
   const mmUi = new MatchUI(mm);
   lobby.mmHtml = () => mmUi.buttons();
@@ -192,7 +199,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     touch.releaseAll(); touch.show(isTouch());
     minimap.setWorld(world, me);
     results.hide(); lobby.hide(); mmUi.paint(false);
-    raidOver = false; resultShownIn = -1; pendingResult = null;
+    raidOver = false; resultShownIn = -1; pendingResult = null; killer = null;
     // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
     const kit = r.kit!;
     tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
@@ -207,6 +214,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
     const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts });
     pendingResult = r.receipt ?? null;
+    if (pendingResult) (pendingResult as any).killer = me.status === 'dead' ? killer : null;
+    syncRoom();
     resultShownIn = 1.2; // short pause so the moment registers
   };
 
@@ -367,6 +376,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       } else if (e.type === 'respawn') hud.message('Target respawned');
       if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) { tracker.kill(e.kind ?? '', e.tag); trackT = 0; }
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
+      if (e.type === 'playerKilled') {
+        const nm = (id: number) => id === session!.localId ? 'You' : ((session as any).names?.get(id) ?? `Player ${id}`);
+        const lv = (id: number) => (session as any).info?.get(id)?.lv ?? 1;
+        if (e.victim === session!.localId) killer = { name: nm(e.killer), lv: lv(e.killer), acc: !!(session as any).info?.get(e.killer)?.acc, me: false };
+        hud.message(`☠ ${nm(e.killer)} [Lv ${lv(e.killer)}] eliminated ${nm(e.victim)}`, 3);
+      } else
       if (e.type === 'enemyKilled') hud.message(e.boss ? `${e.name} defeated! Search the body` : `Killed ${e.name}`, e.boss ? 3.5 : 1.6);
       else if (e.type === 'enemyStunned') { const en = world.ai.byId(e.enemy); if (en && Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z) < 30) hud.message(`${en.name} is stunned: hit it now!`, 1.6); }
       else if (e.type === 'playerHit') {

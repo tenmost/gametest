@@ -34,6 +34,8 @@ export interface PlayerState {
   extractedAt: string | null;
   endedAt: number; // raid seconds when the player's raid ended
   deathCause: string | null;
+  /** Id of the player who killed this one (PvP), else null. */
+  killedBy: number | null;
   stepAcc: number; // distance walked since the last footstep noise
 }
 /** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
@@ -167,7 +169,7 @@ export class World {
       crouch: false, grounded: false, hp: PLAYER.maxHp,
       drawing: false, draw: 0, cooldown: 0, prevButtons: 0, lastSeq: 0,
       inv: Inv.newInventory(), active: 2, useT: -1, swingT: -1, meleeCd: 0,
-      status: 'alive', extracting: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, stepAcc: 0,
+      status: 'alive', extracting: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, killedBy: null, stepAcc: 0,
     };
     if (kit) {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
@@ -852,7 +854,11 @@ export class World {
       p.hp = Math.max(0, p.hp - dmg);
       killed = p.hp === 0;
       this.cancelUse(p, 'Took damage');
-      if (killed) { p.deathCause = weapon === 'bow' ? 'Arrow' : 'Axe'; this.endRaid(p, 'dead'); }
+      if (killed) {
+        p.deathCause = weapon === 'bow' ? 'Arrow' : 'Axe';
+        if (owner !== id && this.players.has(owner)) { p.killedBy = owner; this.events.push({ type: 'playerKilled', victim: id, killer: owner, weapon }); }
+        this.endRaid(p, 'dead');
+      }
     }
     this.events.push({ type: 'hit', owner, victim: id, damage: dmg, zone, killed, weapon, crit: !!opt.crit });
   }

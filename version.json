@@ -1,6 +1,20 @@
 {
-  "current": "1.158.2",
+  "current": "1.159.0",
   "releases": [
+    {
+      "v": "1.159.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Levels, who killed you, friends, new settings",
+      "new": [
+        "Player level 1\u201310: every story task you finish gives XP and a new level. Levels never change your stats \u2014 they show how far you got in the story.",
+        "Killed by another player? The results screen shows who it was, their level and an Add friend button.",
+        "A message shows in the raid when one player knocks out another.",
+        "Friends: add players by name, accept or decline requests and remove friends in Settings \u2192 Profile. It is the same friend list as on joyjoy.gg.",
+        "Settings are now in groups: Audio, Video, Controls, Story and Profile \u2014 a list on computers, tabs on phones."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.158.2",
       "game": "extraction-raid",

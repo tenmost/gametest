@@ -117,6 +117,25 @@ export const claimable = (s: TaskState) => TASKS.filter((t) => s.done.includes(t
 export const progressOf = (s: TaskState, t: TaskDef, o: Objective) => Math.min(objTarget(o), s.progress[`${t.id}.${o.id}`] ?? 0);
 export const taskComplete = (s: TaskState, t: TaskDef) => t.objectives.every((o) => progressOf(s, t, o) >= objTarget(o));
 
+// ---- Player level (v1.159.0) -----------------------------------------------------------------
+// Level comes ONLY from story tasks (no stat boosts). Each task is worth TASK_XP; objectives done in the
+// active task fill the bar part of the way. Chapter One = levels 1–10; finishing all ten tasks fills Level 10.
+export const TASK_XP = 100;
+export const LEVEL_MAX = 10;
+export interface LevelInfo { level: number; xp: number; into: number; need: number; max: boolean }
+export function xpOf(s: TaskState): number {
+  let xp = s.done.length * TASK_XP;
+  const t = activeTask(s);
+  if (t) xp += Math.floor(TASK_XP * t.objectives.reduce((a, o) => a + progressOf(s, t, o) / objTarget(o), 0) / t.objectives.length);
+  return xp;
+}
+export function levelOf(xp: number): LevelInfo {
+  const level = Math.min(LEVEL_MAX, 1 + Math.floor(xp / TASK_XP));
+  const into = xp - (level - 1) * TASK_XP;
+  return { level, xp, into: Math.min(into, TASK_XP), need: TASK_XP, max: level >= LEVEL_MAX && into >= TASK_XP };
+}
+export const levelInfo = (s: TaskState) => levelOf(xpOf(s));
+
 // ---- Raid facts ----------------------------------------------------------------------------
 /** What happened in one raid (only applied when the player extracted). */
 export interface RaidFacts {
@@ -146,7 +165,7 @@ function objCount(o: Objective, f: RaidFacts, found: ItemStack[]): number {
   }
 }
 
-export interface TaskNews { lines: string[]; completed: string[] }
+export interface TaskNews { lines: string[]; completed: string[]; /** XP before → after this raid. */ xp?: [number, number] }
 
 /**
  * Apply an EXTRACTED raid to the task state. The active task takes the raid's facts; if that completes it,
@@ -172,6 +191,7 @@ export function applyRaid(prev: TaskState, f: RaidFacts, inv: Inventory): { stat
     s.done.push(t.id);
     news.completed.push(t.title);
   }
+  news.xp = [xpOf(prev), xpOf(s)];
   return { state: s, news };
 }
 

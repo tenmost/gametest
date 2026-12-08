@@ -10,7 +10,8 @@ import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
 import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
-import { CHAPTERS, TASKS, type TaskDef, activeTask, claimable, objTarget, progressOf, rewardText } from '../meta/tasks';
+import { CHAPTERS, LEVEL_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText } from '../meta/tasks';
+import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 import { summary } from '../sim/itemGen';
@@ -69,6 +70,11 @@ export class Lobby {
   private drag: { ref: Sel; x: number; y: number; id: number; ghost: HTMLDivElement | null } | null = null;
   private toastT = 0;
   private confirmReset = false;
+  /** Settings category (PC: list on the left, phone: tab row on top). */
+  private setTab: 'audio' | 'video' | 'controls' | 'story' | 'profile' = 'audio';
+  private friendList: Friend[] | null = null;
+  private friendBusy = false;
+  private friendMsg = '';
   private lastPointer = 'mouse';
   onEnterRaid: () => void = () => {};
   onSettings: (s: Profile['settings']) => void = () => {};
@@ -102,7 +108,7 @@ export class Lobby {
       : '<span class="lb-save" title="Linked to your joyjoy.gg account on this device">✓ joyjoy.gg account</span>';
   }
 
-  constructor(private svc: ProfileService) {
+  constructor(private svc: ProfileService, private friends: Friends | null = null) {
     this.el = document.createElement('div');
     this.el.id = 'lobby';
     document.body.appendChild(this.el);
@@ -114,6 +120,7 @@ export class Lobby {
     this.el.addEventListener('dblclick', (e) => { if (this.lastPointer !== 'mouse') return; const r = this.selAt(e.target as HTMLElement); if (r) this.quick(r); });
     this.el.addEventListener('click', (e) => this.click(e));
     this.el.addEventListener('input', (e) => this.input(e));
+    this.el.addEventListener('keydown', (e) => { const t = e.target as HTMLElement; if (t.dataset?.fr) { e.stopPropagation(); if (e.key === 'Enter') this.friendAct('fr-add', t); } });
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -145,15 +152,15 @@ export class Lobby {
   // ---------------------------------------------------------------- rendering
   render() {
     const p = this.p();
-    const level = 1 + Math.floor(p.stats.extracted / 3), xp = p.stats.extracted % 3;
+    const L = levelInfo(p.tasks), guest = this.isGuest();
     const nClaim = this.isGuest() ? 0 : claimable(p.tasks).length;
     const nav = (s: Section, t: string) => `<button class="lb-nav-b${s === 'play' ? ' play' : ''}${this.section === s ? ' on' : ''}" data-sec="${s}"><i>${s === 'tasks' ? TASK_ICON : NAV_ICON[s]}</i><span>${t}</span>${s === 'tasks' && nClaim ? `<em class="lb-badge" title="Rewards to claim">${nClaim}</em>` : ''}</button>`;
     this.el.innerHTML = `
       <div class="lb-bg"></div>
       <div class="lb-frame">
         <header class="lb-head">
-          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">Level ${level}</span>
-            <div class="lb-xp"><i style="width:${Math.round((xp / 3) * 100)}%"></i></div><small>${xp} / 3 extractions to level ${level + 1}</small></div></div>
+          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Guest' : `Level ${L.level}`}</span>
+            <div class="lb-xp"><i style="width:${guest ? 0 : L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${guest ? 'Log in to level up' : L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small></div></div>
           <div class="lb-tr">${this.saveBadge()}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
@@ -377,28 +384,90 @@ export class Lobby {
 
   private renderSettings(p: Profile) {
     const st = p.settings;
-    return `<section class="lb-settings card">
-      <label class="lb-set"><span>Look sensitivity <b>${st.sensitivity.toFixed(2)}×</b></span><input type="range" min="0.3" max="2.5" step="0.05" value="${st.sensitivity}" data-set="sensitivity"></label>
-      <label class="lb-set"><span>Graphics</span><select data-set="graphics">${(['auto', 'low', 'medium', 'high'] as const).map((g) => `<option value="${g}"${(st.graphics ?? 'auto') === g ? ' selected' : ''}>${{ auto: 'Auto (recommended)', low: 'Low — fastest', medium: 'Medium', high: 'High — sharpest textures' }[g]}</option>`).join('')}</select><span class="lb-note">Used from the next raid.</span></label>
+    const tabs = [['audio', '🔊', 'Audio'], ['video', '🖥', 'Video'], ['controls', '🎮', 'Controls'], ['story', '📜', 'Story'], ['profile', '👤', 'Profile']] as const;
+    const list = tabs.map(([k, ic, t]) => `<button class="lb-stab${this.setTab === k ? ' on' : ''}" data-stab="${k}"><i>${ic}</i><span>${t}</span></button>`).join('');
+    let pane = '';
+    if (this.setTab === 'audio') pane = `
+      <h3>Audio</h3>
       <label class="lb-set"><span>Sound volume <b>${Math.round((st.volume ?? 0.8) * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${st.volume ?? 0.8}" data-set="volume"></label>
-      <label class="lb-set lb-check"><input type="checkbox" ${st.voices !== false ? 'checked' : ''} data-set="voices"><span>Monster sounds (boss growls and the odd enemy laugh)</span></label>
+      <label class="lb-set lb-check"><input type="checkbox" ${st.voices !== false ? 'checked' : ''} data-set="voices"><span>Monster sounds (boss growls and the odd enemy laugh)</span></label>`;
+    else if (this.setTab === 'video') pane = `
+      <h3>Video</h3>
+      <label class="lb-set"><span>Graphics</span><select data-set="graphics">${(['auto', 'low', 'medium', 'high'] as const).map((g) => `<option value="${g}"${(st.graphics ?? 'auto') === g ? ' selected' : ''}>${{ auto: 'Auto (recommended)', low: 'Low — fastest', medium: 'Medium', high: 'High — sharpest textures' }[g]}</option>`).join('')}</select><span class="lb-note">Used from the next raid.</span></label>
+      <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>`;
+    else if (this.setTab === 'controls') pane = `
+      <h3>Controls</h3>
+      <label class="lb-set"><span>Look sensitivity <b>${st.sensitivity.toFixed(2)}×</b></span><input type="range" min="0.3" max="2.5" step="0.05" value="${st.sensitivity}" data-set="sensitivity"></label>
       <div class="lb-set"><span>Touch controls</span><button class="ib" data-act="hud">Customize controls…</button><span class="lb-note">Move, resize and fade the on-screen buttons and the minimap. ${st.hudLayout && Object.keys(st.hudLayout).length ? 'Custom layout in use.' : 'Default layout.'}</span></div>
-      <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>
-      <div class="lb-set"><span>Story</span><button class="ib" data-act="intro">▶ Watch the story intro</button></div>
-      <div class="lb-set"><span>Profile</span>
+      <div class="lb-set"><span>Keyboard</span><span class="lb-note">WASD move · Mouse look · Click attack · Shift sprint · Space jump · C crouch · R reload · E use · Tab bag · 1–4 hotbar</span></div>`;
+    else if (this.setTab === 'story') pane = `
+      <h3>Story</h3>
+      <div class="lb-set"><span>Intro</span><button class="ib" data-act="intro">▶ Watch the story intro</button></div>
+      <div class="lb-set"><span>Tasks</span><button class="ib" data-sec="tasks">📜 Open the task list</button></div>`;
+    else pane = this.renderProfilePane(p);
+    return `<section class="lb-settings card"><nav class="lb-stabs">${list}</nav><div class="lb-spane">${pane}</div></section>`;
+  }
+
+  private renderProfilePane(p: Profile) {
+    const guest = this.isGuest(), L = levelInfo(p.tasks);
+    const who = guest
+      ? `<div class="lb-set"><span>Player</span><b>Guest</b><span class="lb-note">Log in on joyjoy.gg to save your stash in your account, level up through the story and add friends.</span><button class="ib on" data-act="login">Log in / create account</button></div>`
+      : `<div class="lb-set lb-pcard"><i class="lb-shield">${SHIELD}</i><div><b>${this.ownerName()}</b><span>Level ${L.level} / ${LEVEL_MAX}</span><div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP`} · XP comes from story tasks</small></div><button class="ib" data-act="account">Account page</button></div>`;
+    let fr = '';
+    if (guest || !this.friends) fr = `<div class="lb-set"><span>Friends</span><span class="lb-note">${guest ? 'Log in to add friends.' : 'Friends are not available right now.'}</span></div>`;
+    else {
+      if (this.friendList === null && !this.friendBusy) this.loadFriends();
+      const fl = this.friendList ?? [];
+      const inc = fl.filter((f) => f.status === 'pending' && f.incoming), out = fl.filter((f) => f.status === 'pending' && !f.incoming), ok = fl.filter((f) => f.status === 'accepted');
+      const row = (f: Friend, btns: string) => `<div class="lb-fr" data-fid="${f.id}"><i>👤</i><b>${esc(f.name)}</b>${btns}</div>`;
+      fr = `<div class="lb-set"><span>Friends <small class="lb-note">(the same list as on joyjoy.gg)</small></span>
+        <div class="lb-fadd"><input type="text" maxlength="24" placeholder="Player name" data-fr="name"><button class="ib on" data-act="fr-add">➕ Add</button></div>
+        ${this.friendMsg ? `<span class="lb-note lb-fmsg">${esc(this.friendMsg)}</span>` : ''}
+        ${this.friendList === null ? '<span class="lb-note">Loading…</span>' : ''}
+        ${inc.length ? `<div class="lb-fh">Friend requests</div>${inc.map((f) => row(f, '<button class="ib on" data-act="fr-yes">✓</button><button class="ib" data-act="fr-no">✕</button>')).join('')}` : ''}
+        ${ok.length ? `<div class="lb-fh">Friends (${ok.length})</div>${ok.map((f) => row(f, '<button class="ib" data-act="fr-del" title="Remove friend">Remove</button>')).join('')}` : this.friendList ? '<span class="lb-note">No friends yet. Add a player by name, or tap ➕ Add friend on the card of a player who knocked you out.</span>' : ''}
+        ${out.length ? `<div class="lb-fh">Sent requests</div>${out.map((f) => row(f, '<button class="ib" data-act="fr-del">Cancel</button>')).join('')}` : ''}
+      </div>`;
+    }
+    return `<h3>Profile</h3>${who}${fr}
+      <div class="lb-set"><span>Reset</span>
         ${this.confirmReset
           ? '<div class="lb-row"><button class="ib warn" data-act="reset-yes">Yes, erase everything</button><button class="ib" data-act="reset-no">Cancel</button></div><p class="lb-note">Stash, loadout and statistics will be reset to a new player.</p>'
           : '<button class="ib warn" data-act="reset">Reset profile…</button>'}
-      </div>
-      <p class="lb-note">Progress is saved in this browser for now. It will move to your account on the server later.</p>
-    </section>`;
+      </div>`;
+  }
+
+  private async loadFriends() {
+    if (!this.friends) return;
+    this.friendBusy = true;
+    try { this.friendList = await this.friends.list(); } catch (e: any) { this.friendList = []; this.friendMsg = e?.message || 'Could not load friends'; }
+    this.friendBusy = false;
+    if (this.visible && this.section === 'settings' && this.setTab === 'profile') this.render();
+  }
+
+  private async friendAct(act: string, t: HTMLElement) {
+    if (!this.friends || this.friendBusy) return;
+    const id = (t.closest('[data-fid]') as HTMLElement | null)?.dataset.fid;
+    this.friendBusy = true; this.friendMsg = '';
+    try {
+      if (act === 'fr-add') {
+        const n = (this.el.querySelector('[data-fr="name"]') as HTMLInputElement | null)?.value ?? '';
+        this.friendMsg = (await this.friends.request(n)) === 'accepted' ? `✓ You and ${n.trim()} are friends now` : `✓ Friend request sent to ${n.trim()}`;
+      } else if (id && (act === 'fr-yes' || act === 'fr-no')) await this.friends.respond(id, act === 'fr-yes');
+      else if (id && act === 'fr-del') await this.friends.remove(id);
+      this.friendList = await this.friends.list();
+    } catch (e: any) { this.friendMsg = e?.message || 'Something went wrong'; }
+    this.friendBusy = false;
+    this.render();
   }
 
   // ---------------------------------------------------------------- interaction
   private click(e: MouseEvent) {
     const t = e.target as HTMLElement;
     const sec = t.closest('[data-sec]') as HTMLElement | null;
-    if (sec) { this.section = sec.dataset.sec as Section; this.selected = null; this.placing = false; this.confirmReset = false; this.render(); return; }
+    const stab = t.closest('[data-stab]') as HTMLElement | null;
+    if (stab) { this.setTab = stab.dataset.stab as typeof this.setTab; this.confirmReset = false; if (this.setTab === 'profile') this.friendList = null; this.render(); return; }
+    if (sec) { if (sec.dataset.sec === 'settings' && this.section !== 'settings') this.friendList = null; this.section = sec.dataset.sec as Section; this.selected = null; this.placing = false; this.confirmReset = false; this.render(); return; }
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
     if (act === 'enter') { this.onEnterRaid(); return; }
@@ -407,6 +476,7 @@ export class Lobby {
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'intro') { this.onIntro(); return; }
+    if (act.startsWith('fr-')) { this.friendAct(act, t); return; }
     if (act === 'claim') {
       const tid = (t.closest('[data-task]') as HTMLElement).dataset.task!;
       const task = TASKS.find((x) => x.id === tid);

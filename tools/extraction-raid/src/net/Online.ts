@@ -44,6 +44,9 @@ export class OnlineRoom {
   private client: any = null;
   private lastGo: GoMsg | null = null;
 
+  /** Player level (from story tasks) + logged in to joyjoy.gg — shown on the killer card. */
+  level = 1;
+  acc = false;
   constructor(public name: string) {}
 
   async lib() {
@@ -88,7 +91,7 @@ export class OnlineRoom {
     return null;
   }
 
-  async track() { if (this.ch && this.connected) try { await this.ch.track({ n: this.name, h: this.host ? 1 : 0, b: this.busy ? 1 : 0, t: Date.now() }); } catch { /* ignore */ } }
+  async track() { if (this.ch && this.connected) try { await this.ch.track({ n: this.name, lv: this.level, a: this.acc ? 1 : 0, h: this.host ? 1 : 0, b: this.busy ? 1 : 0, t: Date.now() }); } catch { /* ignore */ } }
   setBusy(b: boolean) { if (this.busy !== b) { this.busy = b; this.track(); } }
 
   async leave() {
@@ -142,31 +145,34 @@ export function groupSpawn(w: World, p: PlayerState, go: GoMsg) {
 }
 
 // ------------------------------------------------------------------ shared snapshot pieces
+/** Public player card: level + whether it is a joyjoy.gg account (can be added as a friend). */
+export interface PInfo { lv: number; acc: boolean }
 interface PSnap {
   id: number; slot: number; n: string; p: number[]; v: number[]; y: number; pt: number; c: 0 | 1; g: 0 | 1; hp: number; s: PlayerState['status'];
   d: number; dr: 0 | 1; a: number; sw: number; u: number; cd: number; mc: number; ex: PlayerState['extracting']; z: string | null;
-  xa: string | null; ea: number; dc: string | null;
+  xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1;
 }
 interface ESnap { id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; at: [number, string, number, number[]] | null }
 interface ASnap { id: number; o: number; p: number[]; v: number[]; s: 0 | 1; m: string; f: 0 | 1; g: number }
 
-function snapPlayer(p: PlayerState, name: string): PSnap {
+function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
   return {
     id: p.id, slot: p.slot, n: name, p: vv(p.pos), v: vv(p.vel), y: r2(p.yaw), pt: r2(p.pitch), c: p.crouch ? 1 : 0, g: p.grounded ? 1 : 0,
     hp: p.hp, s: p.status, d: r2(p.draw), dr: p.drawing ? 1 : 0, a: p.active, sw: r2(p.swingT), u: r2(p.useT), cd: r2(p.cooldown), mc: r2(p.meleeCd),
-    ex: p.extracting ? { id: p.extracting.id, t: r2(p.extracting.t) } : null, z: p.inZone, xa: p.extractedAt, ea: r2(p.endedAt), dc: p.deathCause,
+    ex: p.extracting ? { id: p.extracting.id, t: r2(p.extracting.t) } : null, z: p.inZone, xa: p.extractedAt, ea: r2(p.endedAt), dc: p.deathCause, kb: p.killedBy, lv: info?.lv ?? 1, ac: info?.acc ? 1 : 0,
   };
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'hurt',
-  'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled']);
+  'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled']);
 
 // ------------------------------------------------------------------ HOST
 export class HostSession implements Session {
   readonly world: World;
   readonly localId = 1;
   readonly names = new Map<number, string>();
+  readonly info = new Map<number, PInfo>();
   private acc = 0;
   private local: SimEvent[] = [];
   private out: SimEvent[] = [];
@@ -179,7 +185,7 @@ export class HostSession implements Session {
   constructor(private room: OnlineRoom, map: MapData, kit: Inventory | null, readonly go: GoMsg) {
     this.world = new World(map, go.seed, go.dur);
     this.world.addPlayer(this.localId, go.seats[room.key].slot, kit);
-    this.names.set(this.localId, room.name);
+    this.names.set(this.localId, room.name); this.info.set(this.localId, { lv: room.level, acc: room.acc });
     for (const [k, s] of Object.entries(go.seats)) this.keys.set(k, s.id);
     room.onRaid = (m) => this.recv(m);
     room.onLeave = (key) => { const id = this.keys.get(key); if (id && id !== this.localId) this.world.forfeit(id); };
@@ -191,7 +197,7 @@ export class HostSession implements Session {
     if (m.t === 'join') {
       const seat = Object.values(this.go.seats).find((s) => s.id === id);
       if (!seat || this.world.players.has(id)) return;
-      try { groupSpawn(this.world, this.world.addPlayer(id, seat.slot, m.kit ?? null), this.go); this.names.set(id, String(m.n ?? 'Player').slice(0, 24)); this.fullT = 99; } catch { /* full / bad slot */ }
+      try { groupSpawn(this.world, this.world.addPlayer(id, seat.slot, m.kit ?? null), this.go); this.names.set(id, String(m.n ?? 'Player').slice(0, 24)); this.info.set(id, { lv: Math.max(1, Math.min(99, Math.round(+m.lv || 1))), acc: !!m.ac }); this.fullT = 99; } catch { /* full / bad slot */ }
       return;
     }
     if (!p || id === this.localId) return;
@@ -228,7 +234,7 @@ export class HostSession implements Session {
     const w = this.world;
     const full = (this.fullT += 1 / SNAP_HZ) >= FULL_EVERY;
     if (full) this.fullT = 0;
-    const msg: any = { t: 's', tl: r2(w.raidTimeLeft), pl: [...w.players.values()].map((p) => snapPlayer(p, this.names.get(p.id) ?? 'Player')) };
+    const msg: any = { t: 's', tl: r2(w.raidTimeLeft), pl: [...w.players.values()].map((p) => snapPlayer(p, this.names.get(p.id) ?? 'Player', this.info.get(p.id))) };
     const inv: Record<number, Inventory> = {};
     for (const p of w.players.values()) {
       const s = JSON.stringify(p.inv);
@@ -269,6 +275,7 @@ export class GuestSession implements Session {
   readonly world: World;
   readonly localId: number;
   readonly names = new Map<number, string>();
+  readonly info = new Map<number, PInfo>();
   private acc = 0;
   private prevButtons = 0;
   private pressedSince = 0;
@@ -288,7 +295,7 @@ export class GuestSession implements Session {
     this.localId = seat.id;
     this.world = new World(map, go.seed, go.dur);
     groupSpawn(this.world, this.world.addPlayer(this.localId, seat.slot, kit), go);
-    this.names.set(this.localId, room.name);
+    this.names.set(this.localId, room.name); this.info.set(this.localId, { lv: room.level, acc: room.acc });
     room.onRaid = (m) => {
       if (m.t === 's') {
         this.queue.push(m);
@@ -301,7 +308,7 @@ export class GuestSession implements Session {
     this.sendJoin();
   }
 
-  private sendJoin() { this.room.send({ t: 'join', id: this.localId, n: this.room.name, kit: this.kit }); }
+  private sendJoin() { this.room.send({ t: 'join', id: this.localId, n: this.room.name, lv: this.room.level, ac: this.room.acc ? 1 : 0, kit: this.kit }); }
 
   private hostLeft() {
     if (this.hostGone) return;
@@ -376,6 +383,7 @@ export class GuestSession implements Session {
         p.pos = toV(s.p); p.prevPos = copy(p.pos);
       }
       this.names.set(s.id, s.n);
+      if (s.lv) this.info.set(s.id, { lv: s.lv, acc: !!s.ac });
       const mine = s.id === this.localId;
       if (mine) this.joined = true;
       if (!mine || s.s !== 'alive' || p.status !== 'alive') {
@@ -385,6 +393,7 @@ export class GuestSession implements Session {
       p.hp = s.hp; p.draw = s.d; p.drawing = !!s.dr; p.active = s.a; p.swingT = s.sw; p.useT = s.u; p.cooldown = s.cd; p.meleeCd = s.mc;
       p.extracting = s.ex; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
       if (!(mine && p.status !== 'alive')) { p.status = s.s; p.deathCause = s.dc; }
+      if (s.kb !== undefined) p.killedBy = s.kb;
     }
     for (const s of m.en as ESnap[]) {
       const e = w.ai.byId(s.id);

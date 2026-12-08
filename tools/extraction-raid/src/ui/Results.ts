@@ -12,6 +12,8 @@ const ICON_FAIL = '<svg viewBox="0 0 48 48"><path d="M24 4 L40 10 V23 C40 33 33 
 export class ResultsScreen {
   private el: HTMLDivElement;
   onContinue: () => void = () => {};
+  /** Set when logged in: sends a friend request on joyjoy.gg; resolves to a message for the player. */
+  addFriend: ((name: string) => Promise<string>) | null = null;
 
   constructor() {
     this.el = document.createElement('div');
@@ -45,14 +47,32 @@ export class ResultsScreen {
         <p class="rs-note">${r.outcome === 'abandoned' ? 'The game closed or you left during the raid, so the gear you brought was lost. ' : ''}Everything you carried is gone. Items in your stash are safe.</p>
         <p class="rs-note">Task progress from this raid was not saved: progress only counts when you extract. Earlier progress is kept.</p>`;
     }
+    const k = (r as any).killer as { name: string; lv: number; acc: boolean } | null;
+    const killerCard = k ? `
+      <div class="rs-killer">
+        <div class="rs-kshield"><svg viewBox="0 0 48 48"><path d="M24 3 L41 9 V23 C41 34 33 41 24 45 C15 41 7 34 7 23 V9 Z" fill="#2a5fa8" stroke="#f3c04a" stroke-width="3"/></svg><b>${k.lv}</b></div>
+        <div class="rs-kinfo"><span>Killed by</span><strong>${esc(k.name)}</strong><em>Level ${k.lv}</em></div>
+        ${k.acc && this.addFriend ? '<button class="rs-kadd">➕ Add friend</button>' : k.acc ? '<span class="rs-kmsg">Log in to add friends</span>' : '<span class="rs-kmsg">Guest player</span>'}
+      </div>` : '';
+    const xp = r.tasks?.xp;
+    const lvLine = xp && xp[1] > xp[0] ? (() => {
+      const a = Math.min(10, 1 + Math.floor(xp[0] / 100)), b = Math.min(10, 1 + Math.floor(xp[1] / 100));
+      return `<div class="rs-lv">${b > a ? `⬆ LEVEL UP! You are now level ${b}` : `+${xp[1] - xp[0]} XP · level ${b}`}</div>`;
+    })() : '';
     this.el.innerHTML = `
       <div class="rs-card ${ok ? 'ok' : 'fail'}">
         <div class="rs-icon">${ok ? ICON_OK : ICON_FAIL}</div>
         <h1>${title}</h1>
         <div class="rs-time">Time survived: ${mmss}${r.extract ? ` · exit ${r.extract}` : ''}</div>
+        ${killerCard}${lvLine}
         ${body}
         <button class="rs-go">Continue to lobby</button>
       </div>`;
+    const add = this.el.querySelector<HTMLButtonElement>('.rs-kadd');
+    if (add && k && this.addFriend) add.addEventListener('click', async () => {
+      add.disabled = true; add.textContent = 'Sending…';
+      try { add.textContent = await this.addFriend!(k.name); } catch (e: any) { add.textContent = e?.message || 'Could not send'; add.disabled = false; }
+    });
     this.el.querySelector('.rs-go')!.addEventListener('click', () => this.onContinue());
     this.el.classList.add('show');
   }
