@@ -1,6 +1,16 @@
 {
-  "current": "1.185.0",
+  "current": "1.186.0",
   "releases": [
+    {
+      "v": "1.186.0",
+      "game": "site",
+      "date": "2026-12-08",
+      "title": "Game previews on the start page",
+      "new": [
+        "Move your mouse over a game on the start page and a short clip of real gameplay plays on its picture: Needle Drop, Stunt Bike, Dragon Blaze, Sea Battle and Four in a Row"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.185.0",
       "game": "extraction-raid",

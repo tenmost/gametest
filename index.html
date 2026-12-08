@@ -114,6 +114,10 @@ footer{border-top:1px solid #2e2a20}
 .ftr nav{justify-content:center}
 @media (max-width:560px){#games .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card.tile h3{font-size:15px;padding:10px 8px}.card.tile .pic>div{transform:scale(.62)}header{position:static}.logo b{font-size:26px}nav a{padding:8px 10px}.gem{padding:6px 9px}}
 .xrc .pic{position:relative}.xr>div{position:relative;width:100%;height:100%}.xr .sh{position:absolute;left:6%;top:22%;width:24%;height:52%;background:repeating-linear-gradient(180deg,#5d4a36 0 10%,#2a2420 10% 33%);border-radius:3px;box-shadow:0 6px 14px rgba(0,0,0,.4)}.xr .sh.r{left:auto;right:6%}.xr .w{position:absolute;font-size:44px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}.xr .b{left:38%;top:16%;font-size:58px}.xr .a{left:30%;top:52%}.xr .s{left:56%;top:52%}.tpill{position:absolute;top:10px;left:10px;font:900 12px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#0b0c10;background:#f0c44e;border-radius:999px;padding:5px 9px}
+/* HOVER PREVIEW (v1.186.0): mouse over a card = a short muted gameplay clip (/<game>/preview.mp4) over the picture; cards without a clip zoom their picture a little */
+.card.tile .pic{position:relative;transition:transform .5s ease}.card.tile:hover .pic:not([data-prev]){transform:scale(1.06)}
+.pic .pv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;pointer-events:none;background:transparent}.pic .pv.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.card.tile:hover .pic{transform:none}}
 </style>
 <link rel="stylesheet" href="/site.css?v=3"><script src="/site.js?v=3"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
 </head>
@@ -134,7 +138,7 @@ footer{border-top:1px solid #2e2a20}
     <div class="head"><h2 id="gamesTitle" style="font-size:28px">ALL GAMES</h2><span>6 free games</span></div>
     <div class="grid">
       <a class="card live tile xrc" href="/needle-drop/" aria-label="Play Needle Drop (test version)">
-        <div class="pic" data-light-keep style="background:#3a1e6e url(/needle-drop/thumb.jpg?v=1) center/cover no-repeat"><b class="tpill" style="left:auto;right:10px">TEST</b></div>
+        <div class="pic" data-light-keep data-prev="/needle-drop/preview.mp4?v=1" style="background:#3a1e6e url(/needle-drop/thumb.jpg?v=1) center/cover no-repeat"><b class="tpill" style="left:auto;right:10px">TEST</b></div>
         <h3>Needle Drop</h3>
       </a>
       <a class="card live tile xrc" href="/fallscar/" aria-label="Play Fallscar (test version)">
@@ -142,19 +146,19 @@ footer{border-top:1px solid #2e2a20}
         <h3>Fallscar</h3>
       </a>
       <a class="card live tile" href="/stunt-bike/" aria-label="Play Stunt Bike">
-        <div class="pic" data-light-keep style="background:#ff8a4c url(/stunt-bike/thumb.jpg?v=1) center/cover no-repeat"></div>
+        <div class="pic" data-light-keep data-prev="/stunt-bike/preview.mp4?v=1" style="background:#ff8a4c url(/stunt-bike/thumb.jpg?v=1) center/cover no-repeat"></div>
         <h3>Stunt Bike</h3>
       </a>
       <a class="card live tile" href="/dragon-blaze/" aria-label="Play Dragon Blaze">
-        <div class="pic" data-light-keep style="background:#55af53 url(/dragon-blaze/thumb.jpg?v=1) center/cover no-repeat"></div>
+        <div class="pic" data-light-keep data-prev="/dragon-blaze/preview.mp4?v=1" style="background:#55af53 url(/dragon-blaze/thumb.jpg?v=1) center/cover no-repeat"></div>
         <h3>Dragon Blaze</h3>
       </a>
       <a class="card live tile" href="/sea-battle/" aria-label="Play Sea Battle">
-        <div class="pic" data-light-keep style="background:#0f4f86 url(/sea-battle/thumb.jpg?v=1) center/cover no-repeat"></div>
+        <div class="pic" data-light-keep data-prev="/sea-battle/preview.mp4?v=1" style="background:#0f4f86 url(/sea-battle/thumb.jpg?v=1) center/cover no-repeat"></div>
         <h3>Sea Battle</h3>
       </a>
       <a class="card live tile" href="/four-in-a-row/" aria-label="Play Four in a Row">
-        <div class="pic" data-light-keep style="background:#141a3a url(/four-in-a-row/thumb.jpg?v=1) center/cover no-repeat"></div>
+        <div class="pic" data-light-keep data-prev="/four-in-a-row/preview.mp4?v=1" style="background:#141a3a url(/four-in-a-row/thumb.jpg?v=1) center/cover no-repeat"></div>
         <h3>Four in a Row</h3>
       </a>
       <a class="card live tile" href="/rps-rivals/" aria-label="Play RPS Rivals">
@@ -171,5 +175,28 @@ footer{border-top:1px solid #2e2a20}
   <nav aria-label="Footer"><a href="/fallscar/">Fallscar</a><a href="/stunt-bike/">Stunt Bike</a><a href="/dragon-blaze/">Dragon Blaze</a><a href="/sea-battle/">Sea Battle</a><a href="/four-in-a-row/">Four in a Row</a><a href="/rps-rivals/">RPS Rivals</a><a href="/about/">About joyjoy.gg</a><a href="/privacy/">Privacy</a></nav>
 </div></footer>
 
+<script>/* HOVER PREVIEW (v1.186.0): only on computers (mouse + hover); the clip loads on the first hover, plays muted and loops, stops when the mouse leaves */
+(function(){
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  var c=navigator.connection; if(c&&c.saveData) return;
+  document.querySelectorAll('.card.tile .pic[data-prev]').forEach(function(pic){
+    var card=pic.closest('.card'), v=null, t=0, hov=false;
+    function on(){
+      hov=true; clearTimeout(t);
+      t=setTimeout(function(){
+        if(!v){ v=document.createElement('video'); v.className='pv'; v.muted=true; v.defaultMuted=true; v.loop=true; v.playsInline=true; v.preload='auto';
+          v.setAttribute('muted',''); v.setAttribute('playsinline',''); v.setAttribute('aria-hidden','true'); v.src=pic.getAttribute('data-prev');
+          v.addEventListener('playing',function(){ if(hov) v.classList.add('on'); else v.pause(); }); pic.appendChild(v); }
+        try{ v.currentTime=0; }catch(e){}
+        var p=v.play(); if(p&&p.catch) p.catch(function(){});
+      },120);
+    }
+    function off(){ hov=false; clearTimeout(t); if(v){ v.classList.remove('on'); setTimeout(function(){ if(v&&!hov) v.pause(); },260); } }
+    card.addEventListener('mouseenter',on); card.addEventListener('mouseleave',off);
+    card.addEventListener('focus',on); card.addEventListener('blur',off);
+  });
+})();
+</script>
 </body>
 </html>
