@@ -9,6 +9,7 @@ const CSS = `
 #start.out { opacity: 0; pointer-events: none; }
 #start .st-bg { position: absolute; inset: -20px; background: #1d140c center 62% / cover no-repeat; filter: blur(6px) brightness(.45) saturate(1.1); }
 #start .st-box { position: relative; width: min(520px, 88vw); text-align: center; }
+#start .st-logo { display: block; width: min(520px, 88vw); max-height: 38vh; object-fit: contain; margin: 0 auto 6px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
 #start h1 { margin: 0 0 4px; font: 400 clamp(34px, 7vmin, 64px)/1 'Lilita One', system-ui, sans-serif; letter-spacing: .03em;
   color: #ffd27a; text-shadow: 0 3px 0 #6b3d12, 0 8px 24px rgba(0,0,0,.6); }
 #start .st-sub { margin: 0 0 22px; color: #e9dcc2; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
@@ -42,7 +43,7 @@ export class StartScreen {
     const small = Math.min(innerWidth, innerHeight * 16 / 9) <= 1000 || innerHeight <= 560;
     const el = document.createElement('div'); el.id = 'start';
     el.innerHTML = `<div class="st-bg" style="background-image:url('lobby-bg${small ? '-s' : ''}.jpg')"></div>
-      <div class="st-box"><h1>EXTRACTION RAID</h1><p class="st-sub">Loot · Fight · Get out alive</p>
+      <div class="st-box"><h1><img class="st-logo" src="logo.webp?v=1" alt="Extraction Raid"></h1><p class="st-sub">Loot · Fight · Get out alive</p>
         <div class="st-bar"><div class="st-fill"></div></div><div class="st-msg">Starting…</div>
         <button class="st-go" type="button">▶ TAP TO PLAY</button>
         <div class="st-hint">Sound on — the camp music starts when you tap</div></div>`;

@@ -1,6 +1,16 @@
 {
-  "current": "1.177.1",
+  "current": "1.177.2",
   "releases": [
+    {
+      "v": "1.177.2",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "The Extraction Raid logo",
+      "new": [
+        "The new EXTRACTION RAID logo is now on the start screen, in the camp, on the raid loading screen, at the end of the story intro and on the game page."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.177.1",
       "game": "extraction-raid",

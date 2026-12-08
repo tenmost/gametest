@@ -263,6 +263,7 @@ BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.',
 AD_CLIENT = 'ca-pub-1739201069289779'
 AD_SLOTS = {'side': '', 'bottom': ''}
 
+LOGO = {'extraction-raid': '/extraction-raid/logo-s.webp?v=1'}  # game logos shown at the top of About (v1.177.2)
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'extraction-raid': '/extraction-raid/og-image.jpg?v=1'}
 MINW = {'rps-rivals': 900}
 NOINDEX = {'extraction-raid', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
@@ -300,6 +301,7 @@ nav.main a:hover{background:#1b1e27;color:#f2f0ea}
 .info{margin-top:24px;padding:4px clamp(14px,2.5vw,28px) 20px;background:#11141b;border:1px solid #23262f;border-radius:16px;line-height:1.65;color:#d9d4c6}
 .info h2{font-family:'Lilita One',sans-serif;font-weight:400;font-size:26px;color:#f0cf7e;margin:26px 0 10px}
 .info h2:first-child{margin-top:22px}
+.info .glogo{display:block;width:min(360px,80%);height:auto;margin:22px auto 0}
 .info .sub{font-weight:800;letter-spacing:.12em;font-size:12px;color:#3fd0c0;margin:-4px 0 10px}
 .info ol,.info ul{padding-left:22px}.info li{margin:6px 0}
 .info .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
@@ -404,7 +406,7 @@ def page(slug, g):
     </div>
     {ad('bottom')}
     <article class="info">
-      <h2 id="about">About {g['name']}</h2>
+      {f'<img class="glogo" src="{LOGO[slug]}" alt="{e(g["name"])} logo" width="480" height="260">' if slug in LOGO else ''}<h2 id="about">About {g['name']}</h2>
       <p class="sub">{g['sub']}</p>
       <p>{g['lead']}</p>
       <h2 id="how-to-play">How to play</h2>

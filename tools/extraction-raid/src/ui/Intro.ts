@@ -52,6 +52,9 @@ const CSS = `
 #intro .itag span{opacity:0;transform:translateY(14px) scale(.92);transition:opacity .45s ease,transform .45s cubic-bezier(.2,1.6,.4,1);
   text-shadow:0 4px 0 #0008,0 0 24px rgba(255,200,60,.35)}
 #intro .itag span.on{opacity:1;transform:none}
+#intro .itag .ilg{flex-basis:100%;text-align:center;opacity:0;transform:scale(.85);transition:opacity .6s ease,transform .6s cubic-bezier(.2,1.4,.4,1)}
+#intro .itag .ilg.on{opacity:1;transform:none}
+#intro .itag .ilg img{width:min(560px,70vw);max-height:40vh;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.6))}
 #intro .itag span:last-child{color:#ffd34d}
 @keyframes ipulse{50%{opacity:.45}}
 `;
@@ -128,7 +131,7 @@ export function playIntro(opts: { volume?: number; base?: string } = {}): Promis
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Story introduction');
     root.innerHTML = INTRO_SLIDES.map((t, i) => `<div class="iv" data-i="${i}"><div class="iv-bg" style="background-image:url('${src(i)}')"></div>`
       + `<img class="iv-img" src="${src(i)}" alt="${t}" draggable="false"><div class="iv-shade"></div></div>`).join('')
-      + `<div class="itag">${TAGLINE.map((w) => `<span>${w}</span>`).join('')}</div>`
+      + `<div class="itag"><div class="ilg"><img src="logo.webp?v=1" alt="Extraction Raid"></div>${TAGLINE.map((w) => `<span>${w}</span>`).join('')}</div>`
       + `<div class="ibar">${INTRO_SLIDES.map(() => '<i><b></b></i>').join('')}</div>`
       + `<div class="inext">Tap to continue ›</div>`
       + `<button class="isnd" type="button">🔊 Tap for sound</button>`

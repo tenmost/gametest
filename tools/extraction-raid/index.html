@@ -255,7 +255,9 @@
   .lb-frame { position: relative; z-index: 1; width: min(1500px, 100%); min-height: 100%; display: flex; flex-direction: column; gap: 10px; }
   .lb-panel, .lb-main .card { background: var(--pg); border: 2px solid var(--nvB); border-radius: 14px;
     box-shadow: 0 4px 0 var(--nvS), 0 10px 24px rgba(20,10,0,.38), inset 0 1px 0 rgba(255,226,170,.22); }
-  .lb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .lb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; position: relative; }
+  .lb-logo { position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: clamp(46px, 10vh, 104px); width: auto; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+  @media (max-width: 900px), (max-height: 520px) { .lb-logo { display: none; } }
   .lb-prof { display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 16px; background: var(--pg);
     border: 2px solid var(--nvB); box-shadow: 0 4px 0 var(--nvS), 0 8px 18px rgba(20,10,0,.38); min-width: 0; }
   .lb-shield { width: 52px; height: 58px; flex: none; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); } .lb-shield svg { width: 100%; height: 100%; }
@@ -683,6 +685,8 @@
   .rl-bg { position: absolute; inset: 0; background: #3d6b3a url('lobby-bg.jpg?v=1') center 60% / cover no-repeat; filter: saturate(1.1); }
   .rl-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(10,30,60,.15), rgba(6,16,32,.72) 80%), linear-gradient(rgba(8,20,40,.35), rgba(8,20,40,.1) 40%, rgba(8,20,40,.55)); }
   .rl-wrap { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.6vh, 26px); padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); box-sizing: border-box; }
+  .rl-logo { position: absolute; top: 12px; left: 14px; z-index: 3; height: clamp(40px, 11vh, 96px); width: auto; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+  @media (max-aspect-ratio: 1/1) { .rl-logo { display: none; } }
   .rl-title { margin: 0; font-weight: 400; font-size: clamp(30px, 7.4vh, 74px); letter-spacing: .04em; line-height: 1; padding: .18em .7em .14em; transform: rotate(-1.5deg);
     background: linear-gradient(#5a3a26, #3b2416); border: 4px solid #2a170c; border-radius: 10px; box-shadow: 0 6px 0 #1d0f07, 0 0 0 4px #f08a1c inset, 0 14px 30px rgba(0,0,0,.45); text-shadow: 0 4px 0 #1d0f07; }
   .rl-title span { color: #fff; } .rl-title b { color: #ffd23e; font-weight: 400; }
