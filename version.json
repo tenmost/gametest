@@ -1,6 +1,18 @@
 {
-  "current": "1.175.0",
+  "current": "1.176.0",
   "releases": [
+    {
+      "v": "1.176.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Frozen Secrets + Frozen Warrior",
+      "new": [
+        "Task #15 Frozen Secrets: find the Freezer Access Note, get into the Abandoned Freezer, beat the five guards and The Butcher, recover the Ice Pick and extract (+5 stash slots).",
+        "Task #16 Frozen Warrior: go back and bring home The Butcher's frost armour and helmet \u2014 over as many raids as you need (+5 stash slots and a Rare crate).",
+        "Level cap is now 16 and the stash can grow to 78 slots."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.175.0",
       "game": "extraction-raid",

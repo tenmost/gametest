@@ -9,12 +9,13 @@ import type { ItemStack, Rarity } from '../sim/items';
 import { ITEMS, rarityOf } from '../sim/items';
 import type { MapData as RaidMap } from '../sim/mapData';
 import { SEWERS, SEWER_TAGS } from '../sim/sewers';
+import { FREEZER, FREEZER_TAGS } from '../sim/freezer';
 import { BACKPACK_SIZE, EQUIP_SLOTS, type Inventory } from '../sim/inventory';
 
 // ---- Configurable balance ------------------------------------------------------------------
 /** Stash: every player starts with 20 slots (2 rows of 10); task rewards add +5 at a time up to 50 (v1.160.0). */
 export const STASH_START = 20;
-export const STASH_MAX = 68; // 50 from Chapter One + 4 Factory Clue (v1.162.0) + 4 Heavy Metal (v1.164.0) + 5 Sewer Clue + 5 Beneath the Streets (v1.165.0)
+export const STASH_MAX = 78; // 50 from Chapter One + 4 Factory Clue (v1.162.0) + 4 Heavy Metal (v1.164.0) + 5 Sewer Clue + 5 Beneath the Streets (v1.165.0) + 5 Frozen Secrets + 5 Frozen Warrior (v1.176.0)
 /** Backpack (raid bag): level 1 starts with 10 slots; tasks open +5 up to the full 20 (= BACKPACK_SIZE). */
 export const PACK_START = 10;
 export const PACK_MAX = BACKPACK_SIZE;
@@ -148,6 +149,28 @@ export const TASKS: TaskDef[] = [
       { id: 'helmet', kind: 'collect', defs: ['drain_helmet'], text: "Obtain Drainkeeper's Steel Helmet (any rarity)" },
       { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
     ], reward: { stash: 5 } },
+  // ---- the Abandoned Freezer (v1.176.0)
+  { id: 'c2_frozen_secrets', chapter: 2, title: 'Frozen Secrets',
+    story: 'A mysterious document reveals the existence of an abandoned industrial freezer. Investigate the frozen facility and recover a tool that could open a new escape route through the mountains.',
+    objectives: [
+      { id: 'note', kind: 'event', event: 'clue:freezer', text: 'Find the Freezer Access Note' },
+      { id: 'entrance', kind: 'event', event: 'entrance:freezer', text: 'Discover the freezer entrance' },
+      { id: 'enter', kind: 'event', event: 'enter:freezer', text: 'Enter the Abandoned Freezer' },
+      { id: 'guards', kind: 'killTag', tag: FREEZER_TAGS.guard, n: FREEZER.guards, text: 'Eliminate all 5 guards' },
+      { id: 'boss', kind: 'killTag', tag: FREEZER_TAGS.boss, text: `Defeat ${FREEZER.bossName}` },
+      { id: 'pick', kind: 'collect', defs: ['ice_pick'], text: 'Recover the Ice Pick' },
+      { id: 'extract', kind: 'event', event: 'extract:freezer', text: 'Successfully extract from the Freezer' },
+    ], reward: { stash: 5 } },
+  { id: 'c2_frozen_warrior', chapter: 2, title: 'Frozen Warrior', fresh: true,
+    story: `${FREEZER.bossName} wears distinctive reinforced winter equipment. Return to the Abandoned Freezer and recover his unique protective gear.`,
+    objectives: [
+      { id: 'note', kind: 'event', event: 'clue:freezer', text: 'Find another Freezer Access Note' },
+      { id: 'enter', kind: 'event', event: 'enter:freezer', text: 'Return to the Abandoned Freezer' },
+      { id: 'boss', kind: 'killTag', tag: FREEZER_TAGS.boss, text: `Defeat ${FREEZER.bossName}` },
+      { id: 'armor', kind: 'collect', defs: ['frost_armor'], text: "Obtain The Butcher's Frost Steel Armor (any rarity)" },
+      { id: 'helmet', kind: 'collect', defs: ['frost_helmet'], text: "Obtain The Butcher's Frost Steel Helmet (any rarity)" },
+      { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
+    ], reward: { stash: 5, crates: ['crate_rare'] } },
 ];
 export const taskById = (id: string) => TASKS.find((t) => t.id === id);
 const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.reduce((a, id) => a + (taskById(id)?.reward[k] ?? 0), 0);
@@ -184,7 +207,7 @@ export const taskComplete = (s: TaskState, t: TaskDef) => t.objectives.every((o)
 // Level comes ONLY from story tasks (no stat boosts). Each task is worth TASK_XP; objectives done in the
 // active task fill the bar part of the way. Chapter One = levels 1–10; finishing all ten tasks fills Level 10.
 export const TASK_XP = 100;
-export const LEVEL_MAX = 14; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
+export const LEVEL_MAX = 16; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
 export interface LevelInfo { level: number; xp: number; into: number; need: number; max: boolean }
 export function xpOf(s: TaskState): number {
   let xp = s.done.length * TASK_XP;
@@ -216,7 +239,8 @@ export interface RaidFacts {
 export function foundItems(inv: Inventory, broughtIn: string[]): ItemStack[] {
   const inn = new Set(broughtIn);
   const all = [...inv.backpack, ...EQUIP_SLOTS.map((s) => inv.equip[s])];
-  return all.filter((s): s is ItemStack => !!s && !!s.uid && !!s.stats && !s.crate && !inn.has(s.uid));
+  // a permanent tool (Ice Pick) is never brought in as an item (it rides along as kit.perma), so one in the bag was found
+  return all.filter((s): s is ItemStack => !!s && !s.crate && ((!!s.uid && !!s.stats && !inn.has(s.uid)) || ITEMS[s.def].category === 'tool'));
 }
 
 /** How much this raid adds to one objective. */

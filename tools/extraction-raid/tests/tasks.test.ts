@@ -141,7 +141,7 @@ ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks)?.id === 'c2_factory_
 const sb = p.stash.length;
 p = claim(p, 'c1_truth');
 ok(p.stash.length === sb + 5 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 5 slots');
-ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 68, 'all Chapter One stash rewards: 20 → 50 slots (68 with Chapter Two)');
+ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 78, 'all Chapter One stash rewards: 20 → 50 slots (78 with Chapter Two)');
 ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 10 → 20 slots (never more)');
 
 // ---- Task #11 Factory Clue (v1.162.0): everything counts only when you extract
@@ -208,8 +208,39 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   q = raid(q, 'extracted', sw, [rollItem('drain_armor', 'uncommon')]).profile;
   ok(q.tasks.done.includes('c2_beneath_streets') && Q('extract'), 'raid 2: armour → Task #14 done');
   const sb5 = q.stash.length; q = claim(q, 'c2_beneath_streets');
-  ok(q.stash.length === sb5 + 5 && q.stash.length === 68 && q.stash.length === STASH_MAX, `reward: +5 stash slots (68 = max)`);
-  ok(levelInfo(q.tasks).level === 14 && levelInfo(q.tasks).max, 'all 14 tasks: max level 14');
+  ok(q.stash.length === sb5 + 5 && q.stash.length === 68, `reward: +5 stash slots (68)`);
+  ok(levelInfo(q.tasks).level === 15 && activeTask(q.tasks)?.id === 'c2_frozen_secrets', '14 tasks: level 15, Task #15 Frozen Secrets unlocks');
+  // ---- Task #15 Frozen Secrets (v1.176.0): the full freezer loop incl. the Ice Pick
+  const t15 = TASKS.find((t) => t.id === 'c2_frozen_secrets')!;
+  ok(TASKS.indexOf(t15) === 14 && t15.objectives.length === 7 && (t15.objectives.find((o) => o.id === 'guards') as any).n === 5, 'Task #15: 15th task, 7 objectives, 5 guards');
+  const pick = { def: 'ice_pick', qty: 1 } as ItemStack;
+  const fz = { events: ['clue:freezer', 'entrance:freezer', 'enter:freezer', 'extract:freezer'], kills: [...Array(5)].map(() => ({ kind: 'bandit', tag: 'zguard' })).concat([{ kind: 'miniboss', tag: 'frost_butcher' }]) };
+  q = raid(q, 'dead', fz, [pick]).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_frozen')) && !(q.unlocks ?? []).includes('ice_pick'), 'dying in the freezer: no progress, no Ice Pick');
+  q = raid(q, 'extracted', { ...fz, events: fz.events.slice(0, 3) }, [pick]).profile; // got out another way (not "from the Freezer")
+  const F = (o: string) => q.tasks.progress[`c2_frozen_secrets.${o}`] ?? 0;
+  ok(F('pick') && F('guards') === 5 && F('boss') && !F('extract') && !q.tasks.done.includes('c2_frozen_secrets') && (q.unlocks ?? []).includes('ice_pick'), 'Ice Pick carried out: unlocked + counted; the freezer extraction still missing');
+  q = raid(q, 'extracted', fz, [pick, rollItem('frost_armor', 'rare')]).profile; // the pick is already unlocked: another one still counts, no duplicate
+  ok(q.tasks.done.includes('c2_frozen_secrets') && q.unlocks!.filter((d) => d === 'ice_pick').length === 1, 'second run (pick already unlocked): Task #15 done, no duplicate unlock');
+  ok(activeTask(q.tasks)?.id === 'c2_frozen_warrior' && !Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_frozen_warrior')), 'Task #16 unlocks; armour from that raid does not count (fresh only)');
+  const sb6 = q.stash.length; q = claim(q, 'c2_frozen_secrets');
+  ok(q.stash.length === sb6 + 5 && q.stash.length === 73, 'reward: +5 stash slots (73)');
+  // ---- Task #16 Frozen Warrior: the frost set over several raids
+  const t16 = TASKS.find((t) => t.id === 'c2_frozen_warrior')!;
+  ok(TASKS.indexOf(t16) === 15 && t16.fresh && t16.objectives[5].kind === 'finish' && t16.reward.crates?.[0] === 'crate_rare', 'Task #16: 16th task, fresh-only, extract last, Rare crate');
+  const fw = { events: ['clue:freezer', 'enter:freezer', 'extract:freezer'], kills: [{ kind: 'miniboss', tag: 'frost_butcher' }] };
+  q = raid(q, 'dead', fw, [rollItem('frost_armor', 'epic'), rollItem('frost_helmet', 'epic')]).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_frozen_warrior')), 'dying with the frost set: nothing');
+  q = raid(q, 'extracted', fw, [rollItem('frost_armor', 'common')]).profile;
+  const W = (o: string) => q.tasks.progress[`c2_frozen_warrior.${o}`] ?? 0;
+  ok(W('armor') && !W('helmet') && !q.tasks.done.includes('c2_frozen_warrior'), 'raid 1: armour only');
+  q = raid(q, 'extracted', {}, [rollItem('drain_helmet', 'legendary')]).profile;
+  ok(!W('helmet'), "the Drainkeeper's helmet does not count");
+  q = raid(q, 'extracted', fw, [rollItem('frost_helmet', 'uncommon')]).profile;
+  ok(q.tasks.done.includes('c2_frozen_warrior'), 'raid 2: helmet → Task #16 done');
+  const sb7 = q.stash.length; q = claim(q, 'c2_frozen_warrior');
+  ok(q.stash.length === sb7 + 5 && q.stash.length === 78 && q.stash.length === STASH_MAX && q.stash.some((x) => x?.def === 'crate_rare'), 'reward: +5 stash slots (78 = max) + a Rare crate');
+  ok(levelInfo(q.tasks).level === 16 && levelInfo(q.tasks).max, 'all 16 tasks: max level 16');
 }
 
 // ---- old saves shrink to the level's size, but never lose an item
@@ -257,7 +288,7 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
   const q = newProfile();
   ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
   ok(levelOf(TASK_XP * 3).level === 4, '3 tasks done = level 4');
-  ok(levelOf(TASK_XP * 14).level === LEVEL_MAX && levelOf(TASK_XP * 14).max && LEVEL_MAX === 14, '14 tasks = max level 14');
+  ok(levelOf(TASK_XP * 16).level === LEVEL_MAX && levelOf(TASK_XP * 16).max && LEVEL_MAX === 16, '16 tasks = max level 16');
   ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above the max');
   const r1 = raid(q, 'extracted', { visited: [] });
   ok(!!r1.receipt?.tasks?.xp && r1.receipt.tasks.xp[1] > r1.receipt.tasks.xp[0], 'extracting on task 1 gives XP shown on results');
