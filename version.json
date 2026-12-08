@@ -1,6 +1,18 @@
 {
-  "current": "1.154.0",
+  "current": "1.155.0",
   "releases": [
+    {
+      "v": "1.155.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Cartoon enemies + smoother frames",
+      "new": [
+        "Scavengers, bandits and elite guards now have the same cartoon look as your own character: scavengers in patched colourful clothes, bandits in dark leather with a red bandana, elite guards in a smart blue uniform."
+      ],
+      "fixed": [
+        "The game draws much less inside the restricted storage and less grass, leaves and crate detail on Low and Medium graphics, so it runs smoother, especially on phones."
+      ]
+    },
     {
       "v": "1.154.0",
       "game": "extraction-raid",

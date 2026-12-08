@@ -100,7 +100,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
 
   /** One foliage lump: jittered ellipsoid, colour from the tree's leaf tint, darker low / inside the crown. */
   function lump(L: Lump, leaf: P3, crownMid: P3, crownR: number) {
-    const tris = ICO[q === 0 ? 0 : 1];
+    const tris = ICO[q === 2 || (q === 1 && Math.max(L.r[0], L.r[1], L.r[2]) > 1.6) ? 1 : 0]; // v1.154.0: MEDIUM keeps the fine mesh only on big lumps
     const P = (u: P3): P3 => { const j = 0.86 + jit(u, L.seed) * 0.26; return [L.c[0] + u[0] * L.r[0] * j, L.c[1] + u[1] * L.r[1] * j, L.c[2] + u[2] * L.r[2] * j]; };
     const r = rng(L.seed);
     for (const [a, b, c] of tris) {
@@ -144,9 +144,9 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   const GRASS: V[] = [[0.5, 0.92, 0.3], [0.62, 0.96, 0.3], [0.42, 0.82, 0.3]];
   const FLOWER: V[] = [[1.5, 1.25, 0.25], [1.5, 0.75, 0.2], [1.45, 1.45, 1.35], [1.5, 1.0, 0.2]];
   /** Small plant; `t.y` = the ground it grows from (weeds in a pavement crack). LOW graphics drops most decorative extras. */
-  function tuft(t: Tuft) { if (t.fx && q === 0 && (t.seed % 3) !== 0) return; tuftAt(t, t.y ?? 0); }
+  function tuft(t: Tuft) { if (t.fx && ((q === 0 && (t.seed % 3) !== 0) || (q === 1 && (t.seed % 2) !== 0))) return; tuftAt(t, t.y ?? 0); }
   function tuftAt(t: Tuft, Y0: number) {
-    const R = rng(t.seed), n = t.kind === 'grass' ? 8 + ((R() * 4) | 0) : t.kind === 'weeds' ? 6 : 4;
+    const R = rng(t.seed), n0 = t.kind === 'grass' ? 8 + ((R() * 4) | 0) : t.kind === 'weeds' ? 6 : 4, n = q === 0 ? Math.ceil(n0 / 2) : n0; // LOW: half the blades
     const L0 = t.kind === 'weeds' ? 0.55 : t.kind === 'grass' ? 0.36 : 0.28;
     for (let i = 0; i < n; i++) {
       const a = R() * Math.PI * 2, o = R() * 0.14 * t.s, L = L0 * t.s * (0.7 + R() * 0.6), lean = 0.25 + R() * 0.45;
@@ -159,7 +159,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
         const a = R() * Math.PI * 2, o = 0.05 + R() * 0.22 * t.s, h = (0.25 + R() * 0.2) * t.s;
         const root: P3 = [t.x + Math.cos(a) * o, Y0 - 0.02, t.z + Math.sin(a) * o], top: P3 = [root[0] + Math.cos(a) * 0.05, Y0 + h, root[2] + Math.sin(a) * 0.05];
         blade(root, top, 0.015, [0.36, 0.7, 0.26]);
-        bead(top, 0.055 * t.s, (R() < 0.75 ? fc : FLOWER[(R() * FLOWER.length) | 0]) as V); bead(add(top, [0, 0.015, 0]), 0.022 * t.s, [1.5, 1.2, 0.3]);
+        bead(top, 0.055 * t.s, (R() < 0.75 ? fc : FLOWER[(R() * FLOWER.length) | 0]) as V); if (q !== 0) bead(add(top, [0, 0.015, 0]), 0.022 * t.s, [1.5, 1.2, 0.3]);
       }
     }
     if (t.kind === 'mushroom') { // red cap with white spots on a pale stem (2–3 together)
@@ -549,7 +549,7 @@ export class TreeView {
   constructor(scene: any, map: MapData, q: Quality) {
     if (!map.vegetation) return;
     const g = buildTreeGeo(map.vegetation, q);
-    for (const mesh of toonMeshes(scene, g.bufs, q, undefined, 'tree_')) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
+    for (const mesh of toonMeshes(scene, g.bufs, q, undefined, 'tree_', 48)) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
     this.stats.drawCalls = this.meshes.length;
   }
   dispose() { for (const m of this.meshes) { m.material?.dispose?.(false, false); m.dispose(); } this.meshes = []; }

@@ -211,7 +211,7 @@ export class ClutterView {
   constructor(scene: any, map: MapData, q: Quality) {
     if (!map.clutter) return;
     const g = buildClutterGeo(map.clutter, q);
-    for (const mesh of toonMeshes(scene, g.bufs, q, undefined, 'clut_')) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
+    for (const mesh of toonMeshes(scene, g.bufs, q, undefined, 'clut_', 48)) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
     this.stats.drawCalls = this.meshes.length;
   }
   dispose() { for (const m of this.meshes) { m.material?.dispose?.(false, false); m.dispose(); } this.meshes = []; }

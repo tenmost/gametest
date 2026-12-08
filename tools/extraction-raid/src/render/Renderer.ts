@@ -1,4 +1,5 @@
 // Babylon.js view of the simulation. Reads World state, never mutates it.
+import { setKitLow } from './toon/kit';
 import { BreakableView } from './toon/BreakableView';
 import { AIM, AXE, PLAYER } from '../sim/config';
 import { ITEMS } from '../sim/items';
@@ -54,7 +55,7 @@ export class Renderer {
   private bob = 0;
   /** Main warehouse (textured, baked light, room culling). */
   warehouse!: WarehouseView;
-  private hemi: any; private camCell: Cell = 'out';
+  private hemi: any; private camCell: Cell = 'out'; private sealed = false;
   private lootCell = new Map<number, Cell>(); private contCell = new Map<number, Cell>();
   private lootOn = new Map<number, boolean>(); private contOn = new Map<number, boolean>();
   private light = { k: 1, r: 1, g: 1, b: 1 };
@@ -98,6 +99,7 @@ export class Renderer {
     const keyDummy = new BB.Mesh('keyDummy', scene); keyDummy.isPickable = false;
     key.includedOnlyMeshes = [keyDummy]; // never empty (empty = lights everything)
 
+    setKitLow(quality === 0); // v1.154.0: LOW = no small bevels on cartoon kit boxes
     this.warehouse = new WarehouseView(scene, world.map, quality);
     this.buildMap(world.map);
     this.buildArrowTemplate();
@@ -398,6 +400,13 @@ export class Renderer {
       this.camera.position.set(x, y + this.eyeSmooth + bobY, z);
       this.camera.rotation.set(pitch, yaw, 0);
       this.camCell = this.warehouse.update(this.camera.position, dt);
+      // v1.154.0 (optimisation): from the sealed storage rooms (below the window) nothing outside
+      // can be seen — switch the whole outdoor scenery off while the camera is there
+      const sealed = this.camCell === 'storage' && this.camera.position.y < 2.8;
+      if (sealed !== this.sealed) {
+        this.sealed = sealed;
+        for (const v of [this.district, this.depot, this.site, this.trees, this.clutter]) for (const m of (v as any)?.meshes ?? []) m.setEnabled(!sealed);
+      }
       this.roomLight(dt);
 
       const weapon = w.activeWeapon(me);

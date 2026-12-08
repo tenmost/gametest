@@ -42,6 +42,51 @@ export function playerStyle(seed: number): BodyStyle {
   };
 }
 
+const pk = <T>(a: T[], s: number) => a[Math.abs(Math.floor(s)) % a.length];
+const SKIN_T = ['#f0c29c', '#dca37a', '#c58a5e', '#9a6440', '#f6d2b2'];
+/** v1.154.0 (Dainis: "replace the PMC NPCs"): the enemies get the same cartoon body as the player, each class its own
+ *  colours. Scavenger = patched, mismatched scrounger clothes (no vest straps, a rag scarf). */
+export function scavengerStyle(seed: number): BodyStyle {
+  return {
+    skin: pk(SKIN_T, seed), hair: pk(['#5a3a22', '#2e2620', '#8a6a40', '#a0522d'], seed >> 2), hairStyle: pk(['messy', 'short', 'buzz', 'messy'] as const, seed >> 3),
+    beard: pk(['stubble', 'full', 'none'] as const, seed >> 4), brow: '#3a2818', eye: pk(['#5a8a3a', '#3a6ab0', '#6a4a2a'], seed >> 5),
+    shirt: pk(['#e0b24a', '#8fb35a', '#d98a4a', '#7ab0c8'], seed >> 1), sleeves: 'rolled',
+    vest: pk([null, '#8a6a4a', null, '#6a8a5a'], seed >> 6), vestTrim: '#5a4430',
+    scarf: pk(['#5aa04a', '#c87a3a', null, '#3a8ab0'], seed >> 7),
+    pants: pk(['#8a7a68', '#6a6458', '#7a5a48'], seed >> 2), kneePad: null, patch: pk(['#e0503a', '#3aa0d0', '#f0c040'], seed >> 3),
+    boots: '#8a5a34', sole: '#3a2a20', lace: '#e8d8b8', gloves: null, fingerless: false,
+    leather: '#9a6a3a', buckle: '#c8b080', pouches: 1, crossStrap: false,
+    hand: 1.16, foot: 1.12, arm: 1.06, leg: 1.04,
+  };
+}
+/** Bandit: dark leather, purple-black jeans, red scarf (the face bandana is added by outfits.ts), fingerless gloves. */
+export function banditStyle(seed: number): BodyStyle {
+  return {
+    skin: pk(SKIN_T, seed), hair: pk(['#1e1a17', '#3a2a20', '#4a2c1c'], seed), hairStyle: pk(['short', 'buzz', 'messy'] as const, seed >> 2),
+    beard: pk(['none', 'stubble'] as const, seed >> 3), brow: '#1a1410', eye: '#6a3a2a',
+    shirt: pk(['#d8d0c0', '#a83a34', '#3a3a44'], seed >> 1), sleeves: 'long',
+    vest: '#3a2c28', vestTrim: '#a8322c',
+    scarf: '#c8302c',
+    pants: '#3e3450', kneePad: null, patch: null,
+    boots: '#2e2420', sole: '#1a1410', lace: '#7a6a5a', gloves: '#2a201a', fingerless: true,
+    leather: '#5a3a28', buckle: '#c8c0b0', pouches: 2, crossStrap: true,
+    hand: 1.16, foot: 1.12, arm: 1.08, leg: 1.05,
+  };
+}
+/** Elite guard: smart navy uniform, steel-blue vest with gold trim, knee pads, full gloves. */
+export function eliteStyle(seed: number): BodyStyle {
+  return {
+    skin: pk(SKIN_T, seed), hair: '#2a2622', hairStyle: 'buzz', beard: 'none', brow: '#221c16', eye: '#3a5a8a',
+    shirt: '#3e5f96', sleeves: 'long',
+    vest: '#2c3e62', vestTrim: '#d4a63a',
+    scarf: null,
+    pants: '#2e4068', kneePad: '#6a7c96', patch: '#d4a63a',
+    boots: '#22252c', sole: '#141619', lace: '#6a7080', gloves: '#1f232b', fingerless: false,
+    leather: '#3a3026', buckle: '#d4a63a', pouches: 4, crossStrap: false,
+    hand: 1.14, foot: 1.12, arm: 1.06, leg: 1.04,
+  };
+}
+
 /** Paint the body + clothes. `bulk`/`wide` = class build (rig proportions). */
 export function heroBody(g: Geo, at: At, S: BodyStyle, bulk: number, wide: number) {
   const b = (n: BoneName) => ({ bone: BONE[n] });

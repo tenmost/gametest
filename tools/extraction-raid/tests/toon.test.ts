@@ -5,7 +5,7 @@
 //  4. no NaN / inside-out faces
 import { buildRaidMap } from '../src/sim/mapData';
 import { buildDepotGeo, militaryCrates } from '../src/render/toon/DepotView';
-import { makeKit } from '../src/render/toon/kit';
+import { makeKit, setKitLow } from '../src/render/toon/kit';
 import { breakableGeo } from '../src/render/toon/BreakableView';
 import { buildConstructionGeo } from '../src/render/construction/ConstructionView';
 import { buildTreeGeo } from '../src/render/vegetation/TreeView';
@@ -22,7 +22,7 @@ const SRC: [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>][] = [
   ...(['crate', 'barrel'] as const).map((kind) => [`breakable ${kind}`, (q: 0 | 1 | 2) => { const k = breakableGeo({ kind, tone: 'red' }, q); return { bufs: k.bufs, faces: k.faces }; }] as [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>])];
 for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   console.log(`-- ${name}`);
-  const { bufs, faces } = geo(q);
+  setKitLow(q === 0); const { bufs, faces } = geo(q); setKitLow(false);
   let nan = 0; for (const b of bufs.values()) for (const v of [...b.p, ...b.uv, ...b.c]) if (!Number.isFinite(v)) nan++;
   ok(nan === 0, `q${q}: no NaN in ${faces.length} faces`);
   // 1. coplanar overlaps (bucket by plane)

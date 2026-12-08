@@ -330,14 +330,40 @@ export function militaryCrates(cr: { x: number; z: number; s: number; y: number;
 }
 
 /** One unlit, frozen mesh per material from kit buffers (layout winding → Babylon winding). */
-export function toonMeshes(scene: any, bufs: Map<Mat, Buf>, q: Quality, sign?: () => any, prefix = 'toon_') {
+/** v1.154.0 (optimisation): splits a big map-wide buffer into square tiles (by triangle centre) so the camera's
+ *  frustum culls what is behind / beside it. Each tile keeps only the vertices it uses. */
+export function tileBuf(b: Buf, tile: number): Buf[] {
+  const parts = new Map<string, { b: Buf; map: Map<number, number> }>();
+  for (let t = 0; t < b.i.length; t += 3) {
+    const a = b.i[t], c = b.i[t + 1], d = b.i[t + 2];
+    const cx = (b.p[a * 3] + b.p[c * 3] + b.p[d * 3]) / 3, cz = (b.p[a * 3 + 2] + b.p[c * 3 + 2] + b.p[d * 3 + 2]) / 3;
+    const key = Math.floor(cx / tile) + ',' + Math.floor(cz / tile);
+    let P = parts.get(key); if (!P) parts.set(key, (P = { b: { p: [], n: [], uv: [], c: [], i: [] }, map: new Map() }));
+    for (const v of [a, c, d]) {
+      let j = P.map.get(v);
+      if (j === undefined) {
+        j = P.b.p.length / 3; P.map.set(v, j);
+        P.b.p.push(b.p[v * 3], b.p[v * 3 + 1], b.p[v * 3 + 2]); P.b.n.push(b.n[v * 3], b.n[v * 3 + 1], b.n[v * 3 + 2]);
+        P.b.uv.push(b.uv[v * 2], b.uv[v * 2 + 1]); P.b.c.push(b.c[v * 4], b.c[v * 4 + 1], b.c[v * 4 + 2], b.c[v * 4 + 3]);
+      }
+      P.b.i.push(j);
+    }
+  }
+  return [...parts.values()].map((x) => x.b);
+}
+
+/** `tile` > 0: materials with more than 20k triangles are split into tiles of that size (frustum culling). */
+export function toonMeshes(scene: any, bufs: Map<Mat, Buf>, q: Quality, sign?: () => any, prefix = 'toon_', tile = 0) {
   const BB = BABYLON, out: any[] = [];
-  for (const [m, b] of bufs) {
-    if (!b.i.length) continue;
-    const mesh = new BB.Mesh(prefix + m, scene), vd = new BB.VertexData();
+  for (const [m, b0] of bufs) {
+    if (!b0.i.length) continue;
+    const pieces = tile > 0 && b0.i.length > 60000 ? tileBuf(b0, tile) : [b0];
+    const mt = new BB.StandardMaterial(prefix + 'm_' + m, scene);
+    for (const [pi, b] of pieces.entries()) {
+    const mesh = new BB.Mesh(prefix + m + (pieces.length > 1 ? '_t' + pi : ''), scene), vd = new BB.VertexData();
     vd.positions = b.p; vd.normals = b.n; vd.uvs = b.uv; vd.colors = b.c; vd.indices = flip(b.i);
     vd.applyToMesh(mesh, false);
-    const mt = new BB.StandardMaterial(prefix + 'm_' + m, scene);
+    if (pi === 0) {
     mt.disableLighting = true; mt.diffuseColor = BB.Color3.Black(); mt.specularColor = BB.Color3.Black(); mt.emissiveColor = BB.Color3.White();
     if (m === 'sign') { if (sign) mt.diffuseTexture = sign(); }
     else if (m !== 'flat') mt.diffuseTexture = toonTexture(scene, m, q);
@@ -345,8 +371,10 @@ export function toonMeshes(scene: any, bufs: Map<Mat, Buf>, q: Quality, sign?: (
     if (m === 'sand') mt.zOffset = -1;
     if (m === 'brick') mt.zOffset = -3; // patches sit a few cm off the wall
     mt.freeze();
+    }
     mesh.material = mt; mesh.isPickable = false; mesh.freezeWorldMatrix(); mesh.doNotSyncBoundingInfo = true;
     out.push(mesh);
+    }
   }
   return out;
 }

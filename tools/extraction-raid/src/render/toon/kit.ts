@@ -23,7 +23,11 @@ export const CRATE_PAL: V[] = [[1.04, 0.95, 0.86], [1.06, 0.86, 0.74], [1.1, 1.0
 export const RACK_DEPOT = { up: [0.4, 0.62, 1.05] as V, beam: [1.25, 0.6, 0.25] as V };
 
 /** `light(n, at)` = brightness (number) or rgb light of a face with normal n whose probe point is `at` (baked into vertex colours). */
+/** v1.154.0 (optimisation): on LOW graphics kit crates are built from plain boxes (a bevelled box is 44 triangles, a plain one 12). */
+let KIT_LOW = false;
+export function setKitLow(on: boolean) { KIT_LOW = on; }
 export function makeKit(light0: (n: V, at: V) => number | V, seed0 = 1234567) {
+  let lowNow = false;
   const light = (n: V, at: V): V => { const l = light0(n, at); return typeof l === 'number' ? [l, l, l] : l; };
   const bufs = new Map<Mat, Buf>();
   const faces: Face[] = [];
@@ -68,7 +72,7 @@ export function makeKit(light0: (n: V, at: V) => number | V, seed0 = 1234567) {
   /** Bevelled box: 6 inset faces, 12 edge strips, 8 corner triangles — each facet catches its own light. */
   function bbox(m: Mat, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.06, skipBottom = true, mSide?: Mat) {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
-    const b = Math.min(bev, hx * 0.45, hy * 0.45, hz * 0.45), C: V = [cx, cy, cz];
+    const b0 = Math.min(bev, hx * 0.45, hy * 0.45, hz * 0.45), b = lowNow ? 0 : b0, C: V = [cx, cy, cz];
     // wood/planks: grain along the piece's longest side (a post grains up, a beam along its length)
     const gAx: V = hy >= hx && hy >= hz ? [0, 1, 0] : hx >= hz ? [1, 0, 0] : [0, 0, 1];
     const uvG = (mm: Mat): UVS => (GRAIN.has(mm) ? { g: gAx } : undefined);
@@ -169,6 +173,7 @@ export function makeKit(light0: (n: V, at: V) => number | V, seed0 = 1234567) {
   }
   /** Crate: plank panels inside a chunky bevelled edge frame + one diagonal brace per side (one style, any size). */
   function crate(c: { x: number; z: number; s: number; y: number }, ci: number, pal: V[] = CRATE_PAL) {
+    lowNow = KIT_LOW;
     const h = c.s / 2, e = Math.max(0.07, c.s * 0.085), x0c = c.x - h, x1c = c.x + h, z0c = c.z - h, z1c = c.z + h, y0c = c.y, y1c = c.y + c.s;
     const pv = pal[(ci * 7 + 3) % pal.length], tone = 0.92 + ((ci * 37) % 10) / 60;
     const P: V = [tone * pv[0], tone * pv[1], tone * pv[2]], F: V = [tone * pv[0] * 0.78, tone * pv[1] * 0.74, tone * pv[2] * 0.72];
@@ -187,6 +192,7 @@ export function makeKit(light0: (n: V, at: V) => number | V, seed0 = 1234567) {
     const ya = y0c + e, yb = y1c - e, k = 0.7071;
     for (const [z, sz] of [[z0c - o + 0.03, -1], [z1c + o - 0.03, 1]] as [number, number][]) diag([x0c + e, ya, z], [x1c - e, yb, z], [k, -k, 0], [0, 0, sz]);
     for (const [x, sx] of [[x0c - o + 0.03, -1], [x1c + o - 0.03, 1]] as [number, number][]) diag([x, ya, z1c - e], [x, yb, z0c + e], [0, -k, -k], [sx, 0, 0]);
+    lowNow = false;
   }
   return { bufs, faces, buf, poly, bbox, fan, beam, band, rnd, rack, pallet, barrel, crate };
 }

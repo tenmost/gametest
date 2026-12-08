@@ -5,7 +5,7 @@ import { Geo, type V3, mix, shade } from './geo';
 import { T } from './atlas';
 import type { BoneName } from './rig';
 import { BONE, restLayout } from './rig';
-import { heroBody, playerStyle } from './toonBody';
+import { heroBody, playerStyle, scavengerStyle, banditStyle, eliteStyle } from './toonBody';
 
 export type ClassKey = 'player' | 'scavenger' | 'bandit' | 'elite' | 'boss' | 'brute';
 export interface GearLook { material: 'wood' | 'leather' | 'steel'; tier: number } // tier 0 common … 4 legendary
@@ -72,6 +72,20 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
     heroBody(g, at, st, bulk, wide);
     if (look.armor) paintArmor(g, at, look.armor, look.cls);
     if (look.helmet) paintHelmet(g, at, look.helmet, look.cls);
+    return;
+  }
+  if ((['scavenger', 'bandit', 'elite'] as ClassKey[]).includes(look.cls)) { // v1.154.0: cartoon body for the enemies too
+    const st = look.cls === 'scavenger' ? scavengerStyle(look.seed) : look.cls === 'bandit' ? banditStyle(look.seed) : eliteStyle(look.seed);
+    if (look.armor) { st.vest = null; st.crossStrap = false; }
+    heroBody(g, at, st, bulk, wide);
+    if (look.cls === 'bandit') { // red bandana over the lower face + knot at the back
+      const h = { bone: BONE.head };
+      g.box(0.235, 0.1, 0.09, { p: at('head', [0, 0.035, 0.1]) }, { c: '#c8302c', t: T.CLOTH, ...h }, { bev: 0.035, bot: [0.85, 1.15] });
+      g.box(0.07, 0.08, 0.03, { p: at('head', [0, -0.025, 0.135]), r: [0.2, 0, 0] }, { c: '#a8282a', t: T.CLOTH, ...h }, { bev: 0.012, bot: [0.3, 1] });
+    }
+    if (look.armor) paintArmor(g, at, look.armor, look.cls);
+    if (look.helmet) paintHelmet(g, at, look.helmet, look.cls);
+    else if (look.cls === 'scavenger') headwear(g, at, look, P);
     return;
   }
   const b = (n: BoneName) => BONE[n];
