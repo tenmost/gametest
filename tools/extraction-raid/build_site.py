@@ -9,7 +9,7 @@ OUT = os.path.join(REPO, 'extraction-raid')
 os.makedirs(OUT, exist_ok=True)
 ESBUILD = os.environ.get('ESBUILD') or next((p for p in ['/opt/npm-tools/node_modules/.bin/esbuild', 'node_modules/.bin/esbuild'] if os.path.exists(p)), 'esbuild')
 subprocess.run([ESBUILD, 'src/main.ts', '--bundle', '--minify', '--target=es2020',
-                f'--outfile={OUT}/game.js', '--log-level=warning'], check=True)
+                f'--outfile={OUT}/game.js', '--log-level=warning', f'--define:__EXT_V__="{VER}"'], check=True)
 ref = open(os.path.join(REPO, 'stunt-bike/game.html')).read().split('\n')
 frame = ref[1][len('<html lang="en">'):]            # FRAME MODE script + style
 head = ref[3][len('<meta charset="UTF-8">'):]       # adsense meta, consent defaults, consent.js, guarded GTM/ads

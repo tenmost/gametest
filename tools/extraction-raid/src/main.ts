@@ -36,6 +36,29 @@ import { RaidTracker, areaAt } from './meta/tasks';
 import { TaskToast } from './ui/TaskToast';
 
 declare const BABYLON: any;
+declare const __EXT_V__: string;
+
+/**
+ * Auto update (v1.158.2): GitHub Pages lets browsers keep game.html for up to 10 minutes, so a page opened
+ * right after a release could still run the old game. Ask version.json (never cached) for the newest
+ * Extraction Raid release; if it is newer than this build, reload once with ?u=<version> (a fresh URL).
+ * Only from the lobby — never in the middle of a raid.
+ */
+const BUILD_V = typeof __EXT_V__ !== 'undefined' ? __EXT_V__ : 'dev';
+const vnum = (v: string) => v.split('.').map((x) => +x || 0).reduce((a, x) => a * 1000 + x, 0);
+async function checkUpdate(canReload: () => boolean) {
+  if (BUILD_V === 'dev' || !/^\d/.test(BUILD_V)) return;
+  try {
+    const j = await (await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+    const rel = (j.releases as { v: string; game?: string }[]).find((r) => r.game === 'extraction-raid');
+    if (!rel || vnum(rel.v) <= vnum(BUILD_V) || !canReload()) return;
+    const key = `ext_upd_${rel.v}`;
+    if (sessionStorage.getItem(key)) return; // tried once already this session: don't loop
+    sessionStorage.setItem(key, '1');
+    const u = new URL(location.href); u.searchParams.set('u', rel.v);
+    location.replace(u.toString());
+  } catch { /* offline / blocked: keep playing this version */ }
+}
 
 function boot(acct: { account: Account | null; initial: Profile | null; key: string; cloud: CloudSync | null; note?: string }) {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -313,6 +336,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   start.style.display = 'none';
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
+
+  // Newer version online? Reload from the lobby (at start and every 3 minutes while the lobby is open).
+  const upd = () => checkUpdate(() => !session && lobby.visible);
+  upd(); setInterval(upd, 180000);
 
   let workMs = 0;
   engine.runRenderLoop(() => {

@@ -1,6 +1,16 @@
 {
-  "current": "1.158.1",
+  "current": "1.158.2",
   "releases": [
+    {
+      "v": "1.158.2",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Always the newest version",
+      "new": [],
+      "fixed": [
+        "The game now notices when a newer version is online and reloads itself in the lobby, so new things like Tasks show up straight away"
+      ]
+    },
     {
       "v": "1.158.1",
       "game": "extraction-raid",
