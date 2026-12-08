@@ -60,6 +60,8 @@ export function buildScrapYard(): Scrap {
     { x: 51.6, z: -48.4, yaw: H + 0.05, n: 3, pals: [0, 4, 6] }, { x: 55.95, z: -48.45, yaw: H - 0.04, n: 2, pals: [1, 3] },
     { x: 70.8, z: -48.4, yaw: H + 0.06, n: 3, pals: [7, 2, 0] },
     { x: 78.45, z: -37.4, yaw: 0.03, n: 2, pals: [4, 6] }, { x: 78.45, z: -42.0, yaw: -0.04, n: 3, pals: [3, 1, 5] },
+    // v1.182.0: two stacks in front of the office (4 and 6 high) — with the rim stacks they are the way onto its roof
+    { x: 76.55, z: -12.45, yaw: 0.02, n: 4, pals: [6, 0, 4, 2] }, { x: 78.55, z: -14.15, yaw: -0.02, n: 6, pals: [1, 5, 3, 7, 0, 6] },
   ];
   const chassis = [{ x: 59.4, z: -45.0, yaw: H + 0.1 }];
   const piles = [{ x: 63.6, z: -41.4, r: 2.4, h: 2.3, seed: 3 }, { x: 57.3, z: -40.9, r: 1.8, h: 1.5, seed: 11 }, { x: 73.3, z: -38.2, r: 1.6, h: 1.4, seed: 23 }];

@@ -19,7 +19,7 @@ function route(start: [number, number], pts: [number, number, number][]) {
       const d = Math.hypot(tx - p.pos.x, tz - p.pos.z);
       w.step(SIM_DT, new Map([[1, cmd(Math.atan2(tx - p.pos.x, tz - p.pos.z), d > 0.15 ? Math.min(1, d * 2) : 0, Math.round(t / SIM_DT) % 2 ? 2 : 0)]]));
     }
-    for (let t = 0; t < 0.4; t += SIM_DT) w.step(SIM_DT, new Map([[1, cmd(0, 0, 0)]]));
+    for (let t = 0; t < 0.8; t += SIM_DT) w.step(SIM_DT, new Map([[1, cmd(0, 0, 0)]]));
     ys.push(+p.pos.y.toFixed(2));
   }
   return { w, p, ys };
@@ -57,4 +57,34 @@ function route(start: [number, number], pts: [number, number, number][]) {
   ok(map.lootPoints.filter((l) => Math.abs(l.pos.y - R.y) < 0.01).length >= 2, 'loot spots on the roof');
   // the shop inside still works (the roof slab is above the ceiling)
   ok(isFree(v3(57.5, 0.01, 36.3), PLAYER.radius, PLAYER.height, map.boxes), 'inside the shop still free');
+}
+
+// ---------- repair garage: office roof + hall roof
+{
+  const g = map.garage!, R = g.roofs;
+  const steps: [number, number, number][] = [[75.65, -9.85, 2], [74.9, -10.6, 2], [76.3, -11.6, 2], [78.5, -13.4, 2], [78.5, -15.9, 1.5], [78.2, -18.6, 2], [75.8, -22.0, 2], [74.3, -22.0, 2], [71.6, -22.0, 2]];
+  const { p, ys } = route([74.2, -8.6], steps);
+  ok(ys[0] > 0.5 && ys[1] > 0.9 && ys[2] > 1.65 && ys[3] > 2.5, `rims → rims → 4 crushed cars → 6 crushed cars (${ys.slice(0, 4).join(' / ')})`);
+  ok(Math.abs(ys[5] - R.office[1]) < 0.06, `onto the office roof (y ${ys[5]})`);
+  ok(ys[6] > 4.05 && ys[7] > 4.8, `AC unit → water tank (${ys[6]} / ${ys[7]})`);
+  ok(Math.abs(p.pos.y - R.hallSlope(p.pos.x)) < 0.1 && p.pos.x < g.hall.x1, `onto the hall roof (x ${p.pos.x.toFixed(1)}, y ${p.pos.y.toFixed(2)})`);
+  // walk over the ridge and back: solid all over (except the holes)
+  const r2 = route([74.2, -8.6], [...steps, [64.0, -19.0, 3], [57.0, -19.0, 3], [57.0, -31.5, 3], [68.0, -32.5, 3]]);
+  const off = r2.ys.slice(9).map((y, i) => Math.abs(y - R.hallSlope([64, 57, 57, 68][i])));
+  ok(off.every((d) => d < 0.12), `roof solid: ridge, west eave, back corner, east (off by ${off.map((d) => d.toFixed(2)).join(' / ')})`);
+  // a hole drops you into the hall
+  const fall = route([74.2, -8.6], [...steps, [65.0, -25.7, 3]]);
+  ok(fall.p.pos.y < 0.2 && fall.p.pos.x > g.hall.x0 && fall.p.pos.x < g.hall.x1, `the hole in the east slope drops you into the hall (y ${fall.p.pos.y.toFixed(2)})`);
+  // from the office roof without the tank: the hall roof is too high
+  const noTank = route([74.2, -8.6], [...steps.slice(0, 6), [73.6, -19.0, 3]]);
+  ok(noTank.p.pos.y < 3.7, `from the office roof straight at the hall: too high (y ${noTank.p.pos.y.toFixed(2)})`);
+  // the 4-car stack alone (no rims) is out of reach from the ground
+  const hi = route([76.55, -9.2], [[76.55, -12.0, 3]]);
+  ok(hi.p.pos.y < 0.2, `the car stack can't be jumped from the ground (y ${hi.p.pos.y.toFixed(2)})`);
+  // the office door + the front of the bays stay free
+  ok([75.3, 69, 59].every((x) => isFree(v3(x, 0.01, -15.6), PLAYER.radius, PLAYER.height, map.boxes)), 'office door + bay fronts still free');
+  const w = new World(map, 5);
+  const red = w.breakables.find((b) => Math.abs(b.pos.x - R.crate[0]) < 0.1 && Math.abs(b.box.min.y - R.crate[2]) < 0.01);
+  ok(!!red && red.tone === 'red', 'red crate on the hall roof platform');
+  ok(map.lootPoints.some((l) => Math.abs(l.pos.y - R.office[1]) < 0.01 && l.pos.x > 76), 'loot spot on the office roof');
 }

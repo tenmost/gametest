@@ -251,6 +251,19 @@ export function garageGeo(g: Garage, C: GeoCtx) {
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, b = ((k + 1) / 8) * Math.PI * 2; quad('metal', dx(0, 0, -0.08), dx(Math.cos(b) * 0.45, Math.sin(b) * 0.45, 0.06), dx(Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0.06), dx(0, 0, -0.08), [0.85, 0.85, 0.83]); }
   }
 
+  // v1.182.0: water tank on legs (last step up to the hall roof) + a timber platform on the east slope with a red crate
+  { const T = g.roofs.tank, leg = 0.04, yl = T.y1 - 0.7;
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) lbox(I, T.x + dx * T.r * 0.72 - leg, T.y0, T.z + dz * T.r * 0.72 - leg, T.x + dx * T.r * 0.72 + leg, yl, T.z + dz * T.r * 0.72 + leg, all('metal', DARK));
+    for (const d of [-1, 1]) lbox(I, T.x - T.r * 0.72, yl - 0.08, T.z + d * T.r * 0.72 - 0.03, T.x + T.r * 0.72, yl, T.z + d * T.r * 0.72 + 0.03, all('metal', DARK)); // cross rails
+    cylV(T.x, T.z, yl, T.y1 - 0.06, T.r, T.r, Q ? 14 : 8, 'metal', [0.38, 0.62, 0.7]); // tank (teal, faded)
+    cylV(T.x, T.z, T.y1 - 0.06, T.y1, T.r, T.r * 0.82, Q ? 14 : 8, 'metal', [0.32, 0.52, 0.6]); // lid rim
+    for (const y of [yl + 0.2, yl + 0.45]) cylV(T.x, T.z, y, y + 0.05, T.r + 0.015, T.r + 0.015, Q ? 14 : 8, 'metal', [0.55, 0.36, 0.22]); // rusty bands
+    lbox(I, T.x - 0.03, T.y0, T.z + T.r + 0.05, T.x + 0.03, yl + 0.3, T.z + T.r + 0.11, all('metal', DARK)); // pipe down to the roof
+    const P = g.roofs.platform, y0 = g.roofs.hallSlope(P.x1) - 0.05;
+    for (let k = 0; k < 5; k++) { const z0 = P.z0 + k * (P.z1 - P.z0) / 5 + 0.015, z1 = z0 + (P.z1 - P.z0) / 5 - 0.03; lbox(I, P.x0, P.top - 0.06, z0, P.x1, P.top, z1, all('wood', mul(WOOD, 0.9 + (k % 2) * 0.12))); } // deck boards
+    for (const z of [P.z0 + 0.06, P.z1 - 0.06]) lbox(I, P.x0 + 0.02, y0, z - 0.05, P.x1 - 0.02, P.top - 0.06, z + 0.05, all('wood', mul(WOOD, 0.6))); // bearers (deeper on the downhill side)
+  }
+
   // ------------------------------------------------------------------ office front: window, door, sign, awning
   { const z = O.z1 + O.t / 2;
     label('win', 'z', z + 0.012, 1, O.window[0], O.window[1], 0.95, 2.15, 'self', 0.9);

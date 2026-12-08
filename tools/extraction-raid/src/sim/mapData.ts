@@ -408,6 +408,8 @@ export function buildRaidMap(): MapData {
   boxes.push(...garage.boxes);
   for (const p of garage.loot) loot.push({ pos: p, tier: 'mid' });
   for (const [x, z] of garage.cases) addContainer(x, z, 'mid');
+  addContainer(garage.roofs.crate[0], garage.roofs.crate[1], 'high', garage.roofs.crate[2], 'crate'); // v1.182.0: red crate on the hall roof
+  for (const p of garage.roofs.loot) loot.push({ pos: p, tier: 'mid' });
   // ---- Abandoned military base (north-west corner, where extraction A's walls used to be)
   const military = buildMilitary(W / 2);
   boxes.push(...military.boxes);

@@ -48,6 +48,19 @@ export interface Garage {
   cases: [number, number][];
   /** v1.149.0: the scrap yard round the building (sim/scrapyard) */
   scrap: Scrap;
+  /** v1.182.0 (Dainis): the garage roofs are solid. Way up = rim stacks → crushed cars (4, then 6 high) in front of
+   *  the office → office roof → its AC unit → a water tank → the hall roof (holes in it drop you into the hall). */
+  roofs: {
+    /** walkable terraces of the sloped hall roof (holes left open) */
+    hallSlope: (x: number) => number;
+    holes: [number, number, number, number][];
+    office: [number, number];
+    ac: [number, number, number, number, number];
+    tank: { x: number; z: number; r: number; y0: number; y1: number };
+    platform: { x0: number; z0: number; x1: number; z1: number; top: number };
+    crate: [number, number, number];
+    loot: V3[];
+  };
   boxes: Box[];
 }
 
@@ -121,7 +134,7 @@ export function buildGarage(hw: number): Garage {
   const stacks: GStack[] = [
     { x0: 48.8, z0: -21.9, x1: 50.0, z1: -20.7, h: 1.1, kind: 'crate' }, // under the canopy
     { x0: 54.0, z0: -9.4, x1: 55.2, z1: -8.2, h: 1.0, kind: 'crate' }, // front
-    { x0: 76.5, z0: -12.6, x1: 78.0, z1: -11.2, h: 1.2, kind: 'tarp' },
+    { x0: 71.9, z0: -12.6, x1: 73.4, z1: -11.2, h: 1.2, kind: 'tarp' }, // v1.182.0: moved west (the crushed cars stand there now)
     { x0: 63.9, z0: -29.4, x1: 64.7, z1: -28.6, h: 0.8, kind: 'crate' }, // parts crate in the hall
   ];
   // Fence: north (driveway 50.5-55.5, bay gate 64-69), west (gap z -30..-25), south (gap 61-66), east (office closes it).
@@ -155,6 +168,36 @@ export function buildGarage(hw: number): Garage {
   const scrap = buildScrapYard();
   boxes.push(...scrap.boxes);
 
+  // ---- v1.182.0: solid roofs + the hidden way up (the crushed car stacks are in scrapyard.ts)
+  const ov = 0.45, xr = (H.x0 + H.x1) / 2, slope = (H.ridge - H.eave) / (xr - H.x0);
+  const hallSlope = (x: number) => H.ridge - Math.abs(x - xr) * slope;
+  // the torn-open roof panels (same as render/garage/geo.ts: west k 3 + 8, east k 5 of 12 strips)
+  const zA = H.z0 - ov, dz = (H.z1 - H.z0 + 2 * ov) / 12, strip = (k: number) => [zA + k * dz, zA + (k + 1) * dz];
+  const holes: [number, number, number, number][] = [
+    [xr - 4.6, strip(3)[0], xr, strip(3)[1]], [xr - 2.2, strip(8)[0], xr, strip(8)[1]], [xr, strip(5)[0], xr + 2.2, strip(5)[1]]];
+  for (let x = H.x0 - ov; x < H.x1 + ov - 1e-6; x += 0.5) {
+    const xb = Math.min(H.x1 + ov, x + 0.5), cx = (x + xb) / 2, top = hallSlope(cx) + 0.005;
+    let zs = [[H.z0 - ov, H.z1 + ov]];
+    for (const [hx0, hz0, hx1, hz1] of holes) if (cx > hx0 && cx < hx1) zs = zs.flatMap(([a, b]) => [[a, Math.min(b, hz0)], [Math.max(a, hz1), b]].filter(([p, q]) => q - p > 0.05));
+    for (const [a, b] of zs) boxes.push(B(x, top - 0.25, a, xb, top, b));
+  }
+  boxes.push(B(xr - 0.18, H.ridge - 0.05, H.z0 - ov, xr + 0.18, H.ridge + 0.1, H.z1 + ov)); // ridge cap
+  boxes.push(B(68.03, hallSlope(68.2) - 0.1, -21.67, 68.37, hallSlope(68.2) + 1.62, -21.33)); // chimney
+  boxes.push(B(63.3, 6.38, -16.95, 64.7, 8.3, -16.7)); // emblem on the front gable
+  // office lean-to roof (3.52 at the hall wall → 3.35 at the east edge), its AC unit + dish mast
+  const office2: [number, number] = [3.48, 3.41];
+  boxes.push(B(H.x1 + 0.15, O.h - 0.2, O.z0 - 0.3, 76.45, office2[0], O.z1 + 0.3), B(76.45, O.h - 0.2, O.z0 - 0.3, O.x1 + 0.3, office2[1], O.z1 + 0.3));
+  const ac: [number, number, number, number, number] = [75.2, -22.4, 76.4, -21.6, O.h + 0.74];
+  boxes.push(B(ac[0], O.h, ac[1], ac[2], ac[4], ac[3]), B(77.88, O.h, -19.62, 78.0, O.h + 1.0, -19.5));
+  // water tank on legs next to the hall wall: the last step up to the hall roof
+  const tank = { x: 74.3, z: -22.0, r: 0.5, y0: office2[0], y1: 4.9 };
+  boxes.push(B(tank.x - tank.r, tank.y0, tank.z - tank.r, tank.x + tank.r, tank.y1, tank.z + tank.r));
+  // a level timber platform on the east slope with a red crate on it
+  const platform = { x0: 65.6, z0: -31.2, x1: 66.8, z1: -30.0, top: hallSlope(65.6) + 0.12 };
+  boxes.push(B(platform.x0, hallSlope(platform.x1) - 0.05, platform.z0, platform.x1, platform.top, platform.z1));
+  const roofs = { hallSlope, holes, office: office2, ac, tank, platform, crate: [(platform.x0 + platform.x1) / 2, (platform.z0 + platform.z1) / 2, platform.top] as [number, number, number],
+    loot: [v3(77.3, office2[1], -23.6)] };
+
   const scav = [v3(62.5, 0, -14.5), v3(66.6, 0, -43.6), v3(52, 0, -34)];
   const boss = v3(64.5, 0, -26.5), guards = [v3(64.2, 0, -12.8), v3(56.8, 0, -27.5), v3(74.4, 0, -28.2)];
   // loot: workbench, office desk, by the lift, under the canopy, back yard, by the container
@@ -163,6 +206,6 @@ export function buildGarage(hw: number): Garage {
 
   return {
     yard, hall, office, walls, lift, cabinets, bench, shelves, desk, filing, container, canopy, forklift, vehicles, props, barrels, tyres, stacks, fence, floods, lamps,
-    area: { min: v3(yard[0], 0, yard[1]), max: v3(yard[2], 0, yard[3]) }, scav, boss, guards, loot, cases, scrap, boxes,
+    area: { min: v3(yard[0], 0, yard[1]), max: v3(yard[2], 0, yard[3]) }, scav, boss, guards, loot, cases, scrap, roofs, boxes,
   };
 }

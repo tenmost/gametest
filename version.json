@@ -1,6 +1,17 @@
 {
-  "current": "1.182.0",
+  "current": "1.183.0",
   "releases": [
+    {
+      "v": "1.183.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Secret routes onto the garage roofs",
+      "new": [
+        "The repair garage roofs are solid now. Find the hidden way up from the front yard: old wheel rims, stacked crushed cars, the office roof, its AC unit and a water tank. A red crate waits on the big roof, and there is loot on the office roof",
+        "Careful: the big roof has holes. Drop through one and you land inside the garage hall, right next to The Mechanic"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.182.0",
       "game": "extraction-raid",
