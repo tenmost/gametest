@@ -1,6 +1,19 @@
 {
-  "current": "1.196.0",
+  "current": "1.197.0",
   "releases": [
+    {
+      "v": "1.197.0",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "Hide in the Painting: 10 taps to find",
+      "new": [
+        "The seeker now has up to 10 taps instead of 3. Find it on the first tap for +5 — every wrong tap takes a point away and gives the hider +1.",
+        "Not found at all? The hider gets +5 more.",
+        "A short pause between taps, so you can't just tap everything fast.",
+        "Hot/cold clues are only shown for the first 3 wrong taps."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.196.0",
       "game": "extraction-raid",

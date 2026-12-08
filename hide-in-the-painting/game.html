@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script src="/consent.js?v=1"></script><script>if(!document.documentElement.classList.contains("inFrame")){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G";document.head.appendChild(s)}</script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script>if(!document.documentElement.classList.contains("inFrame")){var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779";document.head.appendChild(s)}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hide in the Painting (test) — Play Online Free | joyjoy.gg</title>
-<meta name="description" content="Hide in the Painting: turn into something in a cartoon painting and hide — your friend has 3 taps to find you. Watch closely — the hidden one moves a tiny bit differently! Play vs the computer or online. Test version.">
+<meta name="description" content="Hide in the Painting: turn into something in a cartoon painting and hide — your friend has 10 taps to find you. Watch closely — the hidden one moves a tiny bit differently! Play vs the computer or online. Test version.">
 <link rel="canonical" href="https://www.joyjoy.gg/hide-in-the-painting/"><meta name="robots" content="noindex,follow">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0c10">
@@ -100,7 +100,7 @@
   #bot{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px clamp(8px,2vw,18px) 10px;min-height:64px;flex-wrap:wrap}
   #msg{font:800 clamp(13px,1.6vw,16px)/1.25 Inter,system-ui,sans-serif;color:#f2f0ea;text-align:center}
   #msg small{display:block;font-weight:600;color:#c9c3b2;font-size:.85em}
-  .mags{display:flex;gap:4px;font-size:24px}.mags span.used{filter:grayscale(1);opacity:.3}
+  .mags{display:flex;gap:10px;font:700 20px/1 Inter,system-ui,sans-serif;color:#fff}.mags span{background:rgba(0,0,0,.28);border-radius:20px;padding:5px 11px}.mags .mp{color:#ffd35e}.mags .mp.z{color:#ff8a7a}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:14px;font:800 16px/1 Inter,system-ui,sans-serif;
     background:#2a2140;border:2px solid #4a3d6a;color:#f2f0ea;white-space:nowrap}
   .btn.gold{background:linear-gradient(180deg,#ffd96b,#e7a92b);border-color:#a8741a;color:#2a1a05;box-shadow:0 4px 0 #8a5d12}
@@ -199,15 +199,15 @@
     <div class="logo">HIDE <em>in the</em> <span>PAINTING</span></div>
     <div><span class="tpill">TEST VERSION</span></div>
     <svg class="menuArt" id="menuArt" viewBox="0 0 520 170"></svg>
-    <div class="sub">Turn into something in the painting and hide. Your friend gets <b>3 taps</b> to find you. Watch closely — the hidden one <b>breathes</b> 🫁 a tiny bit differently!</div>
+    <div class="sub">Turn into something in the painting and hide. Your friend gets <b>10 taps</b> to find you — but every wrong tap costs points. Watch closely — the hidden one <b>breathes</b> 🫁 a tiny bit differently!</div>
     <div class="lab">PLAY VS COMPUTER</div>
     <div class="row"><button class="btn gold lv" data-lvl="1">😊 Easy<small>clear breaths · 30 s</small></button><button class="btn gold lv" data-lvl="2">🙂 Normal<small>small breaths · tricky fakes</small></button><button class="btn gold lv" data-lvl="3">😈 Hard<small>tiny breaths · lots of fakes</small></button></div>
     <div class="lab">PLAY WITH FRIENDS</div>
     <div class="row"><button class="btn teal" id="bOnline">🌍 Play online</button></div>
     <div class="steps">
       <div><b>🙈</b>One player hides: pick an object from the painting and stand somewhere.</div>
-      <div><b>👀</b>The other has 3 taps to find it. Watch for the one that squishes and breathes!</div>
-      <div><b>🔥</b>Wrong tap? You get a clue: 🔥 hot · 🙂 warm · ❄️ cold.</div>
+      <div><b>👀</b>The other has 10 taps to find it — every wrong tap costs a point. Watch for the one that breathes!</div>
+      <div><b>🔥</b>First 3 wrong taps give a clue: 🔥 hot · 🙂 warm · ❄️ cold.</div>
     </div>
   </div>
 
@@ -406,9 +406,9 @@ function layoutScene(si, rnd, dense=0){
 }
 
 /* ================= HIDE IN THE PAINTING — game =================
-   Rounds alternate: one player HIDES (turns into a prop of the painting and picks a spot), the other SEEKS with 3 taps.
+   Rounds alternate: one player HIDES (turns into a prop of the painting and picks a spot), the other SEEKS with up to 10 taps.
    The hidden prop 'breathes' (squash + stretch, the tell) on a seeded schedule — the same on both screens online. Hider may WIGGLE (+1 if not found).
-   Found on tap 1/2/3 = seeker +3/+2/+1; not found = hider +2 (+1 per wiggle). 6 rounds (3 hides each). */
+   Seeker 5 points −1 per wrong tap; hider +1 per wrong tap (max 5), +5 (+1 per wiggle) if never found. 6 rounds (3 hides each). */
 const $ = id => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
 /* WHAT A LEVEL CHANGES when YOU seek (the computer hides): how often + how long + how strong the hider "breathes" (the tell, no eyes), seek time,
@@ -418,8 +418,9 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const SEEKV = { 1:{gap:[4,6],   first:[2,3.5],   dur:.7,  amp:.05,  rep:2, t:30, warm:true,  decoy:.3, bob:[1.2,2.2], fake:.25, dense:0},
                 2:{gap:[7,10],  first:[4,6.5],   dur:.5,  amp:.03,  rep:1, t:25, warm:true,  decoy:.8, bob:[.6,1.1],  fake:.55, dense:1},
                 3:{gap:[10,13], first:[6,9],     dur:.38, amp:.018, rep:1, t:22, warm:false, decoy:1,  bob:[.35,.7],  fake:.8,  dense:2} };
-const MOVES = 3;   // the hider may move this many OTHER things, so nobody can learn a painting by heart
-const ROUNDS = 6, HIDE_T = 25, SEEK_T = 25, TAPS = 3, WIG_MAX = 3, WIG_CD = 2.5, RES_T = 3.4;
+const MOVES = 3;
+const TAP_CD = .7, CLUES = 3, SEEK_MAX = 5;   // pause between taps · hot/cold clues only for the first taps · seeker's best score (−1 per wrong tap)   // the hider may move this many OTHER things, so nobody can learn a painting by heart
+const ROUNDS = 6, HIDE_T = 25, SEEK_T = 25, TAPS = 10, WIG_MAX = 3, WIG_CD = 2.5, RES_T = 3.4;
 function seeded(seed){ let s = seed>>>0; return () => { s = (s + 0x6D2B79F5)>>>0; let t = s; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14)>>>0) / 4294967296; }; }
 const store = { get:(k,d)=>{ try{ const v=localStorage.getItem("hide_"+k); return v===null?d:v; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem("hide_"+k, v); }catch(e){} } };
 
@@ -494,7 +495,8 @@ function hud(){
   $("rnd").textContent = `ROUND ${Math.min(G.r+1,ROUNDS)} / ${ROUNDS}`;
 }
 function setTimer(frac){ const b = $("tbar"); b.firstChild.style.transform = `scaleX(${Math.max(0,Math.min(1,frac))})`; b.classList.toggle("low", frac < .22); }
-function mags(){ const used = G.taps.length; $("mags").innerHTML = G.phase==="seek" ? Array.from({length:TAPS},(_,i)=>`<span class="${i<used?"used":""}">🔍</span>`).join("") : ""; }
+function mags(){ const used = G.taps.length, pts = Math.max(0, SEEK_MAX - used);
+  $("mags").innerHTML = G.phase==="seek" ? `<span title="Taps left">🔍 ${TAPS-used}</span><span class="mp${pts?"":" z"}" title="Points if you find it now">⭐ +${pts}</span>` : ""; }
 function msg(h){ $("msg").innerHTML = h; }
 function cover(on, t, p){ $("cover").classList.toggle("on", !!on); if(on){ $("cvT").textContent = t; $("cvP").innerHTML = p||""; } }
 function showRes(e, t, p){ $("resE").textContent = e; $("resT").textContent = t; $("resP").innerHTML = p; $("res").classList.add("on"); }
@@ -508,7 +510,7 @@ function newRound(){
   const cpuHides = G.mode==="cpu" && !iHide();
   G.V = SEEKV[cpuHides ? G.lvl : 2]; G.seekT = G.V.t;
   G.props = layoutScene(G.si, rnd, G.mode==="cpu" ? SEEKV[G.lvl].dense : 1);
-  G.hid = null; G.mv = []; G.move = {on:false, sel:null}; G.taps = []; G.wig = 0; G.wigAt = -9; G.res = null; G.ai = null;
+  G.hid = null; G.lastTap = -9; G.mv = []; G.move = {on:false, sel:null}; G.taps = []; G.wig = 0; G.wigAt = -9; G.res = null; G.ai = null;
   // blink schedule (the same on both screens: from the round seed)
   const V = G.V; G.blinks = []; let t = V.first[0] + rnd()*(V.first[1]-V.first[0]); while(t < G.seekT - .5){ G.blinks.push(t); t += V.gap[0] + rnd()*(V.gap[1]-V.gap[0]); }
   G.bi = 0;
@@ -614,7 +616,7 @@ function startSeek(){
     msg(`<b>${G.mode==="cpu"?"🤖 The computer is looking!":"👀 "+esc(G.names[3-G.me])+" is looking!"}</b><small>Stay still… or WIGGLE for +1 point (risky!)</small>`);
     if(G.mode==="cpu") cpuSeekStart();
   } else {
-    msg(`<b>🔍 Find the hidden one!</b><small>${G.mode!=="cpu" ? "Look for the one that breathes 🫁 — you have 3 taps" : ["","Easy: watch for a clear breath 🫁 — others sometimes fake it","Normal: small breaths 🫁 — others fake it too!","Hard: tiny rare breaths, lots of fakers · clues only HOT or COLD"][G.lvl]}</small>`);
+    msg(`<b>🔍 Find the hidden one!</b><small>${G.mode!=="cpu" ? "Look for the one that breathes 🫁 — 10 taps, each miss costs a point" : ["","Easy: watch for a clear breath 🫁 — others sometimes fake it","Normal: small breaths 🫁 — others fake it too!","Hard: tiny rare breaths, lots of fakers · clues only HOT or COLD"][G.lvl]}</small>`);
   }
 }
 function wigBtn(){ const left = WIG_MAX - G.wig; $("wigN").textContent = `(${left})`; $("bWig").disabled = left<=0 || now()-G.wigAt < WIG_CD || G.phase!=="seek"; }
@@ -627,7 +629,7 @@ function doWiggle(){
 }
 function seekTap(i){
   if(G.phase!=="seek" || G.taps.includes(i)) return;
-  G.taps.push(i); mags();
+  G.taps.push(i); G.lastTap = now(); mags();
   if(G.mode==="online" && !iHide()) net.send("tap",{r:G.r, i, n:G.taps.length});
   showTap(i);
   if(i==="h") return endSeek({found:true, n:G.taps.length});
@@ -640,8 +642,9 @@ function showTap(i){
   if(i==="h"){ SND.found(); const e = elOf("h"); e && (e.parentNode.appendChild(e), e.classList.add("found"));
     fx(`<circle class="boom" cx="${b.cx}" cy="${b.cy}" r="60" fill="none" stroke="#ffd35e" stroke-width="12"/><text class="hint" x="${b.cx}" y="${b.y0-20}" fill="#ffd35e">FOUND!</text>`, 2200); return; }
   SND.wrong(); const e = elOf(i); e && e.classList.add("no");
-  const [t, col] = BAND[band(i)];
   fx(`<path class="xmark" d="M${b.cx-18} ${b.cy-18} L${b.cx+18} ${b.cy+18} M${b.cx+18} ${b.cy-18} L${b.cx-18} ${b.cy+18}"/>`, 1e9);
+  if(G.taps.length > CLUES) return;   // clues only for the first taps — after that you're on your own
+  const [t, col] = BAND[band(i)];
   fx(`<circle class="ring" cx="${b.cx}" cy="${b.cy}" r="${Math.max(40,(b.x1-b.x0)/1.6)}" stroke="${col}"/><text class="hint" x="${b.cx}" y="${Math.max(50,b.y0-14)}" fill="${col}">${t}</text>`, 1700);
   if(G.ai) G.ai.hint(i, band(i));
 }
@@ -652,13 +655,14 @@ function endSeek(res){
   scoreRound(res);
 }
 function scoreRound(res){
-  const h = hiderOf(G.r), s = 3 - h; let pts, who;
-  if(res.found){ pts = 4 - res.n; who = s; } else { pts = 2 + (res.wig ?? G.wig); who = h; }
-  G.sc[who] += pts; hud();
+  // seeker: 5 points, −1 for every wrong tap · hider: +1 for every wrong tap (max 5), +5 more (and +1 per wiggle) if never found
+  const h = hiderOf(G.r), s = 3 - h, wig = res.wig ?? G.wig, wrong = res.found ? res.n - 1 : res.n;
+  const sp = res.found ? Math.max(0, SEEK_MAX - wrong) : 0, hp = Math.min(SEEK_MAX, wrong) + (res.found ? 0 : 5 + wig);
+  G.sc[s] += sp; G.sc[h] += hp; hud();
   if(!res.found){ const e = elOf("h"); e && (e.parentNode.appendChild(e), e.classList.add("found")); SND.safe(); }
-  const meWon = who === G.me, nm = esc(G.names[who]);
-  if(res.found) showRes("🔍", meWon ? "FOUND IT!" : "FOUND YOU!", `${meWon?"You":nm} found it on tap ${res.n} — <b>+${pts}</b> for ${meWon?"you":nm}`);
-  else showRes("😎", meWon ? "NOT FOUND!" : "MISSED!", `${meWon?"Nobody found you":"It was hiding right there"} — <b>+${pts}</b> for ${meWon?"you":nm}${(res.wig??G.wig)?` (${res.wig??G.wig} wiggle${(res.wig??G.wig)>1?"s":""})`:""}`);
+  const nm = k => k===G.me ? "you" : esc(G.names[k]), line = `<b>+${sp}</b> for ${nm(s)} · <b>+${hp}</b> for ${nm(h)}`;
+  if(res.found) showRes("🔍", s===G.me ? "FOUND IT!" : "FOUND YOU!", `Found on tap ${res.n} — ${line}`);
+  else showRes("😎", h===G.me ? "NOT FOUND!" : "MISSED!", `${h===G.me?"Nobody found you":"It was hiding right there"} — ${line}${wig?` (${wig} wiggle${wig>1?"s":""})`:""}`);
   msg(""); mags();
   const g = G.gid;
   setTimeout(()=>{ if(G.gid!==g) return; G.r++; if(G.r >= ROUNDS) matchOver(); else newRound(); }, RES_T*1000);
@@ -707,7 +711,7 @@ paint.addEventListener("pointerdown", e => {
   ac();
   const p = toScene(e);
   if(G.phase==="hide" && iHide()){ if(G.move.on) moveTap(p.x, p.y, e); else placeGhost(p.x, p.y); return; }
-  if(G.phase==="seek" && !iHide()){ const i = hitAt(p.x, p.y, e); if(i!==null) { SND.tap(); seekTap(i); } }
+  if(G.phase==="seek" && !iHide()){ if(now() - G.lastTap < TAP_CD) return; const i = hitAt(p.x, p.y, e); if(i!==null) { SND.tap(); seekTap(i); } }
 });
 
 /* ================= computer ================= */
@@ -759,7 +763,7 @@ function cpuSeekStart(){
         return Math.pow(w, G.lvl===3 ? 2.2 : 1); });
       let sum = ws.reduce((a,b)=>a+b,0), r = Math.random()*sum, k = 0; for(; k<ws.length-1; k++){ r -= ws[k]; if(r<=0) break; }
       const target = cands[k]; A.moving = true; magTo(target.p, ()=>{ A.moving = false; if(G.gid!==g || G.phase!=="seek") return; seekTap(target.i);
-        A.next = (now()-G.t0) + rr(...L.dt); if(A.next > G.seekT-1.5) A.next = G.seekT-1.5; });
+        A.next = (now()-G.t0) + rr(...L.dt) * (G.taps.length >= CLUES ? .7 : 1); if(A.next > G.seekT-1.5) A.next = G.seekT-1.5; });
     } };
 }
 /* the computer's magnifying glass glides to its pick */
