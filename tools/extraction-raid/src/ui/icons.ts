@@ -116,6 +116,9 @@ const crateIcon = (band: string, glow = '') => svg(`${glow ? `<circle cx="24" cy
   <rect x="5" y="8" width="38" height="8" rx="2.5" fill="${band}" stroke="#3a2a14" stroke-width="1.6"/>
   <rect x="20" y="8" width="8" height="33" fill="${band}" stroke="#3a2a14" stroke-width="1.3"/>
   <path d="M24 19 l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#fff7d0" stroke="#3a2a14" stroke-width=".9"/>`);
+ITEM_ICONS.scrap = svg(`<circle cx="20" cy="22" r="11" fill="#9aa3ab" stroke="#4a5058" stroke-width="2"/><circle cx="20" cy="22" r="4" fill="#4a5058"/>
+  ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * Math.PI * 2; return `<rect x="${(20 + Math.cos(a) * 12 - 2.5).toFixed(1)}" y="${(22 + Math.sin(a) * 12 - 2.5).toFixed(1)}" width="5" height="5" fill="#9aa3ab" stroke="#4a5058" stroke-width="1.2"/>`; }).join('')}
+  <rect x="27" y="28" width="15" height="8" rx="2" fill="#c98a4b" stroke="#6b4a28" stroke-width="1.5" transform="rotate(-25 34 32)"/><circle cx="36" cy="14" r="4" fill="#d6d0c4" stroke="#6b6458" stroke-width="1.5"/>`);
 ITEM_ICONS.crate_common = crateIcon('#8fb3cc');
 ITEM_ICONS.crate_rare = crateIcon('#4a90e2', '#4a90e2');
 ITEM_ICONS.crate_legendary = crateIcon('#f0a030', '#ffd36b');

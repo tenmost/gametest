@@ -210,7 +210,13 @@ export type LobbyAction =
   /** v1.171.0: throw an item away for good (stash or backpack; not equipped, not fixed). */
   | { type: 'discard'; from: LobbyRef }
   /** v1.171.0: throw away every Common-rarity weapon / armour piece lying in the stash. */
-  | { type: 'discardCommon' };
+  | { type: 'discardCommon' }
+  /** v1.172.0: break a weapon / armour piece into scrap parts (amount by rarity). */
+  | { type: 'scrap'; from: LobbyRef }
+  /** v1.172.0: scrap every Common weapon / armour piece in the stash at once. */
+  | { type: 'scrapCommon' }
+  /** v1.172.0: spend scrap parts at the workbench. */
+  | { type: 'craft'; recipe: string };
 
 const valid = (p: Profile, r: LobbyRef) =>
   r.kind === 'st' ? Number.isInteger(r.i) && r.i >= 0 && r.i < p.stash.length
@@ -290,6 +296,29 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       if (!n) { error = 'No Common weapons or armour in your stash'; break; }
       ok = true; break;
     }
+    case 'scrap': {
+      const st = valid(p, a.from) ? lget(p, a.from) : null;
+      if (!st || a.from.kind === 'eq' || !canScrap(st)) { error = 'Only weapons and armour can be scrapped'; break; }
+      lset(p, a.from, null);
+      const n = scrapValue(st);
+      if (addToStash(p.stash, 'scrap', n) < n) { error = 'No room in the stash for the parts'; break; }
+      ok = true; break;
+    }
+    case 'scrapCommon': {
+      let n = 0, parts = 0;
+      p.stash = p.stash.map((x) => { if (x && isCommonGear(x)) { n++; parts += scrapValue(x); return null; } return x; });
+      if (!n) { error = 'No Common weapons or armour in your stash'; break; }
+      if (addToStash(p.stash, 'scrap', parts) < parts) { error = 'No room in the stash for the parts'; break; }
+      ok = true; break;
+    }
+    case 'craft': {
+      const r = RECIPES.find((x) => x.id === a.recipe);
+      if (!r) break;
+      if (scrapCount(p) < r.cost) { error = `You need ${r.cost} scrap parts`; break; }
+      if (addToStash(p.stash, r.out, r.qty) < r.qty) { error = 'Stash is full'; break; }
+      takeScrap(p, r.cost);
+      ok = true; break;
+    }
     case 'assignQuick': {
       if (!Number.isInteger(a.index) || a.index < 0 || a.index >= p.loadout.quick.length) break;
       if (a.def !== null && !ITEMS[a.def]?.quick) { error = 'Only consumables go on the hotbar'; break; }
@@ -301,6 +330,25 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
   if (!ok) return fail(prev, error || 'Not allowed');
   // Partial "store" keeps whatever moved; total item count never changes.
   return { ok: true as const, profile: fitProfile(p) };
+}
+
+// ---- Scrapping + workbench (v1.172.0) ----
+/** Scrap parts per rarity. Exclusive boss gear counts by its rarity too. */
+export const SCRAP_VALUE: Record<string, number> = { common: 1, uncommon: 2, rare: 4, epic: 7, legendary: 12 };
+export const canScrap = (x: ItemStack) => !!ITEMS[x.def].equip && !ITEMS[x.def].fixed && ITEMS[x.def].category !== 'backpack';
+export const scrapValue = (x: ItemStack) => SCRAP_VALUE[x.rarity ?? ITEMS[x.def].rarity] ?? 1;
+/** Workbench recipes: scrap parts → supplies for the next raid. */
+export const RECIPES = [
+  { id: 'bandage', out: 'bandage', qty: 1, cost: 3, label: 'Bandage' },
+  { id: 'arrows', out: 'arrows', qty: 15, cost: 2, label: '15 arrows' },
+  { id: 'stones', out: 'stones', qty: 15, cost: 2, label: '15 stones' },
+];
+export const scrapCount = (p: Profile) => [...p.stash, ...p.loadout.backpack].reduce((n, x) => n + (x?.def === 'scrap' ? x.qty : 0), 0);
+function takeScrap(p: Profile, n: number) {
+  for (const arr of [p.stash, p.loadout.backpack]) for (let i = 0; i < arr.length && n > 0; i++) {
+    const x = arr[i]; if (x?.def !== 'scrap') continue;
+    const k = Math.min(n, x.qty); x.qty -= k; n -= k; if (!x.qty) arr[i] = null;
+  }
 }
 
 /** A generated Common weapon / armour piece (the bulk 'throw away all Common' button only takes these). */

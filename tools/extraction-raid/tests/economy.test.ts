@@ -1,4 +1,4 @@
-import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, stashOver, isCommonGear, type Profile } from '../src/meta/economy';
+import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, stashOver, isCommonGear, scrapCount, type Profile } from '../src/meta/economy';
 import { ECONOMY } from '../src/sim/config';
 import { rollItem } from '../src/sim/itemGen';
 import { makeRng } from '../src/sim/rng';
@@ -104,4 +104,23 @@ ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, 
   const r2 = lobbyAction(r1.profile, { type: 'discardCommon' });
   ok(r2.ok && r2.profile.stash.filter(Boolean).length === 59 - nCommon && !r2.profile.stash.some((x: any) => x && isCommonGear(x)), `throw away all Common removes ${nCommon} common pieces, keeps the rest`);
   ok(r2.profile.stash.length >= 20 && (stashOver(r2.profile) === 0) === (r2.profile.stash.length === 20), `stash shrinks back toward its real size once items are gone (${r2.profile.stash.length} slots, over ${stashOver(r2.profile)})`);
+}
+
+// ---- v1.172.0: scrap gear into parts, spend parts at the workbench ----
+{
+  const rng = makeRng(5);
+  let q: any = newProfile();
+  q.stash[0] = rollItem('axe', 'rare', rng); q.stash[1] = rollItem('wood_helmet', 'common', rng); q.stash[2] = rollItem('wood_armor', 'common', rng);
+  q = stripCurrency(q);
+  const a = lobbyAction(q, { type: 'scrap', from: { kind: 'st', i: 0 } } as any);
+  ok(a.ok && scrapCount(a.profile) === 4 && !a.profile.stash.some((x: any) => x?.def === 'axe'), `scrapping a Rare axe gives 4 parts (${a.ok && scrapCount(a.profile)})`);
+  const b = lobbyAction(a.profile, { type: 'scrapCommon' } as any);
+  ok(b.ok && scrapCount(b.profile) === 6, `scrap all Common adds 1 part per piece (${b.ok && scrapCount(b.profile)})`);
+  const c = lobbyAction(b.profile, { type: 'craft', recipe: 'bandage' } as any);
+  const band = (pp: any) => pp.stash.reduce((n: number, x: any) => n + (x?.def === 'bandage' ? x.qty : 0), 0);
+  ok(c.ok && scrapCount(c.profile) === 3 && band(c.profile) === band(b.profile) + 1, 'a bandage costs 3 parts');
+  const d = lobbyAction(c.profile, { type: 'craft', recipe: 'arrows' } as any);
+  ok(d.ok && scrapCount(d.profile) === 1, '15 arrows cost 2 parts');
+  ok(!lobbyAction(d.profile, { type: 'craft', recipe: 'bandage' } as any).ok, 'not enough parts → refused, nothing lost');
+  ok(!lobbyAction(d.profile, { type: 'scrap', from: { kind: 'eq', slot: 'backpack' } } as any).ok, 'equipped gear and the backpack can\'t be scrapped');
 }

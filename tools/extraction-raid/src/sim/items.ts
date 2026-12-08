@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material',
 };
 
 export interface ItemDef {
@@ -169,6 +169,9 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Open it in your stash for one random weapon (Uncommon or better).' }),
   crate_armor: def({ id: 'crate_armor', name: 'Armor Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#6d8a4a', shape: 'crate', rarity: 'rare',
     description: 'Open it in your stash for one body armour and one helmet (Uncommon or better).' }),
+  // v1.172.0: what you get when you scrap gear in the stash; spent at the camp workbench.
+  scrap: def({ id: 'scrap', name: 'Scrap parts', short: 'SCR', category: 'material', maxStack: 99, color: '#b9b2a6', shape: 'box',
+    description: 'Screws, plates and straps from scrapped gear. Spend them at the workbench in your stash for bandages, arrows and stones.' }),
   circuit: def({ id: 'circuit', name: 'Circuit board', short: 'PCB', category: 'valuable', maxStack: 1, color: '#2ecc71', shape: 'box', w: 2, rarity: 'uncommon',
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
 };

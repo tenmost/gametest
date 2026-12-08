@@ -2,7 +2,7 @@ import { openAccountPage } from '../meta/account';
 // Main lobby: Play (character + loadout + Enter Raid), Stash, Statistics, Settings.
 // The lobby never edits the profile itself: every change goes through the ProfileService.
 import type { LobbyAction, LobbyRef, Profile } from '../meta/economy';
-import { isCommonGear, lget, refKeyL, stashOver } from '../meta/economy';
+import { RECIPES, canScrap, isCommonGear, lget, refKeyL, scrapCount, scrapValue, stashOver } from '../meta/economy';
 import type { ProfileService } from '../meta/ProfileService';
 import { ECONOMY, EXTRACT_TYPES, RAID } from '../sim/config';
 import { EQUIP_SLOTS, QUICK_SLOTS } from '../sim/inventory';
@@ -66,6 +66,7 @@ export class Lobby {
   el: HTMLDivElement;
   private section: Section = 'play';
   private confirmDiscard = '';
+  private confirmScrap = '';
   private confirmCommon = false;
   private selected: Sel | null = null;
   private placing = false;
@@ -254,18 +255,27 @@ export class Lobby {
           <h3>Stash <span class="cap">${used} / ${stashSizeOf(p.tasks)} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span></h3>
           ${this.overWarn(p)}
           <div class="lb-grid st">${p.stash.map((_, i) => this.slot(p, { kind: 'st', i })).join('')}</div>
+          ${this.workbench(p)}
           <p class="lb-hint">${matchMedia('(pointer: coarse)').matches ? 'Tap an item for options. Move, then tap a slot to place it.' : 'Drag items between stash, backpack and equipment. Double-click to equip or unequip. Drop consumables on the hotbar.'}</p>
         </div>
         ${this.renderCtx(p)}
       </section>`;
   }
 
+  /** v1.172.0: spend scrap parts on supplies. */
+  private workbench(p: Profile) {
+    const n = scrapCount(p);
+    const rec = RECIPES.map((r) => `<button class="ib wb-r" data-act="craft" data-recipe="${r.id}"${n < r.cost ? ' disabled' : ''}><i>${itemIcon(r.out)}</i><span>${r.label}</span><b>${r.cost} ⚙</b></button>`).join('');
+    return `<div class="wb"><div class="wb-h"><i>${itemIcon('scrap')}</i><b>Workbench</b><span>${n} scrap part${n === 1 ? '' : 's'}</span></div>
+      <div class="wb-rs">${rec}</div><p class="wb-n">Scrap weapons and armour you don't need (select an item → ♻ Scrap). Common gives 1 part, Uncommon 2, Rare 4, Epic 7, Legendary 12.</p></div>`;
+  }
+
   /** v1.171.0: an old save can hold more items than the stash has room for — say so and offer a quick clean-up. */
   private overWarn(p: Profile) {
     const over = stashOver(p), size = stashSizeOf(p.tasks), common = p.stash.filter((x) => x && isCommonGear(x)).length;
     if (!over) return '';
-    return `<div class="st-over"><b>⚠ Your stash is over its limit: ${over} item${over > 1 ? 's' : ''} too many</b><span>Your stash has room for ${size}. Throw away items you don't need (select an item → 🗑 Throw away) until it fits. Loot you bring home can't go in while it's full.</span>
-      ${common ? `<button class="ib warn" data-act="discard-common">${this.confirmCommon ? `Tap again: throw away ${common} Common item${common > 1 ? 's' : ''} for good` : `🗑 Throw away all Common weapons & armour (${common})`}</button>` : ''}</div>`;
+    return `<div class="st-over"><b>⚠ Your stash is over its limit: ${over} item${over > 1 ? 's' : ''} too many</b><span>Your stash has room for ${size}. Scrap or throw away items you don't need (select an item → ♻ Scrap) until it fits. Loot you bring home can't go in while it's full.</span>
+      ${common ? `<button class="ib ok" data-act="scrap-common">${this.confirmCommon ? `Tap again: scrap ${common} Common item${common > 1 ? 's' : ''} into parts` : `♻ Scrap all Common weapons & armour (${common})`}</button>` : ''}</div>`;
   }
 
   private renderCtx(p: Profile) {
@@ -291,6 +301,7 @@ export class Lobby {
         ${b('quick', 'Add to hotbar', k !== 'q' && !!d.quick && !onBar)}
         ${b('unquick', 'Remove from hotbar', k === 'q' || (!!d.quick && onBar && k === 'bp'))}
         ${b('move', this.placing ? 'Tap where…' : 'Move', k !== 'q' && !d.fixed, this.placing ? 'on' : '')}
+        ${b('scrap', this.confirmScrap === selKey(sel) ? `♻ Tap again: scrap for ${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts` : `♻ Scrap (+${k !== 'q' && lget(p, sel) ? scrapValue(lget(p, sel)!) : 0} parts)`, (k === 'st' || k === 'bp') && !!lget(p, sel) && canScrap(lget(p, sel)!), 'ok')}
         ${b('discard', this.confirmDiscard === selKey(sel) ? '🗑 Tap again: gone for good' : '🗑 Throw away', (k === 'st' || k === 'bp') && !d.fixed, 'warn')}
       </div></div>`;
   }
@@ -519,6 +530,13 @@ export class Lobby {
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
     if (act === 'mode') { const md = (t.closest('[data-mode]') as HTMLElement).dataset.mode; try { localStorage.setItem('ext_mode', md === 'online' ? 'online' : 'solo'); } catch { /* */ } this.refreshMM(); return; }
+    if (act === 'scrap-common') {
+      if (!this.confirmCommon) { this.confirmCommon = true; this.render(); return; }
+      this.confirmCommon = false; this.selected = null;
+      this.act({ type: 'scrapCommon' } as LobbyAction);
+      return;
+    }
+    if (act === 'craft') { this.act({ type: 'craft', recipe: (t.closest('[data-recipe]') as HTMLElement).dataset.recipe! } as LobbyAction); return; }
     if (act === 'discard-common') {
       if (!this.confirmCommon) { this.confirmCommon = true; this.render(); return; }
       this.confirmCommon = false; this.selected = null;
@@ -562,6 +580,13 @@ export class Lobby {
       return;
     }
     if (act === 'unquick' && st) { const i = this.p().loadout.quick.indexOf(st.def); if (i >= 0) this.act({ type: 'assignQuick', index: i, def: null }); return; }
+    if (act === 'scrap' && st) {
+      const key = selKey(sel);
+      if (this.confirmScrap !== key) { this.confirmScrap = key; this.refreshSel(); return; }
+      this.confirmScrap = ''; this.selected = null;
+      this.act({ type: 'scrap', from: sel } as LobbyAction);
+      return;
+    }
     if (act === 'discard' && st) {
       const key = selKey(sel);
       if (this.confirmDiscard !== key) { this.confirmDiscard = key; this.refreshSel(); return; }

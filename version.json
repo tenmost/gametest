@@ -1,6 +1,18 @@
 {
-  "current": "1.171.0",
+  "current": "1.172.0",
   "releases": [
+    {
+      "v": "1.172.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Scrap and workbench",
+      "new": [
+        "Scrap weapons and armour you do not need: select an item in your stash and press Scrap (tap twice). Common gives 1 scrap part, Uncommon 2, Rare 4, Epic 7, Legendary 12.",
+        "New workbench under your stash: turn scrap parts into bandages (3 parts), 15 arrows (2) or 15 stones (2) to take into your next raid.",
+        "The over-full stash warning now offers Scrap all Common weapons and armour, so a full stash turns into useful parts."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.171.0",
       "game": "extraction-raid",

@@ -99,6 +99,6 @@ export const ECONOMY = {
   /** Given for free whenever a player would enter a raid without any weapon. */
   freeMelee: 'axe',
   /** Item types that count as extraction rewards and go to the stash. Ammo and keys are raid-only. */
-  persistentCategories: ['weapon', 'armor', 'helmet', 'medical'] as string[], // bandages are kept too
+  persistentCategories: ['weapon', 'armor', 'helmet', 'medical', 'material'] as string[], // bandages are kept too
 };
 
