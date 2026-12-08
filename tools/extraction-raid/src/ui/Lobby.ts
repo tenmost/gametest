@@ -459,7 +459,8 @@ export class Lobby {
       <span class="lb-note">The whole game switches at once. The website keeps its own language.</span>`;
     else if (this.setTab === 'audio') pane = `
       <h3>Audio</h3>
-      <label class="lb-set"><span>Sound volume <b>${Math.round((st.volume ?? 0.8) * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${st.volume ?? 0.8}" data-set="volume"></label>
+      <label class="lb-set"><span>🎵 Music <b>${Math.round((st.music ?? 0.8) * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${st.music ?? 0.8}" data-set="music"></label>
+      <label class="lb-set"><span>🔊 Sound effects <b>${Math.round((st.volume ?? 0.8) * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${st.volume ?? 0.8}" data-set="volume"></label>
       <label class="lb-set lb-check"><input type="checkbox" ${st.voices !== false ? 'checked' : ''} data-set="voices"><span>Monster sounds (boss growls and the odd enemy laugh)</span></label>`;
     else if (this.setTab === 'video') pane = `
       <h3>Video</h3>
@@ -622,11 +623,12 @@ export class Lobby {
     if (k === 'showFps') s.showFps = t.checked;
     if (k === 'graphics') s.graphics = t.value as typeof s.graphics;
     if (k === 'volume') s.volume = +t.value;
+    if (k === 'music') s.music = +t.value;
     if (k === 'voices') s.voices = t.checked;
     this.svc.saveSettings(s);
     this.onSettings(s);
     if (k === 'sensitivity') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${s.sensitivity.toFixed(2)}×`; }
-    if (k === 'volume') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${Math.round(s.volume! * 100)}%`; }
+    if (k === 'volume' || k === 'music') { const b = t.parentElement?.querySelector('b'); if (b) b.textContent = `${Math.round(s[k]! * 100)}%`; }
   }
 
   private selAt(el: HTMLElement | null): Sel | null {

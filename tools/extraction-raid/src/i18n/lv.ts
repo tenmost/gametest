@@ -260,6 +260,8 @@ export const LV: Dict = {
   'Story': 'Stāsts',
   'Profile': 'Profils',
   'Sound volume': 'Skaļums',
+  'Music': 'Mūzika',
+  'Sound effects': 'Skaņas efekti',
   'Monster sounds (boss growls and the odd enemy laugh)': 'Briesmoņu skaņas (bosu rūkšana un kāds ienaidnieka smiekls)',
   'Graphics': 'Grafika',
   'Auto (recommended)': 'Automātiski (ieteicams)',

@@ -140,7 +140,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let audio: AudioDirector | null = null;
   const applySettings = () => {
     const st = profiles.get().settings;
-    sound.setVolume(st.volume ?? 0.8); sound.voicesOn = st.voices !== false;
+    sound.setVolume(st.volume ?? 0.8); sound.setMusicVolume(st.music ?? 0.8); sound.voicesOn = st.voices !== false;
     input.sens = st.sensitivity;
     document.getElementById('fps')!.style.display = st.showFps ? '' : 'none';
     prewarmEnvTextures(quality()); // paint the warehouse + surroundings textures in idle time while the player is in the lobby
@@ -164,7 +164,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   applySettings();
   lobby.onSettings = applySettings;
   lobby.onCustomizeHud = () => editHud(() => lobby.render());
-  lobby.onIntro = () => { playIntro({ volume: profiles.get().settings.volume ?? 0.8 }); };
+  lobby.onIntro = () => { playIntro({ volume: profiles.get().settings.music ?? 0.8 }); };
 
   // ---- Raid-scoped objects (replaced on every new raid) ----
   let session: (Session & { names?: Map<number, string> }) | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;

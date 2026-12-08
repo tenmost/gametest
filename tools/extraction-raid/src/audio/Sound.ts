@@ -28,6 +28,9 @@ export class Sound implements SoundSink {
   private L = { x: 0, y: 0, z: 0, yaw: 0 };
   private live = 0; // sounds playing (cap so a big fight can't pile up hundreds of nodes)
   private volume = 0.8;
+  /** Music volume 0–1 (v1.192.0): its own slider, separate from the sound-effects volume. */
+  private musicVol = 0.8;
+  private musicBus: GainNode | null = null;
   private bufs: Partial<Record<Sheet, AudioBuffer>> = {};
   private raw: Partial<Record<Sheet, Promise<ArrayBuffer | null>>> = {};
   /** v1.137.0 (Dainis's test): ONE short concrete step (sfx/step.wav) for every footstep on every surface. */
@@ -78,6 +81,7 @@ export class Sound implements SoundSink {
       comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
       this.master = ctx.createGain(); this.master.gain.value = this.volume;
       this.master.connect(comp); comp.connect(ctx.destination);
+      this.musicBus = ctx.createGain(); this.musicBus.gain.value = this.musicVol; this.musicBus.connect(comp);
       this.bus = ctx.createGain(); this.bus.connect(this.master);
       const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -148,7 +152,7 @@ export class Sound implements SoundSink {
     if (this.music || !c || !this.master) return;
     const a = new Audio(this.musicUrl ?? `${this.base}lobby-music.mp3?v=1`); a.loop = true; a.preload = 'auto';
     this.music = a;
-    try { this.musicGain = c.createGain(); this.musicGain.gain.value = 0; c.createMediaElementSource(a).connect(this.musicGain); this.musicGain.connect(this.master); }
+    try { this.musicGain = c.createGain(); this.musicGain.gain.value = 0; c.createMediaElementSource(a).connect(this.musicGain); this.musicGain.connect(this.musicBus ?? this.master); }
     catch { this.musicGain = null; }
   }
   /** Call inside a tap when the music must start LATER (after the story intro): iPhones only let a media element
@@ -171,7 +175,7 @@ export class Sound implements SoundSink {
       if (p) p.then(() => {}, () => { this.musicOn = false; }); // blocked until the next click → unlock() tries again
       this.musicOn = true;
       if (this.musicGain) { const g = this.musicGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(Sound.MUSIC_VOL, t + (this.musicFirst ? 0.35 : 1.6)); this.musicFirst = false; }
-      else this.music!.volume = Sound.MUSIC_VOL * this.volume;
+      else this.music!.volume = Sound.MUSIC_VOL * this.musicVol;
     } else {
       this.musicOn = false;
       const FADE = 0.7; // quick, but a fade — never a hard cut
@@ -197,6 +201,11 @@ export class Sound implements SoundSink {
     return out.getChannelData(0);
   }
   private offline = false;
+  setMusicVolume(v: number) {
+    this.musicVol = Math.max(0, Math.min(1, v));
+    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(this.musicVol, this.ctx.currentTime, 0.05);
+    else if (this.music && this.musicOn && !this.musicGain) this.music.volume = Sound.MUSIC_VOL * this.musicVol;
+  }
   setVolume(v: number) { this.volume = Math.max(0, Math.min(1, v)); if (this.master) this.master.gain.value = this.volume; }
   /**
    * The raid is over (v1.161.0 fix — the wind kept blowing in the stash): fade out and cut off the raid bus, which
