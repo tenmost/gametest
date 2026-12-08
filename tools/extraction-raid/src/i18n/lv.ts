@@ -43,7 +43,7 @@ export const LV: Dict = {
   // ------------------------------------------------------------ start screen, update bar, AFK
   'Loot · Fight · Get out alive': 'Vāc · Cīnies · Izkļūsti dzīvs',
   'Starting…': 'Sāk…',
-  '▶ TAP TO PLAY': '▶ PIESKARIES, LAI SPĒLĒTU',
+  '▶ TAP TO PLAY': '▶ SPĒLĒT',
   'Sound on — the camp music starts when you tap': 'Skaņa ieslēgta — nometnes mūzika sāksies, kad pieskarsies',
   'Checking your joyjoy.gg account…': 'Pārbauda tavu joyjoy.gg kontu…',
   "Loading {}'s profile…": 'Ielādē spēlētāja {} profilu…',

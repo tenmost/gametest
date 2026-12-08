@@ -3,6 +3,8 @@
 // steps it waits for (account + profile, lobby picture, lobby music downloaded, the 3D character ready).
 // Then a big ▶ TAP TO PLAY: browsers only allow sound after a tap, so that tap starts the music at once
 // and opens the lobby (or the story intro first, on the first launch).
+import { LANGS, lang, setLang, type LangId } from '../i18n';
+
 const CSS = `
 #start { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; color: #fbf0d8; overflow: hidden;
   background: #120c07; font: 15px/1.3 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; transition: opacity .45s ease; }
@@ -23,6 +25,15 @@ const CSS = `
 #start.ready .st-bar, #start.ready .st-msg { display: none; }
 #start .st-hint { margin-top: 14px; font-size: 12px; color: #d9c7a5; display: none; }
 #start.ready .st-hint { display: block; }
+#start .st-lang { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 2;
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgba(20,13,7,.82); border: 2px solid #b98c4c; }
+#start .st-lang > span { font-size: 20px; line-height: 1; }
+#start .st-lang button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 12px 5px 6px; border-radius: 10px; cursor: pointer;
+  border: 2px solid transparent; background: transparent; color: #e9dcc2; font: 600 15px system-ui, sans-serif; }
+#start .st-lang button i { display: block; width: 42px; height: 28px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 2px rgba(0,0,0,.5); }
+#start .st-lang button i svg { display: block; width: 100%; height: 100%; }
+#start .st-lang button.on { background: linear-gradient(#8a6436, #5a3e21); border-color: #ffd98a; color: #ffe9b8; }
+@media (max-width: 560px), (max-height: 420px) { #start .st-lang button b { display: none; } #start .st-lang button { padding: 5px; } }
 @keyframes stPulse { 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { #start .st-go { animation: none; } }
 `;
@@ -42,7 +53,8 @@ export class StartScreen {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const small = Math.min(innerWidth, innerHeight * 16 / 9) <= 1000 || innerHeight <= 560;
     const el = document.createElement('div'); el.id = 'start';
-    el.innerHTML = `<div class="st-bg" style="background-image:url('lobby-bg${small ? '-s' : ''}.jpg')"></div>
+    const flags = LANGS.map((l) => `<button type="button" data-lang="${l.id}" title="${l.name}" aria-label="${l.name}"><i>${l.flag}</i><b>${l.name}</b></button>`).join('');
+    el.innerHTML = `<div class="st-lang" data-noi18n><span aria-hidden="true">🌐</span>${flags}</div><div class="st-bg" style="background-image:url('lobby-bg${small ? '-s' : ''}.jpg')"></div>
       <div class="st-box"><h1><img class="st-logo" src="logo.webp?v=3" alt="Fallscar"></h1><p class="st-sub">Loot · Fight · Get out alive</p>
         <div class="st-bar"><div class="st-fill"></div></div><div class="st-msg">Starting…</div>
         <button class="st-go" type="button">▶ TAP TO PLAY</button>
@@ -50,6 +62,13 @@ export class StartScreen {
     document.body.appendChild(el);
     this.el = el;
     this.fill = el.querySelector('.st-fill')!; this.msg = el.querySelector('.st-msg')!;
+    const paintLang = () => el.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang()));
+    paintLang();
+    el.querySelector('.st-lang')!.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('[data-lang]') as HTMLElement | null;
+      if (!b) return;
+      e.stopPropagation(); setLang(b.dataset.lang as LangId); paintLang();
+    });
     this.tapped = new Promise((r) => { this.resolveTap = r; });
     const go = (e: Event) => { if (!el.classList.contains('ready')) return; e.preventDefault(); this.onTap(); this.resolveTap(); this.hide(); };
     el.querySelector('.st-go')!.addEventListener('click', go);
