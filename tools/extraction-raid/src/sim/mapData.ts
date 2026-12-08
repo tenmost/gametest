@@ -22,6 +22,8 @@ export type BoxKind =
   | 'container' | 'shipping' | 'barrier' | 'berm' | 'car' | 'bed' | 'rack' | 'extractWall' | 'bunker'
   /** dense foliage (a big bush): blocks sight (AI), not movement or shots */
   | 'foliage'
+  /** see-through cordon tape (v1.180.0): blocks walking + jumping, NOT shots or sight */
+  | 'tape'
   | 'stairs' | 'platform' | 'scaffold' | 'hidden' // hidden = collision only (inside the exit ramp), never drawn
   | 'prop'; // outdoor district props (vehicles, lamp posts, bins, trolleys, barriers): collision only, drawn by render/district
 export type LootTier = 'low' | 'mid' | 'high';
@@ -45,7 +47,9 @@ export type AnchorKind = 'scavenger' | 'bandit' | 'elite' | 'miniboss' | 'boss';
 export interface AiAnchor { kind: AnchorKind; pos: V3; area: string }
 export interface Rect { min: V3; max: V3 }
 /** Guard area. With `rect` the area is that rectangle (minus `exclude`), otherwise a circle. */
-export interface Territory { center: V3; radius: number; rect?: Rect; exclude?: Rect[] }
+export interface Territory { center: V3; radius: number; rect?: Rect; exclude?: Rect[];
+  /** v1.180.0: how far (m) its enemies may chase a player OUTSIDE the area before giving up (0 / absent = never leave) */
+  pursue?: number }
 /** Inclined shipping container (visual): rises along +z from (z0, y0) to (z1, y1). Collision is in `boxes`. */
 export interface Ramp { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number; h: number }
 export interface MapData {
@@ -532,12 +536,12 @@ export function buildRaidMap(): MapData {
     shop: { center: P(61, 218.5), radius: 15 },
     warehouse: { center: P(300, 218.5), radius: 15 },
     crash: { center: v3((crash.area.min.x + crash.area.max.x) / 2, 0, (crash.area.min.z + crash.area.max.z) / 2), radius: 26,
-      rect: { min: v3(crash.area.min.x - 1.5, 0, crash.area.min.z - 1.5), max: v3(crash.area.max.x, 0, crash.area.max.z + 1) } },
+      rect: { min: v3(crash.area.min.x - 1.5, 0, crash.area.min.z - 1.5), max: v3(crash.area.max.x, 0, crash.area.max.z + 1) }, pursue: 22 },
     garage: { center: v3((garage.area.min.x + garage.area.max.x) / 2, 0, (garage.area.min.z + garage.area.max.z) / 2), radius: 24,
-      rect: { min: v3(garage.area.min.x - 1, 0, garage.area.min.z - 1), max: v3(garage.area.max.x, 0, garage.area.max.z + 1) } },
+      rect: { min: v3(garage.area.min.x - 1, 0, garage.area.min.z - 1), max: v3(garage.area.max.x, 0, garage.area.max.z + 1) }, pursue: 24 },
     military: { center: v3((military.area.min.x + military.area.max.x) / 2, 0, (military.area.min.z + military.area.max.z) / 2), radius: 34,
       rect: { min: v3(military.area.min.x, 0, military.area.min.z), max: v3(military.area.max.x, 0, military.area.max.z) } },
-    construction: { center: v3(-60, 0, -63), radius: 26, rect: construction.area, exclude: [construction.areaCut] },
+    construction: { center: v3(-60, 0, -63), radius: 26, rect: construction.area, exclude: [construction.areaCut], pursue: 20 },
   };
 
   // ---- City vegetation (v1.125.0): trees in natural groups on the grass; trunks are solid (render/vegetation)

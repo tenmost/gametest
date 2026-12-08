@@ -124,7 +124,12 @@ export const ENEMY_SPAWN = {
   outdoors: false,
   scavengers: 10,
   bandits: 6,
-  crashScavengers: 5, // UFO crash site (always on)
+  crashScavengers: 4, // UFO crash site (always on; 5 → 4 in v1.180.0 for the road patrols)
+  /** v1.180.0 (Dainis: "they never leave their spots"): pairs walking up and down the roads (front road, east road +
+   *  north branch, west road). Each = [kind, kind]; set [] to switch the patrols off. */
+  roadPatrols: [['scavenger', 'scavenger'], ['bandit', 'scavenger'], ['bandit', 'bandit']] as [EnemyKind, EnemyKind][],
+  /** how far a road patrol may chase you off its road (m) */
+  patrolPursue: 26,
   garageScavengers: 2, // abandoned repair garage (always on)
   garageGuards: 2, // bandits guarding the garage for its boss (always on)
   militaryBoss: true, // The Commander (a Brute) in the military base yard (v1.158.0, always on)

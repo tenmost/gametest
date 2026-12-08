@@ -7,7 +7,8 @@ import { makeRng } from '../src/sim/rng';
 import { ARMOR_LIMITS } from '../src/sim/lootConfig';
 import { newStack, ITEMS } from '../src/sim/items';
 import { ENEMY_SPAWN, ENEMY_TYPES, TERRITORY } from '../src/sim/ai/enemyConfig';
-ENEMY_SPAWN.outdoors = true; // outdoor patrols are switched off in the game for now; their AI stays tested here
+ENEMY_SPAWN.outdoors = true;
+ENEMY_SPAWN.roadPatrols = []; // v1.180.0 road patrols are tested in patrol.test.ts // outdoor patrols are switched off in the game for now; their AI stays tested here
 import type { Enemy } from '../src/sim/ai/EnemySystem';
 import { worth } from './lootWorth';
 let seq = 0;

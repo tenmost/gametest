@@ -1,3 +1,5 @@
+import { ENEMY_SPAWN } from '../src/sim/ai/enemyConfig';
+ENEMY_SPAWN.roadPatrols = []; // keep road patrols out of the footstep scenarios
 // Sound director (v1.134.0): recorded footsteps per surface for players + enemies (cadence, distance, heavy boss
 // steps), the kept effects (axe swing + axe hits, crate knocks, both shooters), boss growls and a RARE enemy laugh.
 // Runs the real World with a fake sound sink that records what would be played.

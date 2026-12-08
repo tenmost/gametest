@@ -1,6 +1,20 @@
 {
-  "current": "1.179.0",
+  "current": "1.180.0",
   "releases": [
+    {
+      "v": "1.180.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Road patrols + smarter area guards",
+      "new": [
+        "Enemy patrols now walk the roads in pairs: along the front road, the east road up to Warehouse 2, and the west road",
+        "Enemies at the garage, petrol station and construction site now come out after you if you shoot them from the road, then give up and go home if you run far enough"
+      ],
+      "fixed": [
+        "The yellow police tape at the petrol station no longer stops your arrows and stones. You still cannot walk or jump through it",
+        "Phones: enemies far away in the fog are no longer drawn, so the game runs smoother"
+      ]
+    },
     {
       "v": "1.179.0",
       "game": "extraction-raid",

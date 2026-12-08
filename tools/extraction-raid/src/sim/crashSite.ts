@@ -147,8 +147,9 @@ export function buildCrashSite(hw: number): CrashSite {
   for (const r of rub) if (r.s > 0.6) boxes.push(B(r.x - r.s * 0.6, 0, r.z - r.s * 0.6, r.x + r.s * 0.6, r.s * 0.7, r.z + r.s * 0.6));
   for (const v of vehicles) boxes.push(...vehicleBoxes(v));
   for (const p of props) boxes.push(...propBoxes(p));
-  // tape: a see-through but solid line (too high to jump) — players use the openings
-  for (const [x0, z0, x1, z1] of tape) boxes.push(B(x0 - 0.08, 0, z0 - 0.08, x1 + 0.08, 2.6, z1 + 0.08, 'hidden'));
+  // tape: you can't walk or jump through it (use the openings), but shots and eyes go straight through (v1.180.0,
+  // Dainis: it was an invisible wall for arrows)
+  for (const [x0, z0, x1, z1] of tape) boxes.push(B(x0 - 0.08, 0, z0 - 0.08, x1 + 0.08, 2.6, z1 + 0.08, 'tape'));
   boxes.push(...camp.boxes);
 
   const scav = [v3(52, 0, 24.5), v3(56.5, 0, 36.3), v3(67.2, 0, 16.6), v3(74.6, 0, 33.2), v3(49.2, 0, 13.4)];

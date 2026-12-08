@@ -69,7 +69,7 @@ export class Minimap {
       rect(F.bossRoom, 'rgba(150,70,60,0.75)');
       rect(F.office, 'rgba(96,140,130,0.8)');
       for (const b of m.boxes) {
-        if (b.kind === 'hidden' || b.kind === 'container' || b.kind === 'floor') continue;
+        if (b.kind === 'hidden' || b.kind === 'tape' || b.kind === 'container' || b.kind === 'floor') continue;
         g.fillStyle = b.kind === 'building' || b.kind === 'wall' ? 'rgba(210,206,196,0.95)' : b.kind === 'shipping' ? 'rgba(80,150,190,0.95)' : 'rgba(60,62,66,0.95)';
         g.fillRect(f.toX(b.min.x), f.toY(b.max.z), Math.max(1, (b.max.x - b.min.x) * f.s), Math.max(1, (b.max.z - b.min.z) * f.s));
       }

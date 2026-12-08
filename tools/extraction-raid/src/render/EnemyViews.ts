@@ -19,6 +19,8 @@ export class EnemyViews {
   private views = new Map<number, View>();
   private ringMat: any; private barBg: any; private barFg: any; private barFgBoss: any;
   private n = 0;
+  /** v1.180.0: draw distance (phones: Low 85 m, Medium 115 m, High 150 m) — past it the fog hides them anyway. */
+  far = 150;
 
   constructor(private scene: any, private world: World, private keyLight?: any) {
     const BB = B();
@@ -79,7 +81,7 @@ export class EnemyViews {
       if (!v) continue;
       const ch = v.ch, root = ch.rig.root;
       const dist = Math.hypot(e.pos.x - cam.x, e.pos.z - cam.z);
-      const visible = dist < 150 && (!seen || seen(e));
+      const visible = dist < this.far && (!seen || seen(e));
       ch.setEnabled(visible);
       const dead = e.state === 'dead';
       if (!visible) { v.ring.setEnabled(false); v.bar.setEnabled(false); v.acc = Math.min(0.1, v.acc + dt); continue; }

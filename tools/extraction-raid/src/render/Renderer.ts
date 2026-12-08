@@ -136,6 +136,7 @@ export class Renderer {
     this.breaks = new BreakableView(this.scene, world, this.quality);
     for (const t of world.targets) this.buildTarget(t.id);
     this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
+    this.enemyViews.far = this.quality === 0 ? 85 : this.quality === 1 ? 115 : 150;
     this.playerViews = new PlayerViews(this.scene, world, localId, nameOf, this.keyLight);
     // Surrounding city + sky (built last: the sky's material sorts last, so it only fills uncovered pixels).
     if (!dungeon) this.surroundings = new Surroundings(scene, world.map.size, quality);
@@ -183,12 +184,12 @@ export class Renderer {
     const colors: Record<BoxKind, string> = {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
-      berm: '#76705f', foliage: '#4a7a3a', car: '#3d5a80', bed: '#d8d8d0', rack: '#5b6470', extractWall: '#7e8c6d', bunker: '#6e7368',
+      berm: '#76705f', foliage: '#4a7a3a', tape: '#e8c020', car: '#3d5a80', bed: '#d8d8d0', rack: '#5b6470', extractWall: '#7e8c6d', bunker: '#6e7368',
       stairs: '#c9a227', platform: '#6c7176', scaffold: '#4d5256', hidden: '#000000', prop: '#000000',
     };
     const groups = new Map<BoxKind, any[]>();
     map.boxes.forEach((b, i) => {
-      if (b.kind === 'floor' || b.kind === 'container' || b.kind === 'hidden' || b.kind === 'prop' || b.kind === 'foliage') return; // ground + props = DistrictView; containers drawn individually; hidden = collision only
+      if (b.kind === 'floor' || b.kind === 'container' || b.kind === 'hidden' || b.kind === 'tape' || b.kind === 'prop' || b.kind === 'foliage') return; // ground + props = DistrictView; containers drawn individually; hidden = collision only
       if (this.warehouse.owned.has(b)) return; // the main warehouse has its own textured view
       const m = BB.MeshBuilder.CreateBox(`b${i}`, { width: b.max.x - b.min.x, height: b.max.y - b.min.y, depth: b.max.z - b.min.z }, this.scene);
       m.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);

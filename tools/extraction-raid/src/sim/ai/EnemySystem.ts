@@ -26,7 +26,7 @@ export interface Enemy {
   state: AIState; stateT: number;
   target: number | null; awareness: number; lastKnown: V3 | null; lastSeen: number; seesTarget: boolean;
   investigate: V3 | null; lookT: number;
-  path: V3[]; pathI: number; pathGoal: V3 | null; stuckT: number; lastPos: V3;
+  path: V3[]; pathI: number; pathGoal: V3 | null; stuckT: number; lastPos: V3; stuckN?: number;
   attack: EnemyAttack | null; cds: Record<string, number>;
   stunT: number; lastHurt: number; cover: V3 | null;
   thinkAcc: number; lod: 'near' | 'mid' | 'far';
@@ -171,6 +171,50 @@ export class EnemySystem {
       const p = place(a.pos, 1.5, (q) => inTerritory(mt, q)); if (!p) continue;
       const e = this.add(newId(), 'miniboss', p, 'military', [], mt); e.name = 'The Commander'; e.tag = 'commander';
     }
+    this.spawnPatrols(newId);
+  }
+
+  /** v1.180.0 ROAD PATROLS: pairs walking along the district roads (there and back), chasing you a little way off
+   *  the road (Territory.pursue). Spawned last so every earlier spot stays the same. */
+  private spawnPatrols(newId: () => number) {
+    const m = this.w.map, rd = m.district?.road;
+    if (!rd || !ENEMY_SPAWN.roadPatrols.length) return;
+    const W = rd.centre[1][0], E = rd.centre[3][0], F = rd.centre[2][1], N = rd.centre[0][1];
+    const NB = rd.branches[0] ?? [[E, N], [E, 48], [-7.4, 48]];
+    const nz = NB[1][1], nx = NB[2][0] + 8;
+    // there-and-back routes (1.6 m off the centre line, on the right-hand lane)
+    const routes: [number, number][][] = [
+      [[-30, F - 1.6], [-12, F - 1.6], [10, F - 1.6], [30, F - 1.6], [10, F + 1.6], [-12, F + 1.6]], // front road
+      [[E + 1.6, F + 12], [E + 1.6, -20], [E + 1.6, N + 8], [E + 1.6, 30], [E - 1.6, nz - 1.6], [20, nz - 1.6], [nx, nz + 1.6], [20, nz + 1.6], [E - 1.6, 30], [E - 1.6, -20]], // east road + north branch
+      [[W - 1.6, F + 12], [W - 1.6, -25], [W - 1.6, N - 6], [W - 18, N - 1.6], [W - 18, N + 1.6], [W + 1.6, N + 1.6], [W + 1.6, -25]], // west road
+    ];
+    const r = this.rng, spawns = m.spawns.map((s) => s.pos);
+    ENEMY_SPAWN.roadPatrols.slice(0, routes.length).forEach((kinds, i) => {
+      const pts = routes[i].map(([x, z]) => this.nav.nearestWalkable(x, z, 4)).filter(Boolean) as V3[];
+      if (pts.length < 2) return;
+      // start at the waypoint farthest from every player spawn
+      let s0 = 0, best = -1;
+      pts.forEach((p, k) => { const d = Math.min(...spawns.map((s) => d2(s, p))); if (d > best) { best = d; s0 = k; } });
+      if (best < ENEMY_SPAWN.minDistFromPlayerSpawn) return;
+      const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z), pad = 6;
+      const rect = { min: v3(Math.min(...xs) - pad, 0, Math.min(...zs) - pad), max: v3(Math.max(...xs) + pad, 0, Math.max(...zs) + pad) };
+      const terr: Territory = { center: v3((rect.min.x + rect.max.x) / 2, 0, (rect.min.z + rect.max.z) / 2), radius: Math.hypot(rect.max.x - rect.min.x, rect.max.z - rect.min.z) / 2, rect, pursue: ENEMY_SPAWN.patrolPursue };
+      // join the waypoints with real paths once (round road blocks), so walking a leg never needs a long search
+      const rot = [...pts.slice(s0), ...pts.slice(0, s0)], route: V3[] = [];
+      for (let k = 0; k < rot.length; k++) {
+        const a = rot[k], b = rot[(k + 1) % rot.length];
+        route.push(a);
+        if (this.nav.lineWalkable(a, b)) continue;
+        const path = this.nav.findPath(a, b, 40000);
+        if (path) for (let q = 0; q < path.length - 1; q++) route.push(Object.assign(copy(path[q]), { pass: true })); // walk-through points: no pause
+      }
+      kinds.forEach((k, j) => {
+        const p = j === 0 ? route[0] : this.nav.nearestWalkable(route[0].x + 1.4, route[0].z + 1.4, 3) ?? route[0];
+        const e = this.add(newId(), k, copy(p), 'road', route, terr);
+        e.name = k === 'bandit' ? 'Road bandit' : 'Road scavenger';
+        if (j > 0) e.pauseT = 1.2 + r.next(); // the second one trails a little behind
+      });
+    });
   }
 
   /** The Abandoned Factory (v1.162.0): five guards on their rounds + The Foreman in his furnace room. */
@@ -337,7 +381,7 @@ export class EnemySystem {
       const t0 = s / steps, t1 = (s + 1) / steps;
       const x0 = a.x + d.x * t0, z0 = a.z + d.z * t0, x1 = a.x + d.x * t1, z1 = a.z + d.z * t1;
       for (const bx of this.w.grid.near(x0, z0, x1, z1)) {
-        if (bx.kind === 'floor') continue;
+        if (bx.kind === 'floor' || bx.kind === 'tape') continue; // see-through cordon tape
         const t = segBox(a, d, bx.min, bx.max);
         if (t >= 0 && t <= 1) return false;
       }
@@ -398,7 +442,7 @@ export class EnemySystem {
       if (e.thinkAcc >= 1 / hz) { this.think(e, e.thinkAcc, players); e.thinkAcc = 0; }
       // Far, calm enemies don't move at all (saves CPU on phones).
       const calm = e.state === 'guard' || e.state === 'patrol';
-      if (e.lod === 'far' && calm) continue;
+      if (e.lod === 'far' && calm && e.area !== 'road') continue; // road patrols keep walking (v1.180.0)
       this.act(e, dt);
     }
   }
@@ -414,7 +458,8 @@ export class EnemySystem {
     return !e.territory || inTerritory(e.territory, p, margin);
   }
   private leashOk(e: Enemy, p: V3) {
-    return e.territory ? this.inTerritory(e, p) : d2(p, e.home) <= e.type.leash;
+    // v1.180.0: an area's enemies may chase a little way out of it (Territory.pursue) — no more safe sniping from the road
+    return e.territory ? this.inTerritory(e, p, e.territory.pursue ?? 0) : d2(p, e.home) <= e.type.leash;
   }
 
   private think(e: Enemy, dt: number, players: PlayerState[]) {
@@ -527,9 +572,11 @@ export class EnemySystem {
     switch (e.state) {
       case 'patrol': {
         const wp = e.route[e.routeI % e.route.length];
+        // v1.180.0: caught on a small thing (lamp post, cover) for 3 s → give up on this waypoint, take the next
+        if ((e.stuckN ?? 0) >= 3) { e.stuckN = 0; e.routeI++; e.pauseT = 0.5; break; }
         if (d2(e.pos, wp) < 1.2) {
           e.pauseT -= dt;
-          if (e.pauseT <= 0) { e.routeI++; e.pauseT = 2 + this.rng.next() * 3; }
+          if (e.pauseT <= 0 || (wp as V3 & { pass?: boolean }).pass) { e.routeI++; e.pauseT = 2 + this.rng.next() * 3; }
         } else goal = wp;
         break;
       }
@@ -672,7 +719,7 @@ export class EnemySystem {
     e.vel = v3(vx, 0, vz);
     // Stuck detection: if barely moving for a while, force a re-plan.
     e.stuckT += dt;
-    if (e.stuckT > 1) { if (d2(e.pos, e.lastPos) < 0.3) { e.pathGoal = null; e.path = []; } e.stuckT = 0; e.lastPos = copy(e.pos); }
+    if (e.stuckT > 1) { if (d2(e.pos, e.lastPos) < 0.3) { e.pathGoal = null; e.path = []; e.stuckN = (e.stuckN ?? 0) + 1; } else e.stuckN = 0; e.stuckT = 0; e.lastPos = copy(e.pos); }
   }
 
   /** Physical move with wall collision; returns true if blocked. */
@@ -822,7 +869,7 @@ export class EnemySystem {
       e.lastKnown = sees ? copy(attacker.pos) : this.fuzz(attacker.pos, 3);
       e.lastSeen = now;
       // Anti-cheese: hit from outside its territory and can't hit back → fall back to cover and heal.
-      if (e.territory && !this.inTerritory(e, attacker.pos, 1)) {
+      if (e.territory && !this.inTerritory(e, attacker.pos, 1 + (e.territory.pursue ?? 0))) {
         const canShoot = e.attacks.some((a) => a.kind === 'ranged' && d2(e.pos, attacker.pos) <= a.range) && sees;
         if (!canShoot && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
       }
