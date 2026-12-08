@@ -76,6 +76,45 @@ export class Sound implements SoundSink {
       this.decodeAll();
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    this.applyMusic(); // a click is the moment browsers allow music to start
+  }
+
+  // ---- Lobby music (v1.166.0, Dainis: "Glasswilds" loop in the lobby until you go into a raid, then a quick fade) ----
+  /** Music level under the master volume. */
+  static MUSIC_VOL = 0.5;
+  private music: HTMLAudioElement | null = null;
+  private musicGain: GainNode | null = null;
+  private musicWant = false;
+  private musicOn = false;
+  private musicStop = 0;
+  /** Call every frame / on every screen change: true in the lobby, false from the moment a raid starts loading. */
+  lobbyMusic(on: boolean) { if (on === this.musicWant) return; this.musicWant = on; this.applyMusic(); }
+  private applyMusic() {
+    const c = this.ctx;
+    if (!c || !this.master || this.offline || this.musicWant === this.musicOn) return;
+    const t = c.currentTime;
+    if (this.musicWant) {
+      if (!this.music) {
+        const a = new Audio(`${this.base}lobby-music.mp3?v=1`); a.loop = true; a.preload = 'auto';
+        this.music = a;
+        try { this.musicGain = c.createGain(); this.musicGain.gain.value = 0; c.createMediaElementSource(a).connect(this.musicGain); this.musicGain.connect(this.master); }
+        catch { this.musicGain = null; }
+      }
+      clearTimeout(this.musicStop);
+      const p = this.music.play();
+      if (p) p.then(() => {}, () => { this.musicOn = false; }); // blocked until the next click → unlock() tries again
+      this.musicOn = true;
+      if (this.musicGain) { const g = this.musicGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(Sound.MUSIC_VOL, t + 1.6); }
+      else this.music.volume = Sound.MUSIC_VOL * this.volume;
+    } else {
+      this.musicOn = false;
+      const FADE = 0.7; // quick, but a fade — never a hard cut
+      if (this.musicGain) { const g = this.musicGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + FADE); }
+      else if (this.music) this.music.volume = 0;
+      const a = this.music;
+      clearTimeout(this.musicStop);
+      this.musicStop = window.setTimeout(() => { if (!this.musicOn) a?.pause(); }, FADE * 1000 + 80);
+    }
   }
   /** Render one sound into samples without a speaker (tests + previews): returns mono samples at 44.1 kHz. */
   async renderOffline(name: SfxName, o: SfxOpts = {}, secs = 1.5): Promise<Float32Array> {

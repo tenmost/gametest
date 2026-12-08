@@ -542,6 +542,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (bgHost) tickBg(dt); // the host's old raid for friends (also while the host is in a dungeon)
+    sound.lobbyMusic(phase === 'lobby' && !document.getElementById('intro')); // v1.166.0: lobby music, fades out when a raid starts
     if (phase === 'lobby' || phase === 'loading') return; // nothing to simulate or draw
     if (!session || !renderer) return;
     if (phase === 'ending') { // the raid is over for this player: last picture, silent; a host keeps it running for friends

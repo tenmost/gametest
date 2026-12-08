@@ -1,6 +1,17 @@
 {
-  "current": "1.165.0",
+  "current": "1.166.0",
   "releases": [
+    {
+      "v": "1.166.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Lobby music",
+      "new": [
+        "Music in the lobby: a calm looping track plays while you are in the stash and menus, and fades out quickly when you go into a raid",
+        "It comes back when you return to the lobby, and follows your volume setting"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.165.0",
       "game": "extraction-raid",
