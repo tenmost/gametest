@@ -487,7 +487,10 @@
     .lb-body { gap: 8px; grid-template-columns: 118px minmax(0, 1fr); } .lb-nav { gap: 6px; }
     .lb-nav-b { min-height: 34px; font-size: 13px; padding: 4px 8px; gap: 6px; border-radius: 9px; } .lb-nav-b i { width: 16px; height: 16px; }
 
-    .lb-play { grid-template-columns: minmax(0, 1fr) minmax(200px, 270px); gap: 8px; }
+    .lb-play { grid-template-columns: minmax(0, 1fr) minmax(170px, 215px); gap: 8px; }
+    .lb-char:has(.cn-col) { padding-left: min(150px, 38%); } /* notes on the left, the character stands right of them (v1.170.7) */
+    .cn-col { width: min(150px, 38%) !important; }
+    .lb-gt { padding: 3px 2px; font-size: 9.5px; gap: 2px; } .lb-gt i { width: 24px !important; height: 24px !important; }
     .lb-lo { padding: 7px !important; } .lb-lo h3 { font-size: 13px; margin-bottom: 5px; }
     .lb-lo-row { grid-template-columns: 28px minmax(0, 1fr); padding: 3px 6px; margin-bottom: 3px; column-gap: 7px; } .lb-lo-ic { width: 28px; height: 28px; padding: 4px; border-radius: 6px; }
     .lb-lo-row span { font-size: 10px; } .lb-lo-row em { font-size: 13px; }
