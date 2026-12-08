@@ -10,7 +10,7 @@ declare const BABYLON: any;
 import { type V, type Mat, type Buf, SUN, SCALE, dot, norm, makeKit } from './kit';
 
 /** Rows in the sign texture (Warehouse 1, Warehouse 2). */
-const SIGN_ROWS = 2;
+const SIGN_ROWS = 3; // rows: Warehouse 1, Warehouse 2, the main warehouse's front sign (v1.154.0)
 
 /** World geometry of one depot: built in Warehouse 1's coordinates (`d.local`), then moved by `d.off`. */
 export function buildDepotGeo(d: Depot, q: Quality) {
@@ -300,7 +300,7 @@ function buildLocalGeo(d: Depot, q: Quality) {
 function flip(i: number[]) { const o = i.slice(); for (let k = 0; k < o.length; k += 3) { const t = o[k + 1]; o[k + 1] = o[k + 2]; o[k + 2] = t; } return o; }
 
 /** Shared sign texture: one row per warehouse, cream board with a painted border, bold coloured name. */
-function signTexture(scene: any, depots: Depot[]) {
+function signTexture(scene: any, depots: { sign?: number; name: string; accent?: V }[]) {
   const BB = BABYLON, W = 1024, RH = 160, t = new BB.DynamicTexture('toon_sign', { width: W, height: RH * SIGN_ROWS }, scene, true);
   const g: CanvasRenderingContext2D = t.getContext();
   for (const d of depots) {
@@ -378,7 +378,22 @@ export class DepotView {
         cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
       }
     }
-    for (const mesh of toonMeshes(scene, all, q, () => signTexture(scene, depots))) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
+    // v1.154.0 (Dainis: "the main building has no name on it"): big MEGA MARKET board over the main door
+    const W0 = map.zones?.warehouse, MAIN = { sign: 2, name: 'MEGA MARKET', accent: [1.12, 0.46, 0.2] as V };
+    if (W0) {
+      const BRIGHT = 1.22, k = makeKit((n) => (0.7 + 0.42 * Math.max(0, dot(n, SUN)) + 0.1 * Math.max(0, n[1])) * BRIGHT, 13579);
+      const cx = (W0.min.x + W0.max.x) / 2, zf = W0.min.z - 0.15, X0 = cx - 6.2, X1 = cx + 6.2, Y0 = 3.55, Y1 = 5.55;
+      k.bbox('flat', X0 - 0.18, Y0 - 0.18, zf - 0.22, X1 + 0.18, Y1 + 0.18, zf - 0.02, [1.05, 0.5, 0.22], 0.05); // orange frame board
+      const v0 = 1 - 3 / SIGN_ROWS, v1 = 1 - 2 / SIGN_ROWS, zs = zf - 0.235;
+      k.poly('sign', [[X0, Y0, zs], [X0, Y1, zs], [X1, Y1, zs], [X1, Y0, zs]], [1.18, 1.18, 1.18], null, [0, 0, -1], { uv: [[0, v0], [0, v1], [1, v1], [1, v0]] }); // already faces −z (no reversal)
+      for (const x of [X0 + 1.2, X1 - 1.2]) k.bbox('flat', x - 0.06, Y1 + 0.18, zf - 0.14, x + 0.06, 6.9, zf - 0.04, [0.5, 0.52, 0.56], 0.02); // hanging rods
+      for (const [m, b] of k.bufs) {
+        let o = all.get(m); if (!o) all.set(m, (o = { p: [], n: [], uv: [], c: [], i: [] }));
+        const base = o.p.length / 3, cat = (to: number[], from: number[]) => { for (const v of from) to.push(v); };
+        cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
+      }
+    }
+    for (const mesh of toonMeshes(scene, all, q, () => signTexture(scene, [...depots, MAIN]))) { this.meshes.push(mesh); this.stats.triangles += mesh.getTotalIndices() / 3; }
     this.stats.drawCalls = this.meshes.length;
   }
   dispose() { for (const m of this.meshes) { m.material?.dispose?.(false, false); m.dispose(); } this.meshes = []; }

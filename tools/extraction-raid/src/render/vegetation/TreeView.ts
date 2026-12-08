@@ -3,7 +3,7 @@
 // inner lumps). Two meshes for every tree on the map (bark + leaves). Shapes + collision: sim/vegetation.
 import type { Quality } from '../gfx/envTextures';
 import type { MapData } from '../../sim/mapData';
-import { treeShape, rng, rockRadii, BENCH, BIN, DIRV, type Tree, type Tube, type Lump, type P3, type Vegetation, type Bush, type Tuft, type Rock, type Bench, type Bin, type Path, type Patch } from '../../sim/vegetation';
+import { treeShape, rng, rockRadii, BENCH, BIN, DIRV, type Tree, type Tube, type Lump, type P3, type Vegetation, type Bush, type Tuft, type Rock, type Bench, type Bin, type Path, type Patch, type StoneWall, type Hut } from '../../sim/vegetation';
 import type { Wall } from '../../sim/park';
 import type { Table } from '../../sim/recreation';
 import { type V, SUN, dot, makeKit } from '../toon/kit';
@@ -165,8 +165,8 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     if (t.kind === 'mushroom') { // red cap with white spots on a pale stem (2–3 together)
       const m = 2 + ((R() * 2) | 0);
       for (let i = 0; i < m; i++) {
-        const a = R() * Math.PI * 2, o = i ? 0.12 + R() * 0.12 : 0, h = Y0 + (i ? 0.1 + i * 0.015 : 0.17) * t.s, cr = (i ? 0.07 : 0.11) * t.s, cx2 = t.x + Math.cos(a) * o, cz2 = t.z + Math.sin(a) * o;
-        bbox('flat', cx2 - cr * 0.3, Y0 - 0.01, cz2 - cr * 0.3, cx2 + cr * 0.3, h, cz2 + cr * 0.3, [1.6, 1.55, 1.4], 0.01);
+        const a = R() * Math.PI * 2, o = i ? Math.max(0.12 + R() * 0.12, 0.17 * t.s * 0.3 * 2 + 0.05) : 0, h = Y0 + (i ? 0.1 + i * 0.015 : 0.17) * t.s, cr = (i ? 0.07 : 0.11) * t.s, cx2 = t.x + Math.cos(a) * o * (1 + i * 0.6), cz2 = t.z + Math.sin(a) * o * (1 + i * 0.6); // stems stand apart
+        const sw = cr * 0.3 + i * 0.011; bbox('flat', cx2 - sw, Y0 - 0.01 - i * 0.003, cz2 - sw, cx2 + sw, h, cz2 + sw, [1.6, 1.55, 1.4], 0.01); // stems never share a plane
         const capC: P3 = [cx2, h, cz2], n = 8, ring: P3[] = [];
         for (let k = 0; k < n; k++) { const q2 = (k / n) * Math.PI * 2 + i; ring.push([cx2 + Math.cos(q2) * cr, h + 0.005, cz2 + Math.sin(q2) * cr]); }
         for (let k = 0; k < n; k++) poly('flat', [ring[k], ring[(k + 1) % n], add(capC, [0, cr * 0.75, 0])], [1.55, 0.32, 0.24], [cx2, h - 1, cz2]);
@@ -207,15 +207,23 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   }
   function rock(r: Rock) {
     const [rx, ry, rz] = rockRadii(r), R = rng(r.seed), c = Math.cos(r.yaw), sn = Math.sin(r.yaw);
-    const tint = 0.92 + R() * 0.16, base: V = [0.5 * tint, 0.49 * tint, 0.55 * tint];
-    const tris = ICO[r.size === 'small' || q === 0 ? 0 : 1], cy = -ry * 0.12;
-    const P = (u: P3): P3 => { const j = 0.84 + jit(u, r.seed) * 0.3, x = u[0] * rx * j, z = u[2] * rz * j, y = u[1] > 0 ? u[1] * ry * j : u[1] * ry * 0.4;
-      return [r.x + x * c - z * sn, cy + y + (u[1] > 0.6 ? -0.15 * ry * (u[1] - 0.6) : 0), r.z + x * sn + z * c]; };
+    // v1.154.0 (Dainis: "the big rocks all look the same"): each rock gets one of 5 stone colours and one of 4 shapes
+    // (round boulder, flat-topped block, leaning wedge, knobbly) and the bigger ones a mossy top — inside the same
+    // radii, so the collision box still fits the picture
+    const PAL: V[] = [[0.5, 0.49, 0.55], [0.66, 0.58, 0.48], [0.42, 0.45, 0.5], [0.62, 0.52, 0.52], [0.56, 0.56, 0.5]];
+    const sd = Math.abs(Math.floor(r.seed)), kind = sd % 4, pal = PAL[(sd * 7 + 3) % PAL.length], tint = 0.92 + R() * 0.16, base: V = [pal[0] * tint, pal[1] * tint, pal[2] * tint];
+    const mossy = r.size !== 'small' && (sd % 3) !== 1, MOSS: V = [0.42, 0.66, 0.26];
+    const tris = ICO[r.size === 'small' || q === 0 ? 0 : 1], cy = -ry * 0.12, jw = kind === 3 ? 0.5 : kind === 0 ? 0.2 : 0.3, lean = kind === 2 ? 0.28 : 0;
+    const P = (u: P3): P3 => {
+      const j = 1 - jw * 0.55 + jit(u, r.seed) * jw; let x = u[0] * rx * j, z = u[2] * rz * j, y = u[1] > 0 ? u[1] * ry * j : u[1] * ry * 0.4;
+      if (kind === 1 && u[1] > 0.55) y = Math.min(y, ry * (1.0 + 0.06 * jit(u, r.seed + 7))); // flat top (still as tall as the collision box)
+      if (kind === 2 && u[1] > 0) { x += lean * rx * u[1]; x = Math.max(-rx, Math.min(rx, x)); } // leaning wedge
+      return [r.x + x * c - z * sn, cy + y + (u[1] > 0.6 && kind !== 1 ? -0.15 * ry * (u[1] - 0.6) : 0), r.z + x * sn + z * c]; };
     for (const [a, b, d] of tris) {
       const pa = P(a), pb = P(b), pd = P(d); if (pa[1] < -0.01 && pb[1] < -0.01 && pd[1] < -0.01) continue;
       const up = (a[1] + b[1] + d[1]) / 3, k = 0.86 + 0.22 * Math.max(0, up) + (R() - 0.5) * 0.08;
-      // a little moss on the sunny top of bigger rocks
-      const col: V = [base[0] * k, base[1] * k, base[2] * k];
+      const m = mossy && up > 0.55 ? Math.min(1, (up - 0.55) * 3) : 0, tc: V = [base[0] * (1 - m) + MOSS[0] * m, base[1] * (1 - m) + MOSS[1] * m, base[2] * (1 - m) + MOSS[2] * m];
+      const col: V = [tc[0] * k, tc[1] * k, tc[2] * k];
       poly('flat', [pa, pb, pd], col, [r.x, cy, r.z]);
     }
   }
@@ -355,32 +363,41 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     // --- playground: sand, colourful worn picket fence, swings, slide, climbing frame
     const PG = rc.playground;
     poly('sand', [[PG.x0 + 0.1, 0.03, PG.z0 + 0.1], [PG.x1 - 0.1, 0.03, PG.z0 + 0.1], [PG.x1 - 0.1, 0.03, PG.z1 - 0.1], [PG.x0 + 0.1, 0.03, PG.z1 - 0.1]], [1.02, 1.0, 0.98], null, UP);
-    const PAINT: V[] = [[1.3, 0.46, 0.36], [1.4, 1.12, 0.36], [0.5, 0.78, 1.3], [0.56, 1.08, 0.5]];
-    const worn = (c: V): V => { const k = 0.82 + rr() * 0.16; return [c[0] * k, c[1] * k, c[2] * k]; };
+    // v1.154.0 (Dainis: "tiny rainbow planks don't fit"): the same chunky plank fence as Warehouse 1 + 2 — wide pointed
+    // planks in natural wood, teal posts with yellow caps, two rails on the inside
+    const TEAL: V = [0.45, 0.95, 1.0], CAPY: V = [1.4, 1.1, 0.4], donePost = new Set<string>();
     for (const f of rc.fence) {
       const alongX = f.x1 - f.x0 > f.z1 - f.z0, L0 = alongX ? f.x0 : f.z0, L1 = alongX ? f.x1 : f.z1, c = alongX ? (f.z0 + f.z1) / 2 : (f.x0 + f.x1) / 2;
-      const box = (a0: number, a1: number, y0: number, y1: number, c0: number, c1: number, col: V, m: 'wood' | 'flat' = 'wood') => alongX ? bbox(m, a0, y0, c + c0, a1, y1, c + c1, col, 0.012) : bbox(m, c + c0, y0, a0, c + c1, y1, a1, col, 0.012);
-      const np = Math.max(1, Math.ceil((L1 - L0) / 1.6)), posts: number[] = [];
+      const inSide = alongX ? (c > (PG.z0 + PG.z1) / 2 ? -1 : 1) : (c > (PG.x0 + PG.x1) / 2 ? -1 : 1);
+      const box = (m: 'wood' | 'planks' | 'flat', a0: number, a1: number, y0: number, y1: number, c0: number, c1: number, col: V, bev = 0.02) => alongX ? bbox(m, a0, y0, c + c0, a1, y1, c + c1, col, bev, true) : bbox(m, c + c0, y0, a0, c + c1, y1, a1, col, bev, true);
+      const np = Math.max(1, Math.round((L1 - L0) / 2.2)), posts: number[] = [];
       for (let i = 0; i <= np; i++) posts.push(L0 + ((L1 - L0) * i) / np);
-      for (const a of posts) box(a - 0.05, a + 0.05, 0, f.h + 0.12, -0.05, 0.05, [1.0, 0.72, 0.5]);
-      box(L0, L1, 0.28, 0.34, -0.025, 0.025, DARKW); box(L0, L1, 0.66, 0.72, -0.025, 0.025, DARKW);
-      for (let a = L0 + 0.12; a < L1 - 0.08; a += q === 0 ? 0.22 : 0.16) {
-        if (posts.some((p) => Math.abs(p - a) < 0.1)) continue;
-        box(a - 0.04, a + 0.04, 0.04, f.h - (rr() < 0.08 ? 0.18 : 0), 0.03, 0.055, worn(PAINT[(rr() * 4) | 0]), 'flat');
+      for (const y of [0.22, 0.6]) box('wood', L0 + 0.1, L1 - 0.1, y, y + 0.1, inSide > 0 ? 0.05 : -0.11, inSide > 0 ? 0.11 : -0.05, [0.85, 0.74, 0.62], 0.02);
+      const pw = 0.2, gap = 0.07;
+      for (let a2 = L0 + 0.16; a2 + pw < L1 - 0.1; a2 += pw + gap) {
+        if (posts.some((pp) => a2 < pp + 0.14 && a2 + pw > pp - 0.14)) continue;
+        const h = f.h - 0.06 + rr() * 0.06, t2 = 0.92 + rr() * 0.14, col: V = [t2 * 1.05, t2 * 0.86, t2 * 0.66];
+        box('planks', a2, a2 + pw, 0.03, h, -0.035, 0.035, col, 0.015);
+        const m = a2 + pw / 2; // pointed top
+        if (alongX) { poly('planks', [[a2, h, c - 0.035], [m, h + 0.1, c - 0.035], [m, h + 0.1, c + 0.035], [a2, h, c + 0.035]], col, [m, h, c]); poly('planks', [[a2 + pw, h, c - 0.035], [a2 + pw, h, c + 0.035], [m, h + 0.1, c + 0.035], [m, h + 0.1, c - 0.035]], col, [m, h, c]);
+          poly('planks', [[a2, h, c - 0.035], [a2 + pw, h, c - 0.035], [m, h + 0.1, c - 0.035]], col, [m, h, c]); poly('planks', [[a2, h, c + 0.035], [a2 + pw, h, c + 0.035], [m, h + 0.1, c + 0.035]], col, [m, h, c]); }
+        else { poly('planks', [[c - 0.035, h, a2], [c - 0.035, h + 0.1, m], [c + 0.035, h + 0.1, m], [c + 0.035, h, a2]], col, [c, h, m]); poly('planks', [[c - 0.035, h, a2 + pw], [c + 0.035, h, a2 + pw], [c + 0.035, h + 0.1, m], [c - 0.035, h + 0.1, m]], col, [c, h, m]);
+          poly('planks', [[c - 0.035, h, a2], [c - 0.035, h, a2 + pw], [c - 0.035, h + 0.1, m]], col, [c, h, m]); poly('planks', [[c + 0.035, h, a2], [c + 0.035, h, a2 + pw], [c + 0.035, h + 0.1, m]], col, [c, h, m]); }
       }
+      for (const pp of posts) { const key = (alongX ? [pp, c] : [c, pp]).map((v) => Math.round(v * 2)).join(','); if (donePost.has(key)) continue; donePost.add(key); box('flat', pp - 0.1, pp + 0.1, 0, f.h + 0.18, -0.1, 0.1, TEAL, 0.03); box('flat', pp - 0.13, pp + 0.13, f.h + 0.18, f.h + 0.28, -0.13, 0.13, CAPY, 0.03); }
     }
     { // swings
       const S = rc.swings, RED: V = [1.25, 0.42, 0.35];
-      for (const sx of [-1.75, 1.75]) for (const sz of [-0.8, 0.8]) { const ox = sz > 0 ? 0.02 : -0.02; beam('flat', [S.x + sx + ox, -0.02, S.z + sz], [S.x + sx + ox, 2.3, S.z], 0.1, 0.1, RED, [1, 0, 0]); } // the two legs of an A side: 4 cm apart, never in one plane
-      beam('flat', [S.x - 1.9, 2.32, S.z], [S.x + 1.9, 2.32, S.z], 0.13, 0.13, RED, [0, 0, 1]);
+      for (const sx of [-1.75, 1.75]) for (const sz of [-0.8, 0.8]) { const ox = sz > 0 ? 0.02 : -0.02; beam('flat', [S.x + sx + ox, -0.02, S.z + sz], [S.x + sx + ox, 2.3, S.z], 0.16, 0.16, RED, [1, 0, 0]); } // the two legs of an A side: 4 cm apart, never in one plane
+      beam('flat', [S.x - 1.95, 2.34, S.z], [S.x + 1.95, 2.34, S.z], 0.2, 0.2, [1.4, 1.1, 0.4], [0, 0, 1]);
       for (const ox of [-0.75, 0.75]) {
         for (const cx2 of [-0.25, 0.25]) beam('flat', [S.x + ox + cx2, 2.28, S.z], [S.x + ox + cx2, 0.5, S.z], 0.025, 0.025, [0.35, 0.36, 0.4], [1, 0, 0]);
-        bbox('flat', S.x + ox - 0.3, 0.44, S.z - 0.12, S.x + ox + 0.3, 0.5, S.z + 0.12, [0.22, 0.24, 0.3], 0.02);
+        bbox('flat', S.x + ox - 0.32, 0.42, S.z - 0.16, S.x + ox + 0.32, 0.52, S.z + 0.16, [0.45, 0.95, 1.0], 0.04);
       }
     }
     { // slide: tower, roof, ladder, chute
       const L = rc.slide, YEL: V = [1.45, 1.15, 0.35], BLU: V = [0.4, 0.75, 1.3], GRN: V = [0.5, 1.05, 0.55];
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) bbox('flat', L.x + sx * 0.53 - 0.05, 0, L.z + sz * 0.53 - 0.05, L.x + sx * 0.53 + 0.05, 2.3, L.z + sz * 0.53 + 0.05, YEL, 0.015);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) bbox('flat', L.x + sx * 0.53 - 0.08, 0, L.z + sz * 0.53 - 0.08, L.x + sx * 0.53 + 0.08, 2.3, L.z + sz * 0.53 + 0.08, YEL, 0.03);
       bbox('wood', L.x - 0.6, 1.45, L.z - 0.6, L.x + 0.6, 1.55, L.z + 0.6, WOODC, 0.02);
       for (const sx of [-1, 1]) { bbox('flat', L.x + sx * 0.53 - 0.03, 1.95, L.z - 0.48, L.x + sx * 0.53 + 0.03, 2.0, L.z + 0.48, GRN, 0.01); bbox('flat', L.x + sx * 0.53 - 0.02, 1.55, L.z - 0.02, L.x + sx * 0.53 + 0.02, 1.95, L.z + 0.02, GRN, 0.005); }
       const top: V = [L.x, 2.85, L.z], E = (sx: number, sz: number): V => [L.x + sx * 0.75, 2.3, L.z + sz * 0.75], ring = [E(-1, -1), E(1, -1), E(1, 1), E(-1, 1)];
@@ -395,12 +412,12 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     }
     { // climbing frame
       const K2 = rc.climber, h2 = K2.s / 2, GRN: V = [0.5, 1.05, 0.55], ORG: V = [1.5, 0.75, 0.3];
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) beam('flat', [K2.x + sx * h2, -0.02, K2.z + sz * h2], [K2.x + sx * h2, K2.s + 0.04, K2.z + sz * h2], 0.1, 0.1, GRN, [1, 0, 0]);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) beam('flat', [K2.x + sx * h2, -0.02, K2.z + sz * h2], [K2.x + sx * h2, K2.s + 0.04, K2.z + sz * h2], 0.16, 0.16, GRN, [1, 0, 0]);
       for (const y of [0.7, 1.45, K2.s]) {
-        for (const sz of [-1, 1]) beam('flat', [K2.x - h2, y, K2.z + sz * h2], [K2.x + h2, y, K2.z + sz * h2], 0.05, 0.05, ORG, [0, 0, 1]);
-        for (const sx of [-1, 1]) beam('flat', [K2.x + sx * h2, y + 0.008, K2.z - h2], [K2.x + sx * h2, y + 0.008, K2.z + h2], 0.045, 0.045, ORG, [1, 0, 0]);
+        for (const sz of [-1, 1]) beam('flat', [K2.x - h2 + 0.05, y, K2.z + sz * h2], [K2.x + h2 - 0.05, y, K2.z + sz * h2], 0.09, 0.09, ORG, [0, 0, 1]);
+        for (const sx of [-1, 1]) beam('flat', [K2.x + sx * h2, y + 0.11, K2.z - h2 + 0.05], [K2.x + sx * h2, y + 0.11, K2.z + h2 - 0.05], 0.08, 0.08, ORG, [1, 0, 0]);
       }
-      for (let i = 1; i < 4; i++) beam('flat', [K2.x - h2 + (i * K2.s) / 4, K2.s + 0.01, K2.z - h2], [K2.x - h2 + (i * K2.s) / 4, K2.s + 0.01, K2.z + h2], 0.04, 0.04, ORG, [1, 0, 0]);
+      for (let i = 1; i < 4; i++) beam('flat', [K2.x - h2 + (i * K2.s) / 4, K2.s + 0.06, K2.z - h2 + 0.08], [K2.x - h2 + (i * K2.s) / 4, K2.s + 0.06, K2.z + h2 - 0.08], 0.07, 0.07, ORG, [1, 0, 0]);
     }
     // --- picnic shelter: concrete base, six posts, gable roof (ridge along x), tables
     const SH = rc.shelter, o = 0.4;
@@ -468,6 +485,56 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
   }
   (V.paths ?? []).forEach(path);
   for (const pt of V.patches ?? []) patch(pt);
+  /** v1.154.0: old dry-stone wall on a spawn divider — bevelled stone blocks in courses, jagged top, moss caps. */
+  function dryWall(w: StoneWall) {
+    const R = rng(w.seed), STONE: V = [1.02, 0.97, 0.88], MOSS: V = [0.62, 0.9, 0.38];
+    let y = 0, row = 0;
+    const topAt = (z: number) => 3.45 + 0.4 * Math.sin(z * 0.37 + w.seed) + 0.25 * Math.sin(z * 1.3 + w.seed * 2);
+    while (y < 4.3 && row < 7) {
+      const ch = 0.6 + R() * 0.14; let z = w.z0 + (row % 2 ? -0.45 : 0) * R();
+      if (z < w.z0) z = w.z0;
+      while (z < w.z1 - 0.05) {
+        const len = Math.min(0.9 + R() * 0.9, w.z1 - z), zc = z + len / 2;
+        if (y < topAt(zc) || (y < 3.36)) {
+          const k = 0.88 + R() * 0.2, jf = (R() - 0.5) * 0.08, jb = (R() - 0.5) * 0.08, hh = ch - 0.025 - R() * 0.04;
+          bbox('concrete', w.x - w.t / 2 - jf, y, z + 0.015, w.x + w.t / 2 + jb, y + hh, z + len - 0.015, [STONE[0] * k, STONE[1] * k, STONE[2] * k], q === 0 ? 0.03 : 0.07);
+          if (y + ch >= topAt(zc) - 0.01 && y + ch > 3.3 && R() < 0.55) // moss cap on the top stones
+            bbox('flat', w.x - w.t / 2 + 0.06, y + hh, z + 0.12, w.x + w.t / 2 - 0.06, y + hh + 0.07, z + len - 0.12, mul(MOSS, 0.9 + R() * 0.2) as V, 0.03);
+        }
+        z += len;
+      }
+      y += ch; row++;
+    }
+    if (w.hut) wallHut(w.hut);
+  }
+  /** Plank hut leaning on the wall: painted board walls, corner posts, door open flat against the front, sloped roof. */
+  function wallHut(h: Hut) {
+    const R = rng(h.seed), s = h.side, xw = s > 0 ? h.x0 : h.x1, xo = s > 0 ? h.x1 : h.x0, T = 0.14, H = h.h;
+    const PAINT: V = [0.72, 0.98, 1.08], POST: V = [0.95, 0.66, 0.46], ROOF: V = [0.95, 0.62, 0.5], DOOR: V = [0.66, 1.02, 0.62];
+    const fx0 = Math.min(xo, xo - s * T), fx1 = Math.max(xo, xo - s * T);
+    bbox('planks', fx0, 0, h.z0 + 0.1, fx1, H, h.door[0], PAINT, 0.02);
+    bbox('planks', fx0, 0, h.door[1], fx1, H, h.z1 - 0.1, PAINT, 0.02);
+    bbox('planks', fx0, 2.18, h.door[0], fx1, H - 0.01, h.door[1], PAINT, 0.02);
+    for (const [za, zb] of [[h.z0, h.z0 + T], [h.z1 - T, h.z1]]) bbox('planks', h.x0 + (s < 0 ? 0.1 : 0), 0, za, h.x1 - (s > 0 ? 0.1 : 0), H, zb, mul(PAINT, 0.94) as V, 0.02);
+    for (const z of [h.z0 + 0.06, h.z1 - 0.06]) bbox('wood', xo - 0.11, 0, z - 0.11, xo + 0.11, H + 0.12, z + 0.11, POST, 0.03); // corner posts
+    for (const [za, zb] of [[h.door[0] - 0.12, h.door[0] + 0.02], [h.door[1] - 0.02, h.door[1] + 0.12]]) bbox('wood', fx0 - 0.05, 0, za, fx1 + 0.05, 2.08, zb, POST, 0.015); // door frame
+    bbox('wood', fx0 - 0.08, 2.05, h.door[0] - 0.16, fx1 + 0.08, 2.22, h.door[1] + 0.16, POST, 0.015);
+    // door swung open 180° flat against the outside of the front wall
+    // two door leaves swung open flat against the outside of the front wall
+    const dx0 = s > 0 ? xo + 0.1 : xo - 0.15, dw = (h.door[1] - h.door[0]) / 2 - 0.04;
+    bbox('planks', dx0, 0.05, h.door[1] + 0.14, dx0 + 0.05, 2.0, h.door[1] + 0.14 + dw, DOOR, 0.015);
+    bbox('planks', dx0 + 0.005, 0.05, h.door[0] - 0.14 - dw, dx0 + 0.055, 2.0, h.door[0] - 0.14, mul(DOOR, 0.95) as V, 0.015);
+    // sloped roof slab: high at the wall, low over the front
+    const yh = H + 0.5, yl = H + 0.08, r0 = h.z0 - 0.3, r1 = h.z1 + 0.3, xa = xw, xb = xo + s * 0.35, th = 0.09;
+    const top: P3[] = [[xa, yh, r0], [xa, yh, r1], [xb, yl, r1], [xb, yl, r0]], bot = top.map((p) => [p[0], p[1] - th, p[2]] as P3), C: P3 = [(xa + xb) / 2, (yh + yl) / 2 - th / 2, (r0 + r1) / 2];
+    poly('planks', top, ROOF, C, undefined, { g: [0, 0, 1] }); poly('planks', bot, mul(ROOF, 0.7) as V, C, undefined, { g: [0, 0, 1] });
+    for (let i = 0; i < 4; i++) { const a = top[i], b = top[(i + 1) % 4], c = bot[(i + 1) % 4], d = bot[i]; poly('wood', [a, b, c, d], mul(ROOF, 0.85) as V, C); }
+    // roof under-beams across the hut (under the slab)
+    for (const z of [h.z0 + 0.6, (h.z0 + h.z1) / 2, h.z1 - 0.6]) { const yb = Math.min(yh, yl) - th - 0.12;
+      bbox('wood', Math.min(xa, xb), yb, z - 0.06, Math.max(xa, xb), yb + 0.11, z + 0.06, POST, 0.02); }
+    void R;
+  }
+  for (const w of V.walls ?? []) dryWall(w);
   for (const r of V.rocks ?? []) rock(r);
   for (const b of V.bushes ?? []) bush(b);
   for (const t of V.tufts ?? []) tuft(t);

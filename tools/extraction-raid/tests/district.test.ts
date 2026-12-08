@@ -21,11 +21,12 @@ const MI = map.military, inMil = (p: { x: number; z: number }) => p.x > MI.area.
 const inDep = (p: { x: number; z: number }) => [map.depot, map.depot2].some((d) => p.x > d.yard[0] && p.x < d.yard[2] && p.z > d.yard[1] && p.z < d.yard[3]);
 const KS = map.construction, inCon = (p: { x: number; z: number }) => p.x > KS.area.min.x - 1 && p.x < KS.area.max.x + 8 && p.z > KS.area.min.z - 1 && p.z < KS.area.max.z + 1;
 const HE = map.heli!, inHeli = (p: { x: number; z: number }) => p.x > HE.area.min.x - 1 && p.x < HE.area.max.x + 1 && p.z > HE.area.min.z - 1 && p.z < HE.area.max.z + 1; // crashed helicopter (v1.148.0)
-const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p) || inDep(p) || inCon(p) || inHeli(p);
+const inHut = (p: { x: number; z: number }) => map.vegetation.huts.some((h) => p.x > h.x0 - 0.5 && p.x < h.x1 + 0.5 && p.z > h.z0 - 0.5 && p.z < h.z1 + 0.5); // spawn-wall huts (v1.154.0)
+const inCrash = (p: { x: number; z: number }) => inCrash0(p) || inGar(p) || inMil(p) || inDep(p) || inCon(p) || inHeli(p) || inHut(p);
 
 // ---- only the warehouse + the edge of the map
 ok(map.areas.length === 1 && map.areas[0].name === 'Main market', 'only one building on the map (the main warehouse)');
-const banned = map.boxes.filter((b) => ['crate', 'container', 'barrier', 'house', 'pallet', 'car', 'counter', 'rack', 'bed'].includes(b.kind) && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }) && !inCrash({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
+const banned = map.boxes.filter((b) => ['crate', 'barrier', 'house', 'pallet', 'car', 'counter', 'rack', 'bed'].includes(b.kind) && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }) && !inCrash({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
 ok(banned.length === 0, `no leftover boxes / barriers / furniture outside the warehouse (${banned.length})`);
 const extNear = (b: Box) => map.extracts.some((e) => b.max.x > e.min.x - 16 && b.min.x < e.max.x + 16 && b.max.z > e.min.z - 16 && b.min.z < e.max.z + 16);
 const stray = map.boxes.filter((b) => b.kind === 'shipping' && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }) && !extNear(b));
@@ -33,7 +34,10 @@ ok(stray.length === 0, `shipping containers outside only as extraction cover (${
 const berms = map.boxes.filter((b) => b.kind === 'berm' && !inWH({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }));
 ok(berms.every((b) => Math.abs((b.min.z + b.max.z) / 2) > 70), `outside berms are only the spawn shields/dividers at the map ends (${berms.length})`);
 const onTable = (p: { x: number; z: number }) => map.park.loot.some((l) => Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 0.01);
-ok(map.lootPoints.every((l) => inWH(l.pos) || inCrash(l.pos) || onTable(l.pos)) && map.containers.every((c) => inWH(c.pos) || inCrash(c.pos)), `all loot + loot boxes inside the warehouse, at the UFO crash site or on the park's picnic table (${map.lootPoints.length} spots, ${map.containers.length} boxes)`);
+ok(map.lootPoints.every((l) => inWH(l.pos) || inCrash(l.pos) || onTable(l.pos)) , `all loose loot inside the warehouse, a site or on the park's picnic table (${map.lootPoints.length} spots)`);
+// v1.154.0: loot crates/barrels are dotted round the open map too — never on a road, pavement or the car park
+{ const onHard = (p: { x: number; z: number }) => [...D.road.rects, ...D.walks, D.lot].some((q) => p.x > q[0] - 0.4 && p.x < q[2] + 0.4 && p.z > q[1] - 0.4 && p.z < q[3] + 0.4);
+  const out = map.containers.filter((c) => !inWH(c.pos) && !inCrash(c.pos)); ok(out.length >= 6 && out.every((c) => !onHard(c.pos)), `${out.length} loot boxes out in the open, none on a road, pavement or the car park`); }
 
 // ---- enemies: only those inside the warehouse
 for (const seed of [1, 2, 3]) {

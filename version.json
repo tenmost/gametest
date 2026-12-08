@@ -1,6 +1,23 @@
 {
-  "current": "1.153.0",
+  "current": "1.154.0",
   "releases": [
+    {
+      "v": "1.154.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "A livelier map",
+      "new": [
+        "The main warehouse has a big MEGA MARKET sign over its door.",
+        "The restricted storage has tall shelves full of loot, more crates and yellow arrows that lead you towards the boss tunnel.",
+        "Warehouse 1 and Warehouse 2 have a big pile of crates in the middle you can climb.",
+        "Crate steps by the Warehouse 1 and 2 fences: climb them to jump over the fence.",
+        "The long walls between the spawns are now old stone walls with a little hut, a loot crate and ammo inside.",
+        "More loot crates and barrels out in the open, and more bushes and rocks around the park.",
+        "Rocks come in different colours and shapes now, some with moss on top.",
+        "The playground fence has wide wooden planks and the swings, slide and climbing frame are chunkier."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.153.0",
       "game": "extraction-raid",

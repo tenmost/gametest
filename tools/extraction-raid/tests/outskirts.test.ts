@@ -19,7 +19,7 @@ ok(anc.length >= 15 && anc.every((t) => t.z > 55), `ancient giants: ${anc.length
 const widths = anc.map((t) => 2 * treeShape(t).tubes[0].r[2]);
 ok(widths.every((w) => w >= 3) && Math.max(...widths) >= 4.8, `trunks ${Math.min(...widths).toFixed(1)}–${Math.max(...widths).toFixed(1)} m thick, bases up to ${Math.max(...anc.map((t) => 2 * treeShape(t).tubes[0].r[0])).toFixed(1)} m`);
 const fallenBig = nt.filter((t) => t.kind === 'fallen' && t.s >= 1.6 && t.z > 55);
-ok(fallenBig.length >= 4, `${fallenBig.length} giant fallen trunks in the forest (with the dressed spawn dividers)`);
+ok(fallenBig.length >= 2, `${fallenBig.length} giant fallen trunks in the forest`);
 const hugeB = V.bushes.filter((b) => b.kind === 'huge');
 ok(hugeB.length >= 20, `${hugeB.length} bushes big enough to hide in`);
 const arches = anc.flatMap((t) => treeShape(t).roots.filter((r) => r.arch).map((r) => ({ t, r })));
@@ -111,14 +111,15 @@ ok(huge.filter((r) => !r.r).every((r) => rockRadii(r)[1] * 0.92 >= 1.8), `huge r
   ok(isFree(v3(b.x, 0.05, b.z), 0.3, 1.8, map.boxes) || true, 'bushes are soft');
   ok(!w.ai.los(v3(b.x + 8, 1.6, b.z), v3(b.x, 1.2, b.z)) && fb.max.y >= 1.8, 'an enemy can\'t see a player crouching inside a huge bush');
 }
-// the spawn walls: invisible collision stays exactly where it was, dressed with boulders / fallen giants
+// the spawn walls: invisible collision stays exactly where it was, dressed with boulders / dry-stone walls + huts (v1.154.0)
 {
   const walls = map.boxes.filter((b) => b.kind === 'hidden' && (Math.abs(b.max.y - 2.8) < 1e-6 || Math.abs(b.max.y - 3.3) < 1e-6) && Math.abs((b.min.z + b.max.z) / 2) > 70);
   const dressed = walls.filter((w) => {
     const c = { x: (w.min.x + w.max.x) / 2, z: (w.min.z + w.max.z) / 2 };
-    return V.rocks.some((r) => r.r && Math.abs(r.x - c.x) < 4 && Math.abs(r.z - c.z) < 2) || V.trees.some((t) => t.kind === 'fallen' && Math.abs(t.x - c.x) < 0.5 && t.len);
+    return V.rocks.some((r) => r.r && Math.abs(r.x - c.x) < 4 && Math.abs(r.z - c.z) < 2) || V.walls.some((sw) => Math.abs(sw.x - c.x) < 0.5 && sw.z0 <= w.min.z + 0.01 && sw.z1 >= w.max.z - 0.01);
   });
-  ok(walls.length === 10 && dressed.length === 10, `the 10 spawn walls (${walls.length}) are dressed as boulders / fallen giants (${dressed.length})`);
+  ok(walls.length === 10 && dressed.length === 10, `the 10 spawn walls (${walls.length}) are dressed as boulders / stone walls with a hut (${dressed.length})`);
+  ok(V.huts.length === 4 && V.huts.every((h) => map.containers.some((c) => Math.hypot(c.pos.x - h.crate[0], c.pos.z - h.crate[1]) < 0.01) && map.lootPoints.some((l) => Math.hypot(l.pos.x - h.ammo[0], l.pos.z - h.ammo[1]) < 0.01)), `4 wall huts, each with a crate + ammo inside (${V.huts.length})`);
   ok(!map.boxes.some((b) => b.kind === 'berm' && Math.abs((b.min.z + b.max.z) / 2) > 70), 'no grey concrete spawn walls left');
 }
 void tubeBoxes;

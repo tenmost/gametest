@@ -407,6 +407,9 @@ const GROUPS: [GroupKind, number, number, Dir][] = [
   // south side of the front road (in front of the car park)
   ['rest', -20.5, -58.9, 0], ['street', -12.0, -58.9, 0], ['cover', -6.5, -58.9, 0], ['street', 6.0, -58.9, 0],
   ['bed', 11.5, -58.9, 0], ['street', 16.5, -58.9, 0], ['rest', 24.0, -58.9, 0],
+  // v1.154.0 (Dainis: "more bushes and stones around the trees by the shop"): more cover round the park + warehouse sides
+  ['cover', 0.5, 34.5, 2], ['green', 20.5, 33.0, 0], ['cover', 28.5, 24.5, 3], ['bed', -10.5, 33.5, 0], ['cover', -20.5, 37.0, 2],
+  ['cover', -32.8, -14.6, 3], ['cover', 32.6, -15.2, 1], ['cover', 32.6, 7.8, 1],
 ];
 
 export interface VegCtx {
@@ -524,7 +527,12 @@ const PARK_BENCH: [number, number, Dir][] = [[15.5, 33.5, 2], [-23.5, 22.4, 0], 
 const PARK_BIN: [number, number, Dir][] = [[17.6, 33.5, 2], [-25.6, 22.4, 0], [22.35, 36.1, 3],
   [11.6, -62.9, 2], [-9.6, -74.4, 0], [59.5, -62.5, 1], [22.5, -62.9, 2]];
 
+/** v1.154.0: a dry-stone wall dressing a spawn divider, with a plank hut leaning on it (door in its outer wall). */
+export interface Hut { x0: number; z0: number; x1: number; z1: number; h: number; side: number; door: [number, number]; crate: [number, number]; ammo: [number, number]; seed: number }
+export interface StoneWall { x: number; z0: number; z1: number; t: number; seed: number; hut?: Hut }
+const bx3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Box => ({ min: v3(x0, y0, z0), max: v3(x1, y1, z1), kind: 'prop' });
 export interface Vegetation {
+  walls: StoneWall[]; huts: Hut[];
   trees: Tree[]; benches: Bench[]; bins: Bin[]; rocks: Rock[]; bushes: Bush[]; tufts: Tuft[];
   paths: Path[]; patches: Patch[]; mounds: Mound[]; park?: Park; rec?: Rec;
   boxes: Box[]; dropped: { what: string; x: number; z: number; why: string }[];
@@ -533,7 +541,7 @@ export interface Vegetation {
 /** Builds every group; each item that would hit geometry, a road / pavement, an exit or an important point is left
  *  out on its own (the rest of the group stays). */
 export function buildVegetation(ctx: VegCtx): Vegetation {
-  const V: Vegetation = { trees: [], benches: [], bins: [], rocks: [], bushes: [], tufts: [], paths: PATHS, patches: [], mounds: MOUNDS, park: ctx.park, rec: ctx.rec, boxes: [], dropped: [] };
+  const V: Vegetation = { walls: [], huts: [], trees: [], benches: [], bins: [], rocks: [], bushes: [], tufts: [], paths: PATHS, patches: [], mounds: MOUNDS, park: ctx.park, rec: ctx.rec, boxes: [], dropped: [] };
   const pk = ctx.park, gz = pk?.gazebo;
   /** inside the gazebo (+ its eaves) or a flower bed: no random planting there */
   const rc = ctx.rec, inR = (x: number, z: number, r: number, q: { x0: number; z0: number; x1: number; z1: number }, m: number) => x > q.x0 - r - m && x < q.x1 + r + m && z > q.z0 - r - m && z < q.z1 + r + m;
@@ -583,9 +591,21 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     if (lz > lx * 4) {
       // divider: a giant fallen trunk along it, the torn-up root plate at the end that faces the spawns' open side
       // root plate at the map-edge end, the thinner broken end towards the middle of the map (paths pass there)
-      const north = cz > 0, z0 = north ? w.max.z : w.min.z;
-      const t: Tree = { kind: 'fallen', x: cx, z: z0, s: 4.35, seed: 777 + wi * 13, yaw: north ? Math.PI : 0, nat: true, len: lz, endK: 0.88 };
-      const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
+      // v1.154.0 (Dainis: "those big fallen trees are ugly — maybe a small building with loot"): an old dry-stone wall
+      // (the invisible collision stays the same) with a little plank hut leaning on it half-way along: door, crate, ammo
+      const R = rng(wi * 7919 + 3), side = wi % 2 ? -1 : 1, xw = side > 0 ? w.max.x : w.min.x;
+      const hz = cz + (R() - 0.5) * 6, HL = 2.1, HD = 3.0, HH = 2.5, xo = xw + side * HD;
+      const hut: Hut = { x0: Math.min(xw, xo), x1: Math.max(xw, xo), z0: hz - HL, z1: hz + HL, h: HH, side, door: [hz - 0.85, hz + 0.85],
+        crate: [xw + side * 1.05, hz + 0.95], ammo: [xw + side * 0.9, hz - 1.2], seed: wi * 131 + 17 };
+      V.walls.push({ x: cx, z0: w.min.z, z1: w.max.z, t: Math.min(1.15, lx * 0.6), seed: wi * 53 + 5, hut });
+      const T = 0.14, hb: Box[] = [
+        bx3(Math.min(xo - side * T, xo), 0, hut.z0, Math.max(xo - side * T, xo), HH, hut.door[0]), // front wall, either side of the door
+        bx3(Math.min(xo - side * T, xo), 0, hut.door[1], Math.max(xo - side * T, xo), HH, hut.z1),
+        bx3(Math.min(xo - side * T, xo), 2.05, hut.door[0], Math.max(xo - side * T, xo), HH, hut.door[1]), // lintel
+        bx3(hut.x0, 0, hut.z0, hut.x1, HH, hut.z0 + T), bx3(hut.x0, 0, hut.z1 - T, hut.x1, HH, hut.z1), // side walls
+        bx3(hut.x0, HH, hut.z0 - 0.25, hut.x1 + 0.25, HH + 0.2, hut.z1 + 0.25)]; // roof
+      V.boxes.push(...hb); mine.push(...hb); V.huts.push(hut);
+      ctx.clear.push([hut.x0 - 0.3, hut.z0 - 0.4, hut.x1 + 0.3, hut.z1 + 0.4], side > 0 ? [xo, hz - 1.6, xo + 3.2, hz + 1.6] : [xo - 3.2, hz - 1.6, xo, hz + 1.6]); // keep the hut + the ground in front of its door free
     } else {
       // shield: three huge boulders shoulder to shoulder (taller than the old wall) + a few smaller stones
       const R = rng(wi * 4243 + 11);

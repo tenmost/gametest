@@ -283,6 +283,27 @@ export function buildRaidMap(): MapData {
   for (const [x, z] of [[-12, 13.5], [-9, 16.8], [-1.5, 15.5], [2.3, 17.3], [-12.5, 1.5], [-1, -3.5], [10, -4.6], [21.6, 0.3]]) crate(x, z);
   boxes.push(box(-13, 0, 17, -10, 1.4, 18.3, 'pallet')); boxes.push(box(-3.8, 0, 12.2, -1.8, 1.0, 13.4, 'pallet'));
   for (const [x, z] of [[-19.5, 17.5], [-7, 13], [3, 13.5], [-13.8, 6], [0.5, -1.5], [22.2, -4.6]] as [number, number][]) addContainer(x, z, 'high');
+  // v1.154.0 (Dainis: "only containers and a few boxes"): tall storage racks (2.8 m — above the 2.6 m climb line, so still
+  // no way back to the window) + single cartoon crates (≤ 1.1 m) along the route to the boss tunnel
+  {
+    const RH3 = 2.8, nR = whProps.racks.length, nC = whProps.crates.length;
+    whProps.racks.push(
+      [-18.6, 17.65, -14.2, 18.5, RH3], [ix0 + 0.2, 11.6, ix0 + 1.05, 16.0, RH3], // room A: north + west walls
+      [-4.6, 17.85, 0.4, 18.5, RH3], // room B: north wall
+      [-2.5, 3.45, 3.4, 4.3, RH3], // middle: against the long wall
+      [13.4, 1.0, 17.4, 1.83, RH3]); // strip: against the chamber's south wall, by the tunnel
+    for (const [x, z, sz] of [[-19.2, 10.1, 1.1], [12.3, -4.9, 1.1], [-10.2, 9.9, 0.8], [-16.4, 13.6, 0.8], [6.2, -4.9, 0.8]] as [number, number, number][])
+      whProps.crates.push({ x, z, s: sz, y: 0 });
+    for (const [a, b, c, e, h] of whProps.racks.slice(nR)) {
+      const r = box(a, 0, b, c, h, e, 'prop'); whProps.boxes.push(r); boxes.push(r);
+      const alongX = c - a > e - b, n = Math.max(1, Math.floor((alongX ? c - a : e - b) / 2.2));
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n, px = alongX ? a + (c - a) * u : (a + c) / 2, pz = alongX ? (b + e) / 2 : b + (e - b) * u;
+        loot.push({ pos: v3(px, k % 2 ? 1.24 : 0.24, pz), tier: 'high' });
+      }
+    }
+    for (const c of whProps.crates.slice(nC)) { const r = box(c.x - c.s / 2, 0, c.z - c.s / 2, c.x + c.s / 2, c.s, c.z + c.s / 2, 'prop'); whProps.boxes.push(r); boxes.push(r); }
+  }
   for (const [x, z] of [[-19, -4], [-22, 10], [-18, 15], [-11, 15], [-7, 17.5], [-2, 17], [1, 14], [-12, 8], [-3, 6], [-12, -1], [-8, -4], [-1, 2.5], [5, -3], [12, -2.5], [17, -1], [22, -1]] as [number, number][])
     loot.push({ pos: v3(x, 0, z), tier: 'high' });
 
@@ -492,6 +513,18 @@ export function buildRaidMap(): MapData {
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number])],
   });
   boxes.push(...vegetation.boxes);
+  // v1.154.0 (Dainis: "more loot boxes"): crates/barrels dotted round the open map — only where they stand free
+  for (const [x, z, k, t] of [[9.0, 25.0, 'crate', 'mid'], [27.0, -66.0, 'barrel', 'low'], [-19.4, -74.6, 'crate', 'low'], [64.0, -65.6, 'crate', 'mid'],
+    [-14.5, 24.0, 'barrel', 'low'], [30.5, 57.5, 'crate', 'low'], [44.0, -60.5, 'barrel', 'low'], [-2.0, -61.5, 'crate', 'low'], [-36.0, 28.0, 'crate', 'mid'],
+    [38.5, -14.0, 'barrel', 'low'], [-38.0, -30.0, 'crate', 'low'], [14.0, 49.0, 'barrel', 'mid']] as [number, number, 'crate' | 'barrel', LootTier][]) {
+    const okAt = (x: number, z: number) => ![...district.road.rects, ...district.road.entries, ...district.walks, district.lot].some((q) => x > q[0] - 1 && x < q[2] + 1 && z > q[1] - 1 && z < q[3] + 1)
+      && !PATHS.some((pa) => pa.pts.some((a, i) => { const b = pa.pts[i + 1]; if (!b) return false; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < pa.w / 2 + 1.1; }))
+      && isFree(v3(x, 0.02, z), 0.85, 1.2, boxes) && !extracts.some((e) => x > e.min.x - 4 && x < e.max.x + 4 && z > e.min.z - 4 && z < e.max.z + 4);
+    const spot = [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2], [3.2, 0], [-3.2, 0], [0, 3.2], [0, -3.2]].find(([dx, dz]) => okAt(x + dx, z + dz));
+    if (spot) addContainer(x + spot[0], z + spot[1], t, 0, k);
+  }
+  for (const h of vegetation.huts) { addContainer(h.crate[0], h.crate[1], 'mid', 0, 'crate'); lootPoints.push({ pos: v3(h.ammo[0], 0, h.ammo[1]), tier: 'low' }); } // v1.154.0 wall huts
 
   // ---- Abandoned-city clutter (v1.139.0): cover groups, litter, ivy + moss on every building
   const hq = military.hq as { x0: number; z0: number; x1: number; z1: number }, gh = garage.hall, go = garage.office, cs = crash.shop;

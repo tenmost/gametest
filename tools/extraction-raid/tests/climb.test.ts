@@ -22,3 +22,17 @@ for (const x of [61.3, 73.6]) {
   for (let t = 0; t < 3; t += SIM_DT) w2.step(SIM_DT, new Map([[1, cmd(0, 1, Math.round(t / SIM_DT) % 2 ? 2 : 0)]]));
   ok(q.pos.z < -6, `x ${x - 2.6}: jumping straight at the fence does not get you over (z ${q.pos.z.toFixed(1)})`);
 }
+// v1.154.0: the same crate steps at Warehouse 1 + 2 — outside the north fence (in) and inside the south fence (out)
+for (const d of [map.depot, map.depot2]) {
+  const [ox, oz] = d.off ?? [0, 0], fz1 = d.yard[3], fz0 = d.yard[1];
+  for (const [x, zT, dir] of [[-70.0 + ox, fz1 + 0.91, -1], [-60.0 + ox, fz0 + 0.91, -1]] as [number, number, number][]) {
+    const w = new World(map, 3); w.ai.enemies.length = 0; const p = w.addPlayer(1)!;
+    const zL = zT + 0.3, zA = zT + 1.6; // approach from the far side of the low crate
+    p.pos = v3(x - 1.15, 0, zA); p.prevPos = { ...p.pos };
+    const go = (tx: number, tz: number, secs: number) => { for (let t = 0; t < secs; t += SIM_DT) w.step(SIM_DT, new Map([[1, cmd(Math.atan2(tx - p.pos.x, tz - p.pos.z), Math.hypot(tx - p.pos.x, tz - p.pos.z) > 0.2 ? 1 : 0, Math.round(t / SIM_DT) % 2 ? 2 : 0)]])); };
+    go(x - 1.15, zL, 2); const y1 = p.pos.y; go(x, zT, 2); const y2 = p.pos.y; go(x, zT + dir * 3.2, 3);
+    for (let t = 0; t < 1; t += SIM_DT) w.step(SIM_DT, new Map([[1, cmd(0, 0, 0)]]));
+    const fence = zT - 0.91;
+    ok(y1 > 0.7 && y2 > 1.4 && p.pos.z < fence - 0.3 && p.pos.y < 0.3, `${d.name} x ${x.toFixed(1)}: low crate (${y1.toFixed(2)}) → tall crate (${y2.toFixed(2)}) → over the fence (z ${p.pos.z.toFixed(1)})`);
+  }
+}

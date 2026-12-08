@@ -940,6 +940,10 @@ export class WarehouseView {
       this.floorDecal('storage', t, x, z, s, s, [1, 1, 1, 0.9]);
     for (const [x, z, t, s] of [[-14, -20, DECAL.DIRT, 1.8], [10, -25, DECAL.OIL, 1.1], [-6, -16, DECAL.CRACK, 1.3], [20, -14, DECAL.DIRT, 1.6], [6, -8, DECAL.DIRT, 1.3], [-20, -12, DECAL.OIL, 0.9]] as [number, number, number, number][])
       this.floorDecal('shop', t, x, z, s, s, [1, 1, 1, 0.85]);
+    // v1.154.0: painted arrows lead from the landing spot round the long containers to the tunnel
+    for (const [x, z, az] of [[-17.1, -1.2, 0], [-13, 2.6, 1], [-8.5, 2.6, 1], [-2.2, 1.6, 1], [5.5, -2.4, 1], [10.6, -2.4, 1]] as [number, number, number][])
+      this.floorDecal('storage', DECAL.ARROW, x, z, az ? 0.95 : 0.7, az ? 0.7 : 0.95, [1.25, 1.05, 0.3, 1], 1, !!az);
+    this.decal('storage', DECAL.DANGER, [-4.85, 2.4, 13.8], wallU([1, 0, 0]), [0, 1, 0], 0.9, 0.9, [1, 0, 0], [1, 1, 1, 0.9]);
     // tunnel entrance from the storage strip: hazard + DANGER sign
     this.floorDecal('storage', DECAL.HAZARD, 18.8, CHZ - 0.45, 1.05, 0.22, [1, 1, 1, 0.9], 3);
     this.decal('storage', DECAL.DANGER, [15.6, 1.7, CHZ - 0.16], wallU([0, 0, -1]), [0, 1, 0], 1.1, 1.1, [0, 0, -1], [1, 1, 1, 0.95]);

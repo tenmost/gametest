@@ -124,7 +124,10 @@ function buildLocal(variant: 1 | 2): Depot {
     put(-70.7, -36.6, L); put(-70.9, -36.8, S, L); put(-69.0, -36.8, M); put(-70.9, -34.9, M);
     put(-70.7, -23.4, L); put(-69.1, -23.4, L); put(-70.7, -23.4, M, L); put(-70.9, -25.2, S);
     put(-61.8, -36.6, L); put(-60.2, -36.8, M); put(-61.8, -36.6, M, L);
-    put(-59.4, -23.5, M); put(-58.0, -23.7, S); put(-66.8, -30.2, L); put(-65.2, -30.0, S);
+    put(-59.4, -23.5, M); put(-58.0, -23.7, S);
+    // v1.154.0 (Dainis: "not much going on — a bigger stack in the middle"): a crate mountain in the middle of the hall
+    put(-66.6, -30.9, L); put(-65.06, -30.9, L); put(-66.6, -29.36, L); put(-65.0, -29.3, M);
+    put(-66.6, -30.9, M, L); put(-65.06, -30.9, S, L); put(-66.6, -29.36, S, L); put(-66.6, -30.9, S, L + M);
     // in the yard
     put(-51.0, -16.0, M); put(-52.5, -16.0, S); put(-51.0, -16.0, S, M);
     put(-76.6, -42.6, L); put(-76.6, -40.9, M); put(-76.6, -42.6, S, L); put(-76.8, -15.8, M);
@@ -136,7 +139,8 @@ function buildLocal(variant: 1 | 2): Depot {
     // Warehouse 2: racks along every wall, a crate island in the middle, other stacks — doors kept clear
     shelves = [[-71.6, -37.6, -67.4, -36.75, 2.5], [-63.0, -37.6, -58.6, -36.75, 2.5], [-71.6, -35.8, -70.75, -32.6, 2.3],
       [-71.6, -27.4, -70.75, -24.0, 2.3], [-70.6, -23.25, -67.4, -22.4, 2.5], [-62.4, -23.25, -59.2, -22.4, 2.5]];
-    put(-65.5, -31.0, L); put(-63.9, -31.2, M); put(-65.5, -31.0, M, L); put(-65.4, -29.1, S); put(-63.8, -29.6, S);
+    put(-65.5, -31.0, L); put(-63.9, -31.2, M); put(-65.5, -31.0, M, L);
+    put(-65.5, -29.45, L); put(-63.85, -29.5, M); put(-65.5, -29.45, M, L); put(-65.5, -31.0, S, L + M); put(-63.9, -31.2, S, M); // v1.154.0: taller island
     put(-58.0, -25.0, L); put(-58.0, -25.0, S, L); put(-59.6, -25.2, M); put(-57.8, -35.4, M); put(-57.7, -34.2, S);
     put(-69.4, -34.2, S); put(-69.7, -26.2, M);
     put(-75.5, -16.5, L); put(-75.5, -16.5, M, L); put(-73.8, -16.3, S); put(-52.0, -42.0, M); put(-52.0, -40.7, S);
@@ -144,6 +148,9 @@ function buildLocal(variant: 1 | 2): Depot {
     pallets = [{ x: -53.0, z: -18.0, n: 2 }, { x: -74.5, z: -42.5, n: 3 }, { x: -62.0, z: -34.6, n: 1 }, { x: -51.5, z: -37.5, n: 1 }];
     barrels = [{ x: -59.9, z: -35.4 }, { x: -60.75, z: -35.0 }, { x: -51.0, z: -20.5 }, { x: -51.85, z: -20.05 }, { x: -77.0, z: -28.0 }, { x: -76.95, z: -27.15 }];
   }
+  // v1.154.0 (Dainis: "boxes next to fences so we can jump over"): a low + a tall crate against the fence — outside the
+  // north fence (climb in) and inside the south fence (climb out)
+  for (const [x, z, dz] of [[-70.0, fz1 + 0.12 + 0.04 + L / 2, 0.3], [-60.0, fz0 + 0.12 + 0.04 + L / 2, 0.3]]) { put(x, z, L); put(x - 1.15, z + dz, S); }
   for (const c of crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
   for (const [a, b, c, e, h] of shelves) boxes.push(B(a, 0, b, c, h, e));
   for (const p of pallets) boxes.push(B(p.x - 0.6, 0, p.z - 0.5, p.x + 0.6, 0.15 * p.n, p.z + 0.5));
