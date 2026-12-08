@@ -72,9 +72,9 @@ export function vehicleBoxes(v: DVehicle): Box[] {
     const f = (mid + d.hl) / (2 * d.hl); // 0 = rear, 1 = nose
     let h: number = d.h;
     if (v.kind === 'car') h = f < 0.22 ? 1.0 : f > 0.75 ? 0.95 : d.h;
-    if (v.kind === 'lorry') h = f > 0.74 ? 2.9 : d.h;
+    if (v.kind === 'lorry') h = f > 0.9 ? 2.1 : d.h; // v1.153.0: rounded truck model — bonnet in front of a full-height cab
     if (v.kind === 'suv') h = f > 0.8 ? 1.2 : d.h;
-    if (v.kind === 'tanker') h = f > 0.74 ? 2.9 : d.h;
+    if (v.kind === 'tanker') h = f > 0.9 ? 2.0 : d.h;
     if (v.kind === 'pickup') h = f < 0.42 ? 1.05 : f > 0.82 ? 1.15 : d.h;
     if (Math.abs(v.flat ?? 0) > 1) { // lying on its side: the roof points sideways, the body is 2·hw high
       const s = Math.sign(v.flat!), [cx, cz] = toWorld(v.x, v.z, v.yaw, -s * h / 2, mid);
@@ -165,7 +165,8 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
     { kind: 'car', x: 11.5, z: lotS + 2.4, yaw: 2.55, color: [0.35, 0.47, 0.36], rust: 0.6, flat: 0.06 },
     { kind: 'car', x: -9.5, z: SZ + 0.6, yaw: 1.33, color: [0.45, 0.45, 0.47], rust: 1, smashed: true, flat: -0.07 },
     { kind: 'van', x: -LX + 0.8, z: -23, yaw: 0.22, color: [0.8, 0.6, 0.32], rust: 0.55 },
-    { kind: 'lorry', x: 25, z: SZ - 1.0, yaw: -Math.PI / 2 - 0.12, color: [0.86, 0.86, 0.82], cab: [0.6, 0.18, 0.15], rust: 0.45 },
+    // v1.153.0 (Dainis: "nothing covers the main door — campers see you come out"): the lorry stands across the car park in front of it
+    { kind: 'lorry', x: doorX + 1.2, z: lotN - 7.6, yaw: Math.PI / 2 + 0.08, color: [0.86, 0.86, 0.82], cab: [0.6, 0.18, 0.15], rust: 0.45 },
     // v1.139.0 (Dainis: "more abandoned cars, different ones, a barricade made of cars"): more cars left in the car
     // park and on the roads, and two road blocks (cars + barriers) that still leave a way through
     { kind: 'car', x: -24.6, z: lotN - 2.6, yaw: 0.12, color: [0.36, 0.52, 0.72], rust: 0.6, wreck: true },

@@ -11,7 +11,7 @@ import type { DMat } from '../district/layout';
 import { LBL, type LabelKey } from '../crash/atlas';
 import { TRUCK, type Military, type MLook } from '../../sim/military';
 import { VR } from '../vehicles/regions';
-import { softBar } from '../vehicles/geo';
+import { softBar, truckGeo } from '../vehicles/geo';
 import { caseGeo, acGeo, drumGeo, tubePath, bagWall } from '../vehicles/props';
 import { through, turnY, vcyl } from '../vehicles/tank';
 
@@ -180,32 +180,9 @@ export function militaryGeo(m: Military, C: GeoCtx) {
 
   // ------------------------------------------------------------------ military trucks
   const OL: RGB = GRN, OD: RGB = GRN_D, CAN: RGB = [0.8, 0.86, 0.54], GL: RGB = [0.16, 0.22, 0.28], BK: RGB = [0.12, 0.12, 0.11];
-  for (const t of m.trucks) {
-    const f = frame(t.x, 0, t.z, t.yaw), T = TRUCK, hw = T.hw;
-    lbox(f, -0.85, 0.55, -3.8, 0.85, 0.82, 3.7, all('metal', BK)); // chassis
-    for (const [z, r] of [[-2.85, 0.55], [-1.6, 0.55], [2.95, 0.55]] as [number, number][]) for (const s of [-1, 1]) C.wheel(f, s * 1.0, r, z, r, 0.36, Q ? 10 : 8);
-    // fenders
-    for (const [z0, z1] of [[-3.55, -0.95], [2.3, 3.6]]) for (const s of [-1, 1]) lbox(f, s > 0 ? 0.82 : -1.24, 1.08, z0, s > 0 ? 1.24 : -0.82, 1.2, z1, all('vehicle', OD));
-    // cargo bed + drop sides + canvas cover with ribs (rolled-up back)
-    lbox(f, -hw, 0.82, T.cargo.z0, hw, 1.28, T.cargo.z1, all('vehicle', OL));
-    lprism(f, 1.28, [-hw, hw, T.cargo.z0 + 0.15, T.cargo.z1], T.cargo.top, [-hw + 0.18, hw - 0.18, T.cargo.z0 + 0.15, T.cargo.z1], all('vehicle', CAN, 'b'));
-    for (let z = T.cargo.z0 + 0.5; z < T.cargo.z1 - 0.2; z += 1.0) lprism(f, 1.28, [-hw - 0.02, hw + 0.02, z - 0.05, z + 0.05], T.cargo.top + 0.02, [-hw + 0.16, hw - 0.16, z - 0.05, z + 0.05], all('vehicle', mul(CAN, 0.72), 'bns'));
-    lbox(f, -hw + 0.1, 1.28, T.cargo.z0 + 0.05, hw - 0.1, T.cargo.top - 0.55, T.cargo.z0 + 0.25, all('vehicle', mul(CAN, 0.85))); // rolled flap
-    // cab: body, windows, roof; bonnet with grille, lamps, bumper; mirrors; stars on the doors
-    lbox(f, -hw + 0.03, 0.82, T.cab.z0, hw - 0.03, T.cab.top, T.cab.z1, all('vehicle', OL));
-    lbox(f, -hw + 0.08, T.cab.top, T.cab.z0 + 0.05, hw - 0.08, T.cab.top + 0.06, T.cab.z1 - 0.05, all('vehicle', OD));
-    C.panel(f, 'z', T.cab.z1, 1, -hw + 0.18, hw - 0.18, 1.85, 2.6, 'metal', GL);
-    for (const s of [-1, 1] as const) { C.panel(f, 'x', s * (hw - 0.03), s, T.cab.z0 + 0.25, T.cab.z1 - 0.3, 1.85, 2.55, 'metal', GL); lbox(f, s * (hw + 0.02), 1.9, T.cab.z1 - 0.1, s * (hw + 0.14), 2.3, T.cab.z1 - 0.02, all('metal', BK)); }
-    lprism(f, 0.82, [-1.0, 1.0, T.bonnet.z0, T.bonnet.z1], T.bonnet.top, [-0.94, 0.94, T.bonnet.z0, T.bonnet.z1 - 0.18], all('vehicle', OL));
-    C.panel(f, 'z', T.bonnet.z1, 1, -0.7, 0.7, 0.95, 1.65, 'metal', BK);
-    for (let k = 0; k < 6; k++) C.panel(f, 'z', T.bonnet.z1 + 0.012, 1, -0.6 + k * 0.22, -0.52 + k * 0.22, 1.0, 1.6, 'metal', [0.3, 0.32, 0.28]);
-    for (const s of [-1, 1]) { lbox(f, s * 0.82 - 0.13, 1.25, T.bonnet.z1, s * 0.82 + 0.13, 1.5, T.bonnet.z1 + 0.06, all('metal', BK)); C.panel(f, 'z', T.bonnet.z1 + 0.06, 1, s * 0.82 - 0.1, s * 0.82 + 0.1, 1.28, 1.47, 'glow', [1.3, 1.2, 0.85]); }
-    lbox(f, -1.15, 0.6, T.bonnet.z1, 1.15, 0.85, T.bonnet.z1 + 0.18, all('metal', BK)); // bumper
-    for (const s of [-1, 1]) { // white star on each door
-      const X = s * (hw + 0.015), cz = (T.cab.z0 + T.cab.z1) / 2, cy = 1.35, P = (k: number): V3 => { const r = k % 2 ? 0.13 : 0.32, a = -Math.PI / 2 + (k * Math.PI) / 5; return [X, cy - Math.sin(a) * r, cz + Math.cos(a) * r * s]; };
-      for (let k = 0; k < 10; k++) { const ctr = f(X, cy, cz), a = f(...P(k)), b = f(...P(k + 1)); tri('glow', ctr, a, b, [0.92, 0.92, 0.86]); tri('glow', ctr, b, a, [0.92, 0.92, 0.86]); }
-    }
-  }
+  // v1.153.0 (Dainis: "the army truck is still a Rubik's cube"): the rounded cargo-truck model, army green, stars, scaled up
+  if (C.vemit) for (const t of m.trucks) { const f = frame(t.x, 0, t.z, t.yaw), K = [TRUCK.hw / 0.97, 3.25 / 1.94, 3.8 / 2.45];
+    truckGeo(C.vemit((x, y, z) => f(x * K[0], y * K[1], z * K[2]), (ly) => 0.94 + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.8))), { pal: 3, bedPal: 3, bed: 'tarp', star: true, smashed: false, flat: -1, q: Q }); }
   // the tank (v1.148.0): the shared cartoon tank model (render/vehicles/tank.ts); hull + turret are solid (sim)
   C.vehicleGeo({ kind: 'tank', x: m.tank.x, z: m.tank.z, yaw: m.tank.yaw, gun: m.tank.gun, color: [0.5, 0.7, 0.3], rust: 0 });
   // barrels: round, painted (green, a few blue / grey — red + yellow mean 'breakable'), dark hoops + lid

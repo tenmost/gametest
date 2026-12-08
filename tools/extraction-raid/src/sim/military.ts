@@ -88,7 +88,8 @@ export function obb(x: number, z: number, hw: number, hl: number, yaw: number, y
   return B(Math.min(...xs) + shrink, y0, Math.min(...zs) + shrink, Math.max(...xs) - shrink, y1, Math.max(...zs) - shrink);
 }
 /** Military truck (local +z = bonnet). */
-export const TRUCK = { hw: 1.2, cargo: { z0: -3.8, z1: 1.0, top: 3.25 }, cab: { z0: 1.05, z1: 2.55, top: 2.75 }, bonnet: { z0: 2.55, z1: 3.8, top: 1.85 } };
+/** v1.153.0: = the rounded cargo-truck model drawn 1.24 × 1.67 × 1.55 (render/military/geo.ts). */
+export const TRUCK = { hw: 1.2, cargo: { z0: -3.8, z1: 1.1, top: 3.25 }, cab: { z0: 1.15, z1: 3.05, top: 3.2 }, bonnet: { z0: 3.05, z1: 3.8, top: 1.9 } };
 /** Straight wall run with openings [a, b, y0, y1] (doors: y0 0; windows: a sill). */
 function wallRun(axis: 'x' | 'z', at: number, a: number, b: number, y0: number, y1: number, t: number, gaps: [number, number, number, number][]): Box[] {
   const out: Box[] = [], cuts = [...new Set([a, b, ...gaps.flatMap((g) => [g[0], g[1]])])].filter((c) => c >= a && c <= b).sort((p, q) => p - q);

@@ -74,8 +74,11 @@ ok(!tight, `≥ 1.6 m between every two vehicles${tight ? ':' + tight : ''}`);
 const onAsp = (x: number, z: number) => [...D.road.rects, ...D.road.entries, D.lot].some((r) => x >= r[0] - 0.6 && x <= r[2] + 0.6 && z >= r[1] - 0.6 && z <= r[3] + 0.6);
 ok(D.vehicles.every((v) => onAsp(v.x, v.z)), 'every vehicle stands on the road or in the car park');
 // the main entrance stays clear and visible: no prop between the door and the road
-const lane: Box = { min: { x: doorX - 3, y: 0, z: D.road.crossing[1] } as any, max: { x: doorX + 3, y: 3, z: w.min.z } as any, kind: 'prop' };
-ok(!props.some((p) => hit(p, lane)), 'nothing stands between the main door and the road (6 m wide lane)');
+// v1.153.0: the door apron stays clear (6 m out), and a lorry stands across the line further out as cover from the road
+const lane: Box = { min: { x: doorX - 3, y: 0, z: w.min.z - 6 } as any, max: { x: doorX + 3, y: 3, z: w.min.z } as any, kind: 'prop' };
+ok(!props.some((p) => hit(p, lane)), 'nothing stands right in front of the main door (6 × 6 m apron)');
+const cover = D.vehicles.find((v) => v.kind === 'lorry');
+ok(!!cover && Math.abs(cover.x - doorX) < 3 && w.min.z - cover.z > 7 && w.min.z - cover.z < 14, 'a lorry covers the main door from the road');
 
 // ---- on-foot connectivity (AI nav grid): spawns ↔ main door ↔ both road ends
 const W = new World(map, 5), nav = W.ai.nav;

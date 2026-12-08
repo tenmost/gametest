@@ -232,7 +232,15 @@ function fender(E: VEmit, sx: number, x0: number, x1: number, cy: number, cz: nu
   }
 }
 
-export interface TruckOpts { pal: number; smashed: boolean; flat: number; q: 0 | 1 | 2 }
+function vcylE(E: VEmit, x: number, z: number, y0: number, y1: number, r: number, seg: number, reg: UVR) {
+  for (let k = 0; k < seg; k++) { const a = (k / seg) * Math.PI * 2, b = ((k + 1) / seg) * Math.PI * 2, P = (t: number, y: number): V3 => [x + Math.cos(t) * r, y, z + Math.sin(t) * r];
+    E([P(a, y0), P(b, y0), P(b, y1), P(a, y1)], [at(reg, 0, 0), at(reg, 1, 0), at(reg, 1, 1), at(reg, 0, 1)], [x, (y0 + y1) / 2, z]); }
+  const top: V3[] = []; for (let k = 0; k < seg; k++) { const t = (k / seg) * Math.PI * 2; top.push([x + Math.cos(t) * r, y1, z + Math.sin(t) * r]); }
+  E(top, top.map(() => at(reg, 0.5, 0.5)), [x, y1 - 1, z]);
+}
+export interface TruckOpts { pal: number; smashed: boolean; flat: number; q: 0 | 1 | 2;
+  /** v1.153.0: what sits on the bed — canvas tarp (default), a rounded fuel tank or a box body; bedPal = its paint row; star = army stars on the doors */
+  bed?: 'tarp' | 'tank' | 'box'; bedPal?: number; star?: boolean }
 /** Small cargo truck: rounded cab + short bonnet + canvas-covered bed, soft chunky tyres under mudguards. */
 export function truckGeo(E: VEmit, o: TruckOpts) {
   const n = o.q === 0 ? 2 : 3, T = TRUCK, paint = VR.paint(o.pal), door = VR.truckDoor(o.pal), tarpR = VR.tarp(o.pal), D = at(VR.dark, 0.5, 0.5);
@@ -243,14 +251,34 @@ export function truckGeo(E: VEmit, o: TruckOpts) {
   softBar(E, 'z', -0.6, 0.42, -T.hl + 0.1, 0.6, 0.74, T.cab1 - 0.1, 0.05, 1, VR.dark);
   softBar(E, 'z', -T.hw, 0.78, -T.hl, T.hw, 0.97, 0.72, 0.04, 1, VR.bed);
   // ---------------------------------------------------------------- canvas tarp over the bed (slight sag in the middle)
-  loftZ(E, [{ z: -T.hl + 0.02, w: 0.95, yb: 0.95, yt: 1.94, rt: 0.36 }, { z: -0.85, w: 0.94, yb: 0.95, yt: 1.86, rt: 0.38 }, { z: 0.7, w: 0.95, yb: 0.95, yt: 1.93, rt: 0.36 }], n + 1,
+  const bed = o.bed ?? 'tarp', bp = VR.paint(o.bedPal ?? o.pal), bs = VR.stripe(o.bedPal ?? o.pal);
+  if (bed === 'tarp') loftZ(E, [{ z: -T.hl + 0.02, w: 0.95, yb: 0.95, yt: 1.94, rt: 0.36 }, { z: -0.85, w: 0.94, yb: 0.95, yt: 1.86, rt: 0.38 }, { z: 0.7, w: 0.95, yb: 0.95, yt: 1.93, rt: 0.36 }], n + 1,
     (P, _nrm, bottom, t) => bottom ? dark(P) : P.map((p, i) => at(tarpR, (p[2] + T.hl) / (0.7 + T.hl), t[i])),
     { back: (p) => at(tarpR, 0.5 + p[0] * 0.25, (p[1] - 0.95)), front: (p) => at(tarpR, 0.5 + p[0] * 0.25, (p[1] - 0.95)) });
+  else if (bed === 'tank') { // rounded fuel tank: a pill-shaped loft with domed ends, a walkway + hatches on top
+    const R = 0.47, c = 1.45;
+    loftZ(E, [{ z: -T.hl + 0.05, w: 0.7, yb: c - 0.36, yt: c + 0.36, rt: 0.34, rb: 0.34 }, { z: -T.hl + 0.22, w: 0.92, yb: c - R, yt: c + R, rt: R - 0.02, rb: R - 0.02 },
+      { z: 0.5, w: 0.92, yb: c - R, yt: c + R, rt: R - 0.02, rb: R - 0.02 }, { z: 0.68, w: 0.7, yb: c - 0.36, yt: c + 0.36, rt: 0.34, rb: 0.34 }], n + 2,
+      (P, _nrm, _b, t) => P.map((p, i) => at(bs, (p[2] + T.hl) / (0.7 + T.hl), Math.abs(t[i] - 0.5) * 2)),
+      { back: (p) => at(bp, 0.5 + p[0] * 0.4, (p[1] - 1) * 0.8), front: (p) => at(bp, 0.5 + p[0] * 0.4, (p[1] - 1) * 0.8) });
+    softBar(E, 'z', -0.2, c + R - 0.04, -T.hl + 0.3, 0.2, c + R + 0.04, 0.4, 0.02, 1, VR.bumper);
+    for (const z of [-1.5, -0.4]) vcylE(E, 0, z, c + R - 0.02, c + R + 0.12, 0.17, 10, VR.dark);
+    for (const z of [-T.hl + 0.5, 0.25]) softBar(E, 'z', -0.85, 0.9, z - 0.08, 0.85, 1.12, z + 0.08, 0.04, 1, VR.dark); // saddles
+  } else { // box body (lorry): rounded corners, striped sides, rear doors
+    loftZ(E, [{ z: -T.hl, w: 0.97, yb: 0.95, yt: 2.02, rt: 0.12, rb: 0.04 }, { z: 0.72, w: 0.97, yb: 0.95, yt: 2.02, rt: 0.12, rb: 0.04 }], 2,
+      (P, nrm, bottom) => bottom ? dark(P) : P.map((p) => Math.abs(nrm[0]) > 0.6 ? at(bs, (p[2] + T.hl) / (0.72 + T.hl), (p[1] - 0.95) / 1.07) : at(bp, (p[0] + 1) / 2, (p[2] + T.hl) / (0.72 + T.hl))),
+      { back: (p) => at(bp, 0.5 + p[0] * 0.45, (p[1] - 0.95) / 1.07), front: (p) => at(bp, 0.5 + p[0] * 0.45, (p[1] - 0.95) / 1.07) });
+    const zr = -T.hl - 0.008; // rear doors: seam + handles
+    E([[0.02, 1.0, zr], [-0.02, 1.0, zr], [-0.02, 1.95, zr], [0.02, 1.95, zr]], [D, D, D, D], [0, 1.5, zr + 1]);
+    for (const x of [-0.14, 0.14]) softBar(E, 'z', x - 0.025, 1.2, zr - 0.05, x + 0.025, 1.7, zr, 0.01, 1, VR.bumper);
+  }
   // ---------------------------------------------------------------- cab
   const cabUV = (P: V3[], nrm: V3, bottom: boolean) => bottom ? dark(P) : Math.abs(nrm[0]) > 0.7
     ? P.map((p) => at(door, (p[2] - T.cab0) / (T.cab1 - T.cab0), Math.min(1, Math.max(0, (p[1] - T.cy0) / (T.cy1 - T.cy0))))) : paintUV(P, nrm);
   loftZ(E, [{ z: T.cab0, w: 0.95, yb: T.cy0, yt: 1.9, rt: 0.24 }, { z: T.cab0 + 0.14, w: 0.97, yb: T.cy0, yt: T.cy1, rt: 0.26 }, { z: T.cab1 - 0.14, w: 0.97, yb: T.cy0, yt: T.cy1, rt: 0.26 }, { z: T.cab1, w: 0.94, yb: 0.8, yt: 1.88, rt: 0.24 }], n, cabUV,
     { back: (p) => at(paint, (p[0] + 1) / 2, p[1] / 2), front: (p) => at(paint, (p[0] + 1) / 2, p[1] / 2) });
+  if (o.star) for (const sx of [-1, 1]) { const X = sx * 0.978, zc = (T.cab0 + T.cab1) / 2 - 0.05; // army star on each door
+    E([[X, 0.9, zc - 0.17 * sx], [X, 0.9, zc + 0.17 * sx], [X, 1.22, zc + 0.17 * sx], [X, 1.22, zc - 0.17 * sx]], [at(VR.star, 0, 0), at(VR.star, 1, 0), at(VR.star, 1, 1), at(VR.star, 0, 1)], [0, 1.05, zc]); }
   // windows: windscreen, side windows (painted, opaque), roof marker lights (off)
   const zf = T.cab1 + 0.006, ws = o.smashed ? VR.windshieldX : VR.windshield;
   E([[-0.8, 1.2, zf], [0.8, 1.2, zf], [0.78, 1.78, zf], [-0.78, 1.78, zf]], [at(ws, 1, 0), at(ws, 0, 0), at(ws, 0, 1), at(ws, 1, 1)], [0, 1.5, zf - 1]);

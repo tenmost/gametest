@@ -1,6 +1,17 @@
 {
-  "current": "1.152.1",
+  "current": "1.153.0",
   "releases": [
+    {
+      "v": "1.153.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Rounded trucks",
+      "new": [
+        "The army trucks, the big lorry and the fuel tanker now have the same rounded cartoon look as the other vehicles.",
+        "The big lorry now stands in front of the main warehouse door, so you have cover when you come out."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.152.1",
       "game": "extraction-raid",

@@ -322,6 +322,9 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     for (const i of idx) { const p = W[i], s = shade(n, p[1]) * 1.18 * k * g(P[i][1]); B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(uv[i][0], uv[i][1]); B.c.push(s, s, s, 1); }
     for (let t = 1; t < idx.length - 1; t++) B.i.push(base, base + t, base + t + 1);
   };
+  /** Nearest vehicle-atlas paint row for a body colour (0..1 rgb). */
+  const palNear = (c: readonly number[]) => { let best = 0, bd = 1e9; PAL.forEach((h, i) => { const r = parseInt(h.slice(1, 3), 16) / 255, gg = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255;
+    const dd = (r - c[0]) ** 2 + (gg - c[1]) ** 2 + (b - c[2]) ** 2; if (dd < bd) { bd = dd; best = i; } }); return best; };
   /** Darkens only the body paint (palette rows of the atlas, v > 0.25): black FBI cars keep bright glass + decals. */
   const tintE = (E: VEmit, t: number): VEmit => (P, uv, ref, k = 1) => E(P, uv, ref, uv[0][1] > 0.25 ? k * t : k);
   /** Hulk in the scrap yard: on concrete blocks, bonnet gone (dark engine bay), driver's door gone. */
@@ -369,6 +372,12 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     }
     if (v.kind === 'tank') { // v1.148.0: cartoon tank (also the military outpost's)
       tankGeo(vemit(xf, (ly) => 0.92 + 0.1 * Math.min(1, Math.max(0, ly / 1.6))), { gun: v.gun ?? 0, q: quality });
+      return;
+    }
+    if (v.kind === 'lorry' || v.kind === 'tanker') { // v1.153.0 (Dainis: "the red-cab lorry doesn't fit"): the rounded cargo-truck model, scaled to the lorry
+      const d = VEH[v.kind], K = [d.hw / 0.97, d.h / 1.94, d.hl / 2.45], xk: XF = (x, y, z) => xf(x * K[0], y * K[1], z * K[2]);
+      const g = (ly: number) => 0.94 + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.8));
+      truckGeo(vemit(xk, g), { pal: palNear(v.cab ?? [0.6, 0.2, 0.18]), bedPal: palNear(v.color), bed: v.kind === 'tanker' ? 'tank' : 'box', smashed: !!v.smashed, flat: -1, q: quality });
       return;
     }
     if (v.kind === 'van') { // v1.147.0: the vans are now small cargo trucks (same size + collision)
