@@ -1,6 +1,18 @@
 {
-  "current": "1.192.3",
+  "current": "1.193.0",
   "releases": [
+    {
+      "v": "1.193.0",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "Hide in the Painting: hide behind things",
+      "new": [
+        "Things in the painting now stand in front of and behind each other, like a real messy room.",
+        "When you hide, tap 🙈 Hide behind and tuck yourself behind other things. Part of you always stays in sight, so it's still fair.",
+        "When you seek, only the part you can actually see counts: tap the thing in front and you miss!",
+        "The computer hides behind things too on Normal and Hard."
+      ]
+    },
     {
       "v": "1.192.3",
       "game": "extraction-raid",

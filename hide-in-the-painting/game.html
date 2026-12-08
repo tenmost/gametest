@@ -72,10 +72,14 @@
   /* the hider's tell: a little "breath" (squash + stretch) — different from the decoys' hop */
   #paint .pr.tell .bd{animation:tell var(--td,.55s) ease-in-out var(--tr,1)}
   @keyframes tell{0%,100%{transform:scale(1,1)}35%{transform:scale(calc(1 + var(--ta,.05)),calc(1 - var(--ta,.05)))}70%{transform:scale(calc(1 - var(--ta,.05)/2),calc(1 + var(--ta,.05)/2))}}
-  #paint .pr.no{opacity:.55}
+  #paint .pr.no{filter:saturate(.25) brightness(.8)}
+  #fx{pointer-events:none}
   #paint .pr.found .bd{animation:hop .5s ease-out 3}
   @keyframes hop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-26px) scale(1.12)}}
   #paint .ghost{opacity:.85}
+  #paint .ghostPr{opacity:.9}
+  #paint .ghostPr .bd{animation:gpulse 1.2s ease-in-out infinite}
+  @keyframes gpulse{50%{opacity:.6}}
   #paint .ghostLine{fill:none;stroke:#3ee6c5;stroke-width:5;stroke-dasharray:14 9;animation:dash 1s linear infinite}
   @keyframes dash{to{stroke-dashoffset:-23}}
   #paint .mine{fill:none;stroke:#f0c44e;stroke-width:4;stroke-dasharray:10 8;opacity:.9}
@@ -183,7 +187,7 @@
   </div>
   <div id="bot">
     <div id="msg"></div><div class="mags" id="mags"></div>
-    <div id="tray"><div id="objs"></div><div id="cols"></div><button class="btn teal" id="bHide">✅ HIDE HERE</button></div>
+    <div id="tray"><div id="objs"></div><div id="cols"></div><button class="btn" id="bBehind">🙈 Hide behind: OFF</button><button class="btn teal" id="bHide">✅ HIDE HERE</button></div>
     <button class="btn gold" id="bWig" hidden>😜 WIGGLE <small id="wigN"></small></button>
     <div id="rotHint">🔄 Turn your phone sideways for a bigger painting</div>
   </div>
@@ -389,7 +393,9 @@ function layoutScene(si, rnd, dense=0){
       const k = S.props[Math.floor(rnd()*S.props.length)], P = PROPS[k];
       const sc = sf.k * (0.92 + rnd()*.16), w = P.w*sc;
       if(x + w > sf.x1) break;
-      out.push({k, c:Math.floor(rnd()*4), x: x + w/2, y: sf.y, s, sc, flip: rnd()<.5});
+      const z = rnd() < .5 ? 0 : 1;
+      out.push({k, c:Math.floor(rnd()*4), x: x + w/2, y: sf.y, s, sc, flip: rnd()<.5, z});
+      if(rnd() < .22 + .1*dense){ x += w*(.4 + rnd()*.25); continue; }     // next one overlaps this one (in front or behind)
       x += w + 6*(1-.3*dense) + rnd()*(s===S.surf.length-1 ? 70 : 34)*(1-.4*dense);
     }
   }
@@ -453,18 +459,22 @@ function drawScene(){
   const S = SCENES[G.si], list = G.props.map((p,i)=>({p, i:String(i)}));
   if(G.hid && G.phase!=="hide") list.push({p:G.hid, i:"h"});
   // painter's order: surface by surface (back to front = given order), then by x
-  list.sort((a,b)=> (a.p.s-b.p.s) || (a.p.x-b.p.x));
+  list.sort(depthOrder);
   paint.innerHTML = `${PAINT_DEFS}<defs><clipPath id="clip"><rect width="${W}" height="${H}"/></clipPath></defs>${FRAME}
     <g clip-path="url(#clip)">${S.bg()}<g id="props">${list.map(o=>propG(o.p, o.i)).join("")}</g><g id="fx"></g><g id="ghost"></g></g>`;
 }
+const zOf = p => p.z ?? 1;
+function depthOrder(a,b){ return (a.p.s-b.p.s) || (zOf(a.p)-zOf(b.p)) || (a.p.x-b.p.x); }
 function propBox(p){ const P = PROPS[p.k]; return {x0:p.x - P.w*p.sc/2, x1:p.x + P.w*p.sc/2, y0:p.y - P.h*p.sc, y1:p.y, cx:p.x, cy:p.y - P.h*p.sc/2}; }
 function propOf(i){ return i==="h" ? G.hid : G.props[+i]; }
 function elOf(i){ return paint.querySelector(`.pr[data-i="${i}"]`); }
 function toScene(ev){ const pt = paint.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const m = paint.getScreenCTM(); return m ? pt.matrixTransform(m.inverse()) : {x:0,y:0}; }
 /* which prop is at a scene point: inside its box (front-most = drawn last), else the nearest centre within reach */
-function hitAt(x, y){
+function hitAt(x, y, ev){
+  // the shape really painted under the finger wins (a thing hiding behind another is only found by tapping the part you can see)
+  if(ev && document.elementsFromPoint){ for(const el of document.elementsFromPoint(ev.clientX, ev.clientY)){ if(el.closest && el.closest("#fx")) continue; const pr = el.closest && el.closest("#props .pr"); if(pr) return pr.dataset.i; if(el===paint) break; } }
   const all = G.props.map((p,i)=>({p, i:String(i)})); if(G.hid) all.push({p:G.hid, i:"h"});
-  const order = all.slice().sort((a,b)=> (b.p.s-a.p.s) || (b.p.x-a.p.x));
+  const order = all.slice().sort((a,b)=> -depthOrder(a,b));
   for(const o of order){ const b = propBox(o.p); if(x>=b.x0 && x<=b.x1 && y>=b.y0 && y<=b.y1+6) return o.i; }
   let best = null, bd = 40;
   for(const o of all){ const b = propBox(o.p); const d = Math.hypot(Math.max(b.x0-x,0,x-b.x1), Math.max(b.y0-y,0,y-b.y1)); if(d<bd){ bd=d; best=o.i; } }
@@ -503,7 +513,7 @@ function newRound(){
   $("bWig").hidden = true;
   if(iHide()){
     cover(false); startPicking();
-    msg(`<b>🙈 Your turn to hide!</b><small>Pick an object, tap where to stand, then HIDE HERE</small>`);
+    msg(`<b>🙈 Your turn to hide!</b><small>Pick an object, tap where to stand — or 🙈 hide behind things — then HIDE HERE</small>`);
   } else {
     $("tray").classList.remove("on");
     cover(true, "🙈 Close your eyes!", `<b>${esc(G.names[hiderOf(G.r)])}</b> is hiding somewhere in the painting…`);
@@ -517,7 +527,7 @@ function startPicking(){
   const kinds = SCENES[G.si].props;
   if(!G.pick.k || !kinds.includes(G.pick.k)) G.pick.k = kinds[Math.floor(Math.random()*kinds.length)];
   const sf = SCENES[G.si].surf, s = Math.floor(Math.random()*sf.length);
-  G.ghost = {k:G.pick.k, c:G.pick.c, s, x:(sf[s].x0+sf[s].x1)/2, y:sf[s].y, sc:sf[s].k, flip:false};
+  G.ghost = {k:G.pick.k, c:G.pick.c, s, x:(sf[s].x0+sf[s].x1)/2, y:sf[s].y, sc:sf[s].k, flip:false, z:G.pick.z ?? 1};
   fitGhost();
   $("objs").innerHTML = kinds.map(k=>`<button class="ob${k===G.pick.k?" on":""}" data-k="${k}" title="${k}"><svg viewBox="-60 -140 120 145">${PROPS[k].draw(G.pick.c)}</svg></button>`).join("");
   paintCols();
@@ -525,11 +535,31 @@ function startPicking(){
   drawGhost();
 }
 function paintCols(){ $("cols").innerHTML = [0,1,2,3].map(c=>`<button class="cl${c===G.pick.c?" on":""}" data-c="${c}"><svg viewBox="-60 -140 120 145">${PROPS[G.pick.k].draw(c)}</svg></button>`).join(""); }
-function fitGhost(){ const g = G.ghost, P = PROPS[g.k], sf = SCENES[G.si].surf[g.s], w = P.w*g.sc; g.x = Math.max(sf.x0 + w/2, Math.min(sf.x1 - w/2, g.x)); g.y = sf.y; }
+/* how much of a prop stays visible (0..1): sample its box, see which points are covered by things drawn after it */
+function visibleFrac(h, others){
+  const b = propBox(h), on = others.filter(o=>depthOrder({p:h},{p:o}) < 0 && o.s===h.s).map(propBox); let v = 0, n = 0;
+  for(let i=0;i<8;i++) for(let j=0;j<8;j++){ const x = b.x0 + (i+.5)*(b.x1-b.x0)/8, y = b.y0 + (j+.5)*(b.y1-b.y0)/8; n++;
+    if(!on.some(o=> x>o.x0+6 && x<o.x1-6 && y>o.y0+6)) v++; }
+  return v/n;
+}
+const MIN_VIS = .45;   // a hider may tuck behind things, but at least this much of it stays in sight
+/* slide a hider sideways (small steps first) until enough of it shows */
+function nudgeVisible(g){
+  const sf = SCENES[G.si].surf[g.s], w = PROPS[g.k].w*g.sc, x0 = g.x;
+  for(let d=0; d<900; d+=8) for(const sg of [1,-1]){ const x = Math.max(sf.x0 + w/2, Math.min(sf.x1 - w/2, x0 + sg*d)); g.x = x; if(visibleFrac(g, G.props) >= MIN_VIS) return; }
+  g.z = 1;
+}
+function fitGhost(){ const g = G.ghost, P = PROPS[g.k], sf = SCENES[G.si].surf[g.s], w = P.w*g.sc; g.x = Math.max(sf.x0 + w/2, Math.min(sf.x1 - w/2, g.x)); g.y = sf.y;
+  if(g.z === 0) nudgeVisible(g); }
 function drawGhost(){
   const g = G.ghost, b = propBox(g);
-  $("ghost").innerHTML = `<g class="ghost">${propG(g,"g")}</g><rect class="ghostLine" x="${b.x0-8}" y="${b.y0-8}" width="${b.x1-b.x0+16}" height="${b.y1-b.y0+12}" rx="10"/>`;
+  // put the ghost into the painting in its real place in the stack, so you see what covers it
+  const list = G.props.map((p,i)=>({p, i:String(i)})).concat([{p:g, i:"g"}]).sort(depthOrder);
+  $("props").innerHTML = list.map(o=>propG(o.p, o.i, o.i==="g" ? " ghostPr" : "")).join("");
+  $("ghost").innerHTML = `<rect class="ghostLine" x="${b.x0-8}" y="${b.y0-8}" width="${b.x1-b.x0+16}" height="${b.y1-b.y0+12}" rx="10"/>`;
+  const bb = $("bBehind"); if(bb){ bb.textContent = g.z===0 ? "🙈 Hide behind: ON" : "🙈 Hide behind: OFF"; bb.classList.toggle("gold", g.z===0); }
 }
+$("bBehind").onclick = () => { if(G.phase!=="hide" || !G.ghost) return; G.ghost.z = G.ghost.z===0 ? 1 : 0; G.pick.z = G.ghost.z; fitGhost(); drawGhost(); SND.tap(); };
 $("objs").onclick = e => { const b = e.target.closest(".ob"); if(!b || G.phase!=="hide") return; G.pick.k = b.dataset.k; G.ghost.k = b.dataset.k; fitGhost();
   document.querySelectorAll(".ob").forEach(x=>x.classList.toggle("on", x===b)); paintCols(); drawGhost(); SND.tap(); };
 $("cols").onclick = e => { const b = e.target.closest(".cl"); if(!b || G.phase!=="hide") return; G.pick.c = +b.dataset.c; G.ghost.c = G.pick.c;
@@ -542,7 +572,7 @@ function placeGhost(x, y){
 }
 function confirmHide(){
   if(G.phase!=="hide" || !iHide()) return;
-  const g = G.ghost; G.hid = {k:g.k, c:g.c, x:Math.round(g.x), y:g.y, s:g.s, sc:g.sc, flip:g.flip};
+  const g = G.ghost; G.hid = {k:g.k, c:g.c, x:Math.round(g.x), y:g.y, s:g.s, sc:g.sc, flip:g.flip, z:g.z ?? 1};
   $("tray").classList.remove("on"); $("ghost").innerHTML = ""; SND.hide();
   if(G.mode==="online") net.sendHid(G.r, G.hid);
   startSeek();
@@ -580,7 +610,7 @@ function band(i){ const a = propBox(propOf(i)), b = propBox(G.hid); const d = Ma
 const BAND = [["❄️ COLD","#7fd4ff"],["🙂 WARM","#ffd35e"],["🔥 HOT!","#ff6b4a"]];
 function showTap(i){
   const b = propBox(propOf(i));
-  if(i==="h"){ SND.found(); const e = elOf("h"); e && e.classList.add("found");
+  if(i==="h"){ SND.found(); const e = elOf("h"); e && (e.parentNode.appendChild(e), e.classList.add("found"));
     fx(`<circle class="boom" cx="${b.cx}" cy="${b.cy}" r="60" fill="none" stroke="#ffd35e" stroke-width="12"/><text class="hint" x="${b.cx}" y="${b.y0-20}" fill="#ffd35e">FOUND!</text>`, 2200); return; }
   SND.wrong(); const e = elOf(i); e && e.classList.add("no");
   const [t, col] = BAND[band(i)];
@@ -598,7 +628,7 @@ function scoreRound(res){
   const h = hiderOf(G.r), s = 3 - h; let pts, who;
   if(res.found){ pts = 4 - res.n; who = s; } else { pts = 2 + (res.wig ?? G.wig); who = h; }
   G.sc[who] += pts; hud();
-  if(!res.found){ const e = elOf("h"); e && e.classList.add("found"); SND.safe(); }
+  if(!res.found){ const e = elOf("h"); e && (e.parentNode.appendChild(e), e.classList.add("found")); SND.safe(); }
   const meWon = who === G.me, nm = esc(G.names[who]);
   if(res.found) showRes("🔍", meWon ? "FOUND IT!" : "FOUND YOU!", `${meWon?"You":nm} found it on tap ${res.n} — <b>+${pts}</b> for ${meWon?"you":nm}`);
   else showRes("😎", meWon ? "NOT FOUND!" : "MISSED!", `${meWon?"Nobody found you":"It was hiding right there"} — <b>+${pts}</b> for ${meWon?"you":nm}${(res.wig??G.wig)?` (${res.wig??G.wig} wiggle${(res.wig??G.wig)>1?"s":""})`:""}`);
@@ -650,7 +680,7 @@ paint.addEventListener("pointerdown", e => {
   ac();
   const p = toScene(e);
   if(G.phase==="hide" && iHide()){ placeGhost(p.x, p.y); return; }
-  if(G.phase==="seek" && !iHide()){ const i = hitAt(p.x, p.y); if(i!==null) { SND.tap(); seekTap(i); } }
+  if(G.phase==="seek" && !iHide()){ const i = hitAt(p.x, p.y, e); if(i!==null) { SND.tap(); seekTap(i); } }
 });
 
 /* ================= computer ================= */
@@ -674,7 +704,9 @@ function cpuHide(){
     let ov = 0; G.props.forEach(p=>{ if(p.s!==s) return; const b = propBox(p); ov += Math.max(0, Math.min(b.x1, x+w/2) - Math.max(b.x0, x-w/2)); });
     const nb = G.props.filter(p=>p.k===k && Math.abs(p.x-x) < 260 && Math.abs(p.y-S.y) < 260).length;
     const score = ov*3 - nb*(G.lvl>=2 ? 45 : 0);
-    if(score < bo){ bo = score; best = {k, c, x:Math.round(x), y:S.y, s, sc, flip: Math.random()<.5}; }
+    const z = Math.random() < [0,0,.45,.7][G.lvl] ? 0 : 1, cand = {k, c, x:Math.round(x), y:S.y, s, sc, flip: Math.random()<.5, z};
+    let sc2 = score; if(z===0){ const v = visibleFrac(cand, G.props); if(v < MIN_VIS){ cand.z = 1; } else sc2 = nb*-(G.lvl>=2 ? 45 : 0) - (1-v)*120; }
+    if(sc2 < bo){ bo = sc2; best = cand; }
   }
   G.hid = best; SND.hide(); startSeek();
   // computer wiggles (Easy wiggles too much and gives itself away)

@@ -258,7 +258,7 @@ GAMES['hide-in-the-painting'] = dict(
   genre=['Puzzle', 'Casual', 'Party'], modes=['SinglePlayer', 'MultiPlayer'],
   lead='Hide in the Painting is hide-and-seek inside a cartoon painting. One player <b>hides</b>: pick one of the things in the picture — a lamp, a sleepy cat, a teapot, a teddy — choose its colour and put it anywhere on a shelf, a windowsill or the floor. The other player <b>seeks</b> and has only <b>3 taps</b> to find it. But hidden things can\'t stay perfectly still: every few seconds they <b>breathe</b> — a tiny squish that gives them away! Take turns, 3 hides each, and the best hider and seeker wins. This is an early <b>test version</b> — things will change.',
   rules=['The hider picks an object and a colour, taps where to stand, then presses <b>HIDE HERE</b> (25 seconds).',
-         'The seeker has <b>25 seconds</b> and <b>3 taps</b>. Watch closely: the hidden one <b>breathes</b> — it squishes a tiny bit differently from everything else.',
+         'The seeker has <b>25 seconds</b> and <b>3 taps</b>. Watch closely: the hidden one <b>breathes</b> — it squishes a tiny bit differently from everything else. Things in the painting overlap, and the hider can tuck <b>behind</b> other things — only the part you can see counts as a tap.',
          'A wrong tap gives a clue: <b>🔥 hot</b> (very close), <b>🙂 warm</b> or <b>❄️ cold</b> (far away).',
          'Found on the 1st tap = <b>+3</b> for the seeker, 2nd tap = +2, 3rd tap = +1.',
          'Not found = <b>+2</b> for the hider. The hider can <b>WIGGLE</b> for +1 more each time (up to 3) — but a wiggle is easy to spot!'],
