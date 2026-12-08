@@ -60,7 +60,7 @@ const hit = (a: { min: any; max: any }, b: { min: any; max: any }, m = 0.01) => 
 // ---- tanks: no SUVs left, three tanks (+ the outpost's), solid hull + turret, touching nothing
 {
   const vs = [...map.district.vehicles, ...map.crash.vehicles];
-  ok(vs.every((v) => v.kind !== 'suv') && vs.filter((v) => v.kind === 'tank').length === 3, 'the grey SUV + the two FBI SUVs are tanks now');
+  ok(vs.filter((v) => v.kind === 'suv').every((v) => v.fbi) && vs.filter((v) => v.kind === 'tank').length === 3, 'the grey SUV + the two old FBI SUVs are tanks; the only SUVs left are the new FBI ones');
   const bad: string[] = [];
   for (const v of vs.filter((q) => q.kind === 'tank')) {
     const own = vehicleBoxes(v);

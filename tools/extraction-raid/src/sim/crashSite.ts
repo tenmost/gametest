@@ -6,6 +6,7 @@
 import { v3, type V3 } from './math';
 import type { Box } from './mapData';
 import { type DProp, type DVehicle, type R2, propBoxes, vehicleBoxes } from './district';
+import { buildFbiCamp, type FbiCamp } from './fbiCamp';
 
 export interface Fire { x: number; z: number; r: number; h: number }
 export interface CrashSite {
@@ -28,6 +29,8 @@ export interface CrashSite {
   props: DProp[]; // jersey barriers, dumpster
   /** Cordon: tape lines [x0, z0, x1, z1] between posts (posts at both ends). */
   tape: R2[];
+  /** v1.149.0: the FBI investigation camp extras (sim/fbiCamp) */
+  camp: FbiCamp;
   rubble: { x: number; z: number; s: number; yaw: number }[];
   fires: Fire[];
   /** Area the crash-site enemies stay in. */
@@ -62,8 +65,12 @@ export function buildCrashSite(hw: number): CrashSite {
   const vehicles: DVehicle[] = [
     // v1.148.0 (Dainis): the two FBI SUVs are army tanks now (the military sealed the site off)
     { kind: 'tank', y: PAD_H, x: 49.6, z: 19.6, yaw: 0.5, gun: 0.95, color: [0.5, 0.7, 0.3], rust: 0 },
-    { kind: 'tank', y: PAD_H, x: 54.2, z: 13.8, yaw: -1.35, gun: -0.7, color: [0.5, 0.7, 0.3], rust: 0 },
-    { kind: 'car', y: PAD_H, x: 72.2, z: 14.6, yaw: -1.25, color: [0.07, 0.075, 0.08], rust: 0.1, smashed: true },
+    { kind: 'tank', y: PAD_H, x: 55.3, z: 13.8, yaw: -1.47, gun: -0.7, color: [0.5, 0.7, 0.3], rust: 0 },
+    { kind: 'car', y: PAD_H, x: 72.2, z: 14.6, yaw: -1.25, color: [0.07, 0.075, 0.08], rust: 0.1, smashed: true, pal: 5, tint: 0.2, fbi: true },
+    // v1.149.0: two black FBI SUVs parked at the kerb of the east road leg, outside the cordon (one with the driver's
+    // door open, one with the tailgate up — gear being unloaded)
+    { kind: 'suv', x: 42.4, z: 34.6, yaw: 0.06, color: [0.08, 0.085, 0.09], rust: 0.1, pal: 5, tint: 0.17, fbi: true, doorOpen: true },
+    { kind: 'suv', x: 42.7, z: 16.6, yaw: Math.PI - 0.08, color: [0.08, 0.085, 0.09], rust: 0.1, pal: 5, tint: 0.17, fbi: true, hatchOpen: true },
     { kind: 'tanker', y: PAD_H, x: 71.6, z: 36.4, yaw: Math.PI / 2 + 0.05, color: [0.86, 0.85, 0.8], cab: [0.62, 0.15, 0.12], rust: 0.55 },
   ];
   const tent = {
@@ -75,8 +82,9 @@ export function buildCrashSite(hw: number): CrashSite {
   };
   const tables = [{ x: 56.4, z: 18.9, yaw: 0.12 }, { x: 66.8, z: 18.6, yaw: -0.4 }];
   const floods = [{ x: 55.2, z: 22.2, yaw: 0.6 }, { x: 66.2, z: 15.4, yaw: -0.5 }, { x: 76.8, z: 15.6, yaw: 0.9 }, { x: 50.2, z: 27.6, yaw: 2.2 }];
-  const generators = [{ x: 64.6, z: 13.4, yaw: 0.2 }];
-  const crates = [{ x: 47.4, z: 33.2, s: 1.0, yaw: 0.1 }, { x: 47.5, z: 34.4, s: 0.9, yaw: -0.2 }, { x: 47.2, z: 32.3, s: 0.8, yaw: 0.3 }, { x: 58.9, z: 13.1, s: 0.7, yaw: 0.4 }];
+  const generators = [{ x: 64.6, z: 13.4, yaw: 0.2 }, { x: 73.6, z: 40.3, yaw: 0 }];
+  const camp = buildFbiCamp();
+  const crates = [{ x: 47.4, z: 33.2, s: 1.0, yaw: 0.1 }, { x: 47.5, z: 34.4, s: 0.9, yaw: -0.2 }, { x: 47.2, z: 32.3, s: 0.8, yaw: 0.3 }, { x: 61.1, z: 11.6, s: 0.7, yaw: 0.4 }];
   const cases: [number, number][] = [[59.4, 19.2], [66.4, 13.1], [61.6, 39.4]]; // last = inside the shop
   const props: DProp[] = [{ kind: 'dumpster', x: 49.8, z: 29.5, yaw: 0.05, color: [0.22, 0.34, 0.3] }];
 
@@ -141,12 +149,13 @@ export function buildCrashSite(hw: number): CrashSite {
   for (const p of props) boxes.push(...propBoxes(p));
   // tape: a see-through but solid line (too high to jump) — players use the openings
   for (const [x0, z0, x1, z1] of tape) boxes.push(B(x0 - 0.08, 0, z0 - 0.08, x1 + 0.08, 2.6, z1 + 0.08, 'hidden'));
+  boxes.push(...camp.boxes);
 
   const scav = [v3(52, 0, 24.5), v3(56.5, 0, 36.3), v3(67.2, 0, 16.6), v3(74.6, 0, 33.2), v3(49.2, 0, 13.4)];
   // loot: around the camp + inside the shop (on the table, the counter, between the shelves)
   const loot = [v3(57.6, 0, 16.8), v3(62.8, 0, 12.4), v3(55.2, 0, 27.4), v3(51.0, 0.77, 36.6), v3(50.6, 1.01, 32.75), v3(58, 0, 36.3), v3(59.8, 0, 39.0), v3(50.8, 0, 34.2), v3(60.95, 0.77, 16.85)]; // last = on the tent table
   return {
-    pad, shop, shopIn, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, rubble: rub, fires,
+    pad, shop, shopIn, canopy, islands, pumps, ufo, vehicles, tent, tables, floods, generators, crates, props, tape, camp, rubble: rub, fires,
     area: { min: v3(pad[0], 0, pad[1]), max: v3(pad[2], 0, pad[3]) }, scav, loot, cases, boxes,
   };
 }

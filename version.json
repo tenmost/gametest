@@ -1,6 +1,21 @@
 {
-  "current": "1.148.0",
+  "current": "1.149.0",
   "releases": [
+    {
+      "v": "1.149.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Scrap yard + FBI investigation camp",
+      "new": [
+        "The repair garage is now a scrap yard: crushed cars stacked along the fence, scrap piles, a stripped chassis, a car on blocks under an engine crane, engines on pallets, a skip bin, rim stacks, a loading area by the forklift, a repair corner with tool chests and a tyre machine, signs, hoses and weeds.",
+        "The petrol station got rounder pillars, new fuel pumps with hoses, striped awnings, roof units, an ice chest, a gas bottle cage and NO SMOKING signs.",
+        "The UFO site is now a proper FBI investigation camp: two new black FBI jeeps with lights, a black FBI car, a light tower, glowing alien crystals, a containment pod, sensor dishes, equipment cases, water barriers, evidence markers and biohazard signs.",
+        "Both places have more cover to hide behind and more ways to move around."
+      ],
+      "fixed": [
+        "Text on signs is no longer back to front."
+      ]
+    },
     {
       "v": "1.148.0",
       "game": "extraction-raid",

@@ -253,6 +253,26 @@ function military(g: G) {
   }
 }
 
+/** v1.149.0: FBI decal, light-bar lenses, signs and the pump face (small fixed pictures). */
+function signs(g: G) {
+  const r = rng(777), txt = (t: string, x: number, y: number, w: number, h: number, col: string, size: number, weight = '900') => {
+    g.fillStyle = col; g.font = `${weight} ${size}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 2); };
+  { const [x, y, w, h] = PX.fbi; g.fillStyle = '#222326'; g.fillRect(x, y, w, h); txt('FBI', x, y, w, h, '#f1c232', 50); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y + 6, w, 3); }
+  { const [x, y, w, h] = PX.lightbar; g.fillStyle = '#1d1d20'; g.fillRect(x, y, w, h); rrPath(g, x + 4, y + 8, w / 2 - 6, h - 16, 8); g.fillStyle = '#e0362c'; g.fill(); rrPath(g, x + w / 2 + 2, y + 8, w / 2 - 6, h - 16, 8); g.fillStyle = '#2f66e0'; g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x + 10, y + 12, w / 2 - 20, 5); g.fillRect(x + w / 2 + 8, y + 12, w / 2 - 20, 5); }
+  { const [x, y, w, h] = PX.warn; g.fillStyle = '#efe9da'; g.fillRect(x, y, w, h); g.fillStyle = '#f0c63a'; g.strokeStyle = '#26231f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + w / 2, y + 6); g.lineTo(x + w - 6, y + h - 7); g.lineTo(x + 6, y + h - 7); g.closePath(); g.fill(); g.stroke(); txt('!', x, y + 6, w, h - 10, '#26231f', 30); }
+  { const [x, y, w, h] = PX.nosmoke; g.fillStyle = '#efe9da'; g.fillRect(x, y, w, h); g.strokeStyle = '#d33a2c'; g.lineWidth = 6; g.beginPath(); g.arc(x + w / 2, y + h / 2, 24, 0, 7); g.stroke();
+    g.fillStyle = '#26231f'; g.fillRect(x + 16, y + 29, 30, 7); g.fillStyle = '#e07a30'; g.fillRect(x + 42, y + 29, 5, 7); g.beginPath(); g.moveTo(x + 14, y + 14); g.lineTo(x + 50, y + 50); g.stroke(); }
+  { const [x, y, w, h] = PX.pumpface; g.fillStyle = '#e9e4d8'; g.fillRect(x, y, w, h); rrPath(g, x + 6, y + 6, 70, 30, 5); g.fillStyle = '#20302a'; g.fill(); txt('8.88', x + 6, y + 6, 70, 30, '#8ef08a', 20, '700');
+    for (let k = 0; k < 3; k++) { rrPath(g, x + 8 + k * 22, y + 42, 18, 14, 3); g.fillStyle = ['#e0362c', '#f1c232', '#3a9a4a'][k]; g.fill(); } rrPath(g, x + 86, y + 6, 36, 52, 6); g.fillStyle = '#2a2a2c'; g.fill(); rust(g, r, x + 100, y + 50, 4); }
+  { const [x, y, w, h] = PX.scrap; g.fillStyle = '#e7d8b0'; g.fillRect(x, y, w, h); g.strokeStyle = '#6b4b2a'; g.lineWidth = 5; g.strokeRect(x + 3, y + 3, w - 6, h - 6); txt('SCRAP YARD', x, y, w, h, '#b03a24', 36);
+    for (let i = 0; i < 4; i++) rust(g, r, x + 20 + r() * (w - 40), y + 10 + r() * (h - 20), 5); }
+  { const [x, y, w, h] = PX.sticker; g.fillStyle = '#d6372a'; g.fillRect(x, y, w, h); g.fillStyle = '#f5f0e2'; g.fillRect(x + 4, y + 4, w - 8, h - 8); g.fillStyle = '#d6372a'; g.fillRect(x + 4, y + 4, w - 8, 20); txt('DANGER', x, y + 2, w, 20, '#f5f0e2', 17); txt('KEEP OUT', x, y + 26, w, 30, '#26231f', 17); }
+  { const [x, y, w, h] = PX.biohazard; g.fillStyle = '#f0c63a'; g.fillRect(x, y, w, h); g.strokeStyle = '#26231f'; g.lineWidth = 3; g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    g.fillStyle = '#26231f'; const cx = x + w / 2, cy = y + h / 2 + 2; for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k * Math.PI * 2) / 3; g.beginPath(); g.arc(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9, 10, 0, 7); g.fill(); }
+    g.fillStyle = '#f0c63a'; for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k * Math.PI * 2) / 3; g.beginPath(); g.arc(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, 6, 0, 7); g.fill(); } g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill(); g.fillStyle = '#26231f'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill(); }
+}
+
 let cached: HTMLCanvasElement | null = null;
 export function paintVehicleAtlas(): HTMLCanvasElement {
   if (cached) return cached;
@@ -272,6 +292,7 @@ export function paintVehicleAtlas(): HTMLCanvasElement {
   glass(g, PX.rear, r, 'rear', false); glass(g, PX.side, r, 'side', false); glass(g, PX.sideX, r, 'side', true);
   parts(g);
   military(g);
+  signs(g);
   void ROW;
   return (cached = c);
 }

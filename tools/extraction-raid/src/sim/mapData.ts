@@ -517,6 +517,8 @@ export function buildRaidMap(): MapData {
   });
   boxes.push(...clutter.boxes);
   vegetation.tufts.push(...clutter.tufts);
+  // v1.149.0: weeds growing through the cracks + along the fence of the scrap yard
+  garage.scrap.weeds.forEach(([x, z], i) => { if (isFree(v3(x, 0.05, z), 0.12, 0.3, boxes)) vegetation.tufts.push({ x, z, kind: i % 3 ? 'weeds' : 'grass', seed: 7000 + i * 13, s: 0.6 + (i % 5) * 0.08, nat: true, y: 0.025, fx: i % 2 === 1 }); });
 
   return {
     aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, park, rec, depot, depot2, whProps,

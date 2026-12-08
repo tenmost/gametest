@@ -7,6 +7,7 @@
 import { v3, type V3 } from './math';
 import type { Box } from './mapData';
 import { type DProp, type DVehicle, type R2, propBoxes, toWorld, vehicleBoxes } from './district';
+import { buildScrapYard, type Scrap } from './scrapyard';
 
 /** Wall run along x (fixed z) or z (fixed x) with openings [a, b, top]. */
 export interface GWall { axis: 'x' | 'z'; at: number; a: number; b: number; h: number; t: number; gaps: [number, number, number][] }
@@ -45,6 +46,8 @@ export interface Garage {
   guards: V3[];
   loot: V3[];
   cases: [number, number][];
+  /** v1.149.0: the scrap yard round the building (sim/scrapyard) */
+  scrap: Scrap;
   boxes: Box[];
 }
 
@@ -97,33 +100,28 @@ export function buildGarage(hw: number): Garage {
   const canopy = { x0: 48.6, z0: -22.3, x1: 52.3, z1: -17.7, yBack: 2.95, yFront: 2.55 };
   const forklift = { x: 51.4, z: -12.4, yaw: -0.45 };
   const vehicles: DVehicle[] = [
-    { kind: 'car', x: 60.2, z: -11.2, yaw: 0.32, color: [0.72, 0.68, 0.6], rust: 1, smashed: true, flat: 0.05 }, // in front of the bays
-    { kind: 'car', x: 70.6, z: -45.0, yaw: 1.3, color: [0.4, 0.45, 0.5], rust: 1, smashed: true, flat: -0.06 }, // back yard wreck
+    { kind: 'car', x: 60.2, z: -11.2, yaw: 0.32, color: [0.72, 0.68, 0.6], rust: 1, smashed: true, flat: 0.05, stripped: { hood: true } }, // in front of the bays, bonnet off
+    { kind: 'car', x: 70.6, z: -45.0, yaw: 1.3, color: [0.4, 0.45, 0.5], rust: 1, smashed: true, stripped: { wheels: true, hood: true, door: true } }, // back yard hulk on blocks
   ];
   const props: DProp[] = [
     { kind: 'jersey', x: 49.2, z: -6, yaw: 0 }, { kind: 'jersey', x: 56.5, z: -6, yaw: 0 }, { kind: 'jersey', x: 70, z: -6, yaw: 0 },
     { kind: 'jersey', x: 48, z: -31, yaw: Math.PI / 2 }, { kind: 'jersey', x: 67, z: -50, yaw: 0.04 },
     { kind: 'dumpster', x: 76.6, z: -47.6, yaw: 0.1, color: [0.3, 0.34, 0.3] },
   ];
-  const RUST: [number, number, number] = [0.55, 0.3, 0.18], BLUE: [number, number, number] = [0.22, 0.32, 0.5], RED: [number, number, number] = [0.62, 0.15, 0.12];
+  const RUST: [number, number, number] = [0.55, 0.3, 0.18], BLUE: [number, number, number] = [0.22, 0.32, 0.5], RED: [number, number, number] = [0.3, 0.46, 0.3]; // v1.149.0: green (red + yellow mean 'breakable')
   const barrels: GBarrel[] = [
     { x: 71.9, z: -18.3, r: 0.3, h: 0.9, col: BLUE }, { x: 72.4, z: -19.0, r: 0.3, h: 0.9, col: RED }, // inside, bay 2 corner
     { x: 51.6, z: -21.6, r: 0.3, h: 0.9, col: BLUE }, { x: 51.75, z: -20.9, r: 0.3, h: 0.9, col: RUST }, // under the canopy
     { x: 56.8, z: -8.0, r: 0.3, h: 0.9, col: BLUE }, { x: 57.45, z: -8.35, r: 0.3, h: 0.9, col: RED }, { x: 56.5, z: -8.7, r: 0.3, h: 0.9, col: RED }, // front
-    { x: 74.0, z: -41.0, r: 0.3, h: 0.9, col: BLUE }, { x: 74.6, z: -41.5, r: 0.3, h: 0.9, col: RUST }, { x: 74.1, z: -42.1, r: 0.3, h: 0.9, col: RED }, // back yard
+    { x: 52.6, z: -36.6, r: 0.3, h: 0.9, col: BLUE }, { x: 53.2, z: -37.0, r: 0.3, h: 0.9, col: RUST }, { x: 52.7, z: -37.55, r: 0.3, h: 0.9, col: RED }, // back yard (by the hall)
     { x: 77.8, z: -30.0, r: 0.3, h: 0.9, col: RUST }, { x: 78.5, z: -30.5, r: 0.3, h: 0.9, col: BLUE },
     { x: 50.0, z: -46.4, r: 0.3, h: 0.9, col: RED },
   ];
-  const tyres = [{ x: 62.2, z: -32.2, n: 4 }, { x: 49.4, z: -18.5, n: 3 }, { x: 57.0, z: -36.2, n: 4 }, { x: 57.8, z: -36.8, n: 3 }, { x: 71.6, z: -31.3, n: 2 }, { x: 77.2, z: -36.5, n: 4 }];
+  const tyres = [{ x: 62.2, z: -32.2, n: 4 }, { x: 49.4, z: -18.5, n: 3 }, { x: 57.0, z: -36.2, n: 4 }, { x: 57.8, z: -36.8, n: 3 }, { x: 71.6, z: -31.3, n: 2 }, { x: 74.7, z: -34.5, n: 4 }];
   const stacks: GStack[] = [
     { x0: 48.8, z0: -21.9, x1: 50.0, z1: -20.7, h: 1.1, kind: 'crate' }, // under the canopy
     { x0: 54.0, z0: -9.4, x1: 55.2, z1: -8.2, h: 1.0, kind: 'crate' }, // front
-    { x0: 74.5, z0: -11.0, x1: 75.7, z1: -9.8, h: 1.6, kind: 'crate' },
     { x0: 76.5, z0: -12.6, x1: 78.0, z1: -11.2, h: 1.2, kind: 'tarp' },
-    { x0: 60.0, z0: -40.5, x1: 61.2, z1: -39.3, h: 1.4, kind: 'pallet' }, // back yard
-    { x0: 68.0, z0: -38.0, x1: 69.6, z1: -36.8, h: 1.7, kind: 'crate' },
-    { x0: 76.0, z0: -35.1, x1: 77.2, z1: -33.9, h: 1.0, kind: 'crate' },
-    { x0: 53.0, z0: -47.6, x1: 54.2, z1: -46.4, h: 0.6, kind: 'pallet' },
     { x0: 63.9, z0: -29.4, x1: 64.7, z1: -28.6, h: 0.8, kind: 'crate' }, // parts crate in the hall
   ];
   // Fence: north (driveway 50.5-55.5, bay gate 64-69), west (gap z -30..-25), south (gap 61-66), east (office closes it).
@@ -154,15 +152,17 @@ export function buildGarage(hw: number): Garage {
   for (const [x0, z0, x1, z1] of fence) boxes.push(B(x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, 2.1, z1 + 0.05));
   for (const f of floods) boxes.push(B(f.x - 0.12, 0, f.z - 0.12, f.x + 0.12, 6.4, f.z + 0.12));
   boxes.push(B(71.9, 0, -25.8, 72.7, 1.15, -25.1), B(77.1, 0, -22.9, 77.6, 0.9, -22.4)); // compressor, office chair
+  const scrap = buildScrapYard();
+  boxes.push(...scrap.boxes);
 
-  const scav = [v3(62.5, 0, -14.5), v3(65, 0, -43.5), v3(52, 0, -34)];
-  const boss = v3(64.5, 0, -26.5), guards = [v3(64.2, 0, -12.8), v3(56.8, 0, -27.5), v3(75.5, 0, -28.5)];
+  const scav = [v3(62.5, 0, -14.5), v3(66.6, 0, -43.6), v3(52, 0, -34)];
+  const boss = v3(64.5, 0, -26.5), guards = [v3(64.2, 0, -12.8), v3(56.8, 0, -27.5), v3(74.4, 0, -28.2)];
   // loot: workbench, office desk, by the lift, under the canopy, back yard, by the container
   const loot = [v3(68.5, 0.93, -32.45), v3(77.7, 0.77, -24.25), v3(63.0, 0, -22.4), v3(50.7, 0, -19.3), v3(64.8, 0, -45.0), v3(52.7, 0, -41.0)];
   const cases: [number, number][] = [[63.9, -18.1], [74.6, -24.2]]; // tool chest in the hall, office
 
   return {
     yard, hall, office, walls, lift, cabinets, bench, shelves, desk, filing, container, canopy, forklift, vehicles, props, barrels, tyres, stacks, fence, floods, lamps,
-    area: { min: v3(yard[0], 0, yard[1]), max: v3(yard[2], 0, yard[3]) }, scav, boss, guards, loot, cases, boxes,
+    area: { min: v3(yard[0], 0, yard[1]), max: v3(yard[2], 0, yard[3]) }, scav, boss, guards, loot, cases, scrap, boxes,
   };
 }

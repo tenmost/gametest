@@ -35,6 +35,8 @@ export interface CarOpts {
   pal: number; stripe: boolean; smashed: boolean;
   /** wheel index 0..3 with a flat tyre (-1 = none): 0 rear-left 1 rear-right 2 front-left 3 front-right */
   flat: number; q: 0 | 1 | 2;
+  /** v1.149.0: scrap-yard hulks / crushed bodies have no wheels */
+  noWheels?: boolean;
 }
 
 /** Compact hatchback, ~4.3 × 1.8 × 1.45 m (= VEH.car). */
@@ -114,7 +116,7 @@ export function carGeo(E: VEmit, o: CarOpts) {
   for (const s of [-1, 1]) softBar(E, 'z', s > 0 ? 0.86 : -1.0, 0.92, 0.52, s > 0 ? 1.0 : -0.86, 1.06, 0.68, 0.03, 1, paint); // mirrors
   // ------------------------------------------------------------ wheels: tyre (tread), painted rim on the outside
   const ws: [number, number][] = [[-1, -CAR.axle], [1, -CAR.axle], [-1, CAR.axle], [1, CAR.axle]];
-  ws.forEach(([sx, z], i) => wheel(E, sx, 0.82, CAR.r, z, 0.22, o.q === 0 ? 10 : 14, i === o.flat));
+  if (!o.noWheels) ws.forEach(([sx, z], i) => wheel(E, sx, 0.82, CAR.r, z, 0.22, o.q === 0 ? 10 : 14, i === o.flat));
 }
 
 /** Flat disc facing `nrm` (a unit axis), UV = a circle in region r. */

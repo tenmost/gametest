@@ -16,7 +16,11 @@ import { heliFrontGeo, heliRearGeo, bladeGeo, hubGeo, panelGeo } from '../vehicl
 import type { HeliCrash } from '../../sim/heliCrash';
 import { type Mound, moundY } from '../../sim/vegetation';
 import { type VEmit, outN, carGeo, truckGeo } from '../vehicles/geo';
-import { PAL } from '../vehicles/regions';
+import { PAL, VR, at } from '../vehicles/regions';
+import { suvGeo, pumpGeo, pileGeo, chassisGeo, engineGeo, rimStack, skipGeo, caseGeo, barrierGeo, lightTowerGeo, podGeo, dishGeo, hoistGeo, tyreChangerGeo, toolChestGeo, propaneGeo, iceChestGeo, acGeo, awningGeo, partGeo, rectZ, tubePath } from '../vehicles/props';
+import { topRect, sideRect, vcyl, through } from '../vehicles/tank';
+import { softBar } from '../vehicles/geo';
+import { STACK_H } from '../../sim/scrapyard';
 
 export type DMat = 'ground' | 'asphalt' | 'paint' | 'paving' | 'concrete' | 'vehicle' | 'metal' | 'wood' | 'label' | 'tape' | 'glow'
   | 'corr' | 'roof' | 'gfloor' | 'container' | 'fence' | 'vatlas';
@@ -317,8 +321,17 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     for (const i of idx) { const p = W[i], s = shade(n, p[1]) * 1.18 * k * g(P[i][1]); B.p.push(p[0], p[1], p[2]); B.n.push(n[0], n[1], n[2]); B.uv.push(uv[i][0], uv[i][1]); B.c.push(s, s, s, 1); }
     for (let t = 1; t < idx.length - 1; t++) B.i.push(base, base + t, base + t + 1);
   };
+  /** Darkens only the body paint (palette rows of the atlas, v > 0.25): black FBI cars keep bright glass + decals. */
+  const tintE = (E: VEmit, t: number): VEmit => (P, uv, ref, k = 1) => E(P, uv, ref, uv[0][1] > 0.25 ? k * t : k);
+  /** Hulk in the scrap yard: on concrete blocks, bonnet gone (dark engine bay), driver's door gone. */
+  const strippedCar = (E: VEmit, st: NonNullable<DVehicle['stripped']>) => {
+    if (st.wheels) for (const sx of [-1, 1]) for (const z of [-1.35, 1.35]) { softBar(E, 'z', sx * 0.62 - 0.2, 0, z - 0.24, sx * 0.62 + 0.2, 0.3, z + 0.24, 0.03, 1, VR.heli); vcyl(through(E, (p) => [p[1] * sx + sx * 0.6, p[0] + 0.33, p[2]]), 0, z, 0, 0.1, 0.16, 8, VR.dark, VR.dark); }
+    if (st.hood) { E([[-0.72, 0.915, 0.92], [0.72, 0.915, 0.92], [0.7, 0.868, 1.9], [-0.7, 0.868, 1.9]], [at(VR.inside, 0, 0), at(VR.inside, 1, 0), at(VR.inside, 1, 1), at(VR.inside, 0, 1)], [0, 0.4, 1.4]);
+      softBar(E, 'z', -0.28, 0.86, 1.1, 0.28, 0.96, 1.6, 0.04, 1, VR.paint(0)); }
+    if (st.door) sideRect(E, -1, -0.908, -0.42, 0.78, 0.36, 0.7, VR.inside);
+  };
   for (const v of d.vehicles) vehicleGeo(v);
-  if (crash) for (const v of crash.vehicles) { const s2 = VEH[v.kind]; flatR('paint', v.x, v.z, s2.hw + 0.2, s2.hl + 0.15, v.yaw, PAD_H + 0.008, [0.3, 0.3, 0.31]); vehicleGeo(v); }
+  if (crash) for (const v of crash.vehicles) { const s2 = VEH[v.kind]; flatR('paint', v.x, v.z, s2.hw + 0.15, s2.hl + 0.1, v.yaw, (v.y ?? 0) + 0.008, [0.72, 0.72, 0.74]); vehicleGeo(v); }
   if (heli) { // v1.148.0: the crashed helicopter (shared vehicle atlas) + scorched ground and the trench it dug
     const g = (ly: number) => 0.9 + 0.12 * Math.min(1, Math.max(0, ly / 3));
     heliFrontGeo(vemit(frame(heli.front.x, heli.front.y, heli.front.z, heli.front.yaw, heli.front.roll, heli.front.pitch), g), { q: quality, seed: 1 });
@@ -342,7 +355,15 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     if (v.kind === 'car') {
       const h = Math.abs(Math.floor(v.x * 3.7 + v.z * 5.3));
       const g = (ly: number) => (v.wreck ? 0.86 : 0.94) + 0.12 * Math.min(1, Math.max(0, (ly - 0.3) / 0.6));
-      carGeo(vemit(xf, g), { pal: palFor(v), stripe: h % 3 === 0, smashed: !!v.smashed, flat: v.wreck || v.flat ? h % 4 : -1, q: quality });
+      const E0 = vemit(xf, g), E = v.tint ? tintE(E0, v.tint) : E0, st = v.stripped;
+      carGeo(E, { pal: v.pal ?? palFor(v), stripe: !v.fbi && !st && h % 3 === 0, smashed: !!v.smashed, flat: v.wreck || v.flat ? h % 4 : -1, q: quality, noWheels: !!st?.wheels });
+      if (v.fbi) for (const sx of [-1, 1]) sideRect(E, sx, sx * 0.907, -0.4, 0.75, 0.4, 0.66, VR.fbi);
+      if (st) strippedCar(E, st);
+      return;
+    }
+    if (v.kind === 'suv') { // v1.149.0: rounded cartoon SUV (FBI: black, markings, light bar)
+      const g = (ly: number) => 0.92 + 0.12 * Math.min(1, Math.max(0, (ly - 0.4) / 0.9)), E0 = vemit(xf, g);
+      suvGeo(v.tint ? tintE(E0, v.tint) : E0, { pal: v.pal ?? 5, fbi: !!v.fbi, doorOpen: v.doorOpen, hatchOpen: v.hatchOpen, smashed: v.smashed, q: quality });
       return;
     }
     if (v.kind === 'tank') { // v1.148.0: cartoon tank (also the military outpost's)
@@ -365,21 +386,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       panel(xf, 'z', zf, 1, -hw2, -hw2 + 0.32, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]); panel(xf, 'z', zf, 1, hw2 - 0.32, hw2, y, y + 0.13, 'vehicle', [1.05, 1.0, 0.82]);
       panel(xf, 'z', zb, -1, -hw2, -hw2 + 0.26, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]); panel(xf, 'z', zb, -1, hw2 - 0.26, hw2, y, y + 0.14, 'vehicle', [0.55, 0.1, 0.08]);
     };
-    if (v.kind === 'suv') {
-      // big black SUV (FBI): tall body, glass band, roof light bar base, FBI letters on the sides + bonnet
-      rbox(xf, -0.98, 0.42, -2.4, 0.98, 1.12, 2.4, v.color, 0.1, 0.05, 0.06, grime);
-      lprism(xf, 1.12, [-0.95, 0.95, -2.3, 1.15], 1.8, [-0.9, 0.9, -2.2, 0.62], { s: body(), n: glass(), w: body(), e: body(), t: body(1.1), b: null });
-      for (const sd of [-1, 1] as (1 | -1)[]) {
-        panel(xf, 'x', 0.95 * sd, sd, -2.0, -0.6, 1.24, 1.68, 'vehicle', GLASS);
-        panel(xf, 'x', 0.94 * sd, sd, -0.45, 0.9, 1.24, 1.68, 'vehicle', v.smashed ? GLASS_X : GLASS);
-        if (!v.civil) sideLabel(xf, sd, 0.985, -1.6, 0.2, 0.6, 1.0, 'fbi');
-      }
-      panel(xf, 'z', -2.4, -1, -0.8, 0.8, 1.28, 1.7, 'vehicle', GLASS);
-      if (!v.civil) { topLabel(xf, -0.55, 0.55, 1.45, 2.2, 1.125, 'fbi'); lbox(xf, -0.62, 1.8, -0.18, 0.62, 1.88, 0.12, all('metal', DARK)); } // light bar base (lights: CrashView)
-      lbox(xf, -1.0, 0.36, 2.38, 1.0, 0.62, 2.52, all('vehicle', DARK)); lbox(xf, -1.0, 0.36, -2.52, 1.0, 0.62, -2.38, all('vehicle', DARK));
-      lights(2.4, -2.4, 0.86, 0.9);
-      for (const z of [1.55, -1.55]) for (const x of [-0.86, 0.86]) wheel(xf, x, 0.4, z, 0.4, 0.28, quality === 0 ? 8 : 12);
-    } else if (v.kind === 'pickup') {
+    if (v.kind === 'pickup') {
       // pickup: cab + open bed with low sides, bull bar
       rbox(xf, -0.95, 0.42, -2.6, 0.95, 1.05, 2.6, v.color, 0.1, 0.05, 0.06, grime);
       lprism(xf, 1.05, [-0.92, 0.92, -0.55, 1.3], 1.78, [-0.86, 0.86, -0.45, 0.72], { s: body(), n: glass(), w: glass(), e: glass(), t: body(1.05), b: null });
@@ -579,8 +586,8 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     { const [x0, z0, x1, z1] = c.pad;
       flat('concrete', x0, z0, x1, z1, Y0, CON);
       lbox(I, x0, 0, z0, x1, Y0, z1, { s: { m: 'concrete', c: KERB }, n: { m: 'concrete', c: KERB }, w: { m: 'concrete', c: KERB }, e: { m: 'concrete', c: KERB }, t: null, b: null });
-      for (let k = 0; k < 14; k++) { const x = x0 + 2 + R() * (x1 - x0 - 4), z = z0 + 2 + R() * (z1 - z0 - 4); flatR('paint', x, z, 0.8 + R() * 1.6, 0.6 + R() * 1.2, R() * 3, Y0 + 0.006, [0.34, 0.35, 0.38]); }
-      for (const f of c.fires) for (let j = 0; j < 6; j++) flatR('paint', f.x + (R() - 0.5) * f.r * 1.4, f.z + (R() - 0.5) * f.r * 1.4, f.r * (0.3 + R() * 0.4), f.r * (0.25 + R() * 0.35), R() * 3, Y0 + 0.009 + j * 0.0008, [0.36, 0.33, 0.3]);
+      for (let k = 0; k < 14; k++) { const x = x0 + 2 + R() * (x1 - x0 - 4), z = z0 + 2 + R() * (z1 - z0 - 4); flatR('paint', x, z, 0.8 + R() * 1.6, 0.6 + R() * 1.2, R() * 3, Y0 + 0.006, [0.82, 0.83, 0.88]); }
+      for (const f of c.fires) for (let j = 0; j < 6; j++) flatR('paint', f.x + (R() - 0.5) * f.r * 1.4, f.z + (R() - 0.5) * f.r * 1.4, f.r * (0.3 + R() * 0.4), f.r * (0.25 + R() * 0.35), R() * 3, Y0 + 0.009 + j * 0.0008, [0.62, 0.56, 0.5]);
       // lane lines on the forecourt
       for (const [ix0, iz0, ix1, iz1] of c.islands) { flat('paint', ix0 - 1.2, iz0 - 1.4, ix1 + 1.2, iz0 - 1.3, Y0 + 0.007, [1.9, 1.9, 1.8]); flat('paint', ix0 - 1.2, iz1 + 1.3, ix1 + 1.2, iz1 + 1.4, Y0 + 0.007, [1.9, 1.9, 1.8]); }
     }
@@ -638,7 +645,17 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       for (let k = 0; k < 18; k++) { const y = 0.6 + R() * 3.2, z = s.z0 + R() * 2.2; panel(I, 'x', s.x0, -1, z, z + 0.25 + R() * 0.4, y, y + 0.2 + R() * 0.3, 'ground', [0.42, 0.7, 0.3]); }
       // roof clutter: AC units, vents, an old crate
       for (const [x, z, w, l, h] of [[s.x0 + 3, s.z0 + 3, 1.4, 1.0, 0.8], [s.x0 + 5.2, s.z0 + 3.2, 1.0, 1.0, 0.6], [s.x1 - 3, s.z1 - 2.5, 1.6, 1.2, 0.9], [s.x0 + 9, s.z1 - 3, 0.6, 0.6, 1.0]])
-        lbox(I, x - w / 2, H, z - l / 2, x + w / 2, H + h, z + l / 2, all('metal', [0.62, 0.63, 0.64]));
+        acGeo(vemit(frame(x, H + 0.006, z, 0), () => 1), w, l, h);
+      { // v1.149.0: striped awnings over the windows, rounded parapet caps, an electrical box + conduit on the west wall
+        const E = vemit(frame(0, 0, 0, 0), () => 1);
+        for (const [a, b] of [[s.x0 + 1.2, s.x0 + 5.0], [s.x0 + 8.8, s.x0 + 12.4], [s.x0 + 12.9, s.x1 - 0.4]]) awningGeo(vemit(frame((a + b) / 2, 3.0, s.z0 - 0.03, 0), () => 1), b - a, 1.0, 0.45);
+        softBar(E, 'x', s.x0 - 0.1, H + 0.35, s.z0 - 0.1, s.x1 + 0.1, H + 0.45, s.z0 + 0.3, 0.05, 2, VR.paint(5));
+        softBar(E, 'x', s.x0 - 0.1, H + 0.35, s.z1 - 0.3, s.x1 + 0.1, H + 0.45, s.z1 + 0.1, 0.05, 2, VR.paint(5));
+        for (const [a, b] of [[s.x0 - 0.1, s.x0 + 0.3], [s.x1 - 0.3, s.x1 + 0.1]]) softBar(E, 'z', a, H + 0.35, s.z0 + 0.3, b, H + 0.45, s.z1 - 0.3, 0.05, 2, VR.paint(5));
+        const eb = vemit(frame(s.x0 - 0.13, Y0, 36.6, -Math.PI / 2), () => 1);
+        softBar(eb, 'x', -0.36, 0.9, -0.12, 0.36, 1.75, 0.12, 0.04, 2, VR.heli); rectZ(eb, -0.15, 1.3, 0.15, 1.6, 0.125, 1, VR.warn);
+        tubePath(eb, [[0.2, 1.75, 0], [0.2, H + 0.2 - Y0, 0]], 0.04, 6, VR.dark); tubePath(eb, [[-0.2, 0.9, 0], [-0.2, 0.05, 0]], 0.04, 6, VR.dark);
+      }
     }
     // ---- canopy: intact west part on pillars, east part broken and leaning onto the saucer
     { const k = c.canopy, y = k.y, th = 0.75;
@@ -658,17 +675,25 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
       // torn edge pieces + hanging steel
       for (let j = 0; j < 6; j++) { const z = k.z0 + 1 + R() * (k.z1 - k.z0 - 2), w = 0.5 + R() * 0.8; lbox(frame(k.breakX + 0.2 + R() * 0.5, y - 0.4 - R() * 0.8, z, R() * 3, 0.5 + R()), -w / 2, 0, -0.06, w / 2, 0.5 + R() * 0.6, 0.06, all('metal', [0.45, 0.42, 0.4], '')); }
       // pillars: white with red feet (one cracked on the east row)
-      for (const [x, z] of k.pillars) { lbox(I, x - 0.25, Y0, z - 0.25, x + 0.25, y, z + 0.25, all('concrete', [0.9, 0.88, 0.84], 'tb')); lbox(I, x - 0.27, Y0, z - 0.27, x + 0.27, 0.8, z + 0.27, all('concrete', RED2, 'b')); }
+      for (const [x, z] of k.pillars) { // v1.149.0: round pillars, red base, collar, a NO SMOKING plate facing the road
+        const E = vemit(frame(x, Y0, z, 0), () => 1), seg = quality === 0 ? 10 : 14;
+        vcyl(E, 0, 0, 0, y - Y0, 0.24, seg, VR.paint(5), VR.paint(5)); vcyl(E, 0, 0, 0, 0.78, 0.3, seg, VR.paint(1), VR.paint(1));
+        vcyl(E, 0, 0, 0.78, 0.86, 0.33, seg, VR.paint(5), VR.paint(5)); vcyl(E, 0, 0, y - Y0 - 0.3, y - Y0, 0.3, seg, VR.paint(1), VR.paint(1));
+        if (z < 24) rectZ(E, -0.19, 1.25, 0.19, 1.62, -0.245, -1, VR.nosmoke);
+      }
+      { // rounded white trims along the fascia edges (top + bottom, front + west + back) and a dangling cable
+        const E = vemit(frame(0, 0, 0, 0), () => 1);
+        for (const yy of [y, y + th]) { softBar(E, 'x', k.x0 - 0.07, yy - 0.06, k.z0 - 0.07, k.breakX, yy + 0.06, k.z0 + 0.05, 0.05, 2, VR.paint(5)); softBar(E, 'x', k.x0 - 0.07, yy - 0.06, k.z1 - 0.05, k.breakX, yy + 0.06, k.z1 + 0.07, 0.05, 2, VR.paint(5));
+          softBar(E, 'z', k.x0 - 0.07, yy - 0.06, k.z0 - 0.07, k.x0 + 0.05, yy + 0.06, k.z1 + 0.07, 0.05, 2, VR.paint(5)); }
+        tubePath(E, [[k.breakX + 0.3, y - 0.1, 24.2], [k.breakX + 0.5, y - 1.6, 23.9], [k.breakX + 0.4, y - 2.8, 23.4], [k.breakX + 0.9, Y0 + 0.05, 22.9], [k.breakX + 1.8, Y0 + 0.04, 22.6]], 0.03, 6, VR.dark);
+      }
       lbox(frame(k.breakX + 2.6, Y0, k.z0 + 2.5, 0.2, 0.25), -0.25, 0, -0.25, 0.25, 3.2, 0.25, all('concrete', [0.85, 0.83, 0.8])); // snapped pillar, leaning
     }
     // ---- pump islands + pumps (one knocked over)
     for (const [x0, z0, x1, z1] of c.islands) lbox(I, x0, Y0, z0, x1, Y0 + 0.16, z1, all('concrete', [0.8, 0.78, 0.72], 'b'));
-    for (const p of c.pumps) {
+    for (const p of c.pumps) { // v1.149.0: rounded cartoon pumps with a display, stripe, holster + hose (one knocked over)
       const xf = p.broken ? frame(p.x + 0.2, Y0 + 0.16, p.z, 0.3, 1.15) : frame(p.x, Y0 + 0.16, p.z, Math.PI / 2);
-      lbox(xf, -0.4, 0, -0.24, 0.4, 1.55, 0.24, all('vehicle', RED2));
-      lbox(xf, -0.42, 1.55, -0.26, 0.42, 1.72, 0.26, all('vehicle', [0.92, 0.9, 0.86]));
-      for (const sd of [-1, 1] as (1 | -1)[]) { panel(xf, 'z', 0.24 * sd, sd, -0.26, 0.26, 1.0, 1.4, 'vehicle', [0.9, 0.9, 0.85]); panel(xf, 'z', 0.24 * sd, sd, -0.18, 0.18, 1.08, 1.32, 'vehicle', [0.15, 0.2, 0.18]); }
-      lbox(xf, 0.4, 0.5, -0.08, 0.52, 0.9, 0.08, all('metal', DK)); // nozzle
+      pumpGeo(vemit(xf, () => 1), quality);
     }
     // ---- the saucer: lathe body tilted into the canopy, damaged plates, cockpit dome (glow strips: CrashView)
     { const u = c.ufo, seg = quality === 0 ? 24 : 36;
@@ -741,6 +766,7 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     for (const g of c.generators) { const xf = frame(g.x, Y0, g.z, g.yaw); lbox(xf, -0.55, 0.05, -0.38, 0.55, 0.72, 0.38, all('vehicle', [0.9, 0.42, 0.08])); lbox(xf, -0.58, 0, -0.42, 0.58, 0.78, 0.42, { s: null, n: null, w: null, e: null, t: { m: 'metal', c: DK }, b: null }); panel(xf, 'z', -0.38, -1, -0.35, 0.1, 0.25, 0.55, 'metal', DK); }
     for (const k of c.crates) lbox(frame(k.x, k.x < 50 ? 0 : Y0, k.z, k.yaw), -k.s / 2, 0, -k.s / 2, k.s / 2, k.s, k.s / 2, all('wood', [0.95, 0.85, 0.7]));
     for (const p of c.props) propGeo(p);
+    fbiGeo(c);
     // ---- cordon: posts + FBI tape (both sides)
     for (const [x0, z0, x1, z1] of c.tape) {
       for (const [x, z] of [[x0, z0], [x1, z1]]) lbox(I, x - 0.04, 0, z - 0.04, x + 0.04, 1.12, z + 0.04, all('metal', [0.75, 0.72, 0.4]));
@@ -756,8 +782,72 @@ export function buildDistrictGeo(d: District, size: { w: number; d: number }, ho
     }
   }
 
+  /** v1.149.0: the FBI investigation camp round the saucer (sim/fbiCamp). */
+  function fbiGeo(c: CrashSite) {
+    const C = c.camp, Y0 = PAD_H, one = () => 1;
+    lightTowerGeo(vemit(frame(C.tower.x, Y0, C.tower.z, C.tower.yaw), one), quality);
+    podGeo(vemit(frame(C.pod.x, Y0, C.pod.z, C.pod.yaw), one), quality);
+    cylV(C.pod.x, C.pod.z, Y0 + 0.62, Y0 + 1.72, 0.44, 0.44, quality === 0 ? 10 : 16, 'glow', [0.72, 0.42, 1.15]); // glowing sample tube
+    for (const k of C.cases) caseGeo(vemit(frame(k.x, Y0 + k.y, k.z, k.yaw), one), k.w, k.l, k.h, k.olive);
+    for (const b of C.barriers) barrierGeo(vemit(frame(b.x, Y0, b.z, b.yaw), one), b.len);
+    for (const d of C.dishes) dishGeo(vemit(frame(d.x, Y0, d.z, d.yaw + Math.PI), one), quality);
+    iceChestGeo(vemit(frame(C.ice.x, Y0, C.ice.z, C.ice.yaw), one));
+    propaneGeo(vemit(frame(C.propane.x, Y0, C.propane.z, C.propane.yaw), one), quality);
+    for (const b of C.boards) { const E = vemit(frame(b.x, Y0, b.z, b.yaw), one);
+      for (const x of [-0.35, 0.35]) softBar(E, 'z', x - 0.03, 0, -0.03, x + 0.03, 1.15, 0.03, 0.01, 1, VR.dark);
+      softBar(E, 'x', -0.42, 1.0, -0.025, 0.42, 1.65, 0.025, 0.02, 1, VR.paint(5)); rectZ(E, -0.3, 1.04, 0.3, 1.61, 0.03, 1, VR.biohazard); rectZ(E, -0.3, 1.04, 0.3, 1.61, -0.03, -1, VR.biohazard); }
+    // alien fragments: faceted purple crystals leaning out of the concrete, a torn hull plate beside the big ones
+    const crystal = (f: { x: number; z: number; h: number; r: number; yaw: number; lean: number }, big: boolean) => {
+      const xf = frame(f.x, Y0 - 0.12, f.z, f.yaw, f.lean, f.lean * 0.4), n = 6, R0 = f.r, Rm = f.r * 0.82, ym = f.h * 0.72;
+      const P = (r: number, k: number, y: number): V3 => xf(Math.cos((k / n) * Math.PI * 2) * r, y, Math.sin((k / n) * Math.PI * 2) * r * 0.8);
+      for (let k = 0; k < n; k++) { const c1: RGB = k % 2 ? [0.78, 0.36, 1.2] : [0.58, 0.24, 1.0], c2: RGB = k % 2 ? [1.05, 0.62, 1.35] : [0.85, 0.48, 1.25];
+        quad('glow', P(R0, k + 1, 0), P(R0, k, 0), P(Rm, k, ym), P(Rm, k + 1, ym), c1);
+        tri('glow', P(Rm, k + 1, ym), P(Rm, k, ym), xf(0, f.h, 0), c2); }
+      if (big) lbox(frame(f.x + Math.cos(f.yaw) * (f.r + 0.4), Y0, f.z - Math.sin(f.yaw) * (f.r + 0.4), f.yaw + 0.8, 0.5, -0.3), -0.45, 0, -0.04, 0.45, 0.9, 0.04, all('metal', [0.72, 0.72, 0.8], ''));
+    };
+    for (const f of C.frags) crystal(f, true);
+    for (const f of C.shards) crystal(f, false);
+    // numbered evidence markers (little yellow tents), cables, purple goo
+    for (const m of C.markers) { const xf = frame(m.x, Y0, m.z, m.n * 0.9), Yc: RGB = [1.15, 0.92, 0.2];
+      quad('vehicle', xf(-0.09, 0, -0.06), xf(0.09, 0, -0.06), xf(0.09, 0.2, 0), xf(-0.09, 0.2, 0), Yc); quad('vehicle', xf(0.09, 0, 0.06), xf(-0.09, 0, 0.06), xf(-0.09, 0.2, 0), xf(0.09, 0.2, 0), Yc);
+      tri('vehicle', xf(-0.09, 0, 0.06), xf(-0.09, 0, -0.06), xf(-0.09, 0.2, 0), [0.8, 0.65, 0.15]); tri('vehicle', xf(0.09, 0, -0.06), xf(0.09, 0, 0.06), xf(0.09, 0.2, 0), [0.8, 0.65, 0.15]); }
+    C.cables.forEach((pts, ci) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az);
+      flatR('paint', (ax + bx) / 2, (az + bz) / 2, 0.035, L / 2 + 0.02, Math.atan2(bx - ax, bz - az), Y0 + 0.012 + ci * 0.001, [0.3, 0.3, 0.32]); } });
+    C.goo.forEach(([x, z, rx, rz, yaw], gi) => { const n = 12, P = (k: number): V3 => { const a = -(k / n) * Math.PI * 2, w = 0.75 + 0.3 * Math.abs(Math.sin(k * 1.9 + gi)); const [wx, wz] = toWorld(x, z, yaw, Math.cos(a) * rx * w, Math.sin(a) * rz * w); return [wx, Y0 + 0.011 + gi * 0.001, wz]; };
+      for (let k = 0; k < n; k++) tri('glow', [x, Y0 + 0.011 + gi * 0.001, z], P(k), P(k + 1), [0.5, 0.22, 0.85]); });
+  }
+  /** v1.149.0: the scrap yard round the repair garage (sim/scrapyard); pallets, crates + racks: the toon kit (DepotView). */
+  function scrapGeo(g: Garage) {
+    const S = g.scrap, Y0 = 0.025, one = () => 1;
+    S.stacks.forEach((st, si) => { for (let l = 0; l < st.n; l++) {
+      const jy = st.yaw + ((si * 7 + l * 3) % 5 - 2) * 0.05, xf = frame(st.x + (l % 2 ? 0.08 : -0.06), Y0 + l * STACK_H - 0.168, st.z + (l % 2 ? -0.06 : 0.05), jy);
+      carGeo(through(vemit(xf, (ly) => 0.88 + 0.1 * Math.min(1, ly / 0.9)), (p) => [p[0] * 1.02, p[1] * 0.6, p[2]]), { pal: st.pals[l], stripe: false, smashed: true, flat: -1, q: quality, noWheels: true }); } });
+    for (const c of S.chassis) chassisGeo(vemit(frame(c.x, Y0, c.z, c.yaw), one), quality);
+    for (const p of S.piles) pileGeo(vemit(frame(p.x, Y0, p.z, p.seed), one), p.seed, p.r, p.h, quality);
+    for (const r of S.rims) rimStack(vemit(frame(r.x, Y0, r.z, 0), one), r.n, quality);
+    for (const e of S.engines) engineGeo(vemit(frame(e.x, Y0 + 0.15, e.z, e.yaw), one), e.pal, quality);
+    for (const k of S.skips) skipGeo(vemit(frame(k.x, Y0, k.z, k.yaw), one), k.pal, quality);
+    hoistGeo(vemit(frame(S.hoist.x, Y0, S.hoist.z, S.hoist.yaw), one));
+    tyreChangerGeo(vemit(frame(S.changer.x, Y0, S.changer.z, S.changer.yaw), one), quality);
+    for (const c of S.chests) toolChestGeo(vemit(frame(c.x, Y0, c.z, c.yaw), one), c.pal, c.h);
+    for (const p of S.parts) partGeo(vemit(frame(p.x, Y0, p.z, p.yaw), one), p.kind, p.pal);
+    { const E = vemit(frame(0, 0, 0, 0), one), [x0, z0, x1, z1] = S.bench.r, h = S.bench.h; // outdoor workbench with a vice
+      softBar(E, 'x', x0, h - 0.06, z0, x1, h, z1, 0.02, 1, VR.bed); for (const x of [x0 + 0.08, x1 - 0.14]) softBar(E, 'z', x, 0, z0 + 0.06, x + 0.06, h - 0.06, z1 - 0.06, 0.01, 1, VR.dark);
+      softBar(E, 'z', x0 + 0.3, h, z0 + 0.12, x0 + 0.5, h + 0.16, z0 + 0.32, 0.02, 1, VR.paint(0)); }
+    { const E = vemit(frame(0, 0, 0, 0), one), [x0, z0, x1, z1] = S.store.r, h = S.store.h; // blue site storage box
+      softBar(E, 'x', x0, Y0, z0, x1, h, z1, 0.06, 2, VR.paint(0)); for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.35) softBar(E, 'x', x, 0.2, z0 - 0.02, x + 0.08, h - 0.2, z0 + 0.02, 0.01, 1, VR.paint(0));
+      rectZ(E, x0 + 0.5, 1.2, x0 + 1.4, 1.65, z0 - 0.03, -1, VR.sticker); }
+    for (const [x0, z0, x1, z1] of S.lines) flat('paint', x0, z0, x1, z1, Y0 + 0.008, [1.9, 1.55, 0.3]);
+    S.stains.forEach(([x, z, rx, rz, yaw], i) => { const n = 12, y = Y0 + 0.006 + i * 0.0007, P = (k: number): V3 => { const a = -(k / n) * Math.PI * 2, w = 0.7 + 0.35 * Math.abs(Math.sin(k * 2.1 + i)); const [wx, wz] = toWorld(x, z, yaw, Math.cos(a) * rx * w, Math.sin(a) * rz * w); return [wx, y, wz]; };
+      for (let k = 0; k < n; k++) tri('paint', [x, y, z], P(k), P(k + 1), [0.6, 0.56, 0.55]); });
+    for (const [x, z, yaw] of S.tools) { const E = vemit(frame(x, Y0, z, yaw), one); softBar(E, 'z', -0.025, 0, -0.18, 0.025, 0.025, 0.18, 0.01, 1, VR.bumper); softBar(E, 'x', -0.06, 0, 0.16, 0.06, 0.03, 0.22, 0.01, 1, VR.bumper); }
+    for (const h of S.hoses) tubePath(vemit(frame(0, 0, 0, 0), one), h.map(([x, z]) => [x, Y0 + 0.03, z]), 0.03, 6, VR.dark);
+    for (const sg of S.signs) { const E = vemit(frame(sg.x, 0, sg.z, sg.yaw), one), w = sg.kind === 'scrap' ? 1.25 : 0.32, reg = sg.kind === 'scrap' ? VR.scrap : sg.kind === 'warn' ? VR.warn : VR.sticker;
+      rectZ(E, -w, sg.kind === 'scrap' ? 1.2 : 1.1, w, sg.kind === 'scrap' ? 1.85 : (sg.kind === 'warn' ? 1.6 : 1.42), 0, 1, reg); }
+  }
   if (crash) crashGeo(crash);
   if (garage) garageGeo(garage, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
+  if (garage?.scrap) scrapGeo(garage);
   if (military) militaryGeo(military, { quad, tri, quadUV, quadV, flat, flatR, lbox, lprism, all, frame, panel, wheel, cylV, vehicleGeo, propGeo, R, quality });
 
   let tris = 0, verts = 0;

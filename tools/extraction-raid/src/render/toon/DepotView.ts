@@ -321,9 +321,11 @@ function signTexture(scene: any, depots: Depot[]) {
 
 /** Army crates: painted greens (army) or plain wood, lit like the depot yards (sun + sky). */
 export const ARMY_PAL: V[] = [[0.62, 0.92, 0.42], [0.56, 0.84, 0.36], [0.72, 0.96, 0.5]];
-export function militaryCrates(cr: { x: number; z: number; s: number; y: number; army: boolean }[]) {
+export function militaryCrates(cr: { x: number; z: number; s: number; y: number; army: boolean }[], pallets: { x: number; z: number; n: number }[] = [], racks: [number, number, number, number, number][] = []) {
   const BRIGHT = 1.22, k = makeKit((n) => (0.7 + 0.42 * Math.max(0, dot(n, SUN)) + 0.1 * Math.max(0, n[1])) * BRIGHT, 24680);
   for (const [ci, c] of cr.entries()) k.crate(c, ci, c.army ? ARMY_PAL : undefined);
+  for (const p of pallets) k.pallet(p); // v1.149.0: scrap-yard pallets + racks
+  for (const r of racks) k.rack(r, { up: [0.35, 0.55, 1.0], beam: [1.1, 0.55, 0.2] });
   return k;
 }
 
@@ -364,9 +366,9 @@ export class DepotView {
       cat(o.p, b.p); cat(o.n, b.n); cat(o.uv, b.uv); cat(o.c, b.c); for (const i of b.i) o.i.push(i + base);
     }
     // military supply crates (v1.119.0): the same kit crates, painted army greens + plain wood, in the outdoor sun
-    const cr = [...(map.military?.crates ?? []), ...(map.heli?.crates ?? [])]; // + the helicopter's spilled cargo (v1.148.0)
+    const cr = [...(map.military?.crates ?? []), ...(map.heli?.crates ?? []), ...(map.garage?.scrap?.crates ?? [])]; // + the helicopter's spilled cargo (v1.148.0) + scrap yard (v1.149.0)
     if (cr?.length) {
-      const k = militaryCrates(cr);
+      const k = militaryCrates(cr, map.garage?.scrap?.pallets ?? [], map.garage?.scrap?.racks ?? []);
       for (const [m, b] of k.bufs) {
         let o = all.get(m); if (!o) all.set(m, (o = { p: [], n: [], uv: [], c: [], i: [] }));
         const base = o.p.length / 3, cat = (to: number[], from: number[]) => { for (const v of from) to.push(v); };

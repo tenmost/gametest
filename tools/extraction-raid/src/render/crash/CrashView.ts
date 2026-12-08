@@ -108,13 +108,23 @@ export class CrashView {
         const [x, z] = toWorld(v.x, v.z, v.yaw, lx, lz), red = lx < 0;
         this.bars.push({ inst: add(glowP, x, y, z, 0.8, 0.8, red ? [1, 0.1, 0.1, 1] : [0.15, 0.35, 1, 1]), red, ph: v.x * 0.37, size: 0.8 });
       }
-      for (const red of [true, false]) this.pools.push({ inst: add(poolP, v.x, Y0 + 0.05, v.z, 8, 8, red ? [0.8, 0.05, 0.05, 1] : [0.08, 0.2, 0.9, 1]), red, ph: v.x * 0.37 });
+      for (const red of [true, false]) this.pools.push({ inst: add(poolP, v.x, (v.y ?? 0) + 0.05, v.z, 8, 8, red ? [0.8, 0.05, 0.05, 1] : [0.08, 0.2, 0.9, 1]), red, ph: v.x * 0.37 });
     }
     // flood lights: halo at the head + a warm pool on the ground in front
     for (const f of c.floods) {
       const [x, z] = toWorld(f.x, f.z, f.yaw, 0, -0.2), [gx, gz] = toWorld(f.x, f.z, f.yaw, 0, -3.2);
       this.glows.push({ inst: add(glowP, x, Y0 + 2.58, z, 2.6, 2.6, [1, 0.95, 0.8, 1]), base: [1, 0.95, 0.8, 1], size: 2.6, kind: 'flood', ph: 0 });
       add(poolP, gx, Y0 + 0.035, gz, 7, 7, [0.55, 0.5, 0.38, 1]);
+    }
+    // v1.149.0: FBI camp — glowing alien fragments + shards, the sample in the containment pod, purple goo, light tower
+    { const C = c.camp;
+      C.frags.forEach((f, i) => this.glows.push({ inst: add(glowP, f.x, Y0 + f.h * 0.55, f.z, f.h * 1.5, f.h * 1.5, [0.7, 0.3, 1, 1]), base: [0.7, 0.3, 1, 1], size: f.h * 1.5, kind: 'ufo', ph: i * 1.3 }));
+      if (q > 0) C.shards.forEach((f, i) => this.glows.push({ inst: add(glowP, f.x, Y0 + f.h * 0.5, f.z, 0.7, 0.7, [0.6, 0.25, 0.95, 1]), base: [0.6, 0.25, 0.95, 1], size: 0.7, kind: 'ufo', ph: i * 0.7 }));
+      this.glows.push({ inst: add(glowP, C.pod.x, Y0 + 1.15, C.pod.z, 1.3, 1.3, [0.75, 0.3, 1, 1]), base: [0.75, 0.3, 1, 1], size: 1.3, kind: 'ufo', ph: 0.4 });
+      for (const [x, z, rx, rz] of C.goo) add(poolP, x, Y0 + 0.04, z, rx * 3.2, rz * 3.2, [0.35, 0.1, 0.55, 1]);
+      const t = C.tower;
+      for (const lx of [-0.66, -0.22, 0.22, 0.66]) { const [x, z] = toWorld(t.x, t.z, t.yaw, lx, -0.25); this.glows.push({ inst: add(glowP, x, Y0 + 6.41, z, 1.5, 1.5, [1, 0.95, 0.8, 1]), base: [1, 0.95, 0.8, 1], size: 1.5, kind: 'flood', ph: 0 }); }
+      { const [x, z] = toWorld(t.x, t.z, t.yaw, 0, 6); add(poolP, x, Y0 + 0.035, z, 9, 9, [0.5, 0.46, 0.36, 1]); }
     }
     // sort order: pools first, then smoke, then the bright additive bits
     poolP.renderingGroupId = 0; smokeP.alphaIndex = 1; glowP.alphaIndex = 2; flameP.alphaIndex = 3;
