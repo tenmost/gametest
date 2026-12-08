@@ -1,6 +1,21 @@
 {
-  "current": "1.159.0",
+  "current": "1.160.0",
   "releases": [
+    {
+      "v": "1.160.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Smaller stash and backpack that grow with the story",
+      "new": [
+        "Every player now starts with a 20-slot stash and a 10-slot backpack.",
+        "Story tasks open more room: +5 stash slots from six tasks (up to 50) and +5 backpack slots from First Steps and Weapon Collector I (up to 20).",
+        "Locked backpack slots show a lock, so you can see what the story will unlock.",
+        "Task rewards now show the backpack slots they give."
+      ],
+      "fixed": [
+        "Nothing is lost when your stash or backpack shrinks: items from removed slots move into free slots, and if there is no room the extra slots stay until you empty them."
+      ]
+    },
     {
       "v": "1.159.0",
       "game": "extraction-raid",

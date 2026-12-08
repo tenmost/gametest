@@ -46,7 +46,7 @@ export class InventoryUI {
             </div>
           </section>
           <section class="card bp-card"><h3>Backpack <span class="cap"></span></h3>
-            <div class="inv-grid">${Array.from({ length: BACKPACK_SIZE }, (_, i) => `<div class="slot" data-ref="bp:${i}"></div>`).join('')}</div>
+            <div class="inv-grid"></div>
           </section>
         </div>
         <div class="inv-foot">
@@ -239,6 +239,15 @@ export class InventoryUI {
     this.lastKey = key;
     const r = this.root;
     const sk = this.selected ? selKey(this.selected) : '';
+    // Backpack size grows with the story tasks (10 → 20): open slots + locked ones up to the full 20.
+    const grid = r.querySelector('.inv-grid') as HTMLElement;
+    const nOpen = p.inv.backpack.length;
+    if (grid.dataset.n !== String(nOpen)) {
+      grid.dataset.n = String(nOpen);
+      grid.innerHTML = Array.from({ length: Math.max(nOpen, BACKPACK_SIZE) }, (_, i) => i < nOpen
+        ? `<div class="slot" data-ref="bp:${i}"></div>`
+        : '<div class="slot locked" title="Locked: finish story tasks to open more backpack slots">🔒</div>').join('');
+    }
 
     r.querySelectorAll<HTMLElement>('.slot[data-ref]').forEach((el) => {
       const ref = parseRef(el.dataset.ref!)!;
@@ -257,7 +266,7 @@ export class InventoryUI {
     });
 
     const used = p.inv.backpack.filter(Boolean).length;
-    r.querySelector('.cap')!.textContent = `${used} / ${BACKPACK_SIZE} slots`;
+    r.querySelector('.cap')!.textContent = `${used} / ${p.inv.backpack.length} slots`;
     (r.querySelector('.hpfill') as HTMLElement).style.width = `${(p.hp / PLAYER.maxHp) * 100}%`;
     r.querySelector('.hptext')!.textContent = `${p.hp} / ${PLAYER.maxHp} HP`;
     (r.querySelector('.usebar') as HTMLElement).style.visibility = p.useT >= 0 ? 'visible' : 'hidden';

@@ -1,6 +1,6 @@
 // Task system + reward crates (v1.158.0).
-import { claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency, type Profile } from '../src/meta/economy';
-import { xpOf, levelOf, levelInfo, TASK_XP, LEVEL_MAX } from '../src/meta/tasks';
+import { claimTask, lobbyAction, newProfile, openCrate, ownedUnits, settleRaid, startRaid, stripCurrency, type Profile } from '../src/meta/economy';
+import { xpOf, levelOf, levelInfo, TASK_XP, LEVEL_MAX, STASH_MAX, PACK_MAX } from '../src/meta/tasks';
 import { AREAS, MINIBOSSES, RaidTracker, STASH_START, TASKS, activeTask, areaAt, claimable, foundItems, type RaidFacts } from '../src/meta/tasks';
 import { CRATES } from '../src/meta/crates';
 import { rollItem } from '../src/sim/itemGen';
@@ -28,7 +28,7 @@ const claim = (p: Profile, tid: string) => { const r = claimTask(p, tid); ok(r.o
 
 // ---- new player
 let p = newProfile();
-ok(p.stash.length === STASH_START && STASH_START < 60, `new players start with a smaller stash (${STASH_START})`);
+ok(p.stash.length === 20 && STASH_START === 20 && p.loadout.backpack.length === 10, 'level 1: 20-slot stash, 10-slot backpack');
 ok(activeTask(p.tasks)?.id === 'c1_first_steps' && TASKS.length === 10, 'chapter one: 10 tasks, First Steps is active');
 ok(TASKS.every((t) => t.chapter === 1 && t.objectives.length > 0), 'every task has objectives');
 
@@ -45,7 +45,7 @@ ok(p.tasks.progress['c1_territory.visit_megamart'] === 1 && p.tasks.progress['c1
 ok(claimable(p.tasks).length === 1, 'First Steps waits for Claim');
 const before = p.stash.length;
 p = claim(p, 'c1_first_steps');
-ok(p.stash.length === before + 2 && p.tasks.stashBonus === 2, 'claim: +2 stash slots');
+ok(p.stash.length === before + 5 && p.tasks.stashBonus === 5 && p.loadout.backpack.length === 15, 'claim First Steps: +5 stash slots, +5 backpack slots');
 ok(!claimTask(p, 'c1_first_steps').ok, 'a reward cannot be claimed twice');
 
 // ---- 2. Territory: visits only confirmed on extraction
@@ -140,13 +140,22 @@ r = raid(p, 'extracted', { kills: [{ kind: 'boss', tag: 'butcher' }] }); p = r.p
 ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks) === null, 'The Beginning of the Truth done; chapter one finished');
 const sb = p.stash.length;
 p = claim(p, 'c1_truth');
-ok(p.stash.length === sb + 6 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 6 slots');
-ok(p.tasks.stashBonus === 24 && p.stash.length === STASH_START + 24, 'all stash rewards: +24 slots');
+ok(p.stash.length === sb + 5 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 5 slots');
+ok(p.tasks.stashBonus === 30 && p.stash.length === STASH_MAX && STASH_MAX === 50, 'all stash rewards: 20 → 50 slots');
+ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 10 → 20 slots (never more)');
 
-// ---- old save keeps its 60 slots
-const old: any = clone(newProfile()); delete old.tasks; old.stash = Array(60).fill(null);
+// ---- old saves shrink to the level's size, but never lose an item
+const old: any = clone(newProfile()); delete old.tasks; old.stash = Array(60).fill(null); old.loadout.backpack = Array(20).fill(null);
+old.stash[55] = rollItem('axe', 'rare', makeRng(7)); old.loadout.backpack[18] = { def: 'bandage', qty: 2 };
 const m = stripCurrency(old);
-ok(m.stash.length === 60 && activeTask(m.tasks)?.id === 'c1_first_steps', 'existing players keep their 60-slot stash and start the tasks');
+ok(m.stash.length === 20 && m.loadout.backpack.length === 10 && activeTask(m.tasks)?.id === 'c1_first_steps', 'old 60-slot save → 20 stash / 10 backpack');
+ok(m.stash.some((x) => x?.def === 'axe') && m.loadout.backpack.some((x) => x?.def === 'bandage'), 'items from removed slots moved into open slots');
+const big: any = clone(newProfile()); delete big.tasks; big.stash = Array(60).fill(null).map((_, i) => i < 34 ? rollItem('axe', 'common', makeRng(200 + i)) : null);
+const mb = stripCurrency(big);
+ok(mb.stash.length === 34 && mb.stash.every(Boolean), 'more items than slots: the stash keeps them all (34) until some are moved out');
+const units = ownedUnits(big as any).axe;
+ok(ownedUnits(mb).axe === units, 'no item lost when shrinking');
+{ const after = lobbyAction(mb, { type: 'pack', from: { kind: 'st', i: 0 } }); ok(after.ok && after.profile.stash.length === 33, 'emptying an extra slot removes it'); }
 
 // ---- foundItems
 ok(foundItems({ backpack: [bowL, crateBow, { def: 'arrows', qty: 5 }], equip: { primary: bowC, secondary: null, melee: null, helmet: null, armor: null, backpack: null }, quick: [] } as any, [bowC.uid!]).map((x) => x.uid).join() === bowL.uid, 'found = not brought in, not from a crate, equipment only');

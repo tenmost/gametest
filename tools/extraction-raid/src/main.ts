@@ -452,7 +452,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
     touch.setUse(it && it.type !== 'breakable' ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
-    hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/20) · E interact · H bandage`]);
+    hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage`]);
     hudBar.update(me, count);
     hudBar.el.style.visibility = inv.open || raidOver ? 'hidden' : 'visible';
     hud.setDraw(me.useT >= 0 ? me.useT / BANDAGE.duration : me.draw);

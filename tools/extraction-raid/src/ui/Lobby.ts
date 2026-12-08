@@ -10,7 +10,7 @@ import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
 import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
-import { CHAPTERS, LEVEL_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText } from '../meta/tasks';
+import { CHAPTERS, LEVEL_MAX, PACK_MAX, STASH_MAX, TASKS, type TaskDef, activeTask, claimable, levelInfo, objTarget, progressOf, rewardText } from '../meta/tasks';
 import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
@@ -238,12 +238,12 @@ export class Lobby {
           <h3>Loadout</h3>
           <div class="eq-grid lb-eq">${eq}<div class="figure">${figure(p)}</div></div>
           <h3 class="lb-sub">Backpack <span class="cap">${bpUsed} / ${p.loadout.backpack.length}</span></h3>
-          <div class="lb-grid bp">${p.loadout.backpack.map((_, i) => this.slot(p, { kind: 'bp', i })).join('')}</div>
+          <div class="lb-grid bp">${p.loadout.backpack.map((_, i) => this.slot(p, { kind: 'bp', i })).join('')}${'<div class="slot locked" title="Locked: finish story tasks to open more backpack slots">🔒</div>'.repeat(Math.max(0, PACK_MAX - p.loadout.backpack.length))}</div>
           <h3 class="lb-sub">Hotbar <span class="cap">keys 4–7</span></h3>
           <div class="lb-grid q">${Array.from({ length: QUICK_SLOTS }, (_, i) => this.slot(p, { kind: 'q', i })).join('')}</div>
         </div>
         <div class="card lb-stashcard">
-          <h3>Stash <span class="cap">${used} / ${p.stash.length} slots</span></h3>
+          <h3>Stash <span class="cap">${used} / ${p.stash.length} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span></h3>
           <div class="lb-grid st">${p.stash.map((_, i) => this.slot(p, { kind: 'st', i })).join('')}</div>
           <p class="lb-hint">${matchMedia('(pointer: coarse)').matches ? 'Tap an item for options. Move, then tap a slot to place it.' : 'Drag items between stash, backpack and equipment. Double-click to equip or unequip. Drop consumables on the hotbar.'}</p>
         </div>
@@ -334,6 +334,7 @@ export class Lobby {
       <p class="lb-note">${TASKS.length} tasks are waiting in Chapter One, with reward crates and extra stash slots.</p></div></section>`;
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
     const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip slot">▦ +${t.reward.stash} stash slots</span>`] : [])
+      .concat(t.reward.pack ? [`<span class="tk-chip slot">🎒 +${t.reward.pack} backpack slots</span>`] : [])
       .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i>${ITEMS[c].name}</span>`)).join('')}</div>`;
     const claims = claim.map((t) => `<div class="tk-claim"><div><b>★ ${esc(t.title)}</b> complete${chips(t)}</div><button class="ib on" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
     const objs = (t: TaskDef) => t.objectives.map((o) => {
@@ -356,7 +357,7 @@ export class Lobby {
     }).join('')).join('');
     return `<section class="lb-tasks">
       <div class="tk-left">${claims ? `<div class="card tk-claims"><h3>Rewards ready</h3>${claims}</div>` : ''}${active}</div>
-      <div class="card tk-list"><h3>All tasks <span class="cap">${s.done.length} / ${TASKS.length} done · stash ${p.stash.length} slots</span></h3>${list}</div>
+      <div class="card tk-list"><h3>All tasks <span class="cap">${s.done.length} / ${TASKS.length} done · stash ${p.stash.length} / ${STASH_MAX} · backpack ${p.loadout.backpack.length} / ${PACK_MAX}</span></h3>${list}</div>
     </section>`;
   }
 

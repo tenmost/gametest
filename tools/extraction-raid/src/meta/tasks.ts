@@ -8,11 +8,15 @@
 import type { ItemStack, Rarity } from '../sim/items';
 import { ITEMS, rarityOf } from '../sim/items';
 import type { MapData as RaidMap } from '../sim/mapData';
-import { EQUIP_SLOTS, type Inventory } from '../sim/inventory';
+import { BACKPACK_SIZE, EQUIP_SLOTS, type Inventory } from '../sim/inventory';
 
 // ---- Configurable balance ------------------------------------------------------------------
-/** Stash size for new players (slots). Task rewards add to it permanently. */
-export const STASH_START = 30;
+/** Stash: every player starts with 20 slots (2 rows of 10); task rewards add +5 at a time up to 50 (v1.160.0). */
+export const STASH_START = 20;
+export const STASH_MAX = 50;
+/** Backpack (raid bag): level 1 starts with 10 slots; tasks open +5 up to the full 20 (= BACKPACK_SIZE). */
+export const PACK_START = 10;
+export const PACK_MAX = BACKPACK_SIZE;
 
 /**
  * "Rarity tiers" used by collection objectives. The game has five rarities; tasks ask for three tiers:
@@ -49,7 +53,7 @@ export type Objective =
   | { id: string; kind: 'killTag'; tag: string; text: string }
   | { id: string; kind: 'collect'; defs?: string[]; cats?: string[]; tier: TierId; text: string };
 
-export interface Reward { stash?: number; crates?: string[] }
+export interface Reward { stash?: number; pack?: number; crates?: string[] }
 export interface TaskDef { id: string; chapter: number; title: string; story: string; objectives: Objective[]; reward: Reward }
 
 export const CHAPTERS: { n: number; title: string }[] = [
@@ -63,39 +67,45 @@ const tierObjs = (id: string, what: string, sel: { defs?: string[]; cats?: strin
 export const TASKS: TaskDef[] = [
   { id: 'c1_first_steps', chapter: 1, title: 'First Steps',
     story: 'The broadcasts stopped weeks ago. Out there is a dead city full of supplies — and things that want you dead. Go in, look around, and come back alive.',
-    objectives: [{ id: 'extract', kind: 'extract', text: 'Enter the map and extract alive' }], reward: { stash: 2 } },
+    objectives: [{ id: 'extract', kind: 'extract', text: 'Enter the map and extract alive' }], reward: { stash: 5, pack: 5 } },
   { id: 'c1_territory', chapter: 1, title: 'Know Your Territory',
     story: 'Every survivor needs to know the ground. Scout the landmarks of the district so you know where the loot — and the danger — is.',
-    objectives: AREAS.map((a) => ({ id: `visit_${a.id}`, kind: 'visit' as const, area: a.id, text: `Discover the ${a.name}` })), reward: { stash: 4 } },
+    objectives: AREAS.map((a) => ({ id: `visit_${a.id}`, kind: 'visit' as const, area: a.id, text: `Discover the ${a.name}` })), reward: { stash: 5 } },
   { id: 'c1_survive', chapter: 1, title: 'Learning to Survive',
     story: 'Scavengers and bandits pick the ruins clean and shoot on sight. Thin them out and prove you can hold your own.',
     objectives: [{ id: 'kills', kind: 'kill', kinds: ['scavenger', 'bandit', 'elite'], n: 5, text: 'Eliminate regular enemies' }], reward: { crates: ['crate_common'] } },
   { id: 'c1_military', chapter: 1, title: 'Military Secrets',
     story: 'The army pulled out of the base in the north-west, but someone stayed behind. The Commander guards whatever they left. Take him down.',
-    objectives: [{ id: 'commander', kind: 'killTag', tag: 'commander', text: 'Eliminate The Commander (Military Base)' }], reward: { stash: 4 } },
+    objectives: [{ id: 'commander', kind: 'killTag', tag: 'commander', text: 'Eliminate The Commander (Military Base)' }], reward: { stash: 5 } },
   { id: 'c1_collector1', chapter: 1, title: 'Weapon Collector I',
     story: 'A good Arrow Thrower can keep you alive. Find them in raids — a crate prize does not count — and bring one of each tier home.',
-    objectives: tierObjs('bow', 'Extract with an Arrow Thrower', { defs: ['bow'] }), reward: { crates: ['crate_weapon'] } },
+    objectives: tierObjs('bow', 'Extract with an Arrow Thrower', { defs: ['bow'] }), reward: { pack: 5, crates: ['crate_weapon'] } },
   { id: 'c1_collector2', chapter: 1, title: 'Weapon Collector II',
     story: 'Stone Shooters are everywhere in the district. Learn which ones are worth carrying: bring one of each tier home.',
-    objectives: tierObjs('shooter', 'Extract with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 4 } },
+    objectives: tierObjs('shooter', 'Extract with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 5 } },
   { id: 'c1_armor', chapter: 1, title: 'Protective Gear',
     story: 'Wood, leather or steel — armour is what keeps you breathing. Find body armour of every tier in raids.',
     objectives: tierObjs('armor', 'Extract with body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
   { id: 'c1_helmets', chapter: 1, title: 'Head Protection',
     story: 'Headshots end raids. Find helmets of every tier and bring them back to the stash.',
-    objectives: tierObjs('helmet', 'Extract with a helmet', { cats: ['helmet'] }), reward: { stash: 4 } },
+    objectives: tierObjs('helmet', 'Extract with a helmet', { cats: ['helmet'] }), reward: { stash: 5 } },
   { id: 'c1_hunter', chapter: 1, title: 'Mini-Boss Hunter',
     story: 'The district\'s warlords keep the best gear for themselves. Hunt every one of them down — one raid at a time is fine.',
     objectives: MINIBOSSES.map((m) => ({ id: `mb_${m.tag}`, kind: 'killTag' as const, tag: m.tag, text: `Eliminate ${m.name} (${m.where})` })), reward: { crates: ['crate_rare'] } },
   { id: 'c1_truth', chapter: 1, title: 'The Beginning of the Truth',
     story: 'Everything points to the Mega Mart. Deep in its sealed storage, The Butcher guards what the invaders left behind. End him — and find out what really happened.',
-    objectives: [{ id: 'butcher', kind: 'killTag', tag: 'butcher', text: 'Eliminate The Butcher (main building)' }], reward: { crates: ['crate_legendary'], stash: 6 } },
+    objectives: [{ id: 'butcher', kind: 'killTag', tag: 'butcher', text: 'Eliminate The Butcher (main building)' }], reward: { crates: ['crate_legendary'], stash: 5 } },
 ];
 export const taskById = (id: string) => TASKS.find((t) => t.id === id);
+const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.reduce((a, id) => a + (taskById(id)?.reward[k] ?? 0), 0);
+/** Stash size earned so far: 20 + the claimed stash rewards (max 50). */
+export const stashSizeOf = (s: { claimed: string[] }) => Math.min(STASH_MAX, STASH_START + claimedSum(s, 'stash'));
+/** Backpack size earned so far: 10 + the claimed backpack rewards (max 20). */
+export const packSizeOf = (s: { claimed: string[] }) => Math.min(PACK_MAX, PACK_START + claimedSum(s, 'pack'));
 export const objTarget = (o: Objective) => (o.kind === 'kill' ? o.n : 1);
 export const rewardText = (r: Reward) => [
   ...(r.stash ? [`+${r.stash} stash slots`] : []),
+  ...(r.pack ? [`+${r.pack} backpack slots`] : []),
   ...(r.crates ?? []).map((c) => ITEMS[c].name),
 ].join(' · ');
 

@@ -8,7 +8,7 @@ import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
 import { rollItem } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
-import { type RaidFacts, type TaskNews, type TaskState, STASH_START, applyRaid, claimable, newTaskState, taskById } from './tasks';
+import { type RaidFacts, type TaskNews, type TaskState, PACK_START, STASH_START, applyRaid, claimable, newTaskState, packSizeOf, stashSizeOf, taskById } from './tasks';
 import { crateSize, isCrate, rollCrate } from './crates';
 
 export interface Profile {
@@ -43,6 +43,30 @@ export interface Receipt {
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
+/**
+ * Make a slot list `size` long without ever losing an item (v1.160.0): items in slots past the new end move into
+ * free slots before it; if there is no room, the list stays longer (the extra slots go away once they are empty).
+ */
+export function fitSlots<T>(arr: (T | null)[], size: number): (T | null)[] {
+  if (arr.length === size) return arr;
+  const out: (T | null)[] = arr.slice(0, size);
+  while (out.length < size) out.push(null);
+  for (const it of arr.slice(size)) {
+    if (!it) continue;
+    const i = out.indexOf(null);
+    if (i >= 0) out[i] = it; else out.push(it);
+  }
+  return out;
+}
+/** Stash + backpack sizes always follow the claimed task rewards (stash 20 → 50, backpack 10 → 20). */
+export function fitProfile(p: Profile): Profile {
+  if (!p.tasks) p.tasks = newTaskState();
+  p.tasks.stashBonus = stashSizeOf(p.tasks) - STASH_START;
+  if (Array.isArray(p.stash)) p.stash = fitSlots(p.stash, stashSizeOf(p.tasks));
+  if (p.loadout && Array.isArray(p.loadout.backpack)) p.loadout.backpack = fitSlots(p.loadout.backpack, packSizeOf(p.tasks));
+  return p;
+}
+
 /** Remove fields of the old currency system from a saved profile (money, earnings stats). */
 export function stripCurrency(p: any): Profile {
   if (!p || typeof p !== 'object') return p;
@@ -59,12 +83,13 @@ export function stripCurrency(p: any): Profile {
   // Tasks came in (v1.158.0): existing players keep the stash size they have; task rewards add on top.
   if (!rest.tasks || typeof rest.tasks !== 'object') rest.tasks = newTaskState();
   else rest.tasks = { ...newTaskState(), ...rest.tasks };
-  return rest as Profile;
+  // v1.160.0: stash and backpack sizes come from the story tasks (stash 20 → 50, backpack 10 → 20). Items are never lost.
+  return fitProfile(rest as Profile);
 }
 const fail = (p: Profile, error: string) => ({ ok: false as const, profile: p, error });
 
 export function newProfile(): Profile {
-  const loadout = newInventory();
+  const loadout = newInventory(PACK_START);
   loadout.equip.melee = rollItem('axe', 'common'); // starter axe with its own Common stats
   loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
   const p: Profile = {
@@ -158,7 +183,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     for (const s of EQUIP_SLOTS) { const st = lost.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.lost.push({ ...st }); }
     for (const st of lost.backpack) if (st) receipt.lost.push({ ...st });
     const quick = p.loadout.quick;
-    p.loadout = newInventory();
+    p.loadout = newInventory(packSizeOf(p.tasks ?? newTaskState()));
     p.loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
     p.loadout.quick = quick; // hotbar assignments are preferences, not items
     if (r.outcome === 'dead') p.stats.died++; else p.stats.mia++;
@@ -166,6 +191,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
   p.stats.raids++;
   p.activeRaid = null;
   p.settled = [...p.settled, r.raidId].slice(-100);
+  fitProfile(p);
   return { ok: true as const, profile: p, receipt };
 }
 
@@ -254,7 +280,7 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
   }
   if (!ok) return fail(prev, error || 'Not allowed');
   // Partial "store" keeps whatever moved; total item count never changes.
-  return { ok: true as const, profile: p };
+  return { ok: true as const, profile: fitProfile(p) };
 }
 
 // ---- Tasks + reward crates (v1.158.0) ---------------------------------------------------------
@@ -266,12 +292,11 @@ export function claimTask(prev: Profile, id: string) {
   const t = taskById(id);
   if (!t || !claimable(prev.tasks).some((x) => x.id === id)) return fail(prev, 'Nothing to claim');
   const p = clone(prev);
-  const add = t.reward.stash ?? 0;
-  if (add) { for (let i = 0; i < add; i++) p.stash.push(null); p.tasks.stashBonus += add; }
+  p.tasks.claimed = [...p.tasks.claimed, id];
+  fitProfile(p); // new stash / backpack slots open first
   for (const c of t.reward.crates ?? []) {
     if (!addToStash(p.stash, c, 1)) return fail(prev, `Make room in your stash first: the ${ITEMS[c].name} needs a free slot`);
   }
-  p.tasks.claimed = [...p.tasks.claimed, id];
   return { ok: true as const, profile: p };
 }
 
@@ -288,7 +313,7 @@ export function openCrate(prev: Profile, i: number, rng?: { next(): number }) {
   if (!c.qty) p.stash[i] = null;
   const items = rollCrate(st.def, rng);
   for (const it of items) addInstanceToStash(p.stash, it);
-  return { ok: true as const, profile: p, items };
+  return { ok: true as const, profile: fitProfile(p), items };
 }
 
 /** Total units of every item the player owns (stash + loadout). Used by tests to prove nothing is duplicated. */

@@ -241,7 +241,7 @@ export class World {
   }
 
   private equip(p: PlayerState, from: SlotRef): boolean {
-    const s = Inv.validRef(from) ? Inv.get(p.inv, from) : null;
+    const s = Inv.validRef(from, p.inv) ? Inv.get(p.inv, from) : null;
     if (!s || from.kind !== 'bp') return false;
     const slots = ITEMS[s.def].equip;
     if (!slots) { this.events.push({ type: 'invFail', player: p.id, reason: `${ITEMS[s.def].name} can't be equipped` }); return false; }
@@ -252,7 +252,7 @@ export class World {
   }
 
   private useItem(p: PlayerState, from: SlotRef): boolean {
-    const s = Inv.validRef(from) ? Inv.get(p.inv, from) : null;
+    const s = Inv.validRef(from, p.inv) ? Inv.get(p.inv, from) : null;
     if (!s) return false;
     const d = ITEMS[s.def];
     if (d.use === 'bandage') {

@@ -1,4 +1,4 @@
-// Player inventory model: 20-slot backpack + equipment slots. Pure functions so the
+// Player inventory model: backpack (10–20 slots, grows with story tasks) + equipment slots. Pure functions so the
 // same rules can run on a future authoritative server (client sends InvAction, server validates).
 import { EquipSlot, ITEMS, ItemStack, newStack } from './items';
 
@@ -30,8 +30,9 @@ export type InvAction =
   | { type: 'assignQuick'; index: number; def: string | null }
   | { type: 'useQuick'; index: number };
 
-export const newInventory = (): Inventory => ({
-  backpack: Array(BACKPACK_SIZE).fill(null),
+/** `size` = open backpack slots (10–20, grows with story tasks); BACKPACK_SIZE is the most a backpack can have. */
+export const newInventory = (size = BACKPACK_SIZE): Inventory => ({
+  backpack: Array(size).fill(null),
   equip: { primary: null, secondary: null, melee: null, helmet: null, armor: null, backpack: null },
   quick: Array(QUICK_SLOTS).fill(null),
 });
@@ -44,11 +45,11 @@ export function parseRef(k: string): SlotRef | null {
   return null;
 }
 
-export function validRef(r: SlotRef) {
-  return r.kind === 'bp' ? Number.isInteger(r.i) && r.i >= 0 && r.i < BACKPACK_SIZE : EQUIP_SLOTS.includes(r.slot);
+export function validRef(r: SlotRef, inv?: Inventory) {
+  return r.kind === 'bp' ? Number.isInteger(r.i) && r.i >= 0 && r.i < (inv ? inv.backpack.length : BACKPACK_SIZE) : EQUIP_SLOTS.includes(r.slot);
 }
 export function get(inv: Inventory, r: SlotRef): ItemStack | null {
-  return r.kind === 'bp' ? inv.backpack[r.i] : inv.equip[r.slot];
+  return r.kind === 'bp' ? inv.backpack[r.i] ?? null : inv.equip[r.slot];
 }
 function set(inv: Inventory, r: SlotRef, s: ItemStack | null) {
   if (r.kind === 'bp') inv.backpack[r.i] = s; else inv.equip[r.slot] = s;
@@ -123,7 +124,7 @@ export function remove(inv: Inventory, def: string, qty: number): boolean {
 
 /** Move/merge/swap between two slots. Returns false if not allowed. */
 export function move(inv: Inventory, from: SlotRef, to: SlotRef): boolean {
-  if (!validRef(from) || !validRef(to) || refKey(from) === refKey(to)) return false;
+  if (!validRef(from, inv) || !validRef(to, inv) || refKey(from) === refKey(to)) return false;
   const a = get(inv, from), b = get(inv, to);
   if (!a || !accepts(to, a.def) || ITEMS[a.def].fixed || (b && ITEMS[b.def].fixed)) return false;
   if (b && b.def === a.def && ITEMS[a.def].maxStack > 1) {
@@ -140,7 +141,7 @@ export function move(inv: Inventory, from: SlotRef, to: SlotRef): boolean {
 
 /** Take a whole stack out (for dropping). */
 export function take(inv: Inventory, r: SlotRef): ItemStack | null {
-  if (!validRef(r)) return null;
+  if (!validRef(r, inv)) return null;
   const s = get(inv, r);
   if (s && ITEMS[s.def].fixed) return null;
   if (s) set(inv, r, null);
