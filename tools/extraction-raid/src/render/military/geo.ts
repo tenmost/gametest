@@ -10,6 +10,7 @@ import type { GeoCtx } from '../garage/geo';
 import type { DMat } from '../district/layout';
 import { LBL, type LabelKey } from '../crash/atlas';
 import { TRUCK, type Military, type MLook } from '../../sim/military';
+import { subR2 } from '../../sim/district';
 import { VR } from '../vehicles/regions';
 import { softBar, truckGeo } from '../vehicles/geo';
 import { caseGeo, acGeo, drumGeo, tubePath, bagWall } from '../vehicles/props';
@@ -78,7 +79,10 @@ export function militaryGeo(m: Military, C: GeoCtx) {
   };
 
   // ------------------------------------------------------------------ yard: dusty asphalt
-  { const [x0, z0, x1, z1] = m.yard; flat('asphalt', x0, z0, x1, z1, 0.02, [1.12, 1.08, 0.98]); /* cartoon: bright like the district roads */ }
+  { // v1.172.1: the concrete aprons round the two buildings are cut OUT of the asphalt (they were 6 mm above it → far pixels showed asphalt through the floor)
+    const H = m.hq, P = m.post; let parts: [number, number, number, number][] = [m.yard as [number, number, number, number]];
+    for (const c of [[H.x0 - 1.2, H.z0 - 2.6, H.x1 + 1.0, H.z1 + 0.6], [P.x0 - 1.0, P.z0 - 1.6, P.x1 + 1.0, P.z1 + 0.8]] as [number, number, number, number][]) parts = parts.flatMap((r) => subR2(r, c));
+    for (const [x0, z0, x1, z1] of parts) flat('asphalt', x0, z0, x1, z1, 0.02, [1.12, 1.08, 0.98]); /* cartoon: bright like the district roads */ }
 
   // ------------------------------------------------------------------ collision boxes with their look
   for (const { b, look } of m.vis) {

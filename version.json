@@ -1,6 +1,19 @@
 {
-  "current": "1.172.0",
+  "current": "1.172.1",
   "releases": [
+    {
+      "v": "1.172.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Military base fixes",
+      "new": [
+        "The two-storey military building has one clean tiled floor now"
+      ],
+      "fixed": [
+        "The floor inside the military building no longer turns into asphalt further away",
+        "Trees no longer grow through the military building roof onto the first floor"
+      ]
+    },
     {
       "v": "1.172.0",
       "game": "extraction-raid",

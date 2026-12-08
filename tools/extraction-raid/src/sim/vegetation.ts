@@ -22,6 +22,8 @@ export interface Tree {
   arch?: number; skip?: number[];
   /** fallen trunks: explicit length and end-radius factor (the spawn dividers) */
   len?: number; endK?: number;
+  /** v1.172.1: branches (tube indices) and leaf lumps left out because they would grow into a building / under a roof */
+  cut?: { t: number[]; l: number[] };
 }
 /** A tapered tube along a path (radius per point). `solid` tubes give collision below SOLID_H. */
 export interface Tube {
@@ -290,8 +292,9 @@ export function treeShape(t: Tree): TreeShape {
     tubes.push({ pts: [P([0, -0.1, 0]), P([0, h * 0.5, 0]), P([(R() - 0.5) * 0.06, h, (R() - 0.5) * 0.06])], r: [0.58 * s, 0.52 * s, 0.5 * s], solid: true, cap: R() < 0.65 ? 'wood' : 'jag' });
     rootRing(5, 0.55 * s, 1.15 * s, 0.32 * s);
   }
-  if (t.kind === 'broken' || t.kind === 'fallen' || t.kind === 'stump') return { tubes, roots, lumps, leaf: t.kind === 'fallen' ? AUTUMN[(R() * 2) | 0] : leaf, bark: mul(bark, 0.9) as P3 };
-  return { tubes, roots, lumps, leaf, bark };
+  const tb = t.cut ? tubes.filter((_, i) => !t.cut!.t.includes(i)) : tubes, lp = t.cut ? lumps.filter((_, i) => !t.cut!.l.includes(i)) : lumps;
+  if (t.kind === 'broken' || t.kind === 'fallen' || t.kind === 'stump') return { tubes: tb, roots, lumps: lp, leaf: t.kind === 'fallen' ? AUTUMN[(R() * 2) | 0] : leaf, bark: mul(bark, 0.9) as P3 };
+  return { tubes: tb, roots, lumps: lp, leaf, bark };
 }
 
 /** Collision boxes for a tree: each solid tube segment below SOLID_H becomes an AABB around its axis (slightly
@@ -564,6 +567,17 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
   const inMound = (x: number, z: number, r: number) => MOUNDS.find((m) => ((x - m.x) / (m.rx + r)) ** 2 + ((z - m.z) / (m.rz + r)) ** 2 < 1);
   for (const m of MOUNDS) V.boxes.push(...moundBoxes(m));
   const solid = ctx.boxes.filter((b) => b.kind !== 'floor' && !(b.max.x - b.min.x > 60 || b.max.z - b.min.z > 60));
+  // v1.172.1 (Dainis: "trees coming through the roof" on the military HQ's first floor): every raised slab (a roof
+  // or an upper floor) marks a covered space; branches and leaf lumps that would reach under it are left out.
+  const roofs = solid.filter((b) => b.min.y > 0.5 && b.max.y >= 2.4 && b.max.x - b.min.x >= 2.5 && b.max.z - b.min.z >= 2.5);
+  const canopyCut = (t: Tree) => {
+    delete t.cut;
+    const sh = treeShape(t), cut = { t: [] as number[], l: [] as number[] };
+    const under = (x: number, y: number, z: number, m: number) => roofs.some((b) => x > b.min.x - m && x < b.max.x + m && z > b.min.z - m && z < b.max.z + m && y < b.max.y + 0.3);
+    sh.tubes.forEach((tb, i) => { if (i > 0 && tb.pts.some((p, k) => under(p[0], p[1] - tb.r[k], p[2], tb.r[k] + 0.15))) cut.t.push(i); });
+    sh.lumps.forEach((l, i) => { if (under(l.c[0], l.c[1] - l.r[1], l.c[2], Math.max(l.r[0], l.r[2]) + 0.15)) cut.l.push(i); });
+    if (cut.t.length || cut.l.length) t.cut = cut;
+  };
   const mine: Box[] = []; // solid items placed so far
   const boxD = (b: Box, x: number, z: number) => Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z));
   /** r = footprint, edge = margin to roads / pavements, gap = walkable gap to solid geometry (0 = just not inside),
@@ -623,7 +637,7 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
       const [x, z] = P(a, b), t: Tree = { kind, x, z, s, seed: gi * 31 + 7, yaw: R() * Math.PI * 2 }, k = s * TREE_K;
       const foot = kind === 'split' ? 1.5 * k : kind === 'curved' ? 0.75 * k : 0.4 * k, crown = kind === 'split' ? 4.6 * k : kind === 'curved' ? 3.2 * k : 2.3 * k;
       if (!fits('tree', x, z, foot, foot, 1.0, crown * 0.75, foot + 0.5)) return;
-      const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
+      canopyCut(t); const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
       // v1.139.0: a ring of grass + weeds round the foot of every city tree
       for (let k = 0; k < 5; k++) { const a = R() * Math.PI * 2, d = foot + 0.25 + R() * 0.9, gx2 = x + Math.cos(a) * d, gz2 = z + Math.sin(a) * d;
         if (fits('tuft', gx2, gz2, 0.15, 0.2, 0)) V.tufts.push({ x: gx2, z: gz2, kind: R() < 0.7 ? 'grass' : 'weeds', seed: (R() * 1e6) | 0, s: 0.8 + R() * 0.45, fx: true }); }
@@ -705,7 +719,7 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     if (kind !== 'ancient') return;
     const t: Tree = { kind: 'ancient', x, z, s: size, seed: i * 53 + 9001, yaw, nat: true, arch: Math.max(arch ?? 1, size >= 1.1 ? 2 : 1) }, foot = 1.6 * size * 1.45;
     if (!fits('ancient', x, z, foot, foot, 1.0, 0, foot + 0.5)) return;
-    const trunk = treeShape(t).tubes.flatMap((tb) => tubeBoxes(tb, false));
+    canopyCut(t); const trunk = treeShape(t).tubes.flatMap((tb) => tubeBoxes(tb, false));
     giants.push({ t, trunk, i }); V.trees.push(t); V.boxes.push(...trunk); mine.push(...trunk);
   });
   const rootPass = () => {
@@ -758,7 +772,7 @@ export function buildVegetation(ctx: VegCtx): Vegetation {
     }
     const [f0, c0] = FOOT[t.kind]!, foot = f0 * k;
     if (!fits(t.kind, x, z, foot, foot, 1.0, c0 * k * 0.75, foot + 0.5)) return;
-    const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
+    canopyCut(t); const bx = treeBoxes(t); V.trees.push(t); V.boxes.push(...bx); mine.push(...bx);
     scatter(R, x, z, foot, t.kind === 'stump' ? 1 : 2 + ((R() * 2) | 0), t.kind === 'giant' || t.kind === 'wide' ? 7 : 4);
   });
   rootPass();
