@@ -1,7 +1,7 @@
 // Dungeon clue tutorial card (v1.165.0): when you pick up a dungeon note, a small card shows a picture of the REAL
 // hidden entrance with one line on where it is and how to use it (the entrance is also marked on your minimap).
 // Never blocks play: it sits at the side, closes by itself after a few seconds, or with a tap on ✕.
-import { DUNGEONS } from '../sim/dungeons';
+import { DIFF_COL, DUNGEONS } from '../sim/dungeons';
 import { itemIcon } from './icons';
 
 const CSS = `
@@ -17,6 +17,7 @@ const CSS = `
 #clueCard .cc-b { padding: 8px 10px 10px; display: grid; grid-template-columns: 34px 1fr; gap: 4px 8px; align-items: center; }
 #clueCard .cc-ic { width: 34px; height: 34px; grid-row: span 2; }
 #clueCard .cc-ic svg { width: 100%; height: 100%; }
+#clueCard .cc-diff { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: var(--dc); color: #fff; font-style: normal; font-size: .85em; vertical-align: 1px; }
 #clueCard b { font: 400 14px 'Lilita One', system-ui, sans-serif; letter-spacing: .04em; color: #c9f59e; text-transform: uppercase; }
 #clueCard.fac b { color: #ffd36b; }
 #clueCard p { margin: 0; grid-column: 1 / -1; opacity: .95; }
@@ -45,7 +46,7 @@ export class ClueCard {
     pic.style.backgroundImage = `url('loading/entrance-${dungeon}.jpg?v=1')`;
     pic.style.setProperty('--py', dungeon === 'factory' ? '40%' : dungeon === 'freezer' ? '47%' : '49%'); // where the entrance is in the picture
     this.el.querySelector('.cc-ic')!.innerHTML = itemIcon(d.clue);
-    this.el.querySelector('b')!.textContent = `${d.name}: hidden entrance`;
+    this.el.querySelector('b')!.innerHTML = `${d.name}: hidden entrance <em class="cc-diff" style="--dc:${DIFF_COL[d.diff]}">${d.diff}</em>`;
     this.el.querySelector('p')!.textContent = `${d.where} Keep the note in your backpack and stand there for ${d.transfer} seconds. It is marked on your minimap.`;
     this.el.classList.add('show'); this.t = 9;
   }

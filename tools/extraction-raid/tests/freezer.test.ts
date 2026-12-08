@@ -85,7 +85,7 @@ const fm = buildFreezerMap(), S = freezerSpec();
   ok(guards.length === 5 && FREEZER.guards === 5 && boss.length === 1, `five guards + The Butcher (${guards.length} + ${boss.length})`);
   const b = boss[0];
   ok(b.name === FREEZER.bossName && b.maxHp === FREEZER.bossHp && b.type.scale === FREEZER.bossScale && b.type.scale > ENEMY_TYPES.boss.scale, `The Butcher: ${b.maxHp} HP, size ×${b.type.scale} (bigger than any other enemy)`);
-  ok(b.type.run < ENEMY_TYPES.miniboss.run && b.attacks[0].label === 'Cleaver chop' && b.attacks[0].windup > 0.9, `slow but heavy (run ${b.type.run}, chop wind-up ${b.attacks[0].windup.toFixed(2)} s, ${b.attacks[0].damage} dmg)`);
+  ok(b.type.run > 4.2 && b.type.run < 6.8 && b.attacks[0].label === 'Cleaver chop' && b.attacks[0].windup > 0.9, `faster than your walk, slower than your sprint, heavy (run ${b.type.run}, chop wind-up ${b.attacks[0].windup.toFixed(2)} s, ${b.attacks[0].damage} dmg)`);
   ok(b.weapon.def === 'butcher_cleaver' && b.armor.armor?.def === 'frost_armor' && b.armor.helmet?.def === 'frost_helmet', 'he swings the cleaver and wears the frost set');
   ok(b.dropChance?.weapon === 0 && b.loot.some((i) => i.def === 'ice_pick'), 'the cleaver never drops; the Ice Pick is always in his loot');
   ok(fm.extracts.length === 0 && !fm.entrances, 'no extraction zones, no entrances');

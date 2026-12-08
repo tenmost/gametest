@@ -1,6 +1,18 @@
 {
-  "current": "1.197.0",
+  "current": "1.198.0",
   "releases": [
+    {
+      "v": "1.198.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: tougher bosses",
+      "new": [
+        "💀 Every boss is tougher now and has its own health: The Mechanic, The Commander, The Butcher, The Foreman, The Drainkeeper and the Freezer's Butcher. The melee bosses run faster than you walk, so you have to sprint to get away.",
+        "🛡️ Guards near bosses and in the hidden dungeons wear good leather or steel armour, and dungeon guards have more health.",
+        "⚠️ You see how hard a hidden dungeon is before you go in: Factory = Hard, Sewers = Very hard, Freezer = Extreme."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.197.0",
       "game": "hide-in-the-painting",

@@ -122,6 +122,26 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
   },
 };
 
+/**
+ * v1.198.0 (Dainis: "bosses are too easy — I shoot the Foreman from a corner before he even reaches me"):
+ * every boss has its own health and speed. Run speed above the player's walk (4.2) means you have to SPRINT (6.8)
+ * to get away from the melee bosses. The dungeon bosses' health lives in SEWERS / FREEZER (and FACTORY_BOSS here).
+ */
+export const BOSS_TUNING: Record<string, { hp?: number; walk?: number; run?: number }> = {
+  mechanic: { hp: 450, walk: 2.5, run: 5.2 },
+  commander: { hp: 520, walk: 2.5, run: 5.2 },
+  butcher: { hp: 750 },
+  foreman: { hp: 650, walk: 2.7, run: 5.6 },
+  drainkeeper: { walk: 2.6, run: 5.4 }, // health: SEWERS.bossHp (800)
+};
+/** v1.198.0: guards in boss areas + dungeons wear good armour (helmet + body, leather or steel) of this rarity,
+ *  and dungeon guards get this much more health. */
+export const GUARD_GEAR = {
+  rarity: { common: 4, uncommon: 34, rare: 42, epic: 17, legendary: 3 } as Record<'common' | 'uncommon' | 'rare' | 'epic' | 'legendary', number>,
+  steel: 0.55,
+  dungeonHp: { factory: 1.25, sewers: 1.35, freezer: 1.45 } as Record<string, number>,
+};
+
 export const ENEMY_SPAWN = {
   // Dec 2026 (Dainis): only the enemies inside the main warehouse for now (storage bandits, elites, boss).
   // true = also scavengers + bandits outside (tests switch it on).

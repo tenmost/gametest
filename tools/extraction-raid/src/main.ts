@@ -41,7 +41,7 @@ import { TaskToast, TaskTracker } from './ui/TaskToast';
 import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
 import { RaidLoading } from './ui/RaidLoading';
-import { DUNGEONS, dungeonByClue } from './sim/dungeons';
+import { DIFF_COL, DUNGEONS, dungeonByClue } from './sim/dungeons';
 import * as Inv from './sim/inventory';
 import type { Inventory } from './sim/inventory';
 import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscreen } from './ui/fullscreen';
@@ -296,7 +296,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
-    loading.showDungeon(d.name, d.tagline, d.pic);
+    loading.showDungeon(d.name, d.tagline, d.pic, d.diff, DIFF_COL[d.diff]);
     await frame();
     teardown(); // the district is gone for this player (sounds, AI, timers, scene, network)
     phase = 'loading'; tracker = tr;
@@ -663,7 +663,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       // Dungeons (v1.162.0)
       if (e.type === 'pickup' && e.player === session!.localId && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); clueCard.show(d.id); continue; }
       if (e.type === 'dungeonStart' && e.player !== session!.localId) continue; // only the note carrier sees it
-      if (e.type === 'dungeonStart') { tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'}`, 2.5); continue; }
+      if (e.type === 'dungeonStart') { tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'} (${DUNGEONS[e.dungeon]?.diff ?? 'Hard'})`, 3); continue; }
       if (e.type === 'dungeonCancel' && e.player !== session!.localId) continue;
       if (e.type === 'dungeonCancel') { hud.message(`Transfer cancelled: ${e.reason}`, 2); continue; }
       if (e.type === 'dungeonAlarm') { if (e.player === me.id) hud.message('They know you\'re here! Everyone is coming for you', 3); continue; }

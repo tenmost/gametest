@@ -47,6 +47,8 @@ export interface DungeonDef {
   clueNoScav?: boolean;
   /** where the hidden entrance is (clue tutorial card) */
   where: string;
+  /** v1.198.0: how hard it is, shown before you go in (clue card, entrance message, loading screen) */
+  diff: 'Hard' | 'Very hard' | 'Extreme';
 }
 
 export const DUNGEONS: Record<string, DungeonDef> = {
@@ -55,7 +57,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     transfer: 5, duration: 600, clearCountdown: 0, guards: 5,
     tagline: 'Eliminate all enemies. Defeat the boss. Collect valuable loot. Extract alive.',
     buildMap: buildFactoryMap,
-    short: 'FACTORY', boss: 'The Foreman', foes: 'guard', pic: 'factory', badge: '#f0b445',
+    short: 'FACTORY', diff: 'Hard', boss: 'The Foreman', foes: 'guard', pic: 'factory', badge: '#f0b445',
     loadLines: ['Opening the factory gates…', 'Waking up the guards…'],
     clueSeed: 0xc1e5, clueOnEnemy: 0.4,
     where: 'First floor of the unfinished building at the Construction Site (climb the stairs or the fallen crane).',
@@ -65,7 +67,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     transfer: 5, duration: 600, clearCountdown: 0, get guards() { return SEWERS.guards; },
     tagline: 'Explore the darkness. Eliminate all enemies. Defeat the boss. Extract alive.',
     buildMap: buildSewersMap,
-    short: 'SEWERS', boss: 'The Drainkeeper', foes: 'enemy', pic: 'sewers', badge: '#8fd16a',
+    short: 'SEWERS', diff: 'Very hard', boss: 'The Drainkeeper', foes: 'enemy', pic: 'sewers', badge: '#8fd16a',
     loadLines: ['Lifting the manhole cover…', 'Something is moving in the dark…'],
     clueSeed: 0x5e3e, clueOnEnemy: 0.5, clueRedOnly: true, clueNoScav: true,
     where: 'A round manhole cover in the main road in front of the Mega Mart, west of the car park.',
@@ -75,7 +77,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     transfer: 5, duration: 600, clearCountdown: 0, get guards() { return FREEZER.guards; },
     tagline: 'Enter the frozen darkness. Eliminate all enemies. Defeat The Butcher. Extract alive.',
     buildMap: buildFreezerMap,
-    short: 'FREEZER', get boss() { return FREEZER.bossName; }, foes: 'guard', pic: 'freezer', badge: '#8fd8ff',
+    short: 'FREEZER', diff: 'Extreme', get boss() { return FREEZER.bossName; }, foes: 'guard', pic: 'freezer', badge: '#8fd8ff',
     loadLines: ['Forcing the freezer door…', 'Frost on every hook…'],
     // relatively hard to find (Dainis): only half the raids have one, never on scavengers
     clueSeed: 0xf2ee, clueOnEnemy: 0.45, clueNoScav: true,
@@ -83,3 +85,6 @@ export const DUNGEONS: Record<string, DungeonDef> = {
   },
 };
 export const dungeonByClue = (def: string) => Object.values(DUNGEONS).find((d) => d.clue === def) ?? null;
+
+/** Colour of each difficulty label. */
+export const DIFF_COL: Record<DungeonDef['diff'], string> = { Hard: '#f0a030', 'Very hard': '#ff6b3d', Extreme: '#e0314b' };

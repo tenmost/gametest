@@ -28,7 +28,7 @@ export class RaidLoading {
         <h1 class="rl-title rl-rt"><span>EXTRACTION</span> <b>SUCCESSFUL</b></h1>
         <div class="rl-sub">Returning to Stash…</div>
         <h1 class="rl-title rl-dgt"><span></span> <b></b></h1>
-        <div class="rl-dgw"><div class="rl-dgpic" style="background-image:url('${ART}factory.jpg?v=1')"></div><p class="rl-tag"></p></div>
+        <div class="rl-dgw"><div class="rl-dgpic" style="background-image:url('${ART}factory.jpg?v=1')"></div><p class="rl-tag"></p><span class="rl-diff"></span></div>
         <div class="rl-panels">${PANELS.map((p) => `
           <div class="rl-card${p.soon ? ' soon' : ''}">
             <div class="rl-pic" style="background-image:url('${ART}${p.img}.jpg?v=1')"></div>
@@ -95,7 +95,7 @@ export class RaidLoading {
   }
 
   /** Dungeon transfer (v1.162.0): its own title, a picture and the dungeon's goal line. */
-  showDungeon(name: string, tagline: string, pic = 'factory') {
+  showDungeon(name: string, tagline: string, pic = 'factory', diff = '', diffCol = '#f0a030') {
     this.show();
     const pe = this.el.querySelector('.rl-dgpic') as HTMLElement;
     pe.style.backgroundImage = `url('${ART}${pic}.jpg?v=1')`;
@@ -106,6 +106,8 @@ export class RaidLoading {
     this.el.querySelector('.rl-dgt span')!.textContent = w.join(' ');
     this.el.querySelector('.rl-dgt b')!.textContent = last;
     this.el.querySelector('.rl-tag')!.textContent = tagline;
+    const de = this.el.querySelector('.rl-diff') as HTMLElement;
+    de.textContent = diff ? `Difficulty: ${diff}` : ''; de.style.background = diffCol; de.style.display = diff ? '' : 'none';
     this.set(0.03, 'Leaving the district…');
   }
 

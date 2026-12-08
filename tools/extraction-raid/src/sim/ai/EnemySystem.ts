@@ -7,10 +7,10 @@ import { ENEMY_DROPS, FOREMAN_DROPS, DRAIN_DROPS, FROST_DROPS, LOOT_SOURCES } fr
 import type { DamageKind } from '../armor';
 import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
-import type { Rng } from '../rng';
+import { type Rng, makeRng } from '../rng';
 import type { PlayerState, World } from '../World';
 import { BOLAS } from '../config';
-import { AI_LOD, type AttackDef, BOLAS_ATTACK, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
+import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_TUNING, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
 import { SEWERS } from '../sewers';
@@ -74,7 +74,8 @@ export class EnemySystem {
   height(e: Enemy) { return 1.8 * e.type.scale; }
 
   // ------------------------------------------------------------------ spawning
-  spawnAll(newId: () => number) {
+  spawnAll(newId: () => number) { this.spawnInner(newId); this.toughen(); }
+  private spawnInner(newId: () => number) {
     const m = this.w.map, r = this.rng;
     if (m.dungeon && m.factory) return this.spawnFactory(newId);
     if (m.dungeon && m.sewers) return this.spawnSewers(newId);
@@ -321,6 +322,41 @@ export class EnemySystem {
     this.equipWeapon(e, cleaver);
     e.dropChance = { weapon: FROST_DROPS.cleaver, helmet: FROST_DROPS.helmet, armor: FROST_DROPS.armor };
     if (r.next() < FROST_DROPS.icePick) e.loot.push(newStack('ice_pick'));
+  }
+
+  /** v1.198.0: a named boss gets its own health and speed (BOSS_TUNING). */
+  private tuneBoss(e: Enemy) {
+    const t = e.tag ? BOSS_TUNING[e.tag] : undefined;
+    if (!t) return;
+    e.type = { ...e.type, ...(t.walk ? { walk: t.walk } : {}), ...(t.run ? { run: t.run } : {}) };
+    if (t.hp) e.hp = e.maxHp = t.hp;
+  }
+  /** v1.198.0: guards near bosses / in dungeons wear good armour (GUARD_GEAR). Own random stream (layout unchanged). */
+  private armUp(e: Enemy, r: Rng) {
+    for (const slot of ['helmet', 'armor'] as const) {
+      const cur = e.armor[slot];
+      const better = (q: ItemStack | null) => !q || ['common', 'uncommon'].includes(q.rarity ?? 'common') || ITEMS[q.def].material === 'wood';
+      if (!better(cur)) continue;
+      const def = `${r.next() < GUARD_GEAR.steel ? 'steel' : 'leather'}_${slot === 'helmet' ? 'helmet' : 'armor'}`;
+      const st = rollItem(def, rollRarity(GUARD_GEAR.rarity, r), r);
+      st.dur = Math.round(st.stats!.durability * (0.75 + r.next() * 0.25));
+      e.armor[slot] = st;
+    }
+  }
+  /** After spawning: boss health/speed + guard armour (+ dungeon guard health). */
+  private toughen() {
+    const r = makeRng((this.w.seed ^ 0x6a4d) >>> 0), dg = this.w.map.dungeon;
+    const guardAreas = new Set(['market', 'storage', 'garage', 'military']);
+    for (const e of this.enemies) {
+      if (e.tag && BOSS_TUNING[e.tag]) this.tuneBoss(e);
+      const boss = !!e.type.boss || e.kind === 'miniboss';
+      if (boss) continue;
+      if (dg) {
+        this.armUp(e, r);
+        const k = GUARD_GEAR.dungeonHp[dg.id] ?? 1;
+        e.hp = e.maxHp = Math.round(e.maxHp * k);
+      } else if (guardAreas.has(e.area) && e.kind !== 'scavenger') this.armUp(e, r);
+    }
   }
 
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */

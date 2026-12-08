@@ -1069,4 +1069,7 @@ export const LV: Dict = {
   '🎁 Claim all rewards ({})': '🎁 Saņemt visas balvas ({})',
   '{} rewards claimed — open crates and boxes in your stash': '{} balvas saņemtas — atver kastes un lādes krātuvē',
   '{} rewards claimed — open crates and boxes in your stash. {}': '{} balvas saņemtas — atver kastes un lādes krātuvē. {}',
+  // v1.198.0: dungeon difficulty
+  'Hidden entrance found — entering the {} ({})': 'Atrasta slēpta ieeja — ieiet: {} ({})',
+  'Extreme': 'Ekstrēms', 'Difficulty: {}': 'Grūtība: {}',
 };

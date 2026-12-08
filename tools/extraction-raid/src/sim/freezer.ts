@@ -19,10 +19,10 @@ export const FREEZER = {
   guardHp: 1,
   /** The Butcher: health, size, speed and hit strength */
   bossName: 'The Butcher',
-  bossHp: 420,
+  bossHp: 1000, // v1.198.0 (was 420)
   bossScale: 1.42,
-  bossWalk: 1.9,
-  bossRun: 3.9,
+  bossWalk: 2.3,
+  bossRun: 4.7, // v1.198.0 (was 3.9): faster than your walk, slower than your sprint
   /** damage multiplier on all his melee hits */
   bossDamage: 1.35,
 };
