@@ -81,8 +81,8 @@ export class Sound implements SoundSink {
 
   // ---- Dungeon room tone (v1.167.0, Dainis's recordings): a quiet loop under everything in the factory / sewers ----
   /** Level of the room tone under the master volume (the files are levelled to the same loudness). */
-  static AMB_VOL = { factory: 0.55, sewers: 0.55 } as Record<string, number>;
-  private amb: { name: string; a: HTMLAudioElement; g: GainNode | null } | null = null;
+  static AMB_VOL = { factory: 0.55, sewers: 0.55, outdoor: 0.6 } as Record<string, number>;
+  private amb: { name: string; a: HTMLAudioElement; g: GainNode | null; lv: GainNode | null; lp: BiquadFilterNode | null } | null = null;
   /** Start (or switch to) the looping room tone `name` (sfx/amb-<name>.mp3), or fade it out with null. */
   ambience(name: string | null) {
     const c = this.ctx;
@@ -92,15 +92,27 @@ export class Sound implements SoundSink {
     if (old) { // quick fade, then stop
       const t = c.currentTime;
       if (old.g) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + 0.6); }
-      setTimeout(() => { old.a.pause(); try { old.g?.disconnect(); } catch { /* */ } }, 700);
+      setTimeout(() => { old.a.pause(); try { old.g?.disconnect(); old.lv?.disconnect(); } catch { /* */ } }, 700);
     }
     if (!name) return;
     const a = new Audio(`${this.base}amb-${name}.mp3?v=1`); a.loop = true; a.preload = 'auto';
     let g: GainNode | null = null;
-    try { g = c.createGain(); g.gain.value = 0; c.createMediaElementSource(a).connect(g); g.connect(this.master); } catch { g = null; a.volume = (Sound.AMB_VOL[name] ?? 0.5) * this.volume; }
+    let lv: GainNode | null = null, lp: BiquadFilterNode | null = null;
+    try {
+      g = c.createGain(); g.gain.value = 0; lv = c.createGain(); lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
+      c.createMediaElementSource(a).connect(lp); lp.connect(g); g.connect(lv); lv.connect(this.master);
+    } catch { g = null; lv = null; lp = null; a.volume = (Sound.AMB_VOL[name] ?? 0.5) * this.volume; }
     if (g) { const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Sound.AMB_VOL[name] ?? 0.5, t + 2.5); } // slow fade in
     a.play().catch(() => {});
-    this.amb = { name, a, g };
+    this.amb = { name, a, g, lv, lp };
+  }
+
+  /** Main-map ambience (v1.168.0): `level` 0–1 on top of AMB_VOL, `muffle` = inside a hall (quieter + high frequencies cut). */
+  ambienceAt(level: number, muffle: boolean) {
+    const c = this.ctx, A = this.amb;
+    if (!c || !A || !A.lv || !A.lp) return;
+    A.lv.gain.setTargetAtTime(Math.max(0, Math.min(1, level)), c.currentTime, 0.6);
+    A.lp.frequency.setTargetAtTime(muffle ? 1100 : 20000, c.currentTime, 0.5);
   }
 
   // ---- Lobby music (v1.166.0, Dainis: "Glasswilds" loop in the lobby until you go into a raid, then a quick fade) ----

@@ -1,6 +1,17 @@
 {
-  "current": "1.167.0",
+  "current": "1.168.0",
   "releases": [
+    {
+      "v": "1.168.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Birds and wind on the main map",
+      "new": [
+        "The main map now has a real outdoor sound: wind with birds singing in the trees.",
+        "Inside halls, the garage and the shops it gets quieter and muffled."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.167.0",
       "game": "extraction-raid",

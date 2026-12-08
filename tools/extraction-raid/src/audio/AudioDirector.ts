@@ -32,8 +32,11 @@ export interface SoundSink {
   wind?(level: number, muffle: boolean): void;
   /** looping dungeon room tone (v1.167.0): 'factory' | 'sewers' | null */
   ambience?(name: string | null): void;
+  ambienceAt?(level: number, muffle: boolean): void;
 }
 /** Wind (v1.137.0): quiet everywhere, louder in the forest and in a few gusty spots (new spots every raid). */
+/** Main-map ambience: level inside halls (garage, Warehouse 1/2, shops); `windLoop` = also play the old wind loop. */
+export const OUTDOOR = { inside: 0.45, windLoop: false };
 export const WIND = { base: 0.16, forest: 0.42, spot: 0.38, spotR: 24, spots: 6, indoors: 0.3 };
 const INDOOR: Surface[] = ['tile', 'stone', 'wood', 'carpet', 'steel', 'metalgrate', 'woodstairs'];
 
@@ -179,8 +182,12 @@ export class AudioDirector {
     if (!me) return;
     const L = { x: me.pos.x, y: me.pos.y + 1.6, z: me.pos.z };
     S.listener(L.x, L.y, L.z, yaw);
-    if (S.ambience) S.ambience(w.map.sewers ? 'sewers' : w.map.factory ? 'factory' : null); // dungeon room tone (no-op when unchanged)
-    if (S.wind) {
+    if (S.ambience) S.ambience(w.map.sewers ? 'sewers' : w.map.factory ? 'factory' : 'outdoor'); // dungeon room tone / main-map birds + wind (no-op when unchanged)
+    if (!this.indoorMap && S.ambienceAt) { // main map (v1.168.0, Dainis's recording replaces the synth wind loop): quieter + muffled inside halls
+      const inside = INDOOR.includes(this.surface(me.pos.x, me.pos.z, me.pos.y));
+      S.ambienceAt(inside ? OUTDOOR.inside : 1, inside);
+    }
+    if (S.wind && OUTDOOR.windLoop) {
       this.swellT -= dt;
       if (this.swellT <= 0) { this.swellT = 5 + this.rnd() * 9; this.swellTo = 0.55 + this.rnd() * 0.9; }
       this.swell += (this.swellTo - this.swell) * (1 - Math.exp(-dt * 0.4));

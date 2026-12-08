@@ -185,8 +185,10 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
   ok(shop.muffle && shop.level < open.level, `indoors the wind is quiet and muffled (${shop.level.toFixed(2)})`);
   let mx = 0; for (let x = -90; x <= 90; x += 3) for (let z = -90; z <= 90; z += 3) mx = Math.max(mx, d.windAt(x, z).level);
   ok(mx > forest.level && mx <= 1, `a few gusty spots are louder still (max ${mx.toFixed(2)})`);
-  const lv: number[] = []; const w = new World(map); w.addPlayer(1);
-  const d2 = new AudioDirector({ listener() {}, play() {}, wind(l: number) { lv.push(l); } }, map);
-  for (let f = 0; f < 60 * 30; f++) d2.update(w, 1, 0, 1 / 60);
-  ok(lv.length === 1800 && Math.max(...lv) > Math.min(...lv), `the wind rises and falls by itself (${Math.min(...lv).toFixed(2)}–${Math.max(...lv).toFixed(2)})`);
+  // v1.168.0: the main map plays the recorded outdoor ambience instead of the wind loop; inside a hall it is quieter + muffled
+  const names: (string | null)[] = [], at: [number, boolean][] = []; const w = new World(map); w.addPlayer(1);
+  const d2 = new AudioDirector({ listener() {}, play() {}, wind() { at.push([-1, false]); }, ambience(n: string | null) { names.push(n); }, ambienceAt(l: number, m: boolean) { at.push([l, m]); } }, map);
+  d2.update(w, 1, 0, 1 / 60); const pl = w.players.get(1)!; pl.pos.x = 0; pl.pos.z = -20; d2.update(w, 1, 0, 1 / 60);
+  ok(names[0] === 'outdoor' && at.length === 2 && at[0][0] === 1 && !at[0][1], `outside: outdoor ambience at full level, no wind loop (${JSON.stringify(at[0])})`);
+  ok(at[1][0] < 1 && at[1][1], `inside the shop it is quieter and muffled (${JSON.stringify(at[1])})`);
 }
