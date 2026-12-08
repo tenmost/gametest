@@ -26,6 +26,8 @@ export class RaidLoading {
         <h1 class="rl-title rl-in"><span>ENTERING</span> <b>RAID</b></h1>
         <h1 class="rl-title rl-rt"><span>EXTRACTION</span> <b>SUCCESSFUL</b></h1>
         <div class="rl-sub">Returning to Stash…</div>
+        <h1 class="rl-title rl-dgt"><span></span> <b></b></h1>
+        <div class="rl-dgw"><div class="rl-dgpic" style="background-image:url('${ART}factory.jpg?v=1')"></div><p class="rl-tag"></p></div>
         <div class="rl-panels">${PANELS.map((p) => `
           <div class="rl-card${p.soon ? ' soon' : ''}">
             <div class="rl-pic" style="background-image:url('${ART}${p.img}.jpg?v=1')"></div>
@@ -51,7 +53,7 @@ export class RaidLoading {
   /** Open the screen (0 %). */
   show() {
     clearTimeout(this.outT);
-    this.el.classList.remove('ready', 'out', 'ret');
+    this.el.classList.remove('ready', 'out', 'ret', 'dg');
     this.el.classList.add('show');
     this.shown = 0; this.target = 0; this.t0 = performance.now(); this.onGo = null;
     this.set(0, 'Preparing your raid…');
@@ -88,7 +90,18 @@ export class RaidLoading {
     if (!this.visible) return;
     this.onGo = null;
     this.el.classList.add('out');
-    this.outT = window.setTimeout(() => { this.el.classList.remove('show', 'out', 'ready', 'ret'); cancelAnimationFrame(this.raf); }, 350);
+    this.outT = window.setTimeout(() => { this.el.classList.remove('show', 'out', 'ready', 'ret', 'dg'); cancelAnimationFrame(this.raf); }, 350);
+  }
+
+  /** Dungeon transfer (v1.162.0): its own title, a picture and the dungeon's goal line. */
+  showDungeon(name: string, tagline: string) {
+    this.show();
+    this.el.classList.add('dg');
+    const w = name.toUpperCase().split(' '), last = w.pop() ?? '';
+    this.el.querySelector('.rl-dgt span')!.textContent = w.join(' ');
+    this.el.querySelector('.rl-dgt b')!.textContent = last;
+    this.el.querySelector('.rl-tag')!.textContent = tagline;
+    this.set(0.03, 'Leaving the district…');
   }
 
   /** Extraction: "EXTRACTION SUCCESSFUL — Returning to Stash…" with a save bar. */

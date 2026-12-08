@@ -46,6 +46,18 @@ export class Minimap {
     g.fillRect(f.toX(-m.size.w / 2), f.toY(m.size.d / 2), m.size.w * f.s, m.size.d * f.s);
     // district: road + car park (asphalt), pavements, vehicles
     const rect = (r: number[], col: string) => { g.fillStyle = col; g.fillRect(f.toX(r[0]), f.toY(r[3]), (r[2] - r[0]) * f.s, (r[3] - r[1]) * f.s); };
+    if (m.factory) { // dungeon (v1.162.0): the factory floor plan
+      const F = m.factory, h = F.hall;
+      rect([h.x0, h.z0, h.x1, h.z1], 'rgba(120,120,116,0.95)');
+      rect(F.bossRoom, 'rgba(150,70,60,0.75)');
+      rect(F.office, 'rgba(96,140,130,0.8)');
+      for (const b of m.boxes) {
+        if (b.kind === 'hidden' || b.kind === 'container' || b.kind === 'floor') continue;
+        g.fillStyle = b.kind === 'building' || b.kind === 'wall' ? 'rgba(210,206,196,0.95)' : b.kind === 'shipping' ? 'rgba(80,150,190,0.95)' : 'rgba(60,62,66,0.95)';
+        g.fillRect(f.toX(b.min.x), f.toY(b.max.z), Math.max(1, (b.max.x - b.min.x) * f.s), Math.max(1, (b.max.z - b.min.z) * f.s));
+      }
+      this.stat = c; return;
+    }
     const D = m.district;
     for (const r of D.walks) rect(r, 'rgba(150,148,138,0.9)');
     for (const r of [...D.road.rects, ...D.road.entries, D.lot]) rect(r, 'rgba(92,94,96,0.95)');
@@ -165,6 +177,21 @@ export class Minimap {
         const tw = g.measureText(tag).width + 6 * d, ty = y + r + 7 * d > f.H - 4 * d ? y - r - 7 * d : y + r + 7 * d;
         g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(x - tw / 2, ty - 5.5 * d, tw, 11 * d);
         g.fillStyle = STATUS_COLOR[i.status]; g.fillText(tag, x, ty + 0.5);
+      }
+    }
+    // Hidden dungeon entrance (v1.162.0): only for the player carrying its clue — a flashing factory badge.
+    for (const e of w.map.entrances ?? []) {
+      if (me.status !== 'alive' || !w.hasClue(me, e.dungeon)) continue;
+      const x = f.toX((e.min.x + e.max.x) / 2), y = f.toY((e.min.z + e.max.z) / 2), r = 8 * d, on = Math.sin(this.t * 6) > -0.2;
+      g.fillStyle = '#ffd23f'; g.globalAlpha = 0.18 + 0.3 * pulse; g.beginPath(); g.arc(x, y, r * 2.2, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      if (on) {
+        g.fillStyle = '#1d1a14'; g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * d;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+        // little factory: saw-tooth roof + chimney
+        g.fillStyle = '#ffd23f'; g.beginPath();
+        g.moveTo(x - r * 0.6, y + r * 0.45); g.lineTo(x - r * 0.6, y - r * 0.05); g.lineTo(x - r * 0.3, y - r * 0.3); g.lineTo(x - r * 0.3, y - r * 0.05);
+        g.lineTo(x, y - r * 0.3); g.lineTo(x, y - r * 0.05); g.lineTo(x + r * 0.25, y - r * 0.05); g.lineTo(x + r * 0.25, y - r * 0.6); g.lineTo(x + r * 0.45, y - r * 0.6);
+        g.lineTo(x + r * 0.45, y + r * 0.45); g.closePath(); g.fill();
       }
     }
     // Online friends: green dots.

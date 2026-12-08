@@ -150,7 +150,7 @@ export interface PInfo { lv: number; acc: boolean }
 interface PSnap {
   id: number; slot: number; n: string; p: number[]; v: number[]; y: number; pt: number; c: 0 | 1; g: 0 | 1; hp: number; s: PlayerState['status'];
   d: number; dr: 0 | 1; a: number; sw: number; u: number; cd: number; mc: number; ex: PlayerState['extracting']; z: string | null;
-  xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1;
+  xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1; /** dungeon entrance countdown (v1.162.0) */ dg?: { id: string; t: number } | null;
 }
 interface ESnap { id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; at: [number, string, number, number[]] | null }
 interface ASnap { id: number; o: number; p: number[]; v: number[]; s: 0 | 1; m: string; f: 0 | 1; g: number }
@@ -160,12 +160,14 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
     id: p.id, slot: p.slot, n: name, p: vv(p.pos), v: vv(p.vel), y: r2(p.yaw), pt: r2(p.pitch), c: p.crouch ? 1 : 0, g: p.grounded ? 1 : 0,
     hp: p.hp, s: p.status, d: r2(p.draw), dr: p.drawing ? 1 : 0, a: p.active, sw: r2(p.swingT), u: r2(p.useT), cd: r2(p.cooldown), mc: r2(p.meleeCd),
     ex: p.extracting ? { id: p.extracting.id, t: r2(p.extracting.t) } : null, z: p.inZone, xa: p.extractedAt, ea: r2(p.endedAt), dc: p.deathCause, kb: p.killedBy, lv: info?.lv ?? 1, ac: info?.acc ? 1 : 0,
+    ...(p.portal ? { dg: { id: p.portal.id, t: r2(p.portal.t) } } : {}),
   };
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'hurt',
-  'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled']);
+  'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 export class HostSession implements Session {
@@ -402,7 +404,7 @@ export class GuestSession implements Session {
         else { this.pTarget.set(s.id, { pos: toV(s.p), yaw: s.y, pitch: s.pt }); p.vel = toV(s.v); p.crouch = !!s.c; p.grounded = !!s.g; }
       }
       p.hp = s.hp; p.draw = s.d; p.drawing = !!s.dr; p.active = s.a; p.swingT = s.sw; p.useT = s.u; p.cooldown = s.cd; p.meleeCd = s.mc;
-      p.extracting = s.ex; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
+      p.extracting = s.ex; p.portal = s.dg ?? null; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
       if (!(mine && p.status !== 'alive')) { p.status = s.s; p.deathCause = s.dc; }
       if (s.kb !== undefined) p.killedBy = s.kb;
     }

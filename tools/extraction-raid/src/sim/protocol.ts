@@ -43,6 +43,11 @@ export type SimEvent =
   | { type: 'extractStarted'; player: number; extract: string; duration: number }
   | { type: 'extractCancelled'; player: number; extract: string; reason: string }
   | { type: 'extractBlocked'; player: number; extract: string; reason: string }
+  // Dungeons (v1.162.0): only to the player concerned (the entrance is secret).
+  | { type: 'dungeonStart'; player: number; dungeon: string; duration: number }
+  | { type: 'dungeonCancel'; player: number; dungeon: string; reason: string }
+  | { type: 'dungeonEnter'; player: number; dungeon: string }
+  | { type: 'dungeonCleared'; countdown: number }
   | { type: 'playerKilled'; victim: number; killer: number; weapon: string }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
   | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }

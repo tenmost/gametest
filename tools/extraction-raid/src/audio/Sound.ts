@@ -129,7 +129,7 @@ export class Sound implements SoundSink {
   }
   wind(level: number, muffle: boolean) {
     const c = this.ctx;
-    if (!this.windSrc) this.startWind(); // only while a raid is running (AudioDirector calls this every frame)
+    if (!this.windSrc) { if (level <= 0.001) return; this.startWind(); } // only while a raid is running and it is windy (indoors / dungeons: off)
     if (!c || !this.windGain || !this.windLp) return;
     this.windGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.45, c.currentTime, 0.8);
     this.windLp.frequency.setTargetAtTime(muffle ? 700 : 9000, c.currentTime, 0.5);

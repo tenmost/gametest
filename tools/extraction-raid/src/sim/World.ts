@@ -16,6 +16,7 @@ import { V3, clamp, copy, forward, segBox, v3 } from './math';
 import { BoxGrid, isFree, moveBody } from './physics';
 import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
 import { FIRE } from './crashSite';
+import { DUNGEONS } from './dungeons';
 
 export interface PlayerState {
   id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
@@ -27,9 +28,11 @@ export interface PlayerState {
   swingT: number; // seconds into axe swing, -1 when idle
   meleeCd: number;
   /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
-  status: 'alive' | 'extracted' | 'dead' | 'mia';
+  status: 'alive' | 'extracted' | 'dead' | 'mia' | 'dungeon'; // dungeon = left the main raid for a dungeon (v1.162.0)
   /** Extraction in progress (zone id + seconds spent), null when not extracting. */
   extracting: { id: string; t: number } | null;
+  /** standing in a hidden dungeon entrance with its clue: seconds so far (v1.162.0) */
+  portal: { id: string; t: number } | null;
   inZone: string | null; // extract zone the player is standing in (for "locked"/"key" feedback)
   extractedAt: string | null;
   endedAt: number; // raid seconds when the player's raid ended
@@ -96,6 +99,68 @@ export class World {
     this.ai = new EnemySystem(this, makeRng(seed ^ 0x5eed));
     this.ai.spawnAll(() => this.nextId++);
     this.spawnBandages();
+    this.spawnClues();
+  }
+
+  // ---- Dungeons (v1.162.0) --------------------------------------------------------------------
+  /** Dungeon already entered from this raid (only one player per raid). */
+  dungeonUsed: string | null = null;
+  /** Where this raid's clue was put (tests / dev): breakable id or enemy id. */
+  clueAt: { dungeon: string; in: 'crate' | 'enemy'; id: number } | null = null;
+  /** Dungeon map: all guards + the boss down → `t` seconds to the automatic extraction (the timer stops). */
+  clear: { t: number } | null = null;
+  /** One clue per raid at most, hidden in a breakable crate/barrel or on an enemy (own random stream). */
+  private spawnClues() {
+    const ents = this.map.entrances ?? [];
+    if (!ents.length) return;
+    const r = makeRng(this.seed ^ 0xc1e5);
+    const d = DUNGEONS[ents[0].dungeon];
+    if (!d || r.next() >= d.clueChance) return;
+    const crates = this.breakables, foes = this.ai.enemies.filter((e) => !e.type.boss && e.kind !== 'miniboss');
+    const onEnemy = foes.length && (!crates.length || r.next() < 0.4);
+    if (onEnemy) { const e = r.pick(foes); e.loot.push({ def: d.clue, qty: 1 }); this.clueAt = { dungeon: d.id, in: 'enemy', id: e.id }; }
+    else if (crates.length) { const b = r.pick(crates); b.items.push({ def: d.clue, qty: 1 }); this.clueAt = { dungeon: d.id, in: 'crate', id: b.id }; }
+  }
+  /** Carries this dungeon's clue in the backpack. */
+  hasClue(p: PlayerState, dungeon: string) { const c = DUNGEONS[dungeon]?.clue; return !!c && p.inv.backpack.some((s) => s?.def === c); }
+  private updatePortal(p: PlayerState, dt: number) {
+    const ents = this.map.entrances;
+    if (!ents?.length) return;
+    const e = ents.find((x) => p.pos.x >= x.min.x && p.pos.x <= x.max.x && p.pos.z >= x.min.z && p.pos.z <= x.max.z && p.pos.y >= x.min.y && p.pos.y <= x.max.y && this.hasClue(p, x.dungeon));
+    if (!e || this.dungeonUsed) {
+      if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: this.dungeonUsed ? 'Someone else got there first' : 'Left the area' }); p.portal = null; }
+      return;
+    }
+    const d = DUNGEONS[e.dungeon];
+    if (!p.portal) { p.portal = { id: d.id, t: 0 }; this.events.push({ type: 'dungeonStart', player: p.id, dungeon: d.id, duration: d.transfer }); return; }
+    p.portal.t += dt;
+    if (p.portal.t >= d.transfer) {
+      this.dungeonUsed = d.id;
+      p.status = 'dungeon'; p.portal = null; p.extracting = null; p.useT = -1; p.vel = v3(); p.endedAt = this.elapsed;
+      this.events.push({ type: 'dungeonEnter', player: p.id, dungeon: d.id });
+    }
+  }
+  /** Dungeon map: watch for the full clear, then count down to the automatic extraction. */
+  private updateClear(dt: number) {
+    const dg = this.map.dungeon;
+    if (!dg) return;
+    if (!this.clear) {
+      const foes = this.ai.enemies.filter((e) => e.tag === dg.guardTag || e.tag === dg.bossTag);
+      if (foes.length && foes.every((e) => e.state === 'dead')) {
+        this.clear = { t: DUNGEONS[dg.id]?.clearCountdown ?? 10 };
+        this.events.push({ type: 'dungeonCleared', countdown: this.clear.t });
+      }
+      return;
+    }
+    this.clear.t = Math.max(0, this.clear.t - dt);
+    if (this.clear.t === 0) for (const p of this.players.values()) if (p.status === 'alive') { p.extractedAt = DUNGEONS[dg.id]?.name ?? 'Dungeon'; this.endRaid(p, 'extracted'); }
+  }
+  /** Dungeon guards / boss still standing: [guards down, guards, boss down, bosses]. */
+  dungeonTally() {
+    const dg = this.map.dungeon;
+    if (!dg) return null;
+    const g = this.ai.enemies.filter((e) => e.tag === dg.guardTag), b = this.ai.enemies.filter((e) => e.tag === dg.bossTag);
+    return { guards: g.filter((e) => e.state === 'dead').length, guardsAll: g.length, boss: b.filter((e) => e.state === 'dead').length, bossAll: b.length };
   }
 
   /** Raid seconds elapsed. */
@@ -169,7 +234,7 @@ export class World {
       crouch: false, grounded: false, hp: PLAYER.maxHp,
       drawing: false, draw: 0, cooldown: 0, prevButtons: 0, lastSeq: 0,
       inv: Inv.newInventory(), active: 2, useT: -1, swingT: -1, meleeCd: 0,
-      status: 'alive', extracting: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, killedBy: null, stepAcc: 0,
+      status: 'alive', extracting: null, portal: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, killedBy: null, stepAcc: 0,
     };
     if (kit) {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
@@ -379,6 +444,7 @@ export class World {
 
   private endRaid(p: PlayerState, outcome: 'extracted' | 'dead' | 'mia') {
     if (p.status !== 'alive') return;
+    if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: outcome === 'dead' ? 'You died' : 'Raid over' }); p.portal = null; }
     p.status = outcome; p.extracting = null; p.useT = -1; p.drawing = false; p.draw = 0; p.vel = v3();
     p.endedAt = this.elapsed;
     this.events.push({ type: 'raidEnded', player: p.id, outcome });
@@ -467,7 +533,7 @@ export class World {
 
   step(dt: number, inputs: Map<number, InputCmd>) {
     this.tick++;
-    this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt);
+    if (!this.clear) this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt); // a cleared dungeon stops the clock
     if (this.raidTimeLeft === 0) {
       // Raid over: anyone still inside is missing in action and loses everything they carry.
       for (const p of this.players.values()) if (p.status === 'alive') this.endRaid(p, 'mia');
@@ -479,8 +545,10 @@ export class World {
       if (cmd) this.applyInput(p, cmd, dt);
       this.burn(p, dt);
       this.updateExtraction(p, dt);
+      if (p.status === 'alive') this.updatePortal(p, dt);
     }
     this.ai.update(dt);
+    this.updateClear(dt);
     this.stepArrows(dt);
     for (const t of this.targets) {
       if (t.dead && (t.respawnIn -= dt) <= 0) {

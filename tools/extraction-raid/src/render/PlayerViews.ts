@@ -48,7 +48,7 @@ export class PlayerViews {
       if (!v) { v = this.build(p.id); this.views.set(p.id, v); }
       else if (v.gear !== this.gearKey(p.id)) { v = this.build(p.id, v); this.views.set(p.id, v); }
       // Gone from the raid (extracted / left): not drawn. Dead: lies where he fell.
-      const gone = p.status === 'extracted' || p.status === 'mia';
+      const gone = p.status === 'extracted' || p.status === 'mia' || p.status === 'dungeon';
       const k = Math.min(1, dt * 12);
       v.x += (p.pos.x - v.x) * k; v.y += (p.pos.y - v.y) * k; v.z += (p.pos.z - v.z) * k;
       const show = !gone && seen({ x: v.x, y: v.y + 1, z: v.z });

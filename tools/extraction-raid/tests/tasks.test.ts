@@ -29,8 +29,8 @@ const claim = (p: Profile, tid: string) => { const r = claimTask(p, tid); ok(r.o
 // ---- new player
 let p = newProfile();
 ok(p.stash.length === 20 && STASH_START === 20 && p.loadout.backpack.length === 10, 'level 1: 20-slot stash, 10-slot backpack');
-ok(activeTask(p.tasks)?.id === 'c1_first_steps' && TASKS.length === 10, 'chapter one: 10 tasks, First Steps is active');
-ok(TASKS.every((t) => t.chapter === 1 && t.objectives.length > 0), 'every task has objectives');
+ok(activeTask(p.tasks)?.id === 'c1_first_steps' && TASKS.filter((t) => t.chapter === 1).length === 10, 'chapter one: 10 tasks, First Steps is active');
+ok(TASKS.every((t) => t.chapter >= 1 && t.chapter <= 2 && t.objectives.length > 0), 'every task has objectives');
 
 // ---- dying gives nothing
 let r = raid(p, 'dead');
@@ -137,12 +137,28 @@ r = raid(p, 'extracted', { kills: [{ kind: 'miniboss', tag: 'mechanic' }] }); p 
 ok(p.tasks.done.includes('c1_hunter') && MINIBOSSES.length === 2, 'Hunter: all mini-bosses over two raids');
 p = claim(p, 'c1_hunter');
 r = raid(p, 'extracted', { kills: [{ kind: 'boss', tag: 'butcher' }] }); p = r.profile;
-ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks) === null, 'The Beginning of the Truth done; chapter one finished');
+ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks)?.id === 'c2_factory_clue', 'The Beginning of the Truth done; Task #11 Factory Clue unlocks next');
 const sb = p.stash.length;
 p = claim(p, 'c1_truth');
 ok(p.stash.length === sb + 5 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 5 slots');
-ok(p.tasks.stashBonus === 30 && p.stash.length === STASH_MAX && STASH_MAX === 50, 'all stash rewards: 20 → 50 slots');
+ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 54, 'all Chapter One stash rewards: 20 → 50 slots (54 with Chapter Two)');
 ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 10 → 20 slots (never more)');
+
+// ---- Task #11 Factory Clue (v1.162.0): everything counts only when you extract
+{
+  const t11 = TASKS.find((t) => t.id === 'c2_factory_clue')!;
+  ok(TASKS.indexOf(t11) === 10 && t11.chapter === 2 && t11.objectives.length === 6, 'Task #11 is the 11th task, Chapter Two, 6 objectives');
+  const all = { events: ['clue:factory', 'entrance:factory', 'enter:factory', 'extract:factory'], kills: [...Array(5)].map(() => ({ kind: 'bandit', tag: 'fguard' })).concat([{ kind: 'miniboss', tag: 'foreman' }]) };
+  let q = raid(p, 'dead', all).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_')), 'dying in the factory: no Task #11 progress');
+  q = raid(q, 'extracted', { events: ['clue:factory'], kills: [{ kind: 'bandit', tag: 'fguard' }] }).profile;
+  ok(q.tasks.progress['c2_factory_clue.note'] === 1 && q.tasks.progress['c2_factory_clue.guards'] === 1 && !q.tasks.done.includes('c2_factory_clue'), 'found the note + 1 guard, extracted from the main map: confirmed, not done');
+  const r2 = raid(q, 'extracted', all); q = r2.profile;
+  ok(q.tasks.done.includes('c2_factory_clue') && claimable(q.tasks).some((t) => t.id === 'c2_factory_clue'), 'full factory run extracted: Task #11 complete');
+  const sb2 = q.stash.length; q = claim(q, 'c2_factory_clue');
+  ok(q.stash.length === sb2 + 4 && q.stash.length === 54 && q.stash.reduce((a, s) => a + (s?.def === 'crate_legendary' ? s.qty : 0), 0) >= 2, `reward: +4 stash slots (54) + a Legendary crate (${sb2}→${q.stash.length}, crates ${q.stash.filter((s) => s?.def === 'crate_legendary').length})`);
+  ok(levelInfo(q.tasks).level === 11 && levelInfo(q.tasks).max, 'all 11 tasks: max level 11');
+}
 
 // ---- old saves shrink to the level's size, but never lose an item
 const old: any = clone(newProfile()); delete old.tasks; old.stash = Array(60).fill(null); old.loadout.backpack = Array(20).fill(null);
@@ -189,8 +205,8 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
   const q = newProfile();
   ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
   ok(levelOf(TASK_XP * 3).level === 4, '3 tasks done = level 4');
-  ok(levelOf(TASK_XP * 10).level === LEVEL_MAX && levelOf(TASK_XP * 10).max, '10 tasks = max level 10');
-  ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above 10');
+  ok(levelOf(TASK_XP * 11).level === LEVEL_MAX && levelOf(TASK_XP * 11).max && LEVEL_MAX === 11, '11 tasks = max level 11');
+  ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above the max');
   const r1 = raid(q, 'extracted', { visited: [] });
   ok(!!r1.receipt?.tasks?.xp && r1.receipt.tasks.xp[1] > r1.receipt.tasks.xp[0], 'extracting on task 1 gives XP shown on results');
   ok(levelInfo(r1.profile.tasks).level === 2, 'first task done = level 2');

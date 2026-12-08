@@ -36,6 +36,9 @@ import { RaidTracker, areaAt, levelInfo } from './meta/tasks';
 import { TaskToast } from './ui/TaskToast';
 import { Friends } from './meta/friends';
 import { RaidLoading } from './ui/RaidLoading';
+import { DUNGEONS, dungeonByClue } from './sim/dungeons';
+import * as Inv from './sim/inventory';
+import type { Inventory } from './sim/inventory';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -208,7 +211,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     renderer?.dispose();
     renderer = null; session = null; audio = null; tracker = null;
     sound.hush(); // wind + every raid sound stop at once
-    taskToast.clear(); minimap.clear();
+    taskToast.clear(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -217,6 +220,80 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     (world as any) = undefined; (me as any) = undefined;
     phase = 'lobby';
     if (!bgHost) { room.setBusy(false); if (room.connected) room.leave(); } // a match is one raid; search again for the next one
+  };
+
+  /** Build everything for the session's world before anyone can play it: 3D scene, shaders, sounds, minimap. */
+  const prepareWorld = async (step: (p: number, t: string) => Promise<void>) => {
+    world = session!.world;
+    me = world.players.get(session!.localId)!;
+    const names = session!.names;
+    await step(0.32, 'Building the world…');
+    renderer = new Renderer(engine, world, session!.localId, quality(), (id) => names?.get(id) ?? 'Player');
+    await step(0.5, 'Preparing textures and lights…');
+    await Promise.race([renderer.scene.whenReadyAsync(), wait(9000)]);
+    // Draw a few frames looking all round so every shader is compiled before the raid starts (no freeze, no pop-in).
+    for (let i = 0; i < 4; i++) {
+      await step(0.6 + i * 0.06, 'Compiling shaders…');
+      renderer.sync(0, me.yaw + (i * Math.PI) / 2, 0, 1 / 60);
+      renderer.scene.render();
+    }
+    await step(0.86, 'Loading sounds…');
+    await sound.ready(3000);
+    audio = new AudioDirector(sound, world.map); audio.voices = profiles.get().settings.voices !== false;
+    input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
+    touch.releaseAll(); touch.show(false);
+    minimap.setWorld(world, me);
+  };
+
+  /**
+   * Dungeon transfer (v1.162.0): the player walked into a hidden entrance with its clue. The main raid is closed for
+   * this player (a host with friends keeps it running for them), the dungeon is built behind its own loading screen and
+   * the player arrives with the same health and everything they carry (the clue is used up). Same raid in the profile:
+   * nothing is settled until the dungeon ends; task progress follows along and still needs an extraction.
+   */
+  const enterDungeon = async (id: string) => {
+    const d = DUNGEONS[id];
+    if (!d || phase !== 'play' || !me) return;
+    const my = ++gen;
+    phase = 'loading'; km.enabled = false; touch.enabled = false;
+    const kit: Inventory = JSON.parse(JSON.stringify(me.inv));
+    Inv.remove(kit, d.clue, 1); // the note is used up by the transfer
+    const hp = me.hp, tr = tracker;
+    tr?.event(`enter:${id}`);
+    if (inv.open) inv.toggle(false);
+    touch.releaseAll(); touch.show(false); input.reset();
+    if (document.pointerLockElement) document.exitPointerLock();
+    loading.showDungeon(d.name, d.tagline);
+    await frame();
+    teardown(); // the district is gone for this player (sounds, AI, timers, scene, network)
+    phase = 'loading'; tracker = tr;
+    const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
+    try {
+      await step(0.1, 'Opening the factory gates…');
+      const map = d.buildMap();
+      await step(0.2, 'Waking up the guards…');
+      session = new LocalSession(map, kit, 0, d.duration);
+      await prepareWorld(step);
+      me.hp = hp; // same health as when you walked in
+      raidOver = false; pendingResult = null; killer = null; taskToast.clear(); trackT = 0;
+      (window as any).__game = { world, session, input, me, profiles, renderer };
+      await step(1, 'Ready');
+      await loading.minTime();
+      if (my !== gen) return;
+      await loading.ready();
+      if (my !== gen) return;
+      loading.hide();
+      phase = 'play';
+      begin(); touch.show(isTouch());
+      hud.message(`${d.name}: eliminate every guard and The Foreman`, 4);
+    } catch (err) {
+      if (my !== gen) return;
+      if (me && me.status === 'alive') session?.forfeit();
+      if (session && me) finishRaid();
+      teardown(); loading.hide();
+      lobby.show('The factory could not load. The raid counts as lost.');
+      console.error(err);
+    }
   };
 
   const enterRaid = async (mode: Mode = {}) => {
@@ -239,25 +316,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         : mode.guest ? new GuestSession(room, map, r.kit!, mode.guest, true)
         : new LocalSession(map, r.kit!);
       room.setBusy(!!(mode.host || mode.guest));
-      world = session.world;
-      me = world.players.get(session.localId)!;
-      const names = session.names;
-      await step(0.32, 'Building the world…');
-      renderer = new Renderer(engine, world, session.localId, quality(), (id) => names?.get(id) ?? 'Player');
-      await step(0.5, 'Preparing textures and lights…');
-      await Promise.race([renderer.scene.whenReadyAsync(), wait(9000)]);
-      // Draw a few frames looking all round so every shader is compiled before the raid starts (no freeze, no pop-in).
-      for (let i = 0; i < 4; i++) {
-        await step(0.6 + i * 0.06, 'Compiling shaders…');
-        renderer.sync(0, me.yaw + (i * Math.PI) / 2, 0, 1 / 60);
-        renderer.scene.render();
-      }
-      await step(0.86, 'Loading sounds…');
-      await sound.ready(3000);
-      audio = new AudioDirector(sound, world.map); audio.voices = profiles.get().settings.voices !== false;
-      input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
-      touch.releaseAll(); touch.show(false);
-      minimap.setWorld(world, me);
+      await prepareWorld(step);
       raidOver = false; pendingResult = null; killer = null;
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
       const kit = r.kit!;
@@ -324,6 +383,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
+    if (outcome === 'extracted' && world.map.dungeon) tracker?.event(`extract:${world.map.dungeon.id}`); // Task #11
     finishRaid();
     audio = null; sound.hush();
     const receipt = pendingResult;
@@ -471,7 +531,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   /** The host's old raid for friends still inside it (lobby open): simulate + send snapshots, nothing drawn or heard. */
   const tickBg = (dt: number) => {
     const h = bgHost!;
-    h.update(dt, () => input.buildCmd(), () => input.consumed());
+    h.update(dt, () => input.buildCmd(), () => {}); // the host isn't in that raid any more: its input is ignored, taps aren't used up
     h.drainEvents();
     if (h.guestsInRaid() === 0) { h.dispose(); bgHost = null; room.setBusy(false); if (room.connected) room.leave(); }
   };
@@ -479,7 +539,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   engine.runRenderLoop(() => {
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-    if (phase === 'lobby' || phase === 'loading') { if (bgHost) tickBg(dt); return; } // nothing to simulate or draw
+    if (bgHost) tickBg(dt); // the host's old raid for friends (also while the host is in a dungeon)
+    if (phase === 'lobby' || phase === 'loading') return; // nothing to simulate or draw
     if (!session || !renderer) return;
     if (phase === 'ending') { // the raid is over for this player: last picture, silent; a host keeps it running for friends
       if (session instanceof HostSession) { session.update(dt, () => input.buildCmd(), () => input.consumed()); session.drainEvents(); }
@@ -506,6 +567,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       } else if (e.type === 'respawn') hud.message('Target respawned');
       if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) { tracker.kill(e.kind ?? '', e.tag); trackT = 0; }
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
+      // Dungeons (v1.162.0)
+      if (e.type === 'pickup' && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); continue; }
+      if (e.type === 'dungeonStart') { tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'}`, 2.5); continue; }
+      if (e.type === 'dungeonCancel') { hud.message(`Transfer cancelled: ${e.reason}`, 2); continue; }
+      if (e.type === 'dungeonCleared') { hud.message('Factory cleared! Grab the loot', 2.5); continue; }
+      if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon); return; } continue; }
       if (e.type === 'playerKilled') {
         const nm = (id: number) => id === session!.localId ? 'You' : ((session as any).names?.get(id) ?? `Player ${id}`);
         const lv = (id: number) => (session as any).info?.get(id)?.lv ?? 1;
@@ -523,6 +590,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'breakableHit' && e.hits < e.max) hud.message(`Crack! ${e.max - e.hits} more hit${e.max - e.hits > 1 ? 's' : ''}`, 0.9);
       else if (e.type === 'breakableBroken') hud.message(e.count ? `Smashed it open: ${e.count} item${e.count > 1 ? 's' : ''} fell out` : 'Smashed it open: empty', 1.4);
       else if (e.type === 'containerOpened') hud.message(e.count ? `Found ${e.count} item${e.count > 1 ? 's' : ''}` : 'Empty', 1.0);
+      else if (e.type === 'spawned' && world.map.dungeon) { /* the dungeon's own message is shown after loading */ }
       else if (e.type === 'spawned') {
         const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
         hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
@@ -594,7 +662,11 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if ((en.engaged || near) && d < bd) { bd = d; boss = { name: en.name, hp: en.hp, max: en.maxHp }; }
     }
     hud.setBoss(boss);
-    hud.setExtract(ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);
+    const pd = me.portal ? DUNGEONS[me.portal.id] : null; // hidden dungeon entrance countdown (v1.162.0)
+    hud.setExtract(pd && me.portal ? { id: pd.id, progress: me.portal.t / pd.transfer, remaining: Math.max(0, pd.transfer - me.portal.t), title: `Entering the ${pd.name}`, hint: 'Stay in the area' }
+      : ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);
+    const tally = world.dungeonTally();
+    hud.setDungeon(tally ? { ...tally, clearT: world.clear ? world.clear.t : null } : null);
     minimap.update(dt);
     hud.update(dt);
     // Task objectives reached in this raid (provisional until extraction).

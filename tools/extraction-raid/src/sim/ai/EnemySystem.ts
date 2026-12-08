@@ -64,6 +64,7 @@ export class EnemySystem {
   // ------------------------------------------------------------------ spawning
   spawnAll(newId: () => number) {
     const m = this.w.map, r = this.rng;
+    if (m.dungeon && m.factory) return this.spawnFactory(newId);
     const spawns = m.spawns.map((s) => s.pos);
     const okSpot = (p: V3) => spawns.every((s) => d2(s, p) >= ENEMY_SPAWN.minDistFromPlayerSpawn) && this.nav.walkableAt(p.x, p.z);
     // A spot must be reachable on foot from the anchor (walls between them = different room) and pass `extra`.
@@ -164,6 +165,20 @@ export class EnemySystem {
       const p = place(a.pos, 1.5, (q) => inTerritory(mt, q)); if (!p) continue;
       const e = this.add(newId(), 'miniboss', p, 'military', [], mt); e.name = 'The Commander'; e.tag = 'commander';
     }
+  }
+
+  /** The Abandoned Factory (v1.162.0): five guards on their rounds + The Foreman in his furnace room. */
+  private spawnFactory(newId: () => number) {
+    const m = this.w.map, f = m.factory!, dg = m.dungeon!;
+    const hall = m.territories.factory, boss = m.territories.foreman;
+    const at = (x: number, z: number) => this.nav.nearestWalkable(x, z, 4) ?? v3(x, 0, z);
+    for (const g of f.guards) {
+      const p = at(g.x, g.z), route = g.route.map(([x, z]) => at(x, z));
+      const e = this.add(newId(), g.kind, p, 'factory', route.length > 1 ? route : [p], hall);
+      e.tag = dg.guardTag; e.name = g.kind === 'bandit' ? 'Factory guard' : 'Factory worker';
+    }
+    const e = this.add(newId(), 'miniboss', at(f.boss.x, f.boss.z), 'factory', [], boss);
+    e.name = 'The Foreman'; e.tag = dg.bossTag;
   }
 
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */

@@ -91,7 +91,15 @@ export interface MapData {
   vegetation: Vegetation;
   /** Abandoned-city dressing (v1.139.0): cover groups (solid), litter, overgrowth on the buildings (render/clutter). */
   clutter: Clutter;
+  /** Hidden dungeon entrances on this map (v1.162.0): a silent trigger, only for a player carrying the clue. */
+  entrances?: DungeonEntrance[];
+  /** Set on a dungeon map (v1.162.0): no extraction zones — killing every guard + the boss extracts you. */
+  dungeon?: { id: string; guardTag: string; bossTag: string };
+  /** The Abandoned Factory's layout (drawn by render/factory). */
+  factory?: import('./factory').Factory;
 }
+/** Hidden dungeon entrance: a rectangle at a standing height. `dungeon` = id in sim/dungeons DUNGEONS. */
+export interface DungeonEntrance { dungeon: string; min: V3; max: V3 }
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
   if (!t.rect) return Math.hypot(p.x - t.center.x, p.z - t.center.z) <= t.radius + margin;
@@ -555,6 +563,9 @@ export function buildRaidMap(): MapData {
   garage.scrap.weeds.forEach(([x, z], i) => { if (isFree(v3(x, 0.05, z), 0.12, 0.3, boxes)) vegetation.tufts.push({ x, z, kind: i % 3 ? 'weeds' : 'grass', seed: 7000 + i * 13, s: 0.6 + (i % 5) * 0.08, nat: true, y: 0.025, fx: i % 2 === 1 }); });
 
   return {
+    // v1.162.0: hidden entrance to the Abandoned Factory — on the construction frame's first-floor slab, under the
+    // upper slab (Dainis's picture). No visuals: only the player carrying the Factory Access Note sees it on the map.
+    entrances: [{ dungeon: 'factory', min: v3(-76.5, construction.building.floor1 - 0.3, -71.2), max: v3(-73.4, construction.building.floor1 + 2.2, -66.3) }],
     aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },

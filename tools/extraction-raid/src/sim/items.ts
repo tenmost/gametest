@@ -1,5 +1,5 @@
 // Item registry. Pure data shared by world loot, inventory, future server and economy.
-export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate';
+export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note';
 export type Material = 'wood' | 'leather' | 'steel';
 export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
 
@@ -136,6 +136,9 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
   bunker_key: def({ id: 'bunker_key', name: 'Bunker key', short: 'KEY', category: 'key', maxStack: 1, color: '#e0b44a', shape: 'gem', rarity: 'rare',
     description: 'Opens the emergency bunker extractions (B and D). Used up only when you extract successfully. Found in storage boxes.' }),
+  // Dungeon clues (v1.162.0): one per raid at most, kept only during the raid (not taken home), used up by the transfer.
+  factory_note: def({ id: 'factory_note', name: 'Factory Access Note', short: 'NOTE', category: 'key', maxStack: 1, color: '#f1e6c8', shape: 'note', rarity: 'epic',
+    description: 'A crumpled page with a hand-drawn map. Keep it in your backpack: the hidden factory entrance shows on your minimap.' }),
   // Reward crates (v1.158.0, task rewards): opened from the lobby stash, never taken into a raid.
   crate_common: def({ id: 'crate_common', name: 'Common Equipment Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#7fa0b8', shape: 'crate', rarity: 'uncommon',
     description: 'Open it in your stash for 2 pieces of random equipment.' }),

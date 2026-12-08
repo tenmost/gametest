@@ -323,7 +323,7 @@ export class Lobby {
     const c = claimable(p.tasks).length;
     if (c) return info('🎁', `${c} task reward${c > 1 ? 's' : ''} ready — open Tasks to claim.`, 'good');
     const t = activeTask(p.tasks);
-    if (!t) return info('📜', 'Chapter One complete. More story is coming.', 'good');
+    if (!t) return info('📜', 'Every story task is complete. More story is coming.', 'good');
     const done = t.objectives.filter((o) => progressOf(p.tasks, t, o) >= objTarget(o)).length;
     return info('📜', `Task: ${esc(t.title)} (${done}/${t.objectives.length}) · progress counts when you extract.`);
   }
@@ -333,7 +333,7 @@ export class Lobby {
       <div class="tk-ch">${esc(CHAPTERS[0].title)}</div><h3>Log in to play the story</h3>
       <p class="tk-story">Tasks, crates and stash upgrades are saved to your joyjoy.gg account, so you need to log in first. It's free.</p>
       <button class="ib on tk-login" data-act="login">Log in / create account</button>
-      <p class="lb-note">${TASKS.length} tasks are waiting in Chapter One, with reward crates and extra stash slots.</p></div></section>`;
+      <p class="lb-note">${TASKS.length} story tasks are waiting, with reward crates and extra stash slots.</p></div></section>`;
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
     const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip slot">▦ +${t.reward.stash} stash slots</span>`] : [])
       .concat(t.reward.pack ? [`<span class="tk-chip slot">🎒 +${t.reward.pack} backpack slots</span>`] : [])
@@ -344,14 +344,14 @@ export class Lobby {
       return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${esc(o.text)}</span>${n > 1 || o.kind === 'collect' ? `<em>${v}/${n}</em>` : ''}</li>`;
     }).join('');
     const active = act ? `<div class="card tk-active">
-        <div class="tk-ch">${esc(CHAPTERS.find((c) => c.n === act.chapter)?.title ?? '')} · Task ${TASKS.indexOf(act) + 1} of ${TASKS.filter((t) => t.chapter === act.chapter).length}</div>
+        <div class="tk-ch">${esc(CHAPTERS.find((c) => c.n === act.chapter)?.title ?? '')} · Task #${TASKS.indexOf(act) + 1}</div>
         <h3>${esc(act.title)}</h3><p class="tk-story">${esc(act.story)}</p>
         <ul class="tk-obj">${objs(act)}</ul>
         <div class="tk-rh">Reward</div>${chips(act)}
         <p class="lb-note">Progress is saved only when you extract alive. Dying throws away that raid's progress; what you already confirmed stays. Items from crates don't count as found.</p>
       </div>`
-      : '<div class="card tk-active"><div class="tk-ch">Chapter One complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every task of Chapter One. Classified documents, alien research and hidden dungeons are coming in the next chapter.</p></div>';
-    const list = CHAPTERS.map((c) => `<div class="tk-chap">${esc(c.title)}</div>` + TASKS.filter((t) => t.chapter === c.n).map((t, i) => {
+      : '<div class="card tk-active"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></div>';
+    const list = CHAPTERS.map((c) => `<div class="tk-chap">${esc(c.title)}</div>` + TASKS.filter((t) => t.chapter === c.n).map((t) => { const i = TASKS.indexOf(t);
       const done = s.done.includes(t.id), cur = act?.id === t.id;
       const st = done ? (s.claimed.includes(t.id) ? 'done' : 'claim') : cur ? 'cur' : 'lock';
       const tag = st === 'done' ? '✓' : st === 'claim' ? '🎁' : st === 'cur' ? '▶' : '🔒';

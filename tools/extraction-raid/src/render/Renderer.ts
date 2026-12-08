@@ -18,6 +18,7 @@ import { DepotView } from './toon/DepotView';
 import { ConstructionView } from './construction/ConstructionView';
 import { TreeView } from './vegetation/TreeView';
 import { ClutterView } from './clutter/ClutterView';
+import { FactoryView } from './factory/FactoryView';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import { applyFog, fogFromUrl, type FogConfig } from './fog';
@@ -32,6 +33,13 @@ const B = () => BABYLON;
 export const EXPOSURE = 0.8;
 const VIEWMODEL_LAYER = 1; // rendering group drawn over the world (no wall clipping)
 const SLOT_COLORS = ['#d9534f', '#3b7dd8', '#e0a526', '#8e5bd1'];
+
+/** Stand-in for WarehouseView on maps without the main warehouse: one room, nothing culled. */
+const NO_WAREHOUSE = {
+  owned: new Set(), meshes: [],
+  cells: { cellOf: () => 'out', dynamicVisible: () => true, staticVisible: () => true },
+  update: () => 'out',
+};
 
 export class Renderer {
   engine: any; scene: any; camera: any;
@@ -80,6 +88,11 @@ export class Renderer {
     // Atmospheric distance fog (render/fog.ts: mode, density, strength, colour — ?fog=off|linear|exp2, ?fogd, ?fogs):
     // built-in per-pixel EXP2 fog, near = crisp, far = soft blue; far mountains/skyline have the same fade baked in.
     applyFog(scene, BB, (this.fog = fogFromUrl()));
+    const dungeon = !!world.map.dungeon;
+    if (dungeon) { // indoor dungeon (v1.162.0): no sky haze, no distance fog
+      this.setFog({ mode: 'off' } as Partial<FogConfig>);
+      scene.clearColor = new BB.Color4(0.12, 0.12, 0.14, 1);
+    }
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;
     scene.blockMaterialDirtyMechanism = true;
@@ -100,7 +113,8 @@ export class Renderer {
     key.includedOnlyMeshes = [keyDummy]; // never empty (empty = lights everything)
 
     setKitLow(quality === 0); // v1.154.0: LOW = no small bevels on cartoon kit boxes
-    this.warehouse = new WarehouseView(scene, world.map, quality);
+    // Dungeon maps have no main warehouse: a stand-in with no rooms (everything visible, nothing culled).
+    this.warehouse = dungeon ? NO_WAREHOUSE as any : new WarehouseView(scene, world.map, quality);
     this.buildMap(world.map);
     this.buildArrowTemplate();
     this.buildStoneTemplate();
@@ -120,7 +134,7 @@ export class Renderer {
     this.enemyViews = new EnemyViews(this.scene, world, this.keyLight);
     this.playerViews = new PlayerViews(this.scene, world, localId, nameOf, this.keyLight);
     // Surrounding city + sky (built last: the sky's material sorts last, so it only fills uncovered pixels).
-    this.surroundings = new Surroundings(scene, world.map.size, quality);
+    if (!dungeon) this.surroundings = new Surroundings(scene, world.map.size, quality);
   }
   /** Outdoor district inside the play area: ground, road, car park, vehicles, props. */
   district!: DistrictView;
@@ -148,8 +162,11 @@ export class Renderer {
     return m;
   }
 
+  /** The Abandoned Factory (v1.162.0) — the whole map is this one view. */
+  factory: FactoryView | null = null;
   private buildMap(map: MapData) {
     const BB = B();
+    if (map.factory) { this.factory = new FactoryView(this.scene, map.factory, this.quality); return; }
     const colors: Record<BoxKind, string> = {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
@@ -373,6 +390,7 @@ export class Renderer {
       case 'arrows': for (const o of [-0.03, 0, 0.03]) cy(0.02, 0.7, o, 0.02, 0, Math.PI / 2); break;
       case 'axe': cy(0.035, 0.6, 0, 0.02, 0, Math.PI / 2); bx(0.2, 0.03, 0.12, 0.08, 0.02, 0.27); break;
       case 'cyl': id === 'water' ? cy(0.09, 0.28, 0, 0.14) : cy(0.1, 0.12, 0, 0.06); break;
+      case 'note': { bx(0.22, 0.008, 0.29, 0, 0.004); const b2 = bx(0.2, 0.008, 0.27, 0.03, 0.012, 0.02); b2.rotation.y = 0.35; break; }
       case 'gem': { const g = BB.MeshBuilder.CreatePolyhedron('lp', { type: 1, size: 0.07 }, sc); g.position.y = 0.1; parts.push(g); break; }
       default: id === 'circuit' ? bx(0.3, 0.03, 0.2, 0, 0.015) : bx(0.16, 0.1, 0.16, 0, 0.05);
     }
@@ -494,7 +512,7 @@ export class Renderer {
       }
     }
     this.enemyViews.sync(alpha, dt, cam, (e) => { const p = { x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }; return cells.dynamicVisible(cc, cam, cells.cellOf(p), p); });
-    this.crash.update(dt, cam);
+    this.crash?.update(dt, cam);
     if (w.players.size > 1) this.playerViews.sync(dt, (p) => cells.dynamicVisible(cc, cam, cells.cellOf(p), p));
     return this.camera.fov / AIM.hipFov;
   }
@@ -507,7 +525,7 @@ export class Renderer {
       out: [1.05, 1, 1, 1], shop: [0.9, 1, 0.9, 0.78], storage: [0.75, 0.92, 0.94, 1], tunnel: [0.45, 1, 0.85, 0.7],
       chamber: [0.62, 1, 0.55, 0.5], ramp: [0.7, 0.95, 0.95, 1],
     };
-    const [k, r, g, b] = T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
+    const [k, r, g, b] = this.world.map.dungeon ? [0.92, 1, 0.92, 0.82] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
     L.k += (k - L.k) * a; L.r += (r - L.r) * a; L.g += (g - L.g) * a; L.b += (b - L.b) * a;
     this.hemi.intensity = L.k; this.hemi.diffuse.set(L.r, L.g, L.b);
     this.keyLight.intensity = 0.7 * Math.min(1, L.k / 0.9);

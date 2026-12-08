@@ -90,15 +90,30 @@ export class Hud {
   private exbar = this.el('exbar');
   private lastEx = '';
   /** Extraction countdown panel (only the local player's own extraction). */
-  setExtract(x: { id: string; progress: number; remaining: number } | null) {
-    const key = x ? `${x.id}:${x.remaining.toFixed(1)}` : '';
+  setExtract(x: { id: string; progress: number; remaining: number; title?: string; hint?: string } | null) {
+    const key = x ? `${x.id}:${x.remaining.toFixed(1)}:${x.title ?? ''}` : '';
     if (key === this.lastEx) return;
     this.lastEx = key;
     this.exbar.classList.toggle('show', !!x);
     if (!x) return;
-    this.exbar.querySelector('.exb-t')!.textContent = `Extracting at ${x.id}`;
+    this.exbar.querySelector('.exb-t')!.textContent = x.title ?? `Extracting at ${x.id}`;
+    this.exbar.querySelector('.exb-hint')!.textContent = x.hint ?? 'Stay inside the zone';
+    this.exbar.classList.toggle('portal', !!x.title);
     this.exbar.querySelector('.exb-s')!.textContent = `${x.remaining.toFixed(1)}s`;
     (this.exbar.querySelector('.exb-fill') as HTMLElement).style.width = `${Math.min(100, x.progress * 100)}%`;
+  }
+  /** Dungeon objective tracker + FACTORY CLEARED banner (v1.162.0). */
+  private dgTrack = this.el('dgTrack'); private dgBanner = this.el('dgBanner'); private lastDg = '';
+  setDungeon(d: { guards: number; guardsAll: number; boss: number; bossAll: number; clearT: number | null } | null) {
+    const key = d ? `${d.guards}/${d.boss}/${d.clearT === null ? '' : Math.ceil(d.clearT)}` : '';
+    if (key === this.lastDg) return;
+    this.lastDg = key;
+    this.dgTrack.classList.toggle('show', !!d);
+    this.dgBanner.classList.toggle('show', !!d && d.clearT !== null);
+    if (!d) return;
+    const row = (t: string, n: number, all: number) => `<div class="${n >= all ? 'done' : ''}"><i>${n >= all ? '✓' : ''}</i>${t}: <b>${n}/${all}</b></div>`;
+    this.dgTrack.innerHTML = `<h4>Abandoned Factory</h4>${row('Guards eliminated', d.guards, d.guardsAll)}${row('Boss eliminated', d.boss, d.bossAll)}`;
+    if (d.clearT !== null) this.dgBanner.innerHTML = `<b>FACTORY CLEARED</b><span>Automatic extraction in ${Math.ceil(d.clearT)} second${Math.ceil(d.clearT) === 1 ? '' : 's'}.</span>`;
   }
   update(dt: number) {
     if (this.hitT > 0 && (this.hitT -= dt) <= 0) this.hit.className = '';

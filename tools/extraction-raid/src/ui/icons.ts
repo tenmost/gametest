@@ -58,6 +58,9 @@ export const ITEM_ICONS: Record<string, string> = {
   bunker_key: svg(`<circle cx="15" cy="24" r="9" fill="none" stroke="#e0b44a" stroke-width="5"/>
     <path d="M24 24 H43 M35 24 V31 M41 24 V30" stroke="#e0b44a" stroke-width="5" stroke-linecap="square"/>
     <circle cx="15" cy="24" r="3" fill="#7a5a14"/>`),
+  factory_note: svg(`<path d="M11 7 h21 l6 6 v28 h-27 z" fill="#f4ead0" stroke="#8a7a52" stroke-width="1.5" transform="rotate(-6 24 24)"/>
+    <g transform="rotate(-6 24 24)"><path d="M15 30 v-6 l4 -3 v3 l4 -3 v3 l4 -3 v9 z" fill="#3a3a3a"/><rect x="28" y="17" width="3" height="13" fill="#3a3a3a"/>
+    <path d="M15 34 h18 M15 37 h12" stroke="#9a8a66" stroke-width="1.4"/><path d="M32 7 v6 h6" fill="#e2d4b0" stroke="#8a7a52" stroke-width="1.2"/></g>`),
   backpack_basic: svg(`<rect x="11" y="12" width="26" height="31" rx="7" fill="#6b7a4a" stroke="#4a5533" stroke-width="1.5"/>
     <path d="M18 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="#4a5533" stroke-width="2.5"/>
     <rect x="15" y="27" width="18" height="11" rx="3" fill="#57653b"/>`),

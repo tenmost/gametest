@@ -168,6 +168,22 @@
   .chip.key { border-color: #e0b44a; color: #e0b44a; }
   #bossbar { top: calc(max(6px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%); width: min(420px, 50vw); display: none; text-align: center; }
   #bossbar.show { display: block; }
+  /* dungeon (v1.162.0): objective tracker + FACTORY CLEARED banner + the entrance countdown */
+  #dgTrack { top: calc(max(6px, env(safe-area-inset-top)) + 62px); left: max(10px, env(safe-area-inset-left)); display: none; background: rgba(12,16,22,.72); border: 1px solid rgba(255,210,63,.6); border-radius: 10px; padding: 8px 12px; font: 600 13px system-ui, sans-serif; color: #f2efe6; min-width: 190px; }
+  #dgTrack.show { display: block; }
+  #dgTrack h4 { margin: 0 0 4px; font: 400 15px 'Lilita One', system-ui, sans-serif; letter-spacing: .03em; color: #ffd23f; }
+  #dgTrack div { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+  #dgTrack i { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #c9c3b2; font-style: normal; font-size: 11px; display: grid; place-items: center; }
+  #dgTrack .done { color: #9df29b; } #dgTrack .done i { background: #3fbf5f; border-color: #3fbf5f; color: #fff; }
+  #dgTrack b { margin-left: auto; padding-left: 8px; }
+  #dgBanner { top: 30%; left: 50%; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; }
+  #dgBanner.show { display: block; animation: dgIn .5s ease-out; }
+  #dgBanner b { display: block; white-space: nowrap; font: 400 clamp(30px, 6vw, 70px) 'Lilita One', system-ui, sans-serif; color: #ffd23f; letter-spacing: .04em; text-shadow: 0 4px 0 #6b3d0e, 0 0 24px rgba(0,0,0,.7); }
+  #dgBanner span { display: inline-block; margin-top: 6px; padding: 6px 14px; border-radius: 10px; background: rgba(10,14,20,.7); font: 700 clamp(14px, 2.4vw, 20px) system-ui, sans-serif; color: #fff; }
+  @keyframes dgIn { from { transform: translateX(-50%) scale(.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+  #exbar.portal { border-color: #ffd23f; background: rgba(40,30,8,.75); }
+  #exbar.portal .exb-fill { background: #ffd23f; }
+  body.in-lobby #dgTrack, body.in-lobby #dgBanner { display: none !important; }
   .bb-name { font: 800 13px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ffb38a; text-shadow: 0 1px 3px #000; margin-bottom: 3px; }
   .bb-track { height: 9px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,159,26,.6); border-radius: 5px; overflow: hidden; }
   .bb-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #c0392b, #ff9f1a); transition: width .15s; }
@@ -596,6 +612,14 @@
   #raidLoad.ready { cursor: pointer; } #raidLoad.ready .rl-go { display: block; } #raidLoad.ready .rl-bar em { animation: none; opacity: 0; }
   #raidLoad.ret .rl-in, #raidLoad.ret .rl-panels { display: none; } #raidLoad.ret .rl-rt, #raidLoad.ret .rl-sub { display: block; }
   #raidLoad.ret .rl-rt b { color: #8fe36a; }
+  /* dungeon transfer (v1.162.0): ABANDONED FACTORY + picture + goal line */
+  .rl-dgt, .rl-dgw { display: none; }
+  #raidLoad.dg .rl-in, #raidLoad.dg .rl-panels { display: none; }
+  #raidLoad.dg .rl-dgt { display: block; } #raidLoad.dg .rl-dgt b { color: #ffb347; }
+  #raidLoad.dg .rl-dgw { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 16px); width: min(760px, 100%); min-height: 0; flex: 0 1 auto; }
+  .rl-dgpic { width: min(760px, 100%, 74vh); aspect-ratio: 912 / 786; max-height: 48vh; background: #2b2a28 center / cover no-repeat; border: 4px solid #ffb347; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 3px rgba(0,0,0,.35); }
+  .rl-tag { margin: 0; text-align: center; font: italic 700 clamp(14px, 2.6vh, 22px)/1.35 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #20160c, 0 0 14px rgba(0,0,0,.8); background: rgba(20,14,8,.55); padding: 8px 16px; border-radius: 12px; }
+  @media (max-height: 560px) { .rl-dgpic { max-height: 34vh; } }
   @media (max-height: 560px) {
     .rl-wrap { gap: 8px; } .rl-txt p { display: none; } .rl-txt { padding: 4px 6px 6px; } .rl-soon { margin-top: 2px; padding: 1px 8px; }
     .rl-pic { aspect-ratio: 16 / 10; } .rl-panels { width: min(1100px, 100%); } .rl-title { font-size: clamp(24px, 9vh, 52px); }
@@ -615,6 +639,7 @@
 <canvas id="game"></canvas>
 <div id="loading">Loading…</div>
 <div class="hud" id="fps">– FPS</div>
+<div class="hud" id="dgTrack"></div><div class="hud" id="dgBanner"></div>
 <div class="hud" id="bossbar"><div class="bb-name"></div><div class="bb-track"><div class="bb-fill"></div></div></div>
 <div id="dmgflash"></div>
 <div class="hud" id="dmgdir"><i></i></div>
@@ -650,7 +675,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.161.0"></script>
+<script src="game.js?v=1.162.0"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.

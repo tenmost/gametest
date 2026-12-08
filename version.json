@@ -1,6 +1,22 @@
 {
-  "current": "1.161.0",
+  "current": "1.162.0",
   "releases": [
+    {
+      "v": "1.162.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "First dungeon: the Abandoned Factory + Task #11",
+      "new": [
+        "A rare Factory Access Note can turn up in raids \u2014 in a crate or on an enemy. Keep it in your backpack and a flashing marker shows the hidden entrance on your minimap.",
+        "The hidden entrance is on the first floor of the construction site building. Stand there with the note for 5 seconds to enter the Abandoned Factory.",
+        "The Abandoned Factory: a new compact map with 5 guards and a mutated boss, The Foreman. Clear them all and you are extracted to your stash automatically. You have 10 minutes.",
+        "New story task #11 Factory Clue (Chapter Two \u2014 Forgotten Secrets): reward +4 stash slots and a Legendary Equipment Crate.",
+        "Only one player per raid can enter the factory."
+      ],
+      "fixed": [
+        "Wind no longer plays indoors."
+      ]
+    },
     {
       "v": "1.161.0",
       "game": "extraction-raid",

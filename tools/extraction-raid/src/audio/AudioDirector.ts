@@ -95,6 +95,7 @@ export function surfaceMap(map: MapData) {
     return segD(x, zz, t.x - dx, t.z - dz, t.x + dx, t.z + dz) < 1.6 * Math.max(1, t.s);
   });
   const inForest = (x: number, zz: number) => forest.some((t) => Math.hypot(x - t.x, zz - t.z) < (t.kind === 'ancient' ? 14 * t.s : 6 * t.s));
+  if (map.dungeon) return (): Surface => 'concrete'; // v1.162.0: the factory floor is bare concrete
   return (x: number, zz: number, y = 0): Surface => {
     for (const [s, r, y0, y1] of up) if (y >= y0 && y <= y1 && inR(r, x, zz)) return s;
     if (y > 0.3) return 'concrete'; // any other raised floor (slabs, platforms)
@@ -140,7 +141,9 @@ export class AudioDirector {
   /** Wind level last frame (tests). */
   windLevel = 0;
 
+  private indoorMap: boolean;
   constructor(private sink: SoundSink, map: MapData, private rnd: () => number = Math.random) {
+    this.indoorMap = !!map.dungeon;
     this.surface = surfaceMap(map);
     for (let i = 0; i < 400 && this.windSpots.length < WIND.spots; i++) {
       const x = (this.rnd() - 0.5) * (map.size.w - 20), z = (this.rnd() - 0.5) * (map.size.d - 20);
@@ -149,6 +152,7 @@ export class AudioDirector {
   }
   /** How loud the wind is where you stand (before the slow random swell). */
   windAt(x: number, z: number, y = 0): { level: number; muffle: boolean } {
+    if (this.indoorMap) return { level: 0, muffle: true }; // dungeons are roofed: no wind (v1.162.0)
     const s = this.surface(x, z, y);
     let lv = WIND.base;
     if (s === 'leaves' || s === 'woodtwigs' || s === 'mud') lv = WIND.forest;

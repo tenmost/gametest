@@ -13,7 +13,7 @@ import { BACKPACK_SIZE, EQUIP_SLOTS, type Inventory } from '../sim/inventory';
 // ---- Configurable balance ------------------------------------------------------------------
 /** Stash: every player starts with 20 slots (2 rows of 10); task rewards add +5 at a time up to 50 (v1.160.0). */
 export const STASH_START = 20;
-export const STASH_MAX = 50;
+export const STASH_MAX = 54; // 50 from Chapter One + 4 from Factory Clue (v1.162.0)
 /** Backpack (raid bag): level 1 starts with 10 slots; tasks open +5 up to the full 20 (= BACKPACK_SIZE). */
 export const PACK_START = 10;
 export const PACK_MAX = BACKPACK_SIZE;
@@ -50,7 +50,9 @@ export type Objective =
   | { id: string; kind: 'extract'; text: string }
   | { id: string; kind: 'visit'; area: string; text: string }
   | { id: string; kind: 'kill'; kinds: string[]; n: number; text: string }
-  | { id: string; kind: 'killTag'; tag: string; text: string }
+  | { id: string; kind: 'killTag'; tag: string; text: string; /** how many with that tag (default 1) */ n?: number }
+  /** something that happened in the raid (RaidFacts.events), e.g. 'clue:factory', 'enter:factory', 'extract:factory' */
+  | { id: string; kind: 'event'; event: string; text: string }
   | { id: string; kind: 'collect'; defs?: string[]; cats?: string[]; tier: TierId; text: string };
 
 export interface Reward { stash?: number; pack?: number; crates?: string[] }
@@ -58,6 +60,7 @@ export interface TaskDef { id: string; chapter: number; title: string; story: st
 
 export const CHAPTERS: { n: number; title: string }[] = [
   { n: 1, title: 'Chapter One — The Fall' },
+  { n: 2, title: 'Chapter Two — Forgotten Secrets' },
   // Next chapters (planned): classified documents, alien research, mysterious keys, underground labs, hidden dungeons, more bosses.
 ];
 
@@ -95,6 +98,17 @@ export const TASKS: TaskDef[] = [
   { id: 'c1_truth', chapter: 1, title: 'The Beginning of the Truth',
     story: 'Everything points to the Mega Mart. Deep in its sealed storage, The Butcher guards what the invaders left behind. End him — and find out what really happened.',
     objectives: [{ id: 'butcher', kind: 'killTag', tag: 'butcher', text: 'Eliminate The Butcher (main building)' }], reward: { crates: ['crate_legendary'], stash: 5 } },
+  // ---- Chapter Two (v1.162.0) — the factory can be found and entered without this task too
+  { id: 'c2_factory_clue', chapter: 2, title: 'Factory Clue',
+    story: 'Rumors suggest that an abandoned factory is hidden somewhere beyond the Construction Zone. Find the missing document, discover the entrance and investigate what remains inside.',
+    objectives: [
+      { id: 'note', kind: 'event', event: 'clue:factory', text: 'Find the Factory Access Note' },
+      { id: 'entrance', kind: 'event', event: 'entrance:factory', text: 'Discover the hidden factory entrance' },
+      { id: 'enter', kind: 'event', event: 'enter:factory', text: 'Enter the Abandoned Factory' },
+      { id: 'guards', kind: 'killTag', tag: 'fguard', n: 5, text: 'Eliminate all five factory guards' },
+      { id: 'foreman', kind: 'killTag', tag: 'foreman', text: 'Defeat The Foreman' },
+      { id: 'extract', kind: 'event', event: 'extract:factory', text: 'Successfully extract from the factory' },
+    ], reward: { stash: 4, crates: ['crate_legendary'] } },
 ];
 export const taskById = (id: string) => TASKS.find((t) => t.id === id);
 const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.reduce((a, id) => a + (taskById(id)?.reward[k] ?? 0), 0);
@@ -102,7 +116,7 @@ const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.
 export const stashSizeOf = (s: { claimed: string[] }) => Math.min(STASH_MAX, STASH_START + claimedSum(s, 'stash'));
 /** Backpack size earned so far: 10 + the claimed backpack rewards (max 20). */
 export const packSizeOf = (s: { claimed: string[] }) => Math.min(PACK_MAX, PACK_START + claimedSum(s, 'pack'));
-export const objTarget = (o: Objective) => (o.kind === 'kill' ? o.n : 1);
+export const objTarget = (o: Objective) => (o.kind === 'kill' ? o.n : o.kind === 'killTag' ? o.n ?? 1 : 1);
 export const rewardText = (r: Reward) => [
   ...(r.stash ? [`+${r.stash} stash slots`] : []),
   ...(r.pack ? [`+${r.pack} backpack slots`] : []),
@@ -131,7 +145,7 @@ export const taskComplete = (s: TaskState, t: TaskDef) => t.objectives.every((o)
 // Level comes ONLY from story tasks (no stat boosts). Each task is worth TASK_XP; objectives done in the
 // active task fill the bar part of the way. Chapter One = levels 1–10; finishing all ten tasks fills Level 10.
 export const TASK_XP = 100;
-export const LEVEL_MAX = 10;
+export const LEVEL_MAX = 11; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
 export interface LevelInfo { level: number; xp: number; into: number; need: number; max: boolean }
 export function xpOf(s: TaskState): number {
   let xp = s.done.length * TASK_XP;
@@ -155,6 +169,8 @@ export interface RaidFacts {
   kills: { kind: string; tag?: string }[];
   /** Item uids the player brought INTO the raid (not "found"). */
   broughtIn: string[];
+  /** Story moments (v1.162.0): 'clue:factory', 'entrance:factory', 'enter:factory', 'extract:factory'. */
+  events?: string[];
 }
 
 /** Equipment found during the raid and carried out: not brought in, not from a reward crate. */
@@ -170,7 +186,8 @@ function objCount(o: Objective, f: RaidFacts, found: ItemStack[]): number {
     case 'extract': return 1;
     case 'visit': return f.visited.includes(o.area) ? 1 : 0;
     case 'kill': return f.kills.filter((k) => o.kinds.includes(k.kind) && !k.tag).length;
-    case 'killTag': return f.kills.some((k) => k.tag === o.tag) ? 1 : 0;
+    case 'killTag': return o.n ? f.kills.filter((k) => k.tag === o.tag).length : f.kills.some((k) => k.tag === o.tag) ? 1 : 0;
+    case 'event': return (f.events ?? []).includes(o.event) ? 1 : 0;
     case 'collect': return found.some((s) => (!o.defs || o.defs.includes(s.def)) && (!o.cats || o.cats.includes(ITEMS[s.def].category)) && tierOf(rarityOf(s)) === o.tier) ? 1 : 0;
   }
 }
@@ -224,10 +241,12 @@ export function areaAt(map: RaidMap, x: number, z: number): string | null {
 export class RaidTracker {
   facts: RaidFacts;
   private shown = new Set<string>();
-  constructor(private state: TaskState, broughtIn: string[]) { this.facts = { visited: [], kills: [], broughtIn }; }
+  constructor(private state: TaskState, broughtIn: string[]) { this.facts = { visited: [], kills: [], broughtIn, events: [] }; }
 
   visit(area: string | null) { if (area && !this.facts.visited.includes(area)) { this.facts.visited.push(area); return true; } return false; }
   kill(kind: string, tag?: string) { this.facts.kills.push({ kind, ...(tag ? { tag } : {}) }); }
+  /** A story moment (v1.162.0). */
+  event(e: string) { const ev = (this.facts.events ??= []); if (ev.includes(e)) return false; ev.push(e); return true; }
 
   /** New provisional messages since the last call (each objective step is announced once). */
   check(inv: Inventory): string[] {
