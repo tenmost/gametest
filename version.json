@@ -1,6 +1,20 @@
 {
-  "current": "1.162.0",
+  "current": "1.163.0",
   "releases": [
+    {
+      "v": "1.163.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "The Abandoned Factory at night",
+      "new": [
+        "The Abandoned Factory now looks like a real old factory: big machines, motors, a generator, a forklift, broken conveyor belts, workbenches with tools, electrical cabinets, air ducts on the walls and junk lying around",
+        "It is night outside: the windows are black and the factory is dark \u2014 only a couple of old lamps still work, and some flicker on and off",
+        "The Foreman's hall has a power hammer, a big motor and a scrap pile to hide behind, lit by the glow of the furnace"
+      ],
+      "fixed": [
+        "Fewer crates and containers repeated in the factory \u2014 machines give cover instead"
+      ]
+    },
     {
       "v": "1.162.0",
       "game": "extraction-raid",

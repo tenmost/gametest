@@ -127,3 +127,27 @@ const atEntrance = (w: World, id: number) => { const p = w.players.get(id)!; p.p
   w.raidTimeLeft = 0.05; run(w, 0.2);
   ok(p.status === 'mia', 'dungeon timer runs out before the clear → missing in action');
 }
+
+// ---- v1.163.0: the industrial equipment never blocks anything
+{
+  const f = factorySpec(), fm = buildFactoryMap();
+  const R = (r: number[], h: number, name: string) => ({ x0: r[0], z0: r[1], x1: r[2], z1: r[3], h, name });
+  const eq = [
+    ...f.machines.map((m) => R(m.r, m.h, m.kind)),
+    ...f.conveyors.map((c) => R([c.x0, c.z - c.w / 2, c.x1, c.z + c.w / 2], c.h, 'conveyor')),
+  ];
+  const hit = (a: any, b: { min: any; max: any }, pad = 0.05) => a.x0 < b.max.x - pad && a.x1 > b.min.x + pad && a.z0 < b.max.z - pad && a.z1 > b.min.z + pad;
+  const own = (b: any) => eq.some((e) => Math.abs(b.min.x - e.x0) < 1e-6 && Math.abs(b.max.x - e.x1) < 1e-6 && Math.abs(b.min.z - e.z0) < 1e-6 && Math.abs(b.max.z - e.z1) < 1e-6);
+  const bad: string[] = [];
+  for (const e of eq) for (const b of fm.boxes) {
+    if (own(b) || b.kind === 'floor' || b.max.y > 8.5 || b.min.y > 3) continue;
+    if (hit(e, b)) bad.push(`${e.name}@${e.x0.toFixed(1)},${e.z0.toFixed(1)} × ${b.kind}@${b.min.x.toFixed(1)},${b.min.z.toFixed(1)}`);
+  }
+  ok(bad.length === 0, `machines + conveyors overlap no other solid (${bad.slice(0, 4).join('; ')})`);
+  const near = (x: number, z: number, e: any, m: number) => x > e.x0 - m && x < e.x1 + m && z > e.z0 - m && z < e.z1 + m;
+  ok(fm.containers.every((c) => !eq.some((e) => near(c.pos.x, c.pos.z, e, 0.5))), 'no crate/barrel sits inside equipment');
+  ok(fm.lootPoints.every((l) => !eq.some((e) => near(l.pos.x, l.pos.z, e, 0.3))), 'no loot spot inside equipment');
+  ok(f.machines.length >= 12 && f.ducts.length >= 3, `factory equipment: ${f.machines.length} machines, ${f.conveyors.length} conveyors, ${f.ducts.length} ducts`);
+  ok(f.lamps.filter((l) => l.state === 'flicker').length >= 2 && f.lamps.filter((l) => l.state === 'on').length <= 2, 'night: few working lamps, some flickering');
+  ok(f.crates.length <= 4, `fewer crates (${f.crates.length})`);
+}

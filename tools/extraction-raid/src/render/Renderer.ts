@@ -426,6 +426,7 @@ export class Renderer {
         for (const v of [this.district, this.depot, this.site, this.trees, this.clutter]) for (const m of (v as any)?.meshes ?? []) m.setEnabled(!sealed);
       }
       this.roomLight(dt);
+      this.factory?.update(dt);
 
       const weapon = w.activeWeapon(me);
       // Aim (right mouse / AIM button): zoom in, strongest with the bow.
@@ -525,7 +526,7 @@ export class Renderer {
       out: [1.05, 1, 1, 1], shop: [0.9, 1, 0.9, 0.78], storage: [0.75, 0.92, 0.94, 1], tunnel: [0.45, 1, 0.85, 0.7],
       chamber: [0.62, 1, 0.55, 0.5], ramp: [0.7, 0.95, 0.95, 1],
     };
-    const [k, r, g, b] = this.world.map.dungeon ? [0.92, 1, 0.92, 0.82] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
+    const [k, r, g, b] = this.world.map.dungeon ? [0.66, 0.9, 0.9, 1] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
     L.k += (k - L.k) * a; L.r += (r - L.r) * a; L.g += (g - L.g) * a; L.b += (b - L.b) * a;
     this.hemi.intensity = L.k; this.hemi.diffuse.set(L.r, L.g, L.b);
     this.keyLight.intensity = 0.7 * Math.min(1, L.k / 0.9);
