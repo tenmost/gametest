@@ -2,6 +2,7 @@
 // on the car park's south pavement facing the Mega Market door: wooden posts + plank back panel + orange frame + a
 // teal roof cap (toon kit, baked light) and a painted sign (canvas) with each dungeon's top 3 this week and the
 // all-time record. The numbers come from the server (meta/dungeonBoard): read at raid load, refreshed every 90 s.
+import { t } from '../../i18n';
 import type { RecordBoard } from '../../sim/district';
 import { makeKit, SUN, dot, type V } from '../toon/kit';
 import { toonMeshes } from '../toon/DepotView';
@@ -52,15 +53,15 @@ export function paintBoard(g: CanvasRenderingContext2D, data: DgBoard | null, of
   const font = (px: number, w = 800) => `${w} ${px}px "Lilita One", "Arial Black", system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   // header
-  g.fillStyle = '#f2c056'; g.font = font(54); g.lineWidth = 8; g.strokeStyle = '#1a110a'; g.strokeText('DUNGEON RECORDS', CW / 2, 46); g.fillText('DUNGEON RECORDS', CW / 2, 46);
-  g.fillStyle = '#e9dcc2'; g.font = font(20, 600); g.fillText('Fastest clears: arrive → clear every enemy → extract · new week every Monday', CW / 2, 92);
+  g.fillStyle = '#f2c056'; g.font = font(54); g.lineWidth = 8; g.strokeStyle = '#1a110a'; g.strokeText(t('DUNGEON RECORDS'), CW / 2, 46); g.fillText(t('DUNGEON RECORDS'), CW / 2, 46);
+  g.fillStyle = '#e9dcc2'; g.font = font(20, 600); g.fillText(t('Fastest clears: arrive → clear every enemy → extract · new week every Monday'), CW / 2, 92);
   const colW = 312, gap = 20, x0 = (CW - colW * 3 - gap * 2) / 2;
   DG_IDS.forEach((d, i) => {
-    const x = x0 + i * (colW + gap), y = 116, [name, col] = NAMES[d];
+    const x = x0 + i * (colW + gap), y = 116, [nm0, col] = NAMES[d], name = t(nm0);
     rr(x, y, colW, 340, 16); g.fillStyle = 'rgba(0,0,0,.32)'; g.fill(); g.lineWidth = 3; g.strokeStyle = col; g.stroke();
     rr(x + 10, y + 10, colW - 20, 44, 10); g.fillStyle = col; g.fill();
     g.fillStyle = '#1a110a'; let fs = 27; g.font = font(fs); while (g.measureText(name).width > colW - 40 && fs > 14) g.font = font(--fs); g.fillText(name, x + colW / 2, y + 33);
-    g.fillStyle = '#f2c056'; g.font = font(19, 700); g.fillText('THIS WEEK', x + colW / 2, y + 78);
+    g.fillStyle = '#f2c056'; g.font = font(19, 700); g.fillText(t('THIS WEEK'), x + colW / 2, y + 78);
     const wk = data?.week[d] ?? [];
     const medal = ['#f2c056', '#cfd6dc', '#d08a4c'];
     for (let r = 0; r < 3; r++) {
@@ -68,7 +69,7 @@ export function paintBoard(g: CanvasRenderingContext2D, data: DgBoard | null, of
       g.beginPath(); g.arc(x + 34, ry, 17, 0, Math.PI * 2); g.fillStyle = e ? medal[r] : 'rgba(255,255,255,.12)'; g.fill();
       g.fillStyle = '#1a110a'; g.font = font(20); g.fillText(String(r + 1), x + 34, ry + 1);
       g.textAlign = 'left'; g.fillStyle = e ? '#fbf0d8' : 'rgba(251,240,216,.4)'; g.font = font(23, 700);
-      let n = e ? e.n : r === 0 ? (offline ? '— no connection —' : 'be the first!') : '—';
+      let n = e ? e.n : r === 0 ? (offline ? t('— no connection —') : t('be the first!')) : '—';
       while (g.measureText(n).width > colW - 150 && n.length > 3) n = n.slice(0, -2) + '…';
       g.fillText(n, x + 62, ry + 1);
       g.textAlign = 'right'; g.fillStyle = '#9fe08a'; g.font = font(24); if (e) g.fillText(fmtRun(e.ms), x + colW - 16, ry + 1);
@@ -76,14 +77,14 @@ export function paintBoard(g: CanvasRenderingContext2D, data: DgBoard | null, of
     }
     // all-time record
     const ry = y + 276; rr(x + 10, ry, colW - 20, 56, 10); g.fillStyle = 'rgba(242,192,86,.16)'; g.fill();
-    g.fillStyle = '#f2c056'; g.font = font(16, 700); g.fillText('★ ALL-TIME RECORD ★', x + colW / 2, ry + 15);
+    g.fillStyle = '#f2c056'; g.font = font(16, 700); g.fillText(t('★ ALL-TIME RECORD ★'), x + colW / 2, ry + 15);
     const rec = data?.record[d];
     g.font = font(22, 700); g.fillStyle = rec ? '#fbf0d8' : 'rgba(251,240,216,.4)';
     let rn = rec ? `${rec.n}  ${fmtRun(rec.ms)}` : 'nobody yet';
     while (g.measureText(rn).width > colW - 30 && rn.length > 6) rn = rn.slice(0, -2);
     g.fillText(rn, x + colW / 2, ry + 39);
   });
-  g.fillStyle = '#d9c7a5'; g.font = font(17, 600); g.fillText('Log in on joyjoy.gg to get on the board · the server keeps the time', CW / 2, CH - 26);
+  g.fillStyle = '#d9c7a5'; g.font = font(17, 600); g.fillText(t('Log in on joyjoy.gg to get on the board · the server keeps the time'), CW / 2, CH - 26);
 }
 
 export class RecordBoardView {

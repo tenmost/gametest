@@ -54,7 +54,7 @@ export class ResultsScreen {
     const killerCard = k ? `
       <div class="rs-killer">
         <div class="rs-kshield"><svg viewBox="0 0 48 48"><path d="M24 3 L41 9 V23 C41 34 33 41 24 45 C15 41 7 34 7 23 V9 Z" fill="#2a5fa8" stroke="#f3c04a" stroke-width="3"/></svg><b>${k.lv}</b></div>
-        <div class="rs-kinfo"><span>Killed by</span><strong>${esc(k.name)}</strong><em>Level ${k.lv}</em></div>
+        <div class="rs-kinfo"><span>Killed by</span><strong data-noi18n>${esc(k.name)}</strong><em>Level ${k.lv}</em></div>
         ${k.acc && this.addFriend ? '<button class="rs-kadd">➕ Add friend</button>' : k.acc ? '<span class="rs-kmsg">Log in to add friends</span>' : '<span class="rs-kmsg">Guest player</span>'}
       </div>` : '';
     const xp = r.tasks?.xp;

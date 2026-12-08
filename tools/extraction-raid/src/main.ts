@@ -1,3 +1,5 @@
+import { startDomI18n, t as tr } from './i18n';
+startDomI18n();
 import { playIntro, wantIntro } from './ui/Intro';
 import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession, type Session } from './net/Session';
@@ -222,7 +224,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   /** The host left its old raid for good: end it for the friends still inside. */
   const stopBgHost = (ask: boolean) => {
     if (!bgHost) return true;
-    if (ask && bgHost.guestsInRaid() > 0 && !confirm('Your friends are still in your last raid. It runs in your game: if you start a new one, that raid ends for them and they lose what they carry. Continue?')) return false;
+    if (ask && bgHost.guestsInRaid() > 0 && !confirm(tr('Your friends are still in your last raid. It runs in your game: if you start a new one, that raid ends for them and they lose what they carry. Continue?'))) return false;
     bgHost.dispose(); bgHost = null;
     room.setBusy(false);
     if (room.connected) room.leave();

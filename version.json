@@ -1,6 +1,17 @@
 {
-  "current": "1.189.0",
+  "current": "1.190.0",
   "releases": [
+    {
+      "v": "1.190.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar in Latvian",
+      "new": [
+        "Fallscar now speaks Latvian! Open Settings → Language and tap the flag: English or Latviešu. The whole game switches at once — camp, stash, tasks, items, the raid screen and the results.",
+        "The game starts in Latvian by itself if your browser is set to Latvian. Your choice is remembered."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.189.0",
       "game": "hide-in-the-painting",

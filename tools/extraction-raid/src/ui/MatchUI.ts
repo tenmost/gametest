@@ -22,7 +22,7 @@ const css = `
   .lb-mm .err { font: 700 11px system-ui, sans-serif; color: #fff; background: rgba(160,40,30,.85); border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
   .lb-mm .lowp { font: 700 12px system-ui, sans-serif; color: #2a1a06; background: #f2c25a; border: 1px solid #b98c4c; border-radius: 8px; padding: 6px 9px; line-height: 1.3; }
   @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(230,182,96,.3); } }
-  @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 10px; } .lb-go.start { min-height: 46px; font-size: 14px; white-space: nowrap; } .lb-sw button { min-height: 28px; font-size: 12px; } }
+  @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 10px; } .lb-go.start { min-height: 46px; font-size: 14px; white-space: nowrap; } .lb-sw button { min-height: 28px; font-size: 12px; } html[lang="lv"] .lb-sw button { font-size: 10px; letter-spacing: 0; } }
   /* Match found: a slim bar over the lobby's top header (never over the stash / loadout), clicks go through. */
   #mmCount { position: fixed; left: 50%; top: max(6px, 1.2vh); transform: translateX(-50%); z-index: 70; pointer-events: none; display: none; align-items: center; gap: 12px;
     background: rgba(10,14,12,.92); border: 2px solid #ffd36b; border-radius: 10px; padding: 2px 14px; color: #fff; font-family: system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.55); white-space: nowrap; }

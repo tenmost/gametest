@@ -1,3 +1,4 @@
+import { LANGS, lang, setLang, type LangId } from '../i18n';
 import { openAccountPage } from '../meta/account';
 // Main lobby: Play (character + loadout + Enter Raid), Stash, Statistics, Settings.
 // The lobby never edits the profile itself: every change goes through the ProfileService.
@@ -75,7 +76,7 @@ export class Lobby {
   private toastT = 0;
   private confirmReset = false;
   /** Settings category (PC: list on the left, phone: tab row on top). */
-  private setTab: 'audio' | 'video' | 'controls' | 'story' | 'profile' = 'audio';
+  private setTab: 'lang' | 'audio' | 'video' | 'controls' | 'story' | 'profile' = 'audio';
   private friendList: Friend[] | null = null;
   private friendBusy = false;
   private friendMsg = '';
@@ -166,7 +167,7 @@ export class Lobby {
       <div class="lb-bg"></div>
       <div class="lb-frame">
         <header class="lb-head">
-          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Not logged in' : `Level ${L.level}`}</span>
+          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b${guest ? '' : ' data-noi18n'}>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Not logged in' : `Level ${L.level}`}</span>
             ${guest ? '' : `<div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small>`}</div></div>
           <img class="lb-logo" src="logo-s.webp?v=3" alt="Fallscar">
           <div class="lb-tr">${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
@@ -449,10 +450,14 @@ export class Lobby {
 
   private renderSettings(p: Profile) {
     const st = p.settings;
-    const tabs = [['audio', '🔊', 'Audio'], ['video', '🖥', 'Video'], ['controls', '🎮', 'Controls'], ['story', '📜', 'Story'], ['profile', '👤', 'Profile']] as const;
+    const tabs = [['lang', '🌐', 'Language'], ['audio', '🔊', 'Audio'], ['video', '🖥', 'Video'], ['controls', '🎮', 'Controls'], ['story', '📜', 'Story'], ['profile', '👤', 'Profile']] as const;
     const list = tabs.map(([k, ic, t]) => `<button class="lb-stab${this.setTab === k ? ' on' : ''}" data-stab="${k}"><i>${ic}</i><span>${t}</span></button>`).join('');
     let pane = '';
-    if (this.setTab === 'audio') pane = `
+    if (this.setTab === 'lang') pane = `
+      <h3>Language</h3>
+      <div class="lb-langs">${LANGS.map((l) => `<button class="lb-lang${lang() === l.id ? ' on' : ''}" data-act="lang" data-lang="${l.id}" data-noi18n><i>${l.flag}</i><span>${l.name}</span></button>`).join('')}</div>
+      <span class="lb-note">The whole game switches at once. The website keeps its own language.</span>`;
+    else if (this.setTab === 'audio') pane = `
       <h3>Audio</h3>
       <label class="lb-set"><span>Sound volume <b>${Math.round((st.volume ?? 0.8) * 100)}%</b></span><input type="range" min="0" max="1" step="0.05" value="${st.volume ?? 0.8}" data-set="volume"></label>
       <label class="lb-set lb-check"><input type="checkbox" ${st.voices !== false ? 'checked' : ''} data-set="voices"><span>Monster sounds (boss growls and the odd enemy laugh)</span></label>`;
@@ -477,14 +482,14 @@ export class Lobby {
     const guest = this.isGuest(), L = levelInfo(p.tasks);
     const who = guest
       ? `<div class="lb-set"><span>Player</span><b>Guest</b><span class="lb-note">Log in on joyjoy.gg to save your stash in your account, level up through the story and add friends.</span><button class="ib on" data-act="login">Log in / create account</button></div>`
-      : `<div class="lb-set lb-pcard"><i class="lb-shield">${SHIELD}</i><div><b>${this.ownerName()}</b><span>Level ${L.level} / ${LEVEL_MAX}</span><div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP`} · XP comes from story tasks</small></div><button class="ib" data-act="account">Account page</button></div>`;
+      : `<div class="lb-set lb-pcard"><i class="lb-shield">${SHIELD}</i><div><b data-noi18n>${this.ownerName()}</b><span>Level ${L.level} / ${LEVEL_MAX}</span><div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP`} · XP comes from story tasks</small></div><button class="ib" data-act="account">Account page</button></div>`;
     let fr = '';
     if (guest || !this.friends) fr = `<div class="lb-set"><span>Friends</span><span class="lb-note">${guest ? 'Log in to add friends.' : 'Friends are not available right now.'}</span></div>`;
     else {
       if (this.friendList === null && !this.friendBusy) this.loadFriends();
       const fl = this.friendList ?? [];
       const inc = fl.filter((f) => f.status === 'pending' && f.incoming), out = fl.filter((f) => f.status === 'pending' && !f.incoming), ok = fl.filter((f) => f.status === 'accepted');
-      const row = (f: Friend, btns: string) => `<div class="lb-fr" data-fid="${f.id}"><i>👤</i><b>${esc(f.name)}</b>${btns}</div>`;
+      const row = (f: Friend, btns: string) => `<div class="lb-fr" data-fid="${f.id}"><i>👤</i><b data-noi18n>${esc(f.name)}</b>${btns}</div>`;
       fr = `<div class="lb-set"><span>Friends <small class="lb-note">(the same list as on joyjoy.gg)</small></span>
         <div class="lb-fadd"><input type="text" maxlength="24" placeholder="Player name" data-fr="name"><button class="ib on" data-act="fr-add">➕ Add</button></div>
         ${this.friendMsg ? `<span class="lb-note lb-fmsg">${esc(this.friendMsg)}</span>` : ''}
@@ -549,6 +554,7 @@ export class Lobby {
       this.act({ type: 'discardCommon' } as LobbyAction);
       return;
     }
+    if (act === 'lang') { setLang((t.closest('[data-lang]') as HTMLElement).dataset.lang as LangId); this.render(); return; }
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
