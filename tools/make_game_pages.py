@@ -263,7 +263,7 @@ BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.',
 AD_CLIENT = 'ca-pub-1739201069289779'
 AD_SLOTS = {'side': '', 'bottom': ''}
 
-OG = {'rps-rivals': '/rps-rivals/og-image.jpg'}
+OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'extraction-raid': '/extraction-raid/og-image.jpg?v=1'}
 MINW = {'rps-rivals': 900}
 NOINDEX = {'extraction-raid', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
 ICON = {'needle-drop': '🪡', 'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}

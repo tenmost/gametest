@@ -1,6 +1,16 @@
 {
-  "current": "1.177.0",
+  "current": "1.177.1",
   "releases": [
+    {
+      "v": "1.177.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "New Extraction Raid pictures",
+      "new": [
+        "Extraction Raid has a new picture on the joyjoy.gg games page and when you share its link (Discord, Facebook and other sites)."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.177.0",
       "game": "extraction-raid",
