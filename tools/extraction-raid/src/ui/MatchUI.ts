@@ -9,14 +9,14 @@ const css = `
   .lb-mm { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
   .lb-go { min-height: 64px; border-radius: 14px; border: 2px solid; color: #fff; font: 400 18px 'Lilita One', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; line-height: 1.1; padding: 8px 10px; text-shadow: 0 2px 0 rgba(0,0,0,.3); transition: transform .08s, filter .08s; }
   .lb-go:hover { filter: brightness(1.1); } .lb-go:active { transform: translateY(2px); }
-  .lb-go.on { background: linear-gradient(#4fb0ff, #1f6fd6); border-color: #b5e2ff; box-shadow: 0 4px 0 #124a99, 0 8px 18px rgba(0,30,80,.35); }
+  .lb-go.on { background: linear-gradient(#7a5532, #4f3520); border-color: #d8aa64; box-shadow: 0 4px 0 #1e130a, 0 8px 18px rgba(20,10,0,.4); }
   .lb-go.off { background: linear-gradient(#6fd34a, #2fa83a); border-color: #c4f5a6; box-shadow: 0 4px 0 #1d6e25, 0 8px 18px rgba(0,60,10,.3); }
-  .lb-go.wait { background: linear-gradient(#2a6cc0, #163f78); border-color: #5aa0e6; box-shadow: 0 4px 0 #0c2a55; animation: lbPulse 1.4s ease-in-out infinite; }
+  .lb-go.wait { background: linear-gradient(#5a4129, #2c1f14); border-color: #b98c4c; box-shadow: 0 4px 0 #140d07; animation: lbPulse 1.4s ease-in-out infinite; }
   .lb-go.found { background: linear-gradient(#ffb43a, #ff7a1a); border-color: #ffe08a; box-shadow: 0 4px 0 #b9530c; }
   .lb-go small { display: block; font: 700 11px system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; opacity: .9; margin-top: 3px; text-shadow: none; }
   .lb-go .x { display: block; font: 700 11px system-ui, sans-serif; margin-top: 4px; opacity: .9; text-decoration: underline; text-shadow: none; }
   .lb-mm .err { font: 700 11px system-ui, sans-serif; color: #fff; background: rgba(160,40,30,.85); border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
-  @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(90,160,230,.25); } }
+  @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(230,182,96,.3); } }
   @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 8.5px; } }
   /* Match found: a slim bar over the lobby's top header (never over the stash / loadout), clicks go through. */
   #mmCount { position: fixed; left: 50%; top: max(6px, 1.2vh); transform: translateX(-50%); z-index: 70; pointer-events: none; display: none; align-items: center; gap: 12px;

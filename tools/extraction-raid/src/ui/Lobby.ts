@@ -16,7 +16,7 @@ import { isCrate } from '../meta/crates';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 import { summary } from '../sim/itemGen';
 
-const TASK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 H17 A3 3 0 0 1 17 9 H16 V19 A2 2 0 0 1 14 21 H5 A2 2 0 0 1 3 19 V18 H13 V6 A3 3 0 0 0 6 3 Z" fill="currentColor"/><path d="M8 8 H13 M8 11.5 H13 M8 15 H11" stroke="#1a3d6e" stroke-width="1.6"/></svg>';
+const TASK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 H17 A3 3 0 0 1 17 9 H16 V19 A2 2 0 0 1 14 21 H5 A2 2 0 0 1 3 19 V18 H13 V6 A3 3 0 0 0 6 3 Z" fill="currentColor"/><path d="M8 8 H13 M8 11.5 H13 M8 15 H11" stroke="#3a2614" stroke-width="1.6"/></svg>';
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const SLOT_LABEL: Record<EquipSlot, string> = {

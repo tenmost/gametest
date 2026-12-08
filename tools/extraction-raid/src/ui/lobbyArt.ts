@@ -5,7 +5,7 @@ import type { EquipSlot } from '../sim/items';
 /** Gold shield emblem for the profile card. */
 export const SHIELD = `<svg viewBox="0 0 64 72" aria-hidden="true">
   <path d="M32 3 L59 13 V35 C59 52 47 63 32 69 C17 63 5 52 5 35 V13 Z" fill="#ffc23a" stroke="#8a4b0c" stroke-width="3"/>
-  <path d="M32 10 L52 17 V35 C52 48 43 56 32 61 C21 56 12 48 12 35 V17 Z" fill="#2e6fd0"/>
+  <path d="M32 10 L52 17 V35 C52 48 43 56 32 61 C21 56 12 48 12 35 V17 Z" fill="#b8382b"/>
   <path d="M22 46 L42 22 M42 46 L22 22" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
   <path d="M19 19 L25 25 M45 19 L39 25" stroke="#ffd56b" stroke-width="4" stroke-linecap="round"/>
   <path d="M8 16 L32 7 L56 16" stroke="rgba(255,255,255,.55)" stroke-width="2" fill="none"/>

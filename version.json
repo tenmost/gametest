@@ -1,6 +1,17 @@
 {
-  "current": "1.169.0",
+  "current": "1.170.0",
   "releases": [
+    {
+      "v": "1.170.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Camp-style lobby panels",
+      "new": [
+        "The lobby menus now look like part of the survivor camp: warm dark wood panels with brass edges and cream text, instead of bright blue boxes.",
+        "Easier to read: light text on dark warm panels, and the open page is marked in brass instead of orange."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.169.0",
       "game": "extraction-raid",
