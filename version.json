@@ -1,6 +1,18 @@
 {
-  "current": "1.170.0",
+  "current": "1.170.1",
   "releases": [
+    {
+      "v": "1.170.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Task board",
+      "new": [
+        "Tasks now look like a note pinned to the camp notice board: big dark text on paper, easy to read.",
+        "Story progress shows as numbered circles per chapter, with the next two tasks below and bars for your stash and backpack space.",
+        "A finished task shows a glowing green slip with a big Claim reward button."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.170.0",
       "game": "extraction-raid",

@@ -335,31 +335,39 @@ export class Lobby {
       <button class="ib on tk-login" data-act="login">Log in / create account</button>
       <p class="lb-note">${TASKS.length} story tasks are waiting, with reward crates and extra stash slots.</p></div></section>`;
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
-    const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip slot">▦ +${t.reward.stash} stash slots</span>`] : [])
-      .concat(t.reward.pack ? [`<span class="tk-chip slot">🎒 +${t.reward.pack} backpack slots</span>`] : [])
-      .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i>${ITEMS[c].name}</span>`)).join('')}</div>`;
-    const claims = claim.map((t) => `<div class="tk-claim"><div><b>★ ${esc(t.title)}</b> complete${chips(t)}</div><button class="ib on" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
+    const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip sp"><i class="tk-ri">▦</i><span><b>+${t.reward.stash}</b> stash slots</span></span>`] : [])
+      .concat(t.reward.pack ? [`<span class="tk-chip sp"><i class="tk-ri">🎒</i><span><b>+${t.reward.pack}</b> backpack slots</span></span>`] : [])
+      .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i><span>${ITEMS[c].name}</span></span>`)).join('')}</div>`;
+    const claims = claim.map((t) => `<div class="tk-claim"><div class="tk-cl-t"><b>★ ${esc(t.title)}</b><span>Task complete — your reward:</span>${chips(t)}</div><button class="ib ok" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
     const objs = (t: TaskDef) => t.objectives.map((o) => {
       const n = objTarget(o), v = progressOf(s, t, o), ok = v >= n;
       return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${esc(o.text)}</span>${n > 1 || o.kind === 'collect' ? `<em>${v}/${n}</em>` : ''}</li>`;
     }).join('');
-    const active = act ? `<div class="card tk-active">
-        <div class="tk-ch">${esc(CHAPTERS.find((c) => c.n === act.chapter)?.title ?? '')} · Task #${TASKS.indexOf(act) + 1}</div>
+    const ch = act ? CHAPTERS.find((c) => c.n === act.chapter) : null;
+    const note = act ? `<article class="tk-paper">
+        <div class="tk-ch">${esc(ch?.title ?? '')} · Task ${TASKS.indexOf(act) + 1}</div>
         <h3>${esc(act.title)}</h3><p class="tk-story">${esc(act.story)}</p>
-        <ul class="tk-obj">${objs(act)}</ul>
+        <div class="tk-rh">To do</div><ul class="tk-obj">${objs(act)}</ul>
         <div class="tk-rh">Reward</div>${chips(act)}
-        <p class="lb-note">Progress is saved only when you extract alive. Dying throws away that raid's progress; what you already confirmed stays. Items from crates don't count as found.</p>
-      </div>`
-      : '<div class="card tk-active"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></div>';
-    const list = CHAPTERS.map((c) => `<div class="tk-chap">${esc(c.title)}</div>` + TASKS.filter((t) => t.chapter === c.n).map((t) => { const i = TASKS.indexOf(t);
-      const done = s.done.includes(t.id), cur = act?.id === t.id;
-      const st = done ? (s.claimed.includes(t.id) ? 'done' : 'claim') : cur ? 'cur' : 'lock';
-      const tag = st === 'done' ? '✓' : st === 'claim' ? '🎁' : st === 'cur' ? '▶' : '🔒';
-      return `<div class="tk-it ${st}"><i>${tag}</i><div><b>${i + 1}. ${esc(t.title)}</b><small>${st === 'lock' ? 'Locked — finish the task before it' : esc(rewardText(t.reward))}</small></div></div>`;
-    }).join('')).join('');
+        <p class="tk-rule">Progress only counts when you <b>extract alive</b>.</p>
+      </article>`
+      : '<article class="tk-paper"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></article>';
+    const chapters = CHAPTERS.map((c) => {
+      const list = TASKS.filter((t) => t.chapter === c.n), nd = list.filter((t) => s.done.includes(t.id)).length;
+      const dots = list.map((t) => { const i = TASKS.indexOf(t), done = s.done.includes(t.id), cur = act?.id === t.id;
+        const st = done ? (s.claimed.includes(t.id) ? 'done' : 'claim') : cur ? 'cur' : 'lock';
+        return `<i class="tk-dot ${st}" title="${i + 1}. ${esc(t.title)}${st === 'lock' ? ' (locked)' : ''}">${st === 'done' ? '✓' : st === 'claim' ? '★' : i + 1}</i>`; }).join('');
+      return `<div class="tk-cp"><div class="tk-cph"><span>${esc(c.title)}</span><b>${nd} / ${list.length}</b></div><div class="tk-dots">${dots}</div></div>`;
+    }).join('');
+    const ai = act ? TASKS.indexOf(act) : TASKS.length;
+    const next = TASKS.slice(ai + 1, ai + 3).map((t) => `<div class="tk-next"><i>🔒</i><div><b>${TASKS.indexOf(t) + 1}. ${esc(t.title)}</b><small>${esc(rewardText(t.reward))}</small></div></div>`).join('');
+    const bar = (lbl: string, v: number, mx: number) => `<div class="tk-bar"><span>${lbl}</span><div><i style="width:${Math.round((v / mx) * 100)}%"></i></div><b>${v} / ${mx}</b></div>`;
     return `<section class="lb-tasks">
-      <div class="tk-left">${claims ? `<div class="card tk-claims"><h3>Rewards ready</h3>${claims}</div>` : ''}${active}</div>
-      <div class="card tk-list"><h3>All tasks <span class="cap">${s.done.length} / ${TASKS.length} done · stash ${p.stash.length} / ${STASH_MAX} · backpack ${p.loadout.backpack.length} / ${PACK_MAX}</span></h3>${list}</div>
+      <div class="tk-board">${claims ? `<div class="tk-claims">${claims}</div>` : ''}${note}</div>
+      <div class="card tk-side"><h3>Story progress</h3>${chapters}
+        ${next ? `<div class="tk-sh">Next up</div>${next}` : ''}
+        <div class="tk-sh">Your space</div>${bar('Stash', p.stash.length, STASH_MAX)}${bar('Backpack', p.loadout.backpack.length, PACK_MAX)}
+        <p class="tk-foot">Story tasks open more slots.</p></div>
     </section>`;
   }
 
