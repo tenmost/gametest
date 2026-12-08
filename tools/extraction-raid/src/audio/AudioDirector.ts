@@ -30,6 +30,8 @@ export interface SoundSink {
   play(name: SfxName, o: SfxOpts): void;
   /** Background wind, 0–1 + indoors (muffled). Optional (test sinks don't need it). */
   wind?(level: number, muffle: boolean): void;
+  /** looping dungeon room tone (v1.167.0): 'factory' | 'sewers' | null */
+  ambience?(name: string | null): void;
 }
 /** Wind (v1.137.0): quiet everywhere, louder in the forest and in a few gusty spots (new spots every raid). */
 export const WIND = { base: 0.16, forest: 0.42, spot: 0.38, spotR: 24, spots: 6, indoors: 0.3 };
@@ -177,6 +179,7 @@ export class AudioDirector {
     if (!me) return;
     const L = { x: me.pos.x, y: me.pos.y + 1.6, z: me.pos.z };
     S.listener(L.x, L.y, L.z, yaw);
+    if (S.ambience) S.ambience(w.map.sewers ? 'sewers' : w.map.factory ? 'factory' : null); // dungeon room tone (no-op when unchanged)
     if (S.wind) {
       this.swellT -= dt;
       if (this.swellT <= 0) { this.swellT = 5 + this.rnd() * 9; this.swellTo = 0.55 + this.rnd() * 0.9; }

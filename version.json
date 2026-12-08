@@ -1,6 +1,17 @@
 {
-  "current": "1.166.0",
+  "current": "1.167.0",
   "releases": [
+    {
+      "v": "1.167.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Dungeon atmosphere",
+      "new": [
+        "The Abandoned Factory now has its own quiet night-time room tone playing in the background",
+        "The Abandoned Sewers have their own dripping, watery basement air sound"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.166.0",
       "game": "extraction-raid",

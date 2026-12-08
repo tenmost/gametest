@@ -79,6 +79,30 @@ export class Sound implements SoundSink {
     this.applyMusic(); // a click is the moment browsers allow music to start
   }
 
+  // ---- Dungeon room tone (v1.167.0, Dainis's recordings): a quiet loop under everything in the factory / sewers ----
+  /** Level of the room tone under the master volume (the files are levelled to the same loudness). */
+  static AMB_VOL = { factory: 0.55, sewers: 0.55 } as Record<string, number>;
+  private amb: { name: string; a: HTMLAudioElement; g: GainNode | null } | null = null;
+  /** Start (or switch to) the looping room tone `name` (sfx/amb-<name>.mp3), or fade it out with null. */
+  ambience(name: string | null) {
+    const c = this.ctx;
+    if (!c || !this.master || this.offline) return;
+    if (this.amb && this.amb.name === name) { if (this.amb.a.paused) this.amb.a.play().catch(() => {}); return; }
+    const old = this.amb; this.amb = null;
+    if (old) { // quick fade, then stop
+      const t = c.currentTime;
+      if (old.g) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + 0.6); }
+      setTimeout(() => { old.a.pause(); try { old.g?.disconnect(); } catch { /* */ } }, 700);
+    }
+    if (!name) return;
+    const a = new Audio(`${this.base}amb-${name}.mp3?v=1`); a.loop = true; a.preload = 'auto';
+    let g: GainNode | null = null;
+    try { g = c.createGain(); g.gain.value = 0; c.createMediaElementSource(a).connect(g); g.connect(this.master); } catch { g = null; a.volume = (Sound.AMB_VOL[name] ?? 0.5) * this.volume; }
+    if (g) { const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Sound.AMB_VOL[name] ?? 0.5, t + 2.5); } // slow fade in
+    a.play().catch(() => {});
+    this.amb = { name, a, g };
+  }
+
   // ---- Lobby music (v1.166.0, Dainis: "Glasswilds" loop in the lobby until you go into a raid, then a quick fade) ----
   /** Music level under the master volume. */
   static MUSIC_VOL = 0.5;
@@ -139,6 +163,7 @@ export class Sound implements SoundSink {
    */
   hush() {
     this.hushed++;
+    this.ambience(null);
     const c = this.ctx;
     if (this.windSrc) { try { this.windSrc.stop(); } catch { /* */ } try { this.windSrc.disconnect(); } catch { /* */ } }
     this.windSrc = null; this.windGain = null; this.windLp = null;
