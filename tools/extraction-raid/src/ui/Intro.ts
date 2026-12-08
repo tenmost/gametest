@@ -131,7 +131,7 @@ export function playIntro(opts: { volume?: number; base?: string } = {}): Promis
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Story introduction');
     root.innerHTML = INTRO_SLIDES.map((t, i) => `<div class="iv" data-i="${i}"><div class="iv-bg" style="background-image:url('${src(i)}')"></div>`
       + `<img class="iv-img" src="${src(i)}" alt="${t}" draggable="false"><div class="iv-shade"></div></div>`).join('')
-      + `<div class="itag"><div class="ilg"><img src="logo.webp?v=2" alt="Extraction Raid"></div>${TAGLINE.map((w) => `<span>${w}</span>`).join('')}</div>`
+      + `<div class="itag"><div class="ilg"><img src="logo.webp?v=3" alt="Fallscar"></div>${TAGLINE.map((w) => `<span>${w}</span>`).join('')}</div>`
       + `<div class="ibar">${INTRO_SLIDES.map(() => '<i><b></b></i>').join('')}</div>`
       + `<div class="inext">Tap to continue ›</div>`
       + `<button class="isnd" type="button">🔊 Tap for sound</button>`

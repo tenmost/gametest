@@ -1,6 +1,17 @@
 {
-  "current": "1.177.3",
+  "current": "1.178.0",
   "releases": [
+    {
+      "v": "1.178.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "New name: Fallscar",
+      "new": [
+        "The game has a new name: Fallscar! New logo on the start screen, in the camp, on the loading screen and on joyjoy.gg.",
+        "New picture on the games page and when you share the game."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.177.3",
       "game": "extraction-raid",

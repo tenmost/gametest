@@ -10,7 +10,7 @@ import re, os
 
 GAMES_MENU = [  # (slug, icon, name, new? — True = NEW pill, 'TEST' = TEST pill)
     ('needle-drop', '🪡', 'Needle Drop', 'TEST'),
-    ('extraction-raid', '🏹', 'Extraction Raid', 'TEST'),
+    ('extraction-raid', '🏹', 'Fallscar', 'TEST'),
     ('stunt-bike', '🏍️', 'Stunt Bike', True),
     ('dragon-blaze', '🐉', 'Dragon Blaze', False),
     ('sea-battle', '🚢', 'Sea Battle', False),

@@ -22,7 +22,7 @@ export class RaidLoading {
     el.id = 'raidLoad';
     el.innerHTML = `
       <div class="rl-bg"></div>
-      <img class="rl-logo" src="logo-s.webp?v=2" alt="Extraction Raid">
+      <img class="rl-logo" src="logo-s.webp?v=3" alt="Fallscar">
       <div class="rl-wrap">
         <h1 class="rl-title rl-in"><span>ENTERING</span> <b>RAID</b></h1>
         <h1 class="rl-title rl-rt"><span>EXTRACTION</span> <b>SUCCESSFUL</b></h1>

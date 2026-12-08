@@ -177,12 +177,12 @@ GAMES['stunt-bike'] = dict(
        ('Does it work on phones?', 'Yes. Turn your phone sideways and use the two big buttons: GAS on the right, BRAKE on the left.')])
 
 GAMES['extraction-raid'] = dict(
-  name='Extraction Raid', emoji='🏹',
-  title='Extraction Raid (test) — 3D Survival Raid Game Online | joyjoy.gg',
-  desc='Extraction Raid is a 3D first-person raid game in your browser: loot a market district, fight with axes, bows and stone shooters, find armour and escape before time runs out. Test version.',
+  name='Fallscar', emoji='🏹',
+  title='Fallscar (test) — 3D Survival Raid Game Online | joyjoy.gg',
+  desc='Fallscar is a 3D first-person raid game in your browser: loot a market district, fight with axes, bows and stone shooters, find armour and escape before time runs out. Test version.',
   sub='3D FIRST-PERSON EXTRACTION GAME · TEST VERSION',
   genre=['Action', 'Survival', 'Shooter'], modes=['SinglePlayer', 'MultiPlayer'], family=False,
-  lead='Extraction Raid is a 3D first-person survival game that runs right in your browser. Drop into an abandoned shopping district, cross the car park to the big supermarket warehouse, smash open crates and barrels, fight bandits, elite guards and a boss with home-made weapons — an axe, a bow and a wooden stone shooter — and reach the exit on the other side of the map before the 15-minute raid ends. Everything you bring home goes to your stash; if you fall in the raid, you lose what you carried. This is an early <b>test version</b> — things will change.',
+  lead='Fallscar is a 3D first-person survival game that runs right in your browser. Drop into an abandoned shopping district, cross the car park to the big supermarket warehouse, smash open crates and barrels, fight bandits, elite guards and a boss with home-made weapons — an axe, a bow and a wooden stone shooter — and reach the exit on the other side of the map before the 15-minute raid ends. Everything you bring home goes to your stash; if you fall in the raid, you lose what you carried. This is an early <b>test version</b> — things will change.',
   rules=['Press <b>Enter raid</b> (alone) or <b>Find match online</b> (with other players) at the bottom of the lobby menu. You start with your loadout from the stash — always at least an axe.',
          'You spawn on one side of the district and must <b>extract on the opposite side</b>. Both exits, B and D, need a <b>bunker key</b> from a breakable crate.',
          'Weapons and armour are inside <b>breakable crates and barrels</b>: <b>yellow</b> ones take 2 hits, <b>red</b> ones 3 hits (better loot). Hit them with an axe, your fists, arrows or stones. Shelves and counters hold ammo, bandages and sometimes an axe; defeated enemies drop what they carried. Abandoned cars, vans and the lorry in the car park make good cover. By the east road a UFO has crashed into an old petrol station: search the FBI camp and the shop inside the station — enter through the gaps in the DO NOT CROSS tape and keep out of the fires.',
@@ -211,7 +211,7 @@ GAMES['extraction-raid'] = dict(
         'Your legs are never armoured, but armour does protect your head and body.',
         'Leave before the timer runs low — standing in an exit takes time.',
         'The warehouse back door is one-way: once you drop into the storage area, the only way out is through the boss chamber and up the container ramp. Leaving the warehouse is not extraction — you still have to reach your exit.'],
-  faq=[('Is Extraction Raid free?', 'Yes, it is free to play in your browser with no download.'),
+  faq=[('Is Fallscar free?', 'Yes, it is free to play in your browser with no download.'),
        ('Is my progress saved?', 'Yes. Logged in to joyjoy.gg, your profile is linked to your account. As a guest it is saved in this browser; when you log in later it moves into your account.'),
        ('Can I play with friends?', 'Yes (test): press Find match online at the bottom of the lobby menu, at the same time as your friends. When 2 players are found a 10-second countdown starts, up to 4 can join, then everyone starts together. Weapons hurt other players too.'),
        ('Why does it say test version?', 'The game is still being built. Stats, enemies and the map can change, and your progress may be reset during testing.'),
@@ -263,8 +263,8 @@ BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.',
 AD_CLIENT = 'ca-pub-1739201069289779'
 AD_SLOTS = {'side': '', 'bottom': ''}
 
-LOGO = {'extraction-raid': '/extraction-raid/logo-s.webp?v=2'}  # game logos shown at the top of About (v1.177.2)
-OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'extraction-raid': '/extraction-raid/og-image.jpg?v=1'}
+LOGO = {'extraction-raid': '/extraction-raid/logo-s.webp?v=3'}  # game logos shown at the top of About (v1.177.2)
+OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'extraction-raid': '/extraction-raid/og-image.jpg?v=2'}
 MINW = {'rps-rivals': 900}
 NOINDEX = {'extraction-raid', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
 ICON = {'needle-drop': '🪡', 'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
@@ -355,7 +355,7 @@ def ad(slot_key):
             '<script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
 
 # v1.177.0: a game that should open full screen from the phone's home screen gets its own manifest
-APPMETA = {'extraction-raid': '<link rel="manifest" href="/extraction-raid/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Extraction Raid">'}
+APPMETA = {'extraction-raid': '<link rel="manifest" href="/extraction-raid/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Fallscar">'}
 
 def page(slug, g):
     url = f'{B}/{slug}/'; og = B + OG.get(slug, '/og-image.jpg?v=3'); e = html.escape
@@ -406,7 +406,7 @@ def page(slug, g):
     </div>
     {ad('bottom')}
     <article class="info">
-      {f'<img class="glogo" src="{LOGO[slug]}" alt="{e(g["name"])} logo" width="480" height="260">' if slug in LOGO else ''}<h2 id="about">About {g['name']}</h2>
+      {f'<img class="glogo" src="{LOGO[slug]}" alt="{e(g["name"])} logo" width="480" height="236">' if slug in LOGO else ''}<h2 id="about">About {g['name']}</h2>
       <p class="sub">{g['sub']}</p>
       <p>{g['lead']}</p>
       <h2 id="how-to-play">How to play</h2>
