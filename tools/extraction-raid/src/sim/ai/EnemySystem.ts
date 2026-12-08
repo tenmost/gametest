@@ -233,7 +233,7 @@ export class EnemySystem {
       const e = this.add(newId(), g.kind, p, 'factory', route.length > 1 ? route : [p], hall);
       e.tag = dg.guardTag; e.name = g.kind === 'bandit' ? 'Factory guard' : 'Factory worker';
     }
-    const e = this.add(newId(), 'miniboss', at(f.boss.x, f.boss.z), 'factory', [], boss);
+    const e = this.add(newId(), 'miniboss', at(f.boss.x, f.boss.z), 'factory', [], hall); void boss;
     e.name = 'The Foreman'; e.tag = dg.bossTag;
     // v1.164.0: his own exclusive set — he fights with the hammer and wears the armour + helmet; the SAME rolled
     // items drop (hammer always, armour/helmet by FOREMAN_DROPS chance). Nothing else ever generates them.

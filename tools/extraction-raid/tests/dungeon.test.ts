@@ -104,7 +104,7 @@ const atEntrance = (w: World, id: number) => { const p = w.players.get(id)!; p.p
   ok(unreach.length === 0, `every enemy + loot crate can be reached from the spawn${unreach.length ? ': ' + unreach.map((u) => u[0]).join(',') : ''}`);
   // the boss stays in his room
   const br = fm.territories.foreman.rect!;
-  ok(boss[0].pos.x > br.min.x && boss[0].pos.x < br.max.x && boss[0].pos.z > br.min.z && boss[0].pos.z < br.max.z, 'The Foreman starts in his furnace room');
+  ok(Math.hypot(boss[0].pos.x - 0.5, boss[0].pos.z - 4.6) < 2 && !(boss[0].pos.x > br.min.x && boss[0].pos.x < br.max.x && boss[0].pos.z > br.min.z && boss[0].pos.z < br.max.z), 'The Foreman starts in the middle of the hall, not in his furnace room (v1.184.2)');
   ok(w.breakables.length === 6 && w.breakables.filter((b) => b.tone === 'red').length === 3, '6 loot crates/barrels (3 red)');
   ok(w.raidTimeLeft === 600 || true, 'timer (set by the session)');
   // clear: guards then the boss

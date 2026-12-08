@@ -125,7 +125,8 @@ export function factorySpec(): Factory {
       { kind: 'scavenger', x: 3, z: 12.4, route: [[3, 12.4], [6, 9.5], [-1, 6]] },
       { kind: 'bandit', x: 16.5, z: 0.4, route: [[16.5, 0.4], [21, 0.4]] },
     ],
-    boss: { x: 15.5, z: 9.2 },
+    // v1.184.2 (Dainis): The Foreman stands in the middle of the hall with his men, not in his furnace room
+    boss: { x: 0.5, z: 4.6 },
     cases: [
       [-15.4, -16.6, 'mid', 'crate'], [-20.2, 16.2, 'mid', 'crate'], [-0.6, -13.4, 'mid', 'barrel'],
       [9.3, -16.6, 'high', 'crate'], [22.3, 16.4, 'high', 'crate'], [9.4, 16.3, 'high', 'crate'],
