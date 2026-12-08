@@ -639,7 +639,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (touch.sprintLocked) chips.push(['sprint', 'Sprint lock']);
     else if (input.sprint && Math.hypot(me.vel.x, me.vel.z) > 5) chips.push(['sprint', 'Sprinting']);
     if (input.aim && weapon) chips.push(['', 'Aiming']);
-    if (world.count(me, 'bunker_key')) chips.push(['key', 'Bunker key']);
+    if (world.count(me, 'bunker_key')) chips.push(['key', 'Extraction key']);
     hud.setStatus(chips);
     touch.setReload(world.canReload(me));
     touch.setAimAvailable(!!weapon);

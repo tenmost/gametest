@@ -211,7 +211,7 @@ export class Lobby {
           <button class="ib lb-tostash" data-sec="stash">Open stash</button>
           <details class="lb-rules"><summary>ⓘ Raid rules</summary><ul class="lb-info">
             ${info('⏱', `${Math.round(RAID.duration / 60)} min raid · spawn north or south, extract on the opposite side.`)}
-            ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · bunkers need a key (${bu.countdown} s).`)}
+            ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · the tunnel exit opens at once with an extraction key (${bu.countdown} s).`)}
             ${info('⚠', 'Everything you carry in is lost if you die.', 'warn')}
           </ul></details>
         </div>

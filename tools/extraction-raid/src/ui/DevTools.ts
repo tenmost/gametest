@@ -14,7 +14,7 @@ export class DevTools {
       <button data-d="dmg">−20 HP <kbd>K</kbd></button>
       <button data-d="kill">Kill me</button>
       <button data-d="kit">Give test kit <kbd>G</kbd></button>
-      <button data-d="key">Give bunker key</button>
+      <button data-d="key">Give extraction key</button>
       <button data-d="skip">Raid clock +5 min <kbd>T</kbd></button>
       <button data-d="tp">Teleport to my exits <kbd>Y</kbd></button>
       <button data-d="fill">Fill backpack</button>

@@ -21,7 +21,7 @@ const at = (x: number, z: number) => { const w = quiet(); const p = w.addPlayer(
 const hit = (a: any, b: any) => a.max.x > b.min.x + 0.01 && a.min.x < b.max.x - 0.01 && a.max.z > b.min.z + 0.01 && a.min.z < b.max.z - 0.01 && a.max.y > b.min.y + 0.01 && a.min.y < b.max.y - 0.01;
 
 // ---- C is deleted, and the block walls / roofs / red cover blocks around the exits are gone
-ok(!map.extracts.some((e) => e.id === 'C') && map.extracts.every((e) => e.type === 'bunker'), 'extraction C is deleted (B, D left: both need a bunker key)');
+ok(!map.extracts.some((e) => e.id === 'C') && map.extracts.filter((e) => e.type === 'bunker').length === 2, 'extraction C is deleted (B, D left at the tunnel, need a key; E is the free east-road exit)');
 ok(!map.boxes.some((b) => b.kind === 'extractWall' || b.kind === 'bunker'), 'no extraction walls or bunker roofs');
 ok(!map.boxes.some((b) => b.kind === 'shipping' && (Math.abs(b.min.z) > 40 || Math.abs(b.min.x) > 30)), 'no red cover blocks outside the warehouse');
 

@@ -151,8 +151,8 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
   gold_bar: def({ id: 'gold_bar', name: 'Gold bar', short: 'AU', category: 'valuable', maxStack: 1, color: '#f0c419', shape: 'box', rarity: 'legendary',
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
-  bunker_key: def({ id: 'bunker_key', name: 'Bunker key', short: 'KEY', category: 'key', maxStack: 1, color: '#e0b44a', shape: 'gem', rarity: 'rare',
-    description: 'Opens the emergency bunker extractions (B and D). Used up only when you extract successfully. Found in storage boxes.' }),
+  bunker_key: def({ id: 'bunker_key', name: 'Extraction key', short: 'KEY', category: 'key', maxStack: 1, color: '#e0b44a', shape: 'gem', rarity: 'rare',
+    description: 'Opens the tunnel extraction at the end of the west road. Used up only when you extract successfully. Found in crates.' }),
   // Dungeon clues (v1.162.0): one per raid at most, kept only during the raid (not taken home), used up by the transfer.
   factory_note: def({ id: 'factory_note', name: 'Factory Access Note', short: 'NOTE', category: 'key', maxStack: 1, color: '#f1e6c8', shape: 'note', rarity: 'epic',
     description: 'A crumpled page with a hand-drawn map. Keep it in your backpack: the hidden factory entrance shows on your minimap.' }),

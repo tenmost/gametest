@@ -15,7 +15,7 @@ const map = buildRaidMap();
 
 // ---------- Map structure ----------
 ok(map.spawns.length === 6 && map.spawns.filter((s) => s.side === 'north').length === 3, '6 spawns: 3 north, 3 south');
-ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Bnb,Dsb', 'B north, D south, both bunker exits (A deleted for the military outpost, C for the construction site)');
+ok(map.extracts.map((e) => `${e.id}${e.side[0]}${e.type[0]}`).join() === 'Bnb,Dsb,Eas', 'B north, D south (key exits at the tunnel), E free standard exit for everyone (v1.174.0)');
 ok(!map.boxes.some((b) => b.kind === 'extractWall' || b.kind === 'bunker' || b.kind === 'shipping' && Math.abs(b.min.z) > 55), 'no block walls, roofs or red cover blocks round the exits (v1.123.0, Dainis)');
 ok(map.spawns.every((s) => isFree(s.pos, 0.3, 1.8, map.boxes)), 'spawns not inside geometry');
 // No direct line of sight between any two spawns (eye height, solid boxes only).
@@ -57,7 +57,7 @@ for (const e of map.extracts) ok(isFree({ x: e.min.x + 2, y: 0, z: e.min.z + 2 }
   for (const p of w.players.values()) {
     const ids = w.allowedExtracts(p).map((e) => e.id).join('');
     const side = w.spawnOf(p).side;
-    ok(side === 'north' ? ids === 'D' : ids === 'B', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
+    ok(side === 'north' ? ids === 'DE' : ids === 'BE', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
   }
 }
 

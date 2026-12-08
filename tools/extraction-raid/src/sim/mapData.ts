@@ -31,7 +31,8 @@ export interface SpawnPoint { slot: number; name: string; side: Side; pos: V3; y
 export interface ExtractPoint {
   id: string; // 'A' | 'B' | 'C' | 'D'
   type: 'standard' | 'bunker'; // looked up in EXTRACT_TYPES (config) for timing + requirements
-  side: Side;
+  /** spawns on this side may NOT use it; 'any' = open to everyone (v1.174.0) */
+  side: Side | 'any';
   min: V3; max: V3; // rectangular zone (y range = standing room)
   /** not drawn in the world (no floor, no posts); still on the minimap */
   hidden?: boolean;
@@ -465,6 +466,10 @@ export function buildRaidMap(): MapData {
   // v1.148.0 (Dainis): D is no longer in the south field (the crashed helicopter lies there) — it is the SAME spot in
   // front of the tunnel, for the north spawns, still a bunker-key exit, and not drawn (walk to the tunnel and wait).
   extracts.push({ id: 'D', type: 'bunker', side: 'south', min: v3(-W / 2 + 0.6, 0, -2.6), max: v3(-W / 2 + 11, 3, 7.2), hidden: true });
+  // v1.174.0 (Dainis: "make a free exit at the end of a road that leads to the city"): E = standard exit (no key, opens
+  // after 5 min) for EVERY spawn, on the south lane of the east road where it leaves for the city; the wreck on the north
+  // lane is cover while you wait. Halfway between the north and south spawns, so it is fair to both sides.
+  extracts.push({ id: 'E', type: 'standard', side: 'any', min: v3(W / 2 - 7.4, 0, -2.2), max: v3(W / 2 - 0.6, 3, 2.5) });
 
   const roads: Road[] = [district.road.centre, ...district.road.branches].map((pts) => ({ pts, width: district.road.width }));
 

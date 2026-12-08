@@ -18,7 +18,7 @@ const hit = (a: { min: any; max: any }, b: { min: any; max: any }, m = 0.01) => 
   ok(D.min.x === B.min.x && D.max.x === B.max.x && D.min.z === B.min.z && D.max.z === B.max.z, 'D is the same spot as B (in front of the tunnel)');
   ok(map.extracts.every((e) => e.min.z > -40), 'no exit left in the south field');
   const w = new World(map, 5), n = w.addPlayer(1, map.spawns.find((s) => s.side === 'north')!.slot), s = w.addPlayer(2, map.spawns.find((s) => s.side === 'south')!.slot);
-  ok(w.allowedExtracts(n).map((e) => e.id).join() === 'D' && w.allowedExtracts(s).map((e) => e.id).join() === 'B', 'north → D, south → B (both at the tunnel)');
+  ok(w.allowedExtracts(n).map((e) => e.id).join() === 'D,E' && w.allowedExtracts(s).map((e) => e.id).join() === 'B,E', 'north → D, south → B (both at the tunnel), everyone → E');
 }
 
 // ---- the wreck: inside its field, clear of the court, shelter, paths' ends and spawns; sits in the ground

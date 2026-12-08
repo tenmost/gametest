@@ -1,6 +1,17 @@
 {
-  "current": "1.173.0",
+  "current": "1.174.0",
   "releases": [
+    {
+      "v": "1.174.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Free exit + extraction key",
+      "new": [
+        "New free exit E at the end of the east road, where it leaves for the city \u2014 no key needed, everyone can use it, opens after 5 minutes (15 s to get out)",
+        "The Bunker key is now called the Extraction key: it opens the tunnel exit at the end of the west road straight away"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.173.0",
       "game": "extraction-raid",

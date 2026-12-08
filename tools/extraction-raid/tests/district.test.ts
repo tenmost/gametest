@@ -61,7 +61,7 @@ const cut = props.filter((p) => solid.some((s) => hit(p, s)));
 ok(cut.length === 0, `no prop cuts into a wall / extraction / spawn shield (${cut.length})`);
 const garCut = G.boxes.filter((b) => solid.some((s) => hit(b, s)) || props.some((s) => hit(b, s)) || C.boxes.some((s) => hit(b, s)));
 ok(garCut.length === 0, `the repair garage (${G.boxes.length} boxes) touches nothing else on the map (${garCut.length})`);
-ok(G.boxes.every((b) => b.max.x < map.size.w / 2 - 1 && b.min.z > -map.size.d / 2 + 5) && !G.boxes.some((b) => map.extracts.some((e) => b.max.x > e.min.x - 6 && b.min.x < e.max.x + 6 && b.max.z > e.min.z - 6 && b.min.z < e.max.z + 6)), 'the garage stays inside the map and away from the extraction');
+ok(G.boxes.every((b) => b.max.x < map.size.w / 2 - 1 && b.min.z > -map.size.d / 2 + 5) && !G.boxes.some((b) => map.extracts.some((e) => e.type === 'bunker' && b.max.x > e.min.x - 6 && b.min.x < e.max.x + 6 && b.max.z > e.min.z - 6 && b.min.z < e.max.z + 6)), 'the garage stays inside the map and away from the extraction');
 ok(!G.boxes.some((b) => [...D.road.rects, ...D.walks].some((r) => b.max.x > r[0] && b.min.x < r[2] && b.max.z > r[1] && b.min.z < r[3])), 'the garage does not touch the road or the pavements');
 const crashCut = C.boxes.filter((b) => solid.some((s) => hit(b, s)) || props.some((s) => hit(b, s)));
 ok(crashCut.length === 0, `the UFO crash site (${C.boxes.length} boxes) touches nothing else on the map (${crashCut.length})`);
@@ -89,7 +89,7 @@ const W = new World(map, 5), nav = W.ai.nav;
 const door = { x: doorX, y: 0, z: w.min.z - 3 };
 const spots: [string, { x: number; y: number; z: number }][] = [
   ...map.spawns.map((s) => [s.name, nav.nearestWalkable(s.pos.x, s.pos.z, 6)!] as [string, any]),
-  ['west road', nav.nearestWalkable(-map.size.w / 2 + 20, 2.3, 6)!] /* the exit B zone + AI margin covers the road end */, ['east road', nav.nearestWalkable(map.size.w / 2 - 4, 2.3, 6)!],
+  ['west road', nav.nearestWalkable(-map.size.w / 2 + 20, 2.3, 6)!] /* the exit B zone + AI margin covers the road end */, ['east road', nav.nearestWalkable(map.size.w / 2 - 20, 2.3, 6)!] /* exit E + AI margin covers the east road end (v1.174.0) */,
   ['car park', nav.nearestWalkable(doorX - 20, (D.lot[1] + D.lot[3]) / 2, 6)!],
 ];
 const bad = spots.filter(([, p]) => !p || !nav.connected(door, p)).map(([n]) => n);

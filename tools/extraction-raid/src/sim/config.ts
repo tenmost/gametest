@@ -73,8 +73,8 @@ export const RAID = {
 export const EXTRACT_TYPES: Record<'standard' | 'bunker', import('./extraction').ExtractType> = {
   standard: { label: 'Standard', opensAt: 5 * 60, countdown: 15, requirements: [] },
   bunker: {
-    label: 'Emergency bunker', opensAt: 0, countdown: 10,
-    requirements: [{ type: 'item', item: 'bunker_key', qty: 1, consume: true, label: 'Bunker key' }],
+    label: 'Tunnel (key)', opensAt: 0, countdown: 10,
+    requirements: [{ type: 'item', item: 'bunker_key', qty: 1, consume: true, label: 'Extraction key' }],
   },
 };
 
