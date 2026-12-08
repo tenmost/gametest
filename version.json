@@ -1,6 +1,16 @@
 {
-  "current": "1.170.2",
+  "current": "1.170.3",
   "releases": [
+    {
+      "v": "1.170.3",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Bigger, clearer lobby text",
+      "new": [
+        "Small text in the lobby is bigger and brighter, so labels, notes and slot names are easier to read."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.170.2",
       "game": "extraction-raid",
