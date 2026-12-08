@@ -20,6 +20,7 @@ declare const BABYLON: any;
 /** Main warehouse props in the cartoon kit: yellow racks with teal beams, painted crates (Warehouse 1/2 = blue + orange, plain wood). */
 const WH_RACK = { up: [1.3, 1.0, 0.34] as V, beam: [0.34, 0.86, 0.9] as V };
 const WH_CRATES: V[] = [[0.98, 0.78, 1.1], [0.64, 0.88, 1.1], [0.8, 1.04, 0.62], [1.08, 0.98, 0.82], [0.7, 1.02, 1.0]]; // no red / yellow (= breakable)
+const WH_CRATES_OUT: V[] = [[0.64, 0.88, 1.1], [0.8, 1.04, 0.62], [0.7, 1.02, 1.0]]; // outside in sunlight the pink tone reads as red
 
 type V3 = [number, number, number];
 type Mat = 'concrete' | 'floor' | 'container' | 'metal' | 'crate' | 'shelf' | 'pillar' | 'cardboard' | 'decal' | 'glow' | 'halo';
@@ -1083,7 +1084,21 @@ export class WarehouseView {
       return k;
     };
     for (const r of P.racks) kitFor(this.cells.cellOf({ x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2 })).rack(r, WH_RACK);
-    for (const [ci, c] of P.crates.entries()) kitFor(this.cells.cellOf({ x: c.x, z: c.z })).crate(c, ci, WH_CRATES);
+    for (const [ci, c] of P.crates.entries()) { const cell = this.cells.cellOf({ x: c.x, z: c.z }); kitFor(cell).crate(c, ci, cell === 'out' ? WH_CRATES_OUT : WH_CRATES); }
+    // v1.185.0: the wall units of the two roof routes (outside the walls = cell 'out'): painted body + 2 brackets to the wall
+    const UC: Record<string, [number, number, number]> = { ac: [0.86, 0.9, 0.92], vent: [0.42, 0.72, 0.78], box: [0.95, 0.68, 0.3], cab: [0.6, 0.64, 0.7] };
+    for (const u of P.units ?? []) {
+      const k = kitFor('out'), col = UC[u.kind], dk: [number, number, number] = [0.28, 0.3, 0.33];
+      k.bbox('flat', u.x0, u.y0, u.z0, u.x1, u.y1, u.z1, col, 0.05, false);
+      const fx = u.dir < 0 ? u.x0 - 0.012 : u.x1 + 0.012, gx = u.dir < 0 ? u.x0 - 0.02 : u.x1; // grille / door on the outer face
+      if (u.kind === 'ac') k.band('flat', (u.x0 + u.x1) / 2, (u.z0 + u.z1) / 2, u.y1, 0.26, u.y1 + 0.03, 0.26, 10, [0.3, 0.32, 0.36]);
+      k.bbox('flat', Math.min(fx, gx), u.y0 + 0.12, u.z0 + 0.14, Math.max(fx, gx) + 0.02, u.y1 - 0.12, u.z1 - 0.14, u.kind === 'box' ? [1, 0.82, 0.4] : dk, 0.01, false);
+      for (const z of [u.z0 + 0.16, u.z1 - 0.24]) { // L-brackets: arm under the unit + strut back to the wall
+        const w0 = u.wall, w1 = u.dir < 0 ? u.x0 + 0.08 : u.x1 - 0.08;
+        k.bbox('flat', Math.min(w0, w1), u.y0 - 0.07, z, Math.max(w0, w1), u.y0 - 0.005, z + 0.08, dk, 0.012);
+        k.beam('flat', [u.wall, u.y0 - 0.62, z + 0.04], [(u.wall + w1) / 2, u.y0 - 0.07, z + 0.04], 0.06, 0.06, dk, [0, 0, 1]);
+      }
+    }
     for (const [cell, k] of byCell) for (const m of toonMeshes(this.scene, k.bufs, this.q, undefined, `wh_${cell}_toon_`)) {
       m.isPickable = false; this.meshes[cell].push(m); this.stats.triangles += m.getTotalIndices() / 3;
     }

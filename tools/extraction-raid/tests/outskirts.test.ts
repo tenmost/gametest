@@ -119,7 +119,7 @@ ok(huge.filter((r) => !r.r).every((r) => rockRadii(r)[1] * 0.92 >= 1.8), `huge r
     return V.rocks.some((r) => r.r && Math.abs(r.x - c.x) < 4 && Math.abs(r.z - c.z) < 2) || V.walls.some((sw) => Math.abs(sw.x - c.x) < 0.5 && sw.z0 <= w.min.z + 0.01 && sw.z1 >= w.max.z - 0.01);
   });
   ok(walls.length === 10 && dressed.length === 10, `the 10 spawn walls (${walls.length}) are dressed as boulders / stone walls with a hut (${dressed.length})`);
-  ok(V.huts.length === 4 && V.huts.every((h) => map.containers.some((c) => Math.hypot(c.pos.x - h.crate[0], c.pos.z - h.crate[1]) < 0.01) && map.lootPoints.some((l) => Math.hypot(l.pos.x - h.ammo[0], l.pos.z - h.ammo[1]) < 0.01)), `4 wall huts, each with a crate + ammo inside (${V.huts.length})`);
+  ok(V.huts.length === 4 && V.huts.every((h) => !map.containers.some((c) => Math.hypot(c.pos.x - h.crate[0], c.pos.z - h.crate[1]) < 0.01) && map.lootPoints.some((l) => Math.hypot(l.pos.x - h.ammo[0], l.pos.z - h.ammo[1]) < 0.01)), `4 wall huts, each with ammo inside (no loot box since v1.185.0) (${V.huts.length})`);
   ok(!map.boxes.some((b) => b.kind === 'berm' && Math.abs((b.min.z + b.max.z) / 2) > 70), 'no grey concrete spawn walls left');
 }
 void tubeBoxes;

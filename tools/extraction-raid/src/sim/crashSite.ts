@@ -8,6 +8,8 @@ import type { Box } from './mapData';
 import { type DProp, type DVehicle, type R2, propBoxes, vehicleBoxes } from './district';
 import { buildFbiCamp, type FbiCamp } from './fbiCamp';
 
+/** Thickness of the canopy slab (drawn and solid). */
+export const CANOPY_TH = 0.75;
 export interface ShopClimb {
   cases: { x: number; z: number; w: number; l: number; h: number; y: number }[];
   crates: { x: number; z: number; s: number; y: number }[];
@@ -143,6 +145,9 @@ export function buildCrashSite(hw: number): CrashSite {
     boxes.push(B(I.table.x - I.table.w / 2, 0, I.table.z - I.table.l / 2, I.table.x + I.table.w / 2, 0.76, I.table.z + I.table.l / 2));
     for (const b of I.boxes) boxes.push(B(b.x - b.s / 2, 0, b.z - b.s / 2, b.x + b.s / 2, b.s, b.z + b.s / 2)); }
   for (const [x, z] of canopy.pillars) boxes.push(B(x - 0.28, 0, z - 0.28, x + 0.28, canopy.y, z + 0.28));
+  // v1.185.0 (Dainis: "I can jump on the canopy but fall through"): the intact canopy is solid — its drawn slab is
+  // 0.75 m thick (render/district/layout.ts), so you can run around on top of it
+  boxes.push(B(canopy.x0, canopy.y, canopy.z0, canopy.breakX, canopy.y + CANOPY_TH, canopy.z1));
   for (const p of pumps) boxes.push(B(p.x - 0.42, 0, p.z - 0.26, p.x + 0.42, p.broken ? 1.0 : 1.75, p.z + 0.26));
   // the saucer: stepped boxes under its tilted disc (low on the west where it dug in)
   for (const [x0, x1, h] of [[65.6, 67.8, 1.2], [67.8, 70.5, 2.6], [70.5, 73.5, 4.2], [73.5, 77.8, 5.6]] as [number, number, number][])

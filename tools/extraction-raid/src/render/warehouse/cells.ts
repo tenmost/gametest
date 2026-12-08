@@ -26,6 +26,7 @@ export class WarehouseCells {
   cellOf(p: P): Cell {
     const Z = this.Z;
     if (!inR(this.inner, p)) return 'out';
+    if (((p as { y?: number }).y ?? 0) > Z.warehouse.max.y + 0.2) return 'out'; // up on the roof
     if (p.z < Z.shop.max.z + 0.15) return 'shop';
     if (inR(Z.ramp, p, 0.05)) return 'ramp';
     if (inR(Z.tunnel, p)) return 'tunnel';

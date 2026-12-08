@@ -84,7 +84,7 @@ for (const seed of [1, 2, 3]) {
   ok(es.length === 3 && es.every((e) => e.kind === 'scavenger' && map.spawns.every((s) => Math.hypot(s.pos.x - e.pos.x, s.pos.z - e.pos.z) >= 35)), `seed ${seed}: 3 scavengers in the site, none near a spawn`);
 }
 const inSite = (x: number, z: number) => x > -80.4 && x < -30 && z > -75.5 && z < -47.5 && !(x > -47.5 && z > -59.5);
-ok(map.containers.filter((c) => inSite(c.pos.x, c.pos.z)).length === 5 && map.lootPoints.filter((l) => inSite(l.pos.x, l.pos.z)).length === 5, '5 crates/barrels + 5 ammo spots in the site');
+ok(map.containers.filter((c) => inSite(c.pos.x, c.pos.z)).length === 7 && map.lootPoints.filter((l) => inSite(l.pos.x, l.pos.z)).length === 5, '7 crates/barrels + 5 ammo spots in the site');
 
 // ---- roads: every area has asphalt up to its gate, pavements never lie on asphalt, the network is connected
 const asphalt = [...D.road.rects, ...D.road.entries, D.lot];

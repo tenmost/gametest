@@ -88,3 +88,55 @@ function route(start: [number, number], pts: [number, number, number][]) {
   ok(!!red && red.tone === 'red', 'red crate on the hall roof platform');
   ok(map.lootPoints.some((l) => Math.abs(l.pos.y - R.office[1]) < 0.01 && l.pos.x > 76), 'loot spot on the office roof');
 }
+
+// ---------- v1.185.0: main warehouse roof — two routes, west + east wall
+{
+  const Wz = map.zones.warehouse, RY = Wz.max.y + 0.35, U = map.whProps!.units;
+  const side = (dir: number) => U.filter((u) => u.dir === dir).sort((a, b) => a.y0 - b.y0);
+  for (const dir of [-1, 1]) {
+    const us = side(dir), wall = us[0].wall, ux = (us[0].x0 + us[0].x1) / 2, z0 = us[0].z0 - 1.65;
+    const cx = wall + dir * 0.6, out = wall + dir * 3;
+    const steps: [number, number, number][] = [[cx, z0 - 0.1, 2], [cx, z0 + 1, 2], ...us.map((u): [number, number, number] => [ux, (u.z0 + u.z1) / 2, 2]), [wall - dir * 3, (us[5].z0 + us[5].z1) / 2, 2.5]];
+    const { p, ys } = route([out, z0 - 2], steps);
+    ok(ys[1] > 1.65 && us.every((u, i) => ys[i + 2] > u.y1 - 0.06), `${dir < 0 ? 'west' : 'east'}: crates → 6 wall units (${ys.slice(0, 8).join(' / ')})`);
+    ok(Math.abs(p.pos.y - RY) < 0.4 && (dir < 0 ? p.pos.x > Wz.min.x : p.pos.x < Wz.max.x), `${dir < 0 ? 'west' : 'east'}: onto the roof (y ${p.pos.y.toFixed(2)}, x ${p.pos.x.toFixed(1)})`);
+    const skip = route([out, z0 - 2], [[ux, (us[0].z0 + us[0].z1) / 2 + 0.6, 3], [ux, (us[1].z0 + us[1].z1) / 2, 3]]);
+    ok(skip.p.pos.y < 1, `${dir < 0 ? 'west' : 'east'}: without the crates the units are out of reach (y ${skip.p.pos.y.toFixed(2)})`);
+  }
+  ok(U.length === 12 && U.every((u) => u.y0 > PLAYER.height + 0.1), '12 wall units, all above head height');
+  // the roof is solid all over
+  const w = new World(map, 3); w.ai.enemies.length = 0; const p = w.addPlayer(1)!;
+  let solid = true;
+  for (const [x, z] of [[-15, -20], [0, 0], [15, 10], [-18, 12], [18, -24]]) {
+    p.pos = v3(x, RY + 1, z); p.prevPos = { ...p.pos }; p.vel = v3(0, 0, 0);
+    for (let t = 0; t < 1.2; t += SIM_DT) w.step(SIM_DT, new Map([[1, cmd(0, 0, 0)]]));
+    if (p.pos.y < RY - 0.6) solid = false;
+  }
+  ok(solid, 'warehouse roof solid all over');
+  ok(w.breakables.filter((b) => b.pos.y > Wz.max.y).length >= 3, 'loot boxes on the warehouse roof');
+}
+
+// ---------- v1.185.0: petrol station canopy is solid
+{
+  const c = map.crash!, cy = c.canopy.y + 0.75;
+  const w = new World(map, 3); w.ai.enemies.length = 0; const p = w.addPlayer(1)!;
+  const ys: number[] = [];
+  for (const [x, z] of [[57.5, 20.5], [62, 24], [64.5, 27.5], [58, 27.5]]) {
+    p.pos = v3(x, cy + 0.6, z); p.prevPos = { ...p.pos }; p.vel = v3(0, 0, 0);
+    for (let t = 0; t < 1.2; t += SIM_DT) w.step(SIM_DT, new Map([[1, cmd(0, 0, 0)]]));
+    ys.push(+p.pos.y.toFixed(2));
+  }
+  ok(ys.every((y) => Math.abs(y - cy) < 0.05), `canopy solid (${ys.join(' / ')})`);
+  ok(isFree(v3(60, 0.01, 23.5), PLAYER.radius, PLAYER.height, map.boxes), 'under the canopy you can still walk');
+  ok(w.breakables.some((b) => Math.abs(b.pos.y - cy) < 0.01 && b.tone === 'red'), 'red crate on the canopy');
+}
+
+// ---------- v1.185.0: no loot boxes loose in the open map
+{
+  const w = new World(map, 3), m = map;
+  const inA = (a: { min: { x: number; z: number }; max: { x: number; z: number } } | undefined, x: number, z: number, e = 2) => !!a && x > a.min.x - e && x < a.max.x + e && z > a.min.z - e && z < a.max.z + e;
+  const areas = [m.zones.warehouse, m.crash?.area, m.garage?.area, m.military?.area, m.construction?.area, m.heli?.area, m.depot?.area, m.depot2?.area];
+  const yards = [m.depot, m.depot2].filter(Boolean).map((d) => { const [x0, z0, x1, z1] = d!.yard as unknown as number[]; return { min: { x: x0, z: z0 }, max: { x: x1, z: z1 } }; });
+  const loose = w.breakables.filter((b) => ![...areas, ...yards].some((a) => inA(a as never, b.pos.x, b.pos.z)));
+  ok(loose.length === 0, `no loot boxes in the open (${loose.map((b) => `${b.pos.x.toFixed(0)}/${b.pos.z.toFixed(0)}`).join(' ')})`);
+}

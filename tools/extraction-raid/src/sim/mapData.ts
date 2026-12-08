@@ -2,7 +2,7 @@
 // Pure collision/gameplay data: the renderer builds meshes from it and a future server can load it unchanged.
 import { V3, v3 } from './math';
 import { isFree } from './physics';
-import { buildCrashSite, type CrashSite } from './crashSite';
+import { buildCrashSite, CANOPY_TH, type CrashSite } from './crashSite';
 import { buildConstruction, type Construction } from './construction';
 import { buildHeliCrash, type HeliCrash } from './heliCrash';
 import { buildPark } from './park';
@@ -13,7 +13,9 @@ import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
 /** Warehouse 2 = Warehouse 1 moved by this (yard x -37..-7.5, z 33..65). */
-export interface WhProps { racks: [number, number, number, number, number][]; crates: { x: number; z: number; s: number; y: number }[]; boxes: Box[] }
+/** Wall-mounted unit on brackets (v1.185.0 roof routes): AC unit, fan box, cable box or meter cabinet. `dir` = which way is out from the wall. */
+export interface WallUnit { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; kind: 'ac' | 'vent' | 'box' | 'cab'; wall: number; dir: number }
+export interface WhProps { racks: [number, number, number, number, number][]; crates: { x: number; z: number; s: number; y: number }[]; boxes: Box[]; units: WallUnit[] }
 export const DEPOT2_OFF = [41.5, 78] as const;
 import { buildDistrict, type District } from './district';
 
@@ -240,7 +242,7 @@ export function buildRaidMap(): MapData {
   //   winding corridors / containers ─ strip ─ tunnel door
   //   ════ solid divider (window only above the stair platform) ════
   //   shop / retail area (main entrance south, side entrances west + east)
-  const whProps: WhProps = { racks: [], crates: [], boxes: [] };
+  const whProps: WhProps = { racks: [], crates: [], boxes: [], units: [] };
   const WH = 7; // wall height = roof height: every inner wall is sealed to the roof
   const wx0 = X(127), wx1 = X(232), wz0 = Z(287), wz1 = Z(183); // ≈ 47 × 47 m
   const DIV = -6; // divider wall between the shop and the restricted zone
@@ -343,6 +345,28 @@ export function buildRaidMap(): MapData {
     }
     for (const c of whProps.crates.slice(nC)) { const r = box(c.x - c.s / 2, 0, c.z - c.s / 2, c.x + c.s / 2, c.s, c.z + c.s / 2, 'prop'); whProps.boxes.push(r); boxes.push(r); }
   }
+  // v1.185.0 (Dainis): two secret routes onto the roof, on the WEST and EAST sides. Like the petrol station: two
+  // crates (0.85, 1.7) and then six units hung on the wall, each 0.8 m higher than the last, ending under the eave —
+  // one jump from the top unit gets you onto the roof (7.35). Each unit hangs above head height, so it blocks nobody.
+  {
+    const nC = whProps.crates.length, kinds: WallUnit['kind'][] = ['ac', 'vent', 'box', 'ac', 'vent', 'cab'];
+    const route = (wallX: number, dir: number, z0: number) => {
+      const at = (d: number) => wallX + dir * d, cx = at(0.6);
+      whProps.crates.push({ x: cx, z: z0, s: 0.85, y: 0 }, { x: cx, z: z0 + 1, s: 0.85, y: 0 }, { x: cx, z: z0 + 1, s: 0.85, y: 0.85 });
+      [2.5, 3.3, 4.1, 4.9, 5.75, 6.55].forEach((top, i) => {
+        const za = z0 + 1.65 + i * 1.3;
+        whProps.units.push({ x0: Math.min(at(0.02), at(1.1)), x1: Math.max(at(0.02), at(1.1)), y0: top - 0.55, y1: top, z0: za, z1: za + 1, kind: kinds[i], wall: wallX, dir });
+      });
+    };
+    route(wx0 - 0.2, -1, 4.0); // west wall, rising north
+    route(wx1 + 0.2, 1, -26.4); // east wall, south of the side door, rising north
+    for (const c of whProps.crates.slice(nC)) { const r = box(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2, 'prop'); whProps.boxes.push(r); boxes.push(r); }
+    for (const u of whProps.units) { const r = box(u.x0, u.y0, u.z0, u.x1, u.y1, u.z1, 'prop'); whProps.boxes.push(r); boxes.push(r); }
+  }
+  // the roof itself (7.35, solid since day one) gets three loot boxes + two loot spots
+  for (const [x, z, t] of [[-17.5, -21.5, 'high'], [16.5, 12.0, 'high'], [0.5, -3.0, 'mid']] as [number, number, LootTier][]) addContainer(x, z, t, WH + 0.35, 'crate');
+  loot.push({ pos: v3(-6.0, WH + 0.35, 8.0), tier: 'mid' }, { pos: v3(9.0, WH + 0.35, -19.0), tier: 'mid' });
+
   for (const [x, z] of [[-19, -4], [-22, 10], [-18, 15], [-11, 15], [-7, 17.5], [-2, 17], [1, 14], [-12, 8], [-3, 6], [-12, -1], [-8, -4], [-1, 2.5], [5, -3], [12, -2.5], [17, -1], [22, -1]] as [number, number][])
     loot.push({ pos: v3(x, 0, z), tier: 'high' });
 
@@ -463,6 +487,8 @@ export function buildRaidMap(): MapData {
   for (const [x, z, y, tier, kind] of construction.cases) addContainer(x, z, tier, y, kind);
   for (const p of construction.loot) loot.push({ pos: p, tier: 'low' });
 
+
+
   // ---- Spawns: three north, three south, separated by berms and shielded --------------------
   const spawns: SpawnPoint[] = [];
   const sp: [string, Side, number, number][] = [['N1', 'north', 35, 32], ['N2', 'north', 180, 32], ['N3', 'north', 325, 32],
@@ -566,18 +592,46 @@ export function buildRaidMap(): MapData {
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number])],
   });
   boxes.push(...vegetation.boxes);
-  // v1.154.0 (Dainis: "more loot boxes"): crates/barrels dotted round the open map — only where they stand free
-  for (const [x, z, k, t] of [[9.0, 25.0, 'crate', 'mid'], [27.0, -66.0, 'barrel', 'low'], [-19.4, -74.6, 'crate', 'low'], [64.0, -65.6, 'crate', 'mid'],
-    [-14.5, 24.0, 'barrel', 'low'], [30.5, 57.5, 'crate', 'low'], [44.0, -60.5, 'barrel', 'low'], [-2.0, -61.5, 'crate', 'low'], [-36.0, 28.0, 'crate', 'mid'],
-    [38.5, -14.0, 'barrel', 'low'], [-38.0, -30.0, 'crate', 'low'], [14.0, 49.0, 'barrel', 'mid']] as [number, number, 'crate' | 'barrel', LootTier][]) {
-    const okAt = (x: number, z: number) => ![...district.road.rects, ...district.road.entries, ...district.walks, district.lot].some((q) => x > q[0] - 1 && x < q[2] + 1 && z > q[1] - 1 && z < q[3] + 1)
-      && !PATHS.some((pa) => pa.pts.some((a, i) => { const b = pa.pts[i + 1]; if (!b) return false; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
-        return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < pa.w / 2 + 1.1; }))
-      && isFree(v3(x, 0.02, z), 0.85, 1.2, boxes) && !extracts.some((e) => x > e.min.x - 4 && x < e.max.x + 4 && z > e.min.z - 4 && z < e.max.z + 4);
-    const spot = [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2], [3.2, 0], [-3.2, 0], [0, 3.2], [0, -3.2]].find(([dx, dz]) => okAt(x + dx, z + dz));
-    if (spot) addContainer(x + spot[0], z + spot[1], t, 0, k);
-  }
-  for (const h of vegetation.huts) { addContainer(h.crate[0], h.crate[1], 'mid', 0, 'crate'); lootPoints.push({ pos: v3(h.ammo[0], 0, h.ammo[1]), tier: 'low' }); } // v1.154.0 wall huts
+  // ---- v1.185.0 (Dainis: "the loot boxes are too exposed, in random places — put them where the guards are and
+  // on the roofs"): the boxes that stood loose round the open map are gone; these go into the guarded areas instead.
+  {
+    const ar = (a: { min: { x: number; z: number }; max: { x: number; z: number } }): [number, number, number, number] => [a.min.x, a.min.z, a.max.x, a.max.z];
+    const near = (x: number, z: number, r: number) => containers.some((c) => Math.hypot(c.pos.x - x, c.pos.z - z) < r);
+    const guarded = (rects: [number, number, number, number][], n: number, tier: LootTier, avoid: [number, number, number][] = []) => {
+      const cand: [number, number][] = [];
+      for (const [x0, z0, x1, z1] of rects) for (let x = x0 + 1.5; x <= x1 - 1.5; x += 1.25) for (let z = z0 + 1.5; z <= z1 - 1.5; z += 1.25) {
+        if (avoid.some(([ax, az, r]) => Math.hypot(ax - x, az - z) < r) || near(x, z, 3)) continue;
+        if (extracts.some((e) => x > e.min.x - 4 && x < e.max.x + 4 && z > e.min.z - 4 && z < e.max.z + 4)) continue;
+        if (isFree(v3(x, 0.02, z), 1.6, 1.3, boxes)) cand.push([x, z]); // 1.6 m clear round it: it never closes a lane
+      }
+      for (let k = 0; k < n && cand.length; k++) { // the spot farthest from every other loot box, so they spread out
+        let best = 0, bd = -1;
+        cand.forEach(([x, z], i) => { const d = Math.min(...containers.map((c) => Math.hypot(c.pos.x - x, c.pos.z - z))); if (d > bd) { bd = d; best = i; } });
+        const [x, z] = cand.splice(best, 1)[0];
+        addContainer(x, z, tier, 0, k % 2 ? 'barrel' : 'crate');
+      }
+    };
+    guarded([ar(military.area)], 2, 'mid');
+    guarded([ar(garage.area)], 1, 'mid');
+    addContainer(78.6, -23.9, 'mid', garage.roofs.office[1], 'crate'); // garage office roof
+    guarded([ar(crash.area)], 1, 'mid', [...crash.fires.map((f): [number, number, number] => [f.x, f.z, f.r + 2.5])]);
+    addContainer(60.6, 23.8, 'high', crash.canopy.y + CANOPY_TH, 'crate'); // red crate on the petrol station canopy
+    loot.push({ pos: v3(57.4, crash.canopy.y + CANOPY_TH, 20.6), tier: 'mid' });
+    guarded(construction.yard, 1, 'mid');
+    { // second box on the first floor: a free spot on the slab, away from the stair hole, the dungeon entrance and the other box
+      const B = construction.building, y = B.floor1, [hx0, hz0, hx1, hz1] = B.hole;
+      let best: [number, number] | null = null, bd = -1;
+      for (let x = B.x0 + 1.2; x <= B.x1 - 1.2; x += 0.5) for (let z = B.z0 + 1.2; z <= B.z1 - 1.2; z += 0.5) {
+        if (x > hx0 - 1.5 && x < hx1 + 1.5 && z > hz0 - 1.5 && z < hz1 + 1.5) continue;
+        if (x > -77.5 && x < -72.4 && z > -72.2 && z < -65.3) continue;
+        if (!isFree(v3(x, y + 0.02, z), 1.0, 1.2, boxes)) continue;
+        const d = Math.min(...containers.map((c) => Math.hypot(c.pos.x - x, c.pos.z - z, (c.pos.y - y) * 3)));
+        if (d > bd) { bd = d; best = [x, z]; }
+      }
+      if (best) addContainer(best[0], best[1], 'mid', y, 'crate');
+    }
+  }  // v1.185.0: the v1.154.0 boxes dotted round the open map are gone (they moved to the guarded areas + roofs)
+  for (const h of vegetation.huts) { lootPoints.push({ pos: v3(h.ammo[0], 0, h.ammo[1]), tier: 'low' }); } // v1.154.0 wall huts
 
   // ---- Abandoned-city clutter (v1.139.0): cover groups, litter, ivy + moss on every building
   const hq = military.hq as { x0: number; z0: number; x1: number; z1: number }, gh = garage.hall, go = garage.office, cs = crash.shop;
