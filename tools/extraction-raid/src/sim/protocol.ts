@@ -38,6 +38,7 @@ export type SimEvent =
   | { type: 'useStarted'; player: number; def: string; duration: number }
   | { type: 'useCancelled'; player: number; reason: string }
   | { type: 'healed'; player: number; amount: number }
+  | { type: 'repaired'; player: number; def: string }
   | { type: 'hurt'; player: number; damage: number }
   // Extraction events go only to the player concerned (never broadcast).
   | { type: 'extractStarted'; player: number; extract: string; duration: number }

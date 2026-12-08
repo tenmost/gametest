@@ -4,7 +4,7 @@ import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_MIX, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
-import { applyArmor, moveMultiplier, type DamageKind, type HitZone } from './armor';
+import { applyArmor, durabilityOf, moveMultiplier, type DamageKind, type HitZone } from './armor';
 import { EnemySystem } from './ai/EnemySystem';
 import { NOISE, BOLAS_ATTACK } from './ai/enemyConfig';
 import { ExtractInfo, consumeRequirements, insideZone, requirementsMet } from './extraction';
@@ -116,9 +116,12 @@ export class World {
     for (const b of this.breakables) {
       b.items = b.items.map((st) => (isArmor(st) && r.next() < M.crateArmorCut ? { def: 'scrap', qty: r.int(1, 3) } : st));
       if (r.next() < M.crateScrap) b.items.push({ def: 'scrap', qty: r.int(1, 3) });
-      if (r.next() < M.crateRepair[b.tone]) b.items.push({ def: 'repair_kit', qty: 1 });
       if (r.next() < M.crateAmmo) b.items.push(r.next() < 0.5 ? { def: 'arrows', qty: r.int(6, 12) } : { def: 'stones', qty: r.int(8, 14) });
     }
+    // Repair kits (v1.199.0): rare on purpose — one per boss, one per dungeon, 1–2 on the whole main map.
+    const kitCrates = r.shuffle(this.breakables.filter((c) => !c.broken));
+    const nMap = this.map.dungeon ? M.dungeonRepair : r.int(M.mapRepair[0], M.mapRepair[1]);
+    for (const c of kitCrates.slice(0, nMap)) c.items.push({ def: 'repair_kit', qty: 1 });
     for (const l of this.map.lootPoints) if (r.next() < M.spotScrap) {
       const st: ItemStack = { def: 'scrap', qty: r.int(1, 2) };
       this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: { x: l.pos.x, y: l.pos.y, z: l.pos.z + 0.3 }, item: st });
@@ -132,7 +135,7 @@ export class World {
         if (boss) return gear === 1 || r.next() >= M.bossExtraCut;
         return !isArmor(st) || r.next() >= M.enemyArmorCut;
       });
-      if (r.next() < (M.enemyRepair[e.kind] ?? 0)) e.loot.push({ def: 'repair_kit', qty: 1 });
+      if (boss) e.loot.push({ def: 'repair_kit', qty: M.bossRepair });
     }
   }
 
@@ -418,6 +421,7 @@ export class World {
       return this.startBandage(p);
     }
     if (d.use === 'bolas') return from.kind === 'bp' && this.throwBolas(p);
+    if (d.use === 'repair') return from.kind === 'bp' && this.useRepairKit(p);
     if (d.weapon) return from.kind === 'bp' ? this.equip(p, from) : false;
     const reason = d.category === 'valuable' ? `${d.name} has no use in a raid.` : `${d.name} can't be used yet.`;
     this.events.push({ type: 'invFail', player: p.id, reason });
@@ -431,6 +435,23 @@ export class World {
     if (p.hp >= PLAYER.maxHp) return fail('Health is already full');
     p.useT = 0; p.drawing = false; p.draw = 0;
     this.events.push({ type: 'useStarted', player: p.id, def: 'bandage', duration: BANDAGE.duration });
+    return true;
+  }
+
+  /** v1.199.0: a repair kit in a raid = the most worn equipped piece (armour, helmet, weapon) back to full; kit used up. */
+  private useRepairKit(p: PlayerState): boolean {
+    const fail = (reason: string) => { this.events.push({ type: 'invFail', player: p.id, reason }); return false; };
+    let best: ItemStack | null = null, worst = 1;
+    for (const st of Object.values(p.inv.equip)) {
+      const du = st ? durabilityOf(st) : null;
+      if (!st || !du || du.cur >= du.max) continue;
+      const f = du.cur / du.max;
+      if (f < worst) { worst = f; best = st; }
+    }
+    if (!best) return fail('Nothing you wear or carry is worn');
+    if (!this.removeItem(p, 'repair_kit', 1)) return fail('No repair kit');
+    best.dur = durabilityOf(best)!.max;
+    this.events.push({ type: 'repaired', player: p.id, def: best.def });
     return true;
   }
 

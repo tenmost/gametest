@@ -1,6 +1,23 @@
 {
-  "current": "1.198.1",
+  "current": "1.199.0",
   "releases": [
+    {
+      "v": "1.199.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: rare repair kits + stash sort",
+      "new": [
+        "🔧 Repair kits are rare now: every boss carries one, each hidden place has one in a crate, and the main map hides only 1–2 in crates.",
+        "🔧 You can use a repair kit in a raid too: it fixes your most worn armour, helmet or weapon back to 100 %.",
+        "⇅ New Sort button on the stash: joins stacks and puts everything in order.",
+        "👑 The Butcher in the Abandoned Freezer now wears Legendary armour, helmet and cleaver — and always drops one Legendary armour piece.",
+        "💀 Legendary gear now comes only from bosses. Crates hold scrap, normal weapons, wood and leather armour, ammo, bandages and bolas."
+      ],
+      "fixed": [
+        "The stash now grows to 50 slots. Later task rewards give repair kits instead of more slots.",
+        "A repair kit at the workbench now costs 60 scrap parts."
+      ]
+    },
     {
       "v": "1.198.1",
       "game": "hide-in-the-painting",

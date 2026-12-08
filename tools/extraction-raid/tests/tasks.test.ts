@@ -159,7 +159,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(activeTask(q.tasks)?.id === 'c2_heavy_metal' && !Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_heavy_metal')), 'Task #12 unlocks after #11; that raid (and its hammer) gives #12 nothing');
   ok(q.tasks.done.includes('c2_factory_clue') && claimable(q.tasks).some((t) => t.id === 'c2_factory_clue'), 'full factory run extracted: Task #11 complete');
   const sb2 = q.stash.length; q = claim(q, 'c2_factory_clue');
-  ok(q.stash.length === sb2 + 4 && q.stash.length === 54 && q.stash.reduce((a, s) => a + (s?.def === 'crate_legendary' ? s.qty : 0), 0) >= 2, `reward: +4 stash slots (54) + a Legendary crate (${sb2}→${q.stash.length}, crates ${q.stash.filter((s) => s?.def === 'crate_legendary').length})`);
+  ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'crate_legendary' ? s.qty : 0), 0) >= 2 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) >= 1, `reward: a repair kit instead of stash slots (stash stays 50) + a Legendary crate`);
   ok(levelInfo(q.tasks).level >= 12 && !levelInfo(q.tasks).max, '11 story tasks done: level 12 or more');
   // ---- Task #12 Heavy Metal: pieces over several factory raids, any rarity, finish last
   const t12 = TASKS.find((t) => t.id === 'c2_heavy_metal')!;
@@ -178,7 +178,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   q = raid(q, 'extracted', fac, [rollItem('foreman_helmet', 'legendary')]).profile;
   ok(q.tasks.done.includes('c2_heavy_metal') && P('extract'), 'raid 3: helmet → set complete, extracted → Task #12 done');
   const sb3 = q.stash.length; q = claim(q, 'c2_heavy_metal');
-  ok(q.stash.length === sb3 + 4 && q.stash.length === 58, `reward: +4 stash slots (58)`);
+  ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   ok(levelInfo(q.tasks).level >= 13 && activeTask(q.tasks)?.id === 'c2_sewer_clue', '12 tasks: level 13, Task #13 Sewer Clue unlocks');
   // ---- Task #13 Sewer Clue (v1.165.0)
   const t13 = TASKS.find((t) => t.id === 'c2_sewer_clue')!;
@@ -193,7 +193,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   q = raid(q, 'extracted', sew, [preA]).profile;
   ok(q.tasks.done.includes('c2_sewer_clue') && activeTask(q.tasks)?.id === 'c2_beneath_streets' && !Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_beneath')), 'full sewer run: Task #13 done, #14 unlocks; armour from that raid does not count for #14');
   const sb4 = q.stash.length; q = claim(q, 'c2_sewer_clue');
-  ok(q.stash.length === sb4 + 5 && q.stash.length === 63, `reward: +5 stash slots (63)`);
+  ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   // ---- Task #14 Beneath the Streets: armour + helmet over several sewer raids
   const t14 = TASKS.find((t) => t.id === 'c2_beneath_streets')!;
   ok(TASKS.indexOf(t14) === 13 && t14.fresh && t14.objectives.length === 6 && t14.objectives[5].kind === 'finish', 'Task #14: 14th task, fresh-only, extract last');
@@ -208,7 +208,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   q = raid(q, 'extracted', sw, [rollItem('drain_armor', 'uncommon')]).profile;
   ok(q.tasks.done.includes('c2_beneath_streets') && Q('extract'), 'raid 2: armour → Task #14 done');
   const sb5 = q.stash.length; q = claim(q, 'c2_beneath_streets');
-  ok(q.stash.length === sb5 + 5 && q.stash.length === 68, `reward: +5 stash slots (68)`);
+  ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   ok(levelInfo(q.tasks).level >= 15 && activeTask(q.tasks)?.id === 'c2_frozen_secrets', '14 tasks: level 15, Task #15 Frozen Secrets unlocks');
   // ---- Task #15 Frozen Secrets (v1.176.0): the full freezer loop incl. the Ice Pick
   const t15 = TASKS.find((t) => t.id === 'c2_frozen_secrets')!;
@@ -224,7 +224,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(q.tasks.done.includes('c2_frozen_secrets') && q.unlocks!.filter((d) => d === 'ice_pick').length === 1, 'second run (pick already unlocked): Task #15 done, no duplicate unlock');
   ok(activeTask(q.tasks)?.id === 'c2_frozen_warrior' && !Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_frozen_warrior')), 'Task #16 unlocks; armour from that raid does not count (fresh only)');
   const sb6 = q.stash.length; q = claim(q, 'c2_frozen_secrets');
-  ok(q.stash.length === sb6 + 5 && q.stash.length === 73, 'reward: +5 stash slots (73)');
+  ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   // ---- Task #16 Frozen Warrior: the frost set over several raids
   const t16 = TASKS.find((t) => t.id === 'c2_frozen_warrior')!;
   ok(TASKS.indexOf(t16) === 15 && t16.fresh && t16.objectives[5].kind === 'finish' && t16.reward.crates?.[0] === 'crate_rare', 'Task #16: 16th task, fresh-only, extract last, Rare crate');
@@ -239,7 +239,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   q = raid(q, 'extracted', fw, [rollItem('frost_helmet', 'uncommon')]).profile;
   ok(q.tasks.done.includes('c2_frozen_warrior'), 'raid 2: helmet → Task #16 done');
   const sb7 = q.stash.length; q = claim(q, 'c2_frozen_warrior');
-  ok(q.stash.length === sb7 + 5 && q.stash.some((x) => x?.def === 'crate_rare'), 'reward: +5 stash slots (78 = max) + a Rare crate');
+  ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0 && q.stash.some((x) => x?.def === 'crate_rare'), 'reward: repair kits instead of stash slots (stash stays 50)');
   ok(levelInfo(q.tasks).level >= 16 && !levelInfo(q.tasks).max, 'all 16 story tasks: level 16+, no top level');
 }
 

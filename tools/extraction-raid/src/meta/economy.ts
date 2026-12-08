@@ -234,6 +234,8 @@ export type LobbyAction =
   | { type: 'discard'; from: LobbyRef }
   /** v1.171.0: throw away every Common-rarity weapon / armour piece lying in the stash. */
   | { type: 'discardCommon' }
+  /** v1.199.0: tidy the stash — join stacks, then storage boxes, crates, weapons, armour, … best rarity first. */
+  | { type: 'sortStash' }
   /** v1.172.0: break a weapon / armour piece into scrap parts (amount by rarity). */
   | { type: 'scrap'; from: LobbyRef }
   /** v1.172.0: scrap every Common weapon / armour piece in the stash at once. */
@@ -323,6 +325,10 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
       if (!p.stash.some((x) => x?.def === st.def) && !boxContents(p.stash).some((x) => x?.def === st.def) && !p.loadout.backpack.some((x) => x?.def === st.def)) p.loadout.quick = p.loadout.quick.map((d) => (d === st.def ? null : d));
       ok = true; break;
     }
+    case 'sortStash': {
+      p.stash = sortedStash(p.stash);
+      ok = true; break;
+    }
     case 'discardCommon': {
       let n = 0;
       p.stash = p.stash.map((x) => { if (x && isCommonGear(x)) { n++; return null; } return x; });
@@ -394,12 +400,34 @@ export const SCRAP_VALUE: Record<string, number> = { common: 1, uncommon: 2, rar
 export const canScrap = (x: ItemStack) => !!ITEMS[x.def].equip && !ITEMS[x.def].fixed && ITEMS[x.def].category !== 'backpack';
 export const scrapValue = (x: ItemStack) => SCRAP_VALUE[x.rarity ?? ITEMS[x.def].rarity] ?? 1;
 /** Workbench recipes: scrap parts → supplies for the next raid. */
+const SORT_CATS = ['storage', 'crate', 'weapon', 'armor', 'helmet', 'backpack', 'material', 'medical', 'throwable', 'ammo', 'tool', 'key', 'quest', 'provisions', 'valuable'];
+const RAR_ORDER = ['legendary', 'epic', 'rare', 'uncommon', 'common'];
+/** v1.199.0: the stash sorted (same length, empty slots at the end): stackables joined into full stacks first. */
+export function sortedStash(stash: (ItemStack | null)[]): (ItemStack | null)[] {
+  const items: ItemStack[] = [];
+  const pile = new Map<string, number>();
+  for (const st of stash) {
+    if (!st) continue;
+    const d = ITEMS[st.def];
+    if (!st.uid && !st.box && !st.stats && d && d.maxStack > 1) pile.set(st.def + (st.crate ? '#c' : ''), (pile.get(st.def + (st.crate ? '#c' : '')) ?? 0) + st.qty);
+    else items.push(st);
+  }
+  for (const [key, total] of pile) {
+    const def = key.replace('#c', ''), max = ITEMS[def].maxStack;
+    for (let left = total; left > 0; left -= max) items.push({ def, qty: Math.min(max, left), ...(key.endsWith('#c') ? { crate: true } : {}) });
+  }
+  const cat = (s: ItemStack) => { const i = SORT_CATS.indexOf(ITEMS[s.def]?.category ?? ''); return i < 0 ? 99 : i; };
+  const rar = (s: ItemStack) => { const i = RAR_ORDER.indexOf(s.rarity ?? ITEMS[s.def]?.rarity ?? 'common'); return i < 0 ? 9 : i; };
+  items.sort((a, b) => cat(a) - cat(b) || rar(a) - rar(b) || ITEMS[a.def].name.localeCompare(ITEMS[b.def].name) || b.qty - a.qty);
+  return [...items, ...Array(Math.max(0, stash.length - items.length)).fill(null)];
+}
+
 export const RECIPES = [
   { id: 'bandage', out: 'bandage', qty: 1, cost: 3, label: 'Bandage' },
   { id: 'arrows', out: 'arrows', qty: 15, cost: 2, label: '15 arrows' },
   { id: 'stones', out: 'stones', qty: 15, cost: 2, label: '15 stones' },
   { id: 'bolas', out: 'bolas', qty: 1, cost: 4, label: 'Bolas' }, // v1.181.0
-  { id: 'repair_kit', out: 'repair_kit', qty: 1, cost: 6, label: 'Repair kit' }, // v1.196.0
+  { id: 'repair_kit', out: 'repair_kit', qty: 1, cost: 60, label: 'Repair kit' }, // v1.199.0 (Dainis): very expensive on purpose (was 6)
 ];
 export const scrapCount = (p: Profile) => [...p.stash, ...boxContents(p.stash), ...p.loadout.backpack].reduce((n, x) => n + (x?.def === 'scrap' ? x.qty : 0), 0);
 /** Add items to the stash, putting them in a storage box that takes them first (v1.193.0). Returns the amount added. */

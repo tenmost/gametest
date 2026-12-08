@@ -51,7 +51,7 @@ export const STAT_RANGES: Record<string, StatRanges> = {
 STAT_RANGES.foreman_armor = STAT_RANGES.steel_armor;
 STAT_RANGES.foreman_helmet = STAT_RANGES.steel_helmet;
 /** The Foreman's exclusive drops (v1.164.0): hammer always; armour + helmet by chance. Rarity uses `rarity`. */
-export const FOREMAN_DROPS = { hammer: 1, armor: 0.35, helmet: 0.35, rarity: { common: 10, uncommon: 32, rare: 38, epic: 17, legendary: 3 } as Record<Rarity, number> };
+export const FOREMAN_DROPS = { hammer: 1, armor: 0.35, helmet: 0.35, rarity: { common: 10, uncommon: 30, rare: 37, epic: 17, legendary: 6 } as Record<Rarity, number> };
 STAT_RANGES.drain_armor = STAT_RANGES.steel_armor;
 STAT_RANGES.drain_helmet = STAT_RANGES.steel_helmet;
 STAT_RANGES.frost_armor = STAT_RANGES.steel_armor;
@@ -59,8 +59,9 @@ STAT_RANGES.frost_helmet = STAT_RANGES.steel_helmet;
 /** The Drainkeeper's drops (v1.165.0): the hammer sometimes, his armour + helmet by chance. */
 /** The Butcher's drops (v1.175.0, Abandoned Freezer): armour + helmet by chance, the cleaver never (boss-only),
  *  the Ice Pick always (it is in his loot, not his gear). Rarity uses `rarity`. */
-export const FROST_DROPS = { cleaver: 0, armor: 0.35, helmet: 0.35, icePick: 1, rarity: { common: 8, uncommon: 28, rare: 40, epic: 20, legendary: 4 } as Record<Rarity, number> };
-export const DRAIN_DROPS = { hammer: 0.4, armor: 0.35, helmet: 0.35, rarity: { common: 8, uncommon: 30, rare: 39, epic: 19, legendary: 4 } as Record<Rarity, number> };
+/** v1.199.0 (Dainis): his helmet, armour and cleaver are always Legendary, and one of the two armour pieces always drops. */
+export const FROST_DROPS = { cleaver: 0, armor: 0.35, helmet: 0.35, icePick: 1, legendary: true, rarity: { common: 8, uncommon: 28, rare: 40, epic: 20, legendary: 4 } as Record<Rarity, number> };
+export const DRAIN_DROPS = { hammer: 0.4, armor: 0.35, helmet: 0.35, rarity: { common: 8, uncommon: 28, rare: 38, epic: 19, legendary: 7 } as Record<Rarity, number> };
 /** Armour bonuses roll for uncommon+ (1) and rare+ (2). */
 export const ARMOR_BONUS_COUNT: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 2, legendary: 2 };
 
@@ -71,22 +72,23 @@ export const BROKEN_WEAPON_DAMAGE = 0.5;
 
 /** What drops where. Base type weights + rarity odds per source. */
 export interface LootSource { types: [string, number][]; rarity: Record<Rarity, number> }
-const ALL_GEAR: [string, number][] = [['axe', 14], ['bow', 12], ['stone_shooter', 12], ['wood_armor', 10], ['leather_armor', 9], ['steel_armor', 5],
-  ['wood_helmet', 10], ['leather_helmet', 9], ['steel_helmet', 5]];
+const ALL_GEAR: [string, number][] = [['axe', 14], ['bow', 12], ['stone_shooter', 12], ['wood_armor', 10], ['leather_armor', 9], ['steel_armor', 2],
+  ['wood_helmet', 10], ['leather_helmet', 9], ['steel_helmet', 2]]; // v1.199.0: steel mostly from guards + bosses
 export const LOOT_SOURCES: Record<string, LootSource> = {
   // Map areas (loose loot + storage boxes). The central market has the best odds.
   low: { types: ALL_GEAR, rarity: { common: 62, uncommon: 28, rare: 9, epic: 1, legendary: 0 } },
-  mid: { types: ALL_GEAR, rarity: BASE_RARITY_WEIGHTS },
-  high: { types: ALL_GEAR, rarity: { common: 30, uncommon: 34, rare: 25, epic: 9.5, legendary: 1.5 } },
+  // v1.199.0 (Dainis): Legendary only from bosses — crates and spots top out at Epic.
+  mid: { types: ALL_GEAR, rarity: { ...BASE_RARITY_WEIGHTS, epic: 5, legendary: 0 } },
+  high: { types: ALL_GEAR, rarity: { common: 30, uncommon: 34, rare: 25, epic: 11, legendary: 0 } },
   // v1.148.0: the crashed helicopter's cargo crates — armour + helmets only.
-  cargo: { types: [['wood_armor', 3], ['leather_armor', 4], ['steel_armor', 3], ['wood_helmet', 3], ['leather_helmet', 4], ['steel_helmet', 3]], rarity: { common: 34, uncommon: 34, rare: 22, epic: 8.5, legendary: 1.5 } },
+  cargo: { types: [['wood_armor', 3], ['leather_armor', 4], ['steel_armor', 3], ['wood_helmet', 3], ['leather_helmet', 4], ['steel_helmet', 3]], rarity: { common: 34, uncommon: 34, rare: 22, epic: 10, legendary: 0 } },
   // Enemies.
   scavenger: { types: [['axe', 4], ['wood_armor', 2], ['wood_helmet', 2], ['stone_shooter', 1]], rarity: { common: 85, uncommon: 15, rare: 0, epic: 0, legendary: 0 } },
   bandit: { types: [['bow', 3], ['stone_shooter', 3], ['axe', 2], ['leather_armor', 2], ['leather_helmet', 2], ['wood_armor', 1]], rarity: { common: 55, uncommon: 33, rare: 12, epic: 0, legendary: 0 } },
-  elite: { types: [['bow', 3], ['stone_shooter', 3], ['leather_armor', 2], ['steel_armor', 2], ['steel_helmet', 2], ['leather_helmet', 1]], rarity: { common: 10, uncommon: 35, rare: 37, epic: 16, legendary: 2 } },
-  boss: { types: [['bow', 2], ['stone_shooter', 2], ['axe', 2], ['steel_armor', 2], ['steel_helmet', 2]], rarity: { common: 0, uncommon: 10, rare: 47, epic: 37, legendary: 6 } },
+  elite: { types: [['bow', 3], ['stone_shooter', 3], ['leather_armor', 2], ['steel_armor', 2], ['steel_helmet', 2], ['leather_helmet', 1]], rarity: { common: 10, uncommon: 35, rare: 37, epic: 18, legendary: 0 } },
+  boss: { types: [['bow', 2], ['stone_shooter', 2], ['axe', 2], ['steel_armor', 2], ['steel_helmet', 2]], rarity: { common: 0, uncommon: 10, rare: 42, epic: 38, legendary: 10 } },
   // The garage's mini-boss: good, but below the Butcher.
-  miniboss: { types: [['axe', 3], ['bow', 1], ['stone_shooter', 1], ['steel_armor', 2], ['steel_helmet', 2], ['leather_armor', 1]], rarity: { common: 5, uncommon: 30, rare: 42, epic: 20, legendary: 3 } },
+  miniboss: { types: [['axe', 3], ['bow', 1], ['stone_shooter', 1], ['steel_armor', 2], ['steel_helmet', 2], ['leather_armor', 1]], rarity: { common: 5, uncommon: 28, rare: 40, epic: 21, legendary: 6 } },
 };
 /** Extra gear rolls per enemy (on top of what they wear / wield) and drop chance of their worn gear. */
 export const ENEMY_DROPS: Record<string, { rolls: [number, number]; wornDropChance: number }> = {
@@ -114,10 +116,11 @@ export const LOOT_MIX = {
   enemyArmorCut: 0.5,
   /** bosses / mini-bosses: chance that each extra roll beyond the first is taken out */
   bossExtraCut: 0.5,
-  /** crates: chance of 1–3 scrap parts, of a repair kit (yellow / red) and of more ammo */
-  crateScrap: 0.5, crateRepair: { yellow: 0.06, red: 0.18 } as Record<'yellow' | 'red', number>, crateAmmo: 0.4,
+  /** crates: chance of 1–3 scrap parts and of more ammo (bandages + bolas: BANDAGE_LOOT / BOLAS in config) */
+  crateScrap: 0.5, crateAmmo: 0.4,
   /** loose loot spots: chance of scrap parts */
   spotScrap: 0.14,
-  /** repair kit on a body: bosses / mini-bosses / elites */
-  enemyRepair: { boss: 0.5, miniboss: 0.35, elite: 0.1 } as Record<string, number>,
+  /** v1.199.0 (Dainis: "repair kits must be hard to find"): every boss + mini-boss carries exactly one, a dungeon hides
+   *  one in one crate, and the main map hides `mapRepair` (min–max) in random crates. Nowhere else. */
+  bossRepair: 1, dungeonRepair: 1, mapRepair: [1, 2] as [number, number],
 };

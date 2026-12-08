@@ -39,7 +39,7 @@ export interface ItemDef {
   equipment?: boolean;
   /** Old item kept only so existing saves still load. Never generated as loot, enemy drops or rewards. */
   legacy?: boolean;
-  use?: 'bandage' | 'bolas';
+  use?: 'bandage' | 'bolas' | 'repair';
   quick?: boolean; // can be assigned to the hotbar
   fixed?: boolean; // cannot be moved or dropped (starter backpack until backpack upgrades exist)
   // Kept for a possible later grid inventory with multi-cell items; Stage B uses 1 slot per item.
@@ -231,8 +231,8 @@ export const ITEMS: Record<string, ItemDef> = {
   q_radio: def({ id: 'q_radio', name: 'Radio part', short: 'RAD', category: 'quest', maxStack: 5, color: '#5a7a5a', shape: 'box', rarity: 'rare',
     description: 'A part of an old army radio. Five of them could send a signal.' }),
   // v1.196.0: fixes worn armour, helmets and weapons in the stash (workbench, crates).
-  repair_kit: def({ id: 'repair_kit', name: 'Repair kit', short: 'FIX', category: 'material', maxStack: 5, color: '#e07a2e', shape: 'box', rarity: 'uncommon',
-    description: 'Tools, rivets and leather patches. In your stash, use it on a worn armour piece, helmet or weapon to make it as good as new.' }),
+  repair_kit: def({ id: 'repair_kit', name: 'Repair kit', short: 'FIX', category: 'material', maxStack: 5, color: '#e07a2e', shape: 'box', rarity: 'rare', use: 'repair', quick: true,
+    description: 'Tools, rivets and leather patches. One use: makes a worn armour piece, helmet or weapon as good as new. In a raid it fixes your most worn equipped piece. Rare — bosses carry one.' }),
   circuit: def({ id: 'circuit', name: 'Circuit board', short: 'PCB', category: 'valuable', maxStack: 1, color: '#2ecc71', shape: 'box', w: 2, rarity: 'uncommon',
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
 };

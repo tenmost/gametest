@@ -268,7 +268,7 @@ export class Lobby {
           <div class="lb-grid q">${Array.from({ length: QUICK_SLOTS }, (_, i) => this.slot(p, { kind: 'q', i })).join('')}</div>
         </div>
         <div class="card lb-stashcard">
-          <h3>Stash <span class="cap">${used} / ${stashSizeOf(p.tasks)} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span></h3>
+          <h3>Stash <span class="cap">${used} / ${stashSizeOf(p.tasks)} slots${p.stash.length < STASH_MAX ? ` · story tasks open more (up to ${STASH_MAX})` : ''}</span><button class="ib st-sort" data-act="sort" title="Join stacks and sort by type and rarity">⇅ Sort</button></h3>
           ${this.overWarn(p)}
           ${this.boxPanel(p)}
           <div class="lb-grid st">${p.stash.map((_, i) => this.slot(p, { kind: 'st', i })).join('')}</div>
@@ -415,7 +415,7 @@ export class Lobby {
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
     const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip sp"><i class="tk-ri">▦</i><span><b>+${t.reward.stash}</b> stash slots</span></span>`] : [])
       .concat(t.reward.pack ? [`<span class="tk-chip sp"><i class="tk-ri">🎒</i><span><b>+${t.reward.pack}</b> backpack slots</span></span>`] : [])
-      .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i><span>${ITEMS[c].name}</span></span>`)).join('')}</div>`;
+      .concat([...new Set(t.reward.crates ?? [])].map((c) => [c, (t.reward.crates ?? []).filter((x) => x === c).length] as const).map(([c, k]) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i><span>${k > 1 ? `${k}× ` : ''}${ITEMS[c].name}</span></span>`)).join('')}</div>`;
     const claims = claim.filter((t) => t.line === this.tkLine).map((t) => `<div class="tk-claim"><div class="tk-cl-t"><b>★ ${esc(t.title)}</b><span>Task complete — your reward:</span>${chips(t)}</div><button class="ib ok" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
     const objs = (t: TaskDef) => t.objectives.map((o) => {
       const n = objTarget(o), v = progressOf(s, t, o), ok = v >= n;
@@ -579,6 +579,7 @@ export class Lobby {
       this.act({ type: 'scrapCommon' } as LobbyAction);
       return;
     }
+    if (act === 'sort') { this.selected = null; this.placing = false; this.openBox = null; this.act({ type: 'sortStash' } as LobbyAction); return; }
     if (act === 'craft') { this.act({ type: 'craft', recipe: (t.closest('[data-recipe]') as HTMLElement).dataset.recipe! } as LobbyAction); return; }
     if (act === 'discard-common') {
       if (!this.confirmCommon) { this.confirmCommon = true; this.render(); return; }

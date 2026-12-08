@@ -137,7 +137,7 @@ export const BOSS_TUNING: Record<string, { hp?: number; walk?: number; run?: num
 /** v1.198.0: guards in boss areas + dungeons wear good armour (helmet + body, leather or steel) of this rarity,
  *  and dungeon guards get this much more health. */
 export const GUARD_GEAR = {
-  rarity: { common: 4, uncommon: 34, rare: 42, epic: 17, legendary: 3 } as Record<'common' | 'uncommon' | 'rare' | 'epic' | 'legendary', number>,
+  rarity: { common: 4, uncommon: 34, rare: 42, epic: 20, legendary: 0 } as Record<'common' | 'uncommon' | 'rare' | 'epic' | 'legendary', number>,
   steel: 0.55,
   dungeonHp: { factory: 1.25, sewers: 1.35, freezer: 1.45 } as Record<string, number>,
 };

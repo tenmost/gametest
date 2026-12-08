@@ -154,7 +154,7 @@ const fm = buildFreezerMap(), S = freezerSpec();
     if (items.some((i) => i.def === 'ice_pick')) pick++;
   }
   const near = (n: number, pr: number) => Math.abs(n / N - pr) < 0.09;
-  ok(cleaver === 0 && pick === N && near(armor, FROST_DROPS.armor) && near(helmet, FROST_DROPS.helmet), `drops: cleaver ${cleaver}, Ice Pick ${pick}, armour ${armor}, helmet ${helmet} of ${N}`);
+  ok(cleaver === 0 && pick === N && armor + helmet >= N && near(armor + helmet, 1 + (FROST_DROPS.armor + FROST_DROPS.helmet) / 2), `drops: cleaver ${cleaver}, Ice Pick ${pick}, armour ${armor}, helmet ${helmet} of ${N}`);
   const EX = ['frost_armor', 'frost_helmet', 'butcher_cleaver', 'ice_pick'];
   ok(['frost_armor', 'frost_helmet'].every((d) => ITEMS[d].material === 'steel' && ITEMS[d].look === 'frost' && ITEMS[d].exclusive === 'frost_butcher'), 'frost set = steel, own look, exclusive');
   ok(STAT_RANGES.frost_armor === STAT_RANGES.steel_armor && STAT_RANGES.frost_helmet === STAT_RANGES.steel_helmet, 'exactly the steel stats');

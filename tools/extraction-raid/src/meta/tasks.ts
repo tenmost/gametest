@@ -399,6 +399,19 @@ export const taskById = (id: string) => TASKS.find((t) => t.id === id);
 export const lineTasks = (line: LineId) => TASKS.filter((t) => t.line === line);
 const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.reduce((a, id) => a + (taskById(id)?.reward[k] ?? 0), 0);
 /** Every stash slot the tasks can give (v1.196.0: side lines add more). */
+/** v1.199.0 (Dainis): the stash stops at 50 slots. Story chapter one gives the 30 extra slots; every stash reward
+ *  after that (later story + all side tasks) is paid in repair kits instead (5 slots → 2 kits, fewer → 1). */
+export const STASH_CAP = 50;
+{
+  let sum = STASH_START;
+  for (const t of TASKS) {
+    const n = t.reward.stash ?? 0;
+    if (!n) continue;
+    if (t.line === 'story' && sum + n <= STASH_CAP) { sum += n; continue; }
+    delete t.reward.stash;
+    t.reward.crates = [...(t.reward.crates ?? []), ...Array(n >= 5 ? 2 : 1).fill('repair_kit')];
+  }
+}
 export const STASH_MAX = STASH_START + TASKS.reduce((a, t) => a + (t.reward.stash ?? 0), 0);
 /** Stash size earned so far: 20 + the claimed stash rewards. */
 export const stashSizeOf = (s: { claimed: string[] }) => Math.min(STASH_MAX, STASH_START + claimedSum(s, 'stash'));
@@ -408,7 +421,7 @@ export const objTarget = (o: Objective) => ('n' in o && typeof o.n === 'number' 
 export const rewardText = (r: Reward) => [
   ...(r.stash ? [`+${r.stash} stash slots`] : []),
   ...(r.pack ? [`+${r.pack} backpack slots`] : []),
-  ...(r.crates ?? []).map((c) => ITEMS[c].name),
+  ...[...new Set(r.crates ?? [])].map((c) => { const k = (r.crates ?? []).filter((x) => x === c).length; return k > 1 ? `${k}× ${ITEMS[c].name}` : ITEMS[c].name; }),
 ].join(' · ');
 export const taskXp = (t: TaskDef) => DIFF_XP[t.diff];
 

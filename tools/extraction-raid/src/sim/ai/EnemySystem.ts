@@ -311,7 +311,7 @@ export class EnemySystem {
     e.yaw = e.homeYaw = Math.PI;
     // His exclusive frost armour + helmet (same rolled items drop by FROST_DROPS chance), the boss-only cleaver
     // (never drops) and the Ice Pick in his loot (always).
-    const r = this.rng, rar = () => rollRarity(FROST_DROPS.rarity, r);
+    const r = this.rng, rar = () => { const x = rollRarity(FROST_DROPS.rarity, r); return FROST_DROPS.legendary ? 'legendary' as const : x; };
     for (const [slot, def] of [['helmet', 'frost_helmet'], ['armor', 'frost_armor']] as const) {
       const st = rollItem(def, rar(), r);
       st.dur = Math.round(st.stats!.durability * (ENEMY_SPAWN.wornArmorDurability[0] + r.next() * (ENEMY_SPAWN.wornArmorDurability[1] - ENEMY_SPAWN.wornArmorDurability[0])));
@@ -321,6 +321,8 @@ export class EnemySystem {
     cleaver.dur = Math.round(cleaver.stats!.durability * (0.7 + r.next() * 0.3));
     this.equipWeapon(e, cleaver);
     e.dropChance = { weapon: FROST_DROPS.cleaver, helmet: FROST_DROPS.helmet, armor: FROST_DROPS.armor };
+    // v1.199.0: one of the two Legendary pieces always drops (the other by chance).
+    if (FROST_DROPS.legendary) e.dropChance[r.next() < 0.5 ? 'helmet' : 'armor'] = 1;
     if (r.next() < FROST_DROPS.icePick) e.loot.push(newStack('ice_pick'));
   }
 

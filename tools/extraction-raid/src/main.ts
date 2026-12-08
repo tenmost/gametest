@@ -699,6 +699,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'untangled') hud.message('Cut free!', 1.4);
       else if (e.type === 'useCancelled') hud.message(`Bandage cancelled: ${e.reason}`, 1.6);
       else if (e.type === 'healed') hud.message(`+${e.amount} HP`, 1.2);
+      else if (e.type === 'repaired') hud.message(`🔧 ${ITEMS[e.def]?.name ?? 'Gear'} repaired`, 2);
       else if (e.type === 'hurt') hud.message(`DEV: -${e.damage} HP`, 0.8);
       // extractStarted: the countdown panel itself is the feedback.
       else if (e.type === 'extractCancelled') hud.message(`Extraction ${e.extract} cancelled: ${e.reason}`, 2);
