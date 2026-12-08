@@ -103,7 +103,7 @@ export class Lobby {
   /** Where the profile is saved: the joyjoy.gg account (cloud), the account on this device, or guest (this device). */
   private saveBadge() {
     const o = (this.svc as any).owner as { name: string; cloud: boolean } | null;
-    if (!o) return '<button class="lb-save guest" data-act="login" title="Log in on joyjoy.gg to keep your stash in your account">Guest · LOG IN to save</button>';
+    if (!o) return '<button class="lb-save guest" data-act="login" title="Log in on joyjoy.gg to keep your stash in your account">LOG IN to save your progress</button>';
     return o.cloud ? '<span class="lb-save" title="Your stash and progress are saved to your joyjoy.gg account">☁ Saved to your account</span>'
       : '<span class="lb-save" title="Linked to your joyjoy.gg account on this device">✓ joyjoy.gg account</span>';
   }
@@ -161,8 +161,8 @@ export class Lobby {
       <div class="lb-bg"></div>
       <div class="lb-frame">
         <header class="lb-head">
-          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Guest' : `Level ${L.level}`}</span>
-            <div class="lb-xp"><i style="width:${guest ? 0 : L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${guest ? 'Log in to level up' : L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small></div></div>
+          <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Not logged in' : `Level ${L.level}`}</span>
+            ${guest ? '' : `<div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small>`}</div></div>
           <div class="lb-tr">${this.saveBadge()}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
@@ -190,17 +190,17 @@ export class Lobby {
     const e = p.loadout.equip;
     // v1.170.4: gear as 6 picture tiles (click = open the stash) instead of six "EMPTY" rows
     const SHORT: Record<EquipSlot, string> = { helmet: 'Helmet', armor: 'Armour', backpack: 'Backpack', primary: 'Primary', secondary: 'Secondary', melee: 'Melee' };
+    const bp = p.loadout.backpack.filter(Boolean);
     const tiles = (['helmet', 'armor', 'backpack', 'primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => {
       const st = e[s];
-      return `<button class="lb-gt${st ? ' has' : ''}" data-sec="stash" title="${st ? esc(ITEMS[st.def].name) : SLOT_LABEL[s] + ': empty'}"${st ? ` style="--rc:${rarityColor(st)}"` : ''}><i>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${st ? esc(ITEMS[st.def].name) : SHORT[s]}</span></button>`;
+      return `<button class="lb-gt${st ? ' has' : ''}" data-sec="stash" title="${st ? esc(ITEMS[st.def].name) : SLOT_LABEL[s] + ': empty'}"${st ? ` style="--rc:${rarityColor(st)}"` : ''}><i>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${s === 'backpack' && st ? `Bag ${bp.length}/${p.loadout.backpack.length}` : st ? esc(ITEMS[st.def].name) : SHORT[s]}</span></button>`;
     }).join('');
-    const bp = p.loadout.backpack.filter(Boolean);
     const noWeapon = !e.primary && !e.secondary && !e.melee;
     const st = EXTRACT_TYPES.standard, bu = EXTRACT_TYPES.bunker;
     const info = (ic: string, t: string, cls = '') => `<li class="${cls}"><b>${ic}</b><span>${t}</span></li>`;
     return `
       <section class="lb-play">
-        <div class="lb-char">${this.campNotes(p)}<i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i><div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
+        <div class="lb-char">${this.campNotes(p)}<i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i></div>
         <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div>
           <ul class="lb-info">
             ${noWeapon ? info('🪓', `No weapon: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
@@ -323,8 +323,7 @@ export class Lobby {
   /** v1.170.5: notes pinned on the Camp page — reward ready (green, glowing), current task (paper), last raid. */
   private campNotes(p: Profile) {
     const out: string[] = [];
-    if (this.isGuest()) out.push(`<button class="cn-note" data-act="login"><em class="cn-k">Story</em><b>Log in to play the story</b><small>Tasks, reward crates and more stash space</small></button>`);
-    else {
+    if (!this.isGuest()) {
       const c = claimable(p.tasks);
       if (c.length) out.push(`<button class="cn-ready" data-sec="tasks"><b>🎁 Reward ready!</b><small>${esc(c[0].title)}${c.length > 1 ? ` + ${c.length - 1} more` : ''} — tap to claim</small></button>`);
       const t = activeTask(p.tasks);

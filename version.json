@@ -1,6 +1,17 @@
 {
-  "current": "1.170.5",
+  "current": "1.170.6",
   "releases": [
+    {
+      "v": "1.170.6",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Less clutter in the lobby",
+      "new": [
+        "The backpack tile shows how full your bag is, so the extra Backpack empty label under the character is gone.",
+        "Guests see one clear LOG IN button instead of the same message in three places."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.170.5",
       "game": "extraction-raid",
