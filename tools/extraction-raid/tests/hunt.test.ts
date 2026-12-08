@@ -30,6 +30,21 @@ for (const [name, build] of [['factory', buildFactoryMap], ['sewers', buildSewer
   const far = w.ai.enemies.filter((e) => e.state !== 'dead');
   ok(far.every((e) => e.state === 'chase' || e.state === 'investigate' || (e.attack !== null)), `${name}: nobody gave up (${far.map((e) => e.state).join(',')})`);
 }
+// from anywhere you can walk to, a hit boss gets to you (big bodies squeeze through the gaps the nav grid says are open)
+for (const [name, build] of [['factory', buildFactoryMap], ['freezer', buildFreezerMap]] as const) {
+  const w0 = new World(build(), 7); const p0 = w0.addPlayer(1, 0); const nav = (w0.ai as any).nav;
+  const spots: [number, number][] = [];
+  for (let j = 0; j < nav.nz; j += 5) for (let i = 0; i < nav.nx; i += 5) { const x = nav.ox + i + .5, z = nav.oz + j + .5; if (nav.walkableAt(x, z) && nav.connected(p0.pos, v3(x, 0, z))) spots.push([x, z]); }
+  let bad = 0;
+  for (const [x, z] of spots) {
+    const w = new World(build(), 7); const p = w.addPlayer(1, 0); p.hp = p.maxHp = 1e9; p.pos = v3(x, 0, z); p.prevPos = { ...p.pos };
+    const b = w.ai.enemies.find((e) => e.tag === w.map.dungeon!.bossTag)!;
+    w.ai.damage(b, p, 1, 'legs');
+    for (let t = 0; t < 20; t += SIM_DT) w.step(SIM_DT, new Map());
+    if (d2(b.pos, p.pos) > 6) bad++;
+  }
+  ok(bad === 0, `${name}: hit from any of ${spots.length} spots, the boss reaches you (${bad} not)`);
+}
 // the main map has no alarm
 {
   const w = new World(buildRaidMap(), 3); const p = w.addPlayer(1, 0);

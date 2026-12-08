@@ -1,6 +1,16 @@
 {
-  "current": "1.184.0",
+  "current": "1.184.1",
   "releases": [
+    {
+      "v": "1.184.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Big bosses don't get stuck",
+      "new": [],
+      "fixed": [
+        "Big bosses no longer get stuck between the meat rows or on tight corners when they come after you."
+      ]
+    },
     {
       "v": "1.184.0",
       "game": "extraction-raid",

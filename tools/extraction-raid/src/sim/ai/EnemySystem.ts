@@ -759,7 +759,8 @@ export class EnemySystem {
   private step(e: Enemy, dx: number, dz: number): boolean {
     if (e.post) return false;
     if ((e.tangleT ?? 0) > 0) { dx *= BOLAS.npcSlow; dz *= BOLAS.npcSlow; } // bolas round the legs
-    const r = 0.38 * e.type.scale, h = this.height(e);
+    // a big body that keeps getting stuck squeezes through at the nav grid's own size (gaps the nav says are open)
+    const r = Math.min(0.38 * e.type.scale, (e.stuckN ?? 0) >= 2 ? 0.42 : 9), h = this.height(e);
     const near = this.w.grid.near(e.pos.x - 2, e.pos.z - 2, e.pos.x + 2, e.pos.z + 2);
     const res = moveBody(e.pos, r, h, v3(dx, -0.05, dz), near);
     // Keep enemies out of extraction zones even if pushed.
