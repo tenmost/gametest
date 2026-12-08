@@ -146,7 +146,7 @@ export class Lobby {
   render() {
     const p = this.p();
     const level = 1 + Math.floor(p.stats.extracted / 3), xp = p.stats.extracted % 3;
-    const nClaim = claimable(p.tasks).length;
+    const nClaim = this.isGuest() ? 0 : claimable(p.tasks).length;
     const nav = (s: Section, t: string) => `<button class="lb-nav-b${s === 'play' ? ' play' : ''}${this.section === s ? ' on' : ''}" data-sec="${s}"><i>${s === 'tasks' ? TASK_ICON : NAV_ICON[s]}</i><span>${t}</span>${s === 'tasks' && nClaim ? `<em class="lb-badge" title="Rewards to claim">${nClaim}</em>` : ''}</button>`;
     this.el.innerHTML = `
       <div class="lb-bg"></div>
@@ -308,7 +308,9 @@ export class Lobby {
   }
 
   /** One line about the active task on the Play page. */
+  private isGuest() { return !(this.svc as any).owner; }
   private taskInfo(p: Profile, info: (ic: string, t: string, cls?: string) => string) {
+    if (this.isGuest()) return info('📜', 'Log in to unlock story tasks, rewards and stash upgrades.');
     const c = claimable(p.tasks).length;
     if (c) return info('🎁', `${c} task reward${c > 1 ? 's' : ''} ready — open Tasks to claim.`, 'good');
     const t = activeTask(p.tasks);
@@ -318,6 +320,11 @@ export class Lobby {
   }
 
   private renderTasks(p: Profile) {
+    if (this.isGuest()) return `<section class="lb-tasks tk-guest"><div class="card tk-active">
+      <div class="tk-ch">${esc(CHAPTERS[0].title)}</div><h3>Log in to play the story</h3>
+      <p class="tk-story">Tasks, crates and stash upgrades are saved to your joyjoy.gg account, so you need to log in first. It's free.</p>
+      <button class="ib on tk-login" data-act="login">Log in / create account</button>
+      <p class="lb-note">${TASKS.length} tasks are waiting in Chapter One, with reward crates and extra stash slots.</p></div></section>`;
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
     const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip slot">▦ +${t.reward.stash} stash slots</span>`] : [])
       .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i>${ITEMS[c].name}</span>`)).join('')}</div>`;

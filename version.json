@@ -1,6 +1,16 @@
 {
-  "current": "1.158.0",
+  "current": "1.158.1",
   "releases": [
+    {
+      "v": "1.158.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Tasks need an account",
+      "new": [],
+      "fixed": [
+        "Tasks are for logged-in players: guests see a Log in button on the Tasks page instead, and no task progress is tracked in their raids"
+      ]
+    },
     {
       "v": "1.158.0",
       "game": "extraction-raid",

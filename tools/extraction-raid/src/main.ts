@@ -172,7 +172,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     raidOver = false; resultShownIn = -1; pendingResult = null;
     // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
     const kit = r.kit!;
-    tracker = new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
+    tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
     taskToast.clear(); trackT = 0;
     if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
     (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
