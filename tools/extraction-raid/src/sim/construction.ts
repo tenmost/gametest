@@ -157,6 +157,10 @@ export function buildConstruction(): Construction {
     { x: -71.75, z: -72.95, y: 0, n: 2 }, { x: -70.3, z: -72.95, y: 0, n: 1 }, // in the open middle bay (clear of the stairs)
     { x: -49.9, z: -73.6, y: 0, n: 2 }, { x: -51.4, z: -73.6, y: 0, n: 1 },
     { x: -74.5, z: -65.0, y: floor1, n: 2 }, { x: -66.5, z: -64.2, y: floor1, n: 1 }, // on the first floor
+    // v1.179.0 (Dainis: "on the floor with the factory entrance there's nothing to hide behind"): more brick pallets up there
+    { x: -71.6, z: -67.3, y: floor1, n: 2 }, // next to the entrance corner
+    { x: -66.4, z: -69.6, y: floor1, n: 2 }, // at the top of the stairs
+    { x: -70.2, z: -64.4, y: floor1, n: 1 },
   ];
   const bags = [{ x: -48.6, z: -71.5 }];
   const rebar = { x: -53.6, z: -64.6, l: 6 };

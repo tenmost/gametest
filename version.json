@@ -1,6 +1,22 @@
 {
-  "current": "1.178.1",
+  "current": "1.179.0",
   "releases": [
+    {
+      "v": "1.179.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Dungeon records board + more cover",
+      "new": [
+        "DUNGEON RECORDS: clear a dungeon (Factory, Sewers or Freezer) and extract while logged in, and the server times your run from arrival to extraction",
+        "A big record board in the Mega Market car park shows this week's top 3 for every dungeon and the all-time record (new week every Monday)",
+        "Your time, personal best and weekly place show on the results screen after a dungeon",
+        "More cover: crates and sandbags in the sewers (from the arrival pocket to the hub and on the way to the boss), brick pallets on the construction floor with the factory entrance, and crates beside the freezer door in the shop"
+      ],
+      "fixed": [
+        "The level shown on the results screen could stop at 10 \u2014 it now goes up to the real top level",
+        "Cloud save for logged-in players is switched on: your Fallscar progress follows your joyjoy.gg account between devices"
+      ]
+    },
     {
       "v": "1.178.1",
       "game": "extraction-raid",

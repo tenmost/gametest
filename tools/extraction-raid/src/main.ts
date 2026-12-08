@@ -7,6 +7,7 @@ import { MatchUI } from './ui/MatchUI';
 import { RAID } from './sim/config';
 import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
 import { type Account, getAccount } from './meta/account';
+import { DungeonRun, type DgId } from './meta/dungeonBoard';
 import type { Profile } from './meta/economy';
 import { Lobby } from './ui/Lobby';
 import { InputState } from './input/InputState';
@@ -108,6 +109,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const taskTrack = new TaskTracker();
   const clueCard = new ClueCard();
   let tracker: RaidTracker | null = null, trackT = 0;
+  let dgRun: DungeonRun | null = null; // server-timed dungeon run (logged in only)
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
   if (acct.account) {
@@ -234,7 +236,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000);
     } else session?.dispose();
     renderer?.dispose();
-    renderer = null; session = null; audio = null; tracker = null;
+    renderer = null; session = null; audio = null; tracker = null; dgRun = null;
     sound.hush(); // wind + every raid sound stop at once
     taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     if (inv.open) inv.toggle(false);
@@ -310,6 +312,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (my !== gen) return;
       loading.hide();
       phase = 'play';
+      dgRun = acct.account ? new DungeonRun(acct.account.client, id as DgId) : null; // the server's clock starts now
       begin(); touch.show(isTouch());
       hud.message(`${d.name}: eliminate every ${d.foes} and ${d.boss}`, 4);
     } catch (err) {
@@ -410,6 +413,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
     if (outcome === 'extracted' && world.map.dungeon) tracker?.event(`extract:${world.map.dungeon.id}`); // Task #11
+    const dgName = world.map.dungeon ? DUNGEONS[world.map.dungeon.id]?.name ?? 'Dungeon' : '';
+    const runP = outcome === 'extracted' && world.map.dungeon && dgRun ? dgRun.finish() : null; // the server stops the clock
+    dgRun = null;
     finishRaid();
     audio = null; sound.hush();
     const receipt = pendingResult;
@@ -419,7 +425,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       teardown(); // the raid is gone the moment the return screen covers it
       await wait(500);
       loading.set(0.55, tracker || profiles.owner ? 'Confirming task progress…' : 'Putting your gear in the stash…');
-      await Promise.all([acct.cloud?.waitIdle(5000), wait(900)]);
+      const [, , dg] = await Promise.all([acct.cloud?.waitIdle(5000), wait(900), runP ? Promise.race([runP, wait(5000).then(() => null)]) : null]);
+      if (receipt && dg) (receipt as any).dgRun = { ...dg, name: dgName };
       loading.set(1, 'Done');
       await loading.minTime(1800);
       lobby.open('stash'); lobby.show();

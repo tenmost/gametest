@@ -25,8 +25,17 @@ export interface District {
   vehicles: DVehicle[];
   props: DProp[];
   lamps: DLamp[];
+  /** v1.179.0 DUNGEON RECORD BOARD: a big billboard on the car park's south pavement, facing the shop (+z). */
+  board: RecordBoard;
   boxes: Box[];
 }
+/** Billboard: panel x0..x1 at z (face on the +z side), from y0 to y1, on two legs at legX. */
+export interface RecordBoard { x0: number; x1: number; z: number; y0: number; y1: number; legX: [number, number]; t: number }
+/** Collision: two legs + the panel (high up: you walk under it, arrows hit it). */
+export const boardBoxes = (b: RecordBoard): Box[] => [
+  ...b.legX.map((x) => ({ min: v3(x - 0.17, 0, b.z - b.t - 0.36), max: v3(x + 0.17, b.y1 + 0.4, b.z - b.t + 0.01), kind: 'prop' as const })),
+  { min: v3(b.x0 - 0.15, b.y0 - 0.45, b.z - b.t - 0.36), max: v3(b.x1 + 0.15, b.y1 + 0.4, b.z + 0.09), kind: 'prop' },
+];
 
 export const WALK_H = 0.12;
 /** Vehicle footprints (half width, half length) and body heights. */
@@ -210,6 +219,10 @@ export function buildDistrict(hw: number, wh: R2, doorX: number): District {
   for (const z of [20, 34]) lamps.push({ x: IN + 1, z, yaw: Math.PI / 2 }); // north branch
   for (const x of [22, 4]) lamps.push({ x, z: NZ - h - 1, yaw: 0 });
 
-  const boxes: Box[] = [...vehicles.flatMap(vehicleBoxes), ...props.flatMap(propBoxes), ...lamps.map(lampBox)];
-  return { road: { rects: road, centre, width: RW, entries, crossing, branches }, lot, walks, stalls, doorGap, vehicles, props, lamps, boxes };
+  // v1.179.0 (Dainis: "a huge board in the game with the dungeon records"): faces the shop's main door across the car
+  // park, on the 2 m pavement between the car park and the front road; you walk under it (panel from 2.5 m up).
+  const bx = doorX - 5.8; // west of the lorry that shields the door, between two street lamps
+  const board: RecordBoard = { x0: bx - 4.3, x1: bx + 4.3, z: lotS - 1.05, y0: 2.7, y1: 6.9, legX: [bx - 3.3, bx + 3.3], t: 0.3 };
+  const boxes: Box[] = [...vehicles.flatMap(vehicleBoxes), ...props.flatMap(propBoxes), ...lamps.map(lampBox), ...boardBoxes(board)];
+  return { road: { rects: road, centre, width: RW, entries, crossing, branches }, lot, walks, stalls, doorGap, vehicles, props, lamps, board, boxes };
 }

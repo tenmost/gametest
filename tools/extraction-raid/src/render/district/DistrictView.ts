@@ -1,6 +1,7 @@
 // Babylon side of the outdoor district: one static mesh per material (unlit, baked vertex light), built once per
 // raid from render/district/layout.ts. ~7 draw calls for the whole outdoor area; nothing updates per frame.
 import { type Quality, envTexture, type EnvTex } from '../gfx/envTextures';
+import { RecordBoardView } from './RecordBoard';
 import type { MapData } from '../../sim/mapData';
 import { type DMat, buildDistrictGeo } from './layout';
 import { vehicleAtlasTexture } from '../vehicles/atlas';
@@ -46,6 +47,7 @@ export class DistrictView {
       this.meshes.push(mesh);
       this.stats.triangles += b.i.length / 3;
     }
+    if (map.district?.board) this.meshes.push(...new RecordBoardView(scene, map.district.board, q).meshes); // v1.179.0
     this.stats.drawCalls = this.meshes.length;
   }
 

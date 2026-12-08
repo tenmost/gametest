@@ -3,6 +3,8 @@
 import type { Receipt } from '../meta/economy';
 import { ITEMS } from '../sim/items';
 import { itemIcon, rarityColor } from './icons';
+import { LEVEL_MAX, TASK_XP } from '../meta/tasks';
+import { fmtRun, type DgFinish } from '../meta/dungeonBoard';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 
 const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
@@ -57,15 +59,18 @@ export class ResultsScreen {
       </div>` : '';
     const xp = r.tasks?.xp;
     const lvLine = xp && xp[1] > xp[0] ? (() => {
-      const a = Math.min(10, 1 + Math.floor(xp[0] / 100)), b = Math.min(10, 1 + Math.floor(xp[1] / 100));
+      const a = Math.min(LEVEL_MAX, 1 + Math.floor(xp[0] / TASK_XP)), b = Math.min(LEVEL_MAX, 1 + Math.floor(xp[1] / TASK_XP));
       return `<div class="rs-lv">${b > a ? `⬆ LEVEL UP! You are now level ${b}` : `+${xp[1] - xp[0]} XP · level ${b}`}</div>`;
     })() : '';
+    const dg = (r as any).dgRun as (DgFinish & { name: string }) | null | undefined;
+    const dgLine = dg ? (dg.ok ? `<div class="rs-dg">⏱ <b>${esc(dg.name)}</b> cleared in <b>${fmtRun(dg.ms)}</b>${dg.prevBest == null ? ' · first record!' : dg.ms < dg.prevBest ? ` · NEW PERSONAL BEST (was ${fmtRun(dg.prevBest)})` : ` · your best ${fmtRun(dg.prevBest)}`}${dg.weekRank && dg.weekRank <= 3 ? ` · #${dg.weekRank} this week 🏆` : dg.weekRank ? ` · #${dg.weekRank} this week` : ''}<span>See the record board in the Mega Market car park.</span></div>`
+      : `<div class="rs-dg">⏱ ${esc(dg.name)} cleared in ${fmtRun(dg.ms)} — too fast or too slow to count for the record board.</div>`) : '';
     this.el.innerHTML = `
       <div class="rs-card ${ok ? 'ok' : 'fail'}">
         <div class="rs-icon">${ok ? ICON_OK : ICON_FAIL}</div>
         <h1>${title}</h1>
         <div class="rs-time">Time survived: ${mmss}${r.extract ? ` · exit ${r.extract}` : ''}</div>
-        ${killerCard}${lvLine}
+        ${killerCard}${lvLine}${dgLine}
         ${body}
         <button class="rs-go">Continue to lobby</button>
       </div>`;

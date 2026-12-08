@@ -98,6 +98,13 @@ export function sewerSpec(): Sewers {
       { kind: 'barrels', r: [-12.8, -4.45, -11.4, -3.45], h: 0.95 },
       { kind: 'cabinet', r: [-27.2, 4.0, -25.4, 4.45], h: 1.9 },
       { kind: 'pallets', r: [-30.9, -14.6, -29.7, -13.6], h: 0.6 },
+      // v1.179.0 (Dainis: "in the sewers there's no cover — put a box somewhere to hide behind"): more cover from the
+      // arrival pocket to the hub
+      { kind: 'crates', r: [-27.0, -6.9, -25.6, -5.7], h: 1.1 }, // at the pocket's mouth: peek out at the tunnel
+      { kind: 'crates', r: [-17.9, -4.45, -16.7, -3.4], h: 1.1 }, // by the west bridge (south walkway)
+      { kind: 'barrels', r: [-25.1, 3.45, -23.9, 4.45], h: 0.95 }, // next to the cabinet (north walkway)
+      { kind: 'bags', r: [-6.95, 1.5, -5.15, 2.7], h: 0.7 }, // sandbags at the west arm's mouth into the hub
+      { kind: 'bags', r: [5.15, -2.7, 6.95, -1.5], h: 0.7 }, // and at the east arm's mouth
       // east arm
       { kind: 'pipe', r: [10.5, -4.45, 14.5, -3.25], h: 1.2, yaw: 0 }, // a fallen drainage pipe section
       { kind: 'cabinet', r: [21.4, 4.0, 23.2, 4.45], h: 1.9 },
@@ -111,6 +118,7 @@ export function sewerSpec(): Sewers {
       // north arm
       { kind: 'barrels', r: [-4.45, 15.6, -3.45, 17.0], h: 0.95 },
       { kind: 'pallets', r: [3.4, 9.0, 4.45, 10.4], h: 0.6 },
+      { kind: 'crates', r: [3.4, 15.4, 4.45, 16.8], h: 1.1 }, // v1.179.0: cover on the way to the chamber
       // the cistern chamber: pillars around the pool + junk to hide behind
       { kind: 'pillar', r: [-9.0, 24.0, -7.4, 25.6], h: CH }, { kind: 'pillar', r: [7.4, 24.0, 9.0, 25.6], h: CH },
       { kind: 'pillar', r: [-9.0, 34.6, -7.4, 36.2], h: CH }, { kind: 'pillar', r: [7.4, 34.6, 9.0, 36.2], h: CH },

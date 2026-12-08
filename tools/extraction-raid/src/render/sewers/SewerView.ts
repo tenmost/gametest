@@ -390,6 +390,7 @@ export function buildSewerGeo(s: Sewers, q: Quality) {
   for (let k = 0; k < 26; k++) {
     const f = s.floors[k % s.floors.length], x = f.r[0] + 0.6 + rnd() * (f.r[2] - f.r[0] - 1.2), z = f.r[1] + 0.6 + rnd() * (f.r[3] - f.r[1] - 1.2);
     if (inWater(x, z) || inWater(x + 0.8, z) || inWater(x - 0.8, z) || inWater(x, z + 0.8) || inWater(x, z - 0.8)) continue;
+    if (Math.hypot(x, z) < 2.8) continue; // never on the hub's drain grate (it lies at the same height)
     const r = 0.4 + rnd() * 0.6, pts: V[] = [];
     for (let q2 = 0; q2 < 10; q2++) { const a = (q2 / 10) * Math.PI * 2, rr = r * (0.7 + 0.4 * rnd()); pts.push([x + Math.cos(a) * rr, 0.01 + k * 0.0009, z + Math.sin(a) * rr]); }
     poly('flat', pts, k % 3 ? [0.32, 0.34, 0.28] : [0.3, 0.4, 0.24], null, [0, 1, 0]);

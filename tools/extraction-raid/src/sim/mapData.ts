@@ -270,6 +270,8 @@ export function buildRaidMap(): MapData {
     const L = 1.5, M = 1.1, S = 0.8, put = (x: number, z: number, sz: number, on = 0) => whProps.crates.push({ x, z, s: sz, y: on });
     put(-21.6, -20.0, L); put(-21.7, -20.1, S, L); put(-14.5, -24.0, M); put(-13.25, -24.1, S);
     put(15.5, -10.5, L); put(16.95, -10.6, M); put(15.5, -10.5, M, L); put(8.0, -10.0, S); put(14.8, -24.2, M);
+    // v1.179.0 (Dainis: "put something next to the freezer door to hide behind"): crates either side of its apron
+    put(-7.6, -7.6, M); put(-7.55, -7.65, S, M); put(-1.8, -8.4, L); put(-0.55, -8.55, S);
     for (const [a, b, c, e, h] of whProps.racks) {
       whProps.boxes.push(box(a, 0, b, c, h, e, 'prop'));
       const alongX = c - a > e - b, n = Math.max(1, Math.floor((alongX ? c - a : e - b) / 3));
