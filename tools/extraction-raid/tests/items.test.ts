@@ -110,7 +110,7 @@ const N = 200000;
   }
   const banned = ['watch', 'ring', 'gold_bar', 'gpu', 'circuit', 'water', 'food'];
   ok(!banned.some((d) => seen.has(d)) && seen.has('bandage'), `no old valuables generated, bandages are (items seen (items seen: ${[...seen].join(', ')})`);
-  ok([...seen].every((d) => ITEMS[d].equipment || ITEMS[d].category === 'ammo' || d === 'bunker_key' || d === 'bandage' || d === 'factory_note'), 'raid loot = equipment, ammo, keys, bandages and the Factory Access Note');
+  ok([...seen].every((d) => ITEMS[d].equipment || ITEMS[d].category === 'ammo' || d === 'bunker_key' || d === 'bandage' || d === 'factory_note' || d === 'sewer_note'), 'raid loot = equipment, ammo, keys, bandages and the dungeon notes');
   ok(gear > 0 && legendary / gear < 0.03, `legendary share of generated gear: ${legendary}/${gear}`);
   const w = new World(map, 77);
   const all = [...w.loot.flatMap((l) => (l.item ? [l.item] : [])), ...w.containers.flatMap((c) => c.items), ...w.ai.enemies.flatMap((e) => e.loot)].filter((x) => x.uid);

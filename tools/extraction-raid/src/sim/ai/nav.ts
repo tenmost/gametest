@@ -29,6 +29,7 @@ export class NavGrid {
       if (ok) for (const e of map.extracts) {
         if (x > e.min.x - extractMargin && x < e.max.x + extractMargin && z > e.min.z - extractMargin && z < e.max.z + extractMargin) { ok = false; break; }
       }
+      if (ok) for (const b of map.aiBlock ?? []) if (x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z) { ok = false; break; }
       this.walk[j * this.nx + i] = ok ? 1 : 0;
     }
   }

@@ -74,12 +74,36 @@ export const ITEM_ICONS: Record<string, string> = {
     <rect x="16" y="13" width="16" height="5" rx="1.5" fill="#6d727a"/>
     <rect x="11" y="16" width="2.4" height="20" fill="#f2b21c"/><rect x="34.6" y="16" width="2.4" height="20" fill="#f2b21c"/>
     <circle cx="16" cy="35" r="1.5" fill="#2f3237"/><circle cx="32" cy="35" r="1.5" fill="#2f3237"/><circle cx="18" cy="20.5" r="1.3" fill="#2f3237"/><circle cx="30" cy="20.5" r="1.3" fill="#2f3237"/>`),
+  // The Drainkeeper's set (v1.165.0): weathered dark steel, rust, green markings, olive hood + scarf
+  drain_helmet: svg(`<path d="M7 30 C6 18, 12 14, 13 14 L35 14 C36 14, 42 18, 41 30 L41 38 L7 38 Z" fill="#5f6a3a" stroke="#3a4224" stroke-width="1.5"/>
+    <path d="M10 30 C10 9, 38 9, 38 30 Z" fill="#4a524c" stroke="#262b27" stroke-width="1.6"/>
+    <path d="M27.5 11.8 C29 12.3, 30.5 13.2, 31.5 14.4 L31.5 30 H27.5 Z" fill="#7fae4a"/>
+    <rect x="11" y="24" width="26" height="11" rx="3" fill="#5f6862" stroke="#262b27" stroke-width="1.5"/>
+    <rect x="14" y="27" width="20" height="2.6" rx="1" fill="#0c0e0c"/><rect x="22.7" y="29.5" width="2.6" height="4.5" fill="#0c0e0c"/>
+    <ellipse cx="16" cy="17" rx="3" ry="2" fill="#9a5a32" opacity=".85"/><ellipse cx="33" cy="33" rx="2" ry="1.4" fill="#9a5a32" opacity=".85"/>
+    <circle cx="13.5" cy="29.5" r="1.4" fill="#262b27"/><circle cx="34.5" cy="29.5" r="1.4" fill="#262b27"/>`),
+  drain_armor: svg(`<path d="M13 10 h22 l3 5 v24 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-24 z" fill="#4a524c" stroke="#262b27" stroke-width="1.6"/>
+    <ellipse cx="9" cy="15" rx="6" ry="5" fill="#57605a" stroke="#262b27" stroke-width="1.4"/><ellipse cx="39" cy="15" rx="6" ry="5" fill="#57605a" stroke="#262b27" stroke-width="1.4"/>
+    <path d="M4 17 a6 5 0 0 1 4 -6.5 M44 17 a6 5 0 0 0 -4 -6.5" stroke="#7fae4a" stroke-width="2.2" fill="none"/>
+    <path d="M15 9 C20 13, 28 13, 33 9 L33 12 C28 16, 20 16, 15 12 Z" fill="#5f6a3a" stroke="#3a4224" stroke-width="1"/>
+    <path d="M29 16 l3 9 l-2 1 z" fill="#5f6a3a"/>
+    <rect x="16" y="17" width="16" height="12" rx="3" fill="#5f6862"/>
+    <path d="M18 28 L30 18 M18 18 L30 28" stroke="#d6d8d0" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="2.2" fill="none" stroke="#d6d8d0" stroke-width="1.6"/>
+    <rect x="11" y="18" width="2.4" height="18" fill="#7fae4a"/><rect x="34.6" y="18" width="2.4" height="18" fill="#7fae4a"/>
+    <ellipse cx="21" cy="35" rx="3" ry="2" fill="#9a5a32" opacity=".85"/><ellipse cx="31" cy="32" rx="2" ry="1.4" fill="#9a5a32" opacity=".8"/>
+    <circle cx="16" cy="38" r="1.5" fill="#262b27"/><circle cx="32" cy="38" r="1.5" fill="#262b27"/>`),
   bunker_key: svg(`<circle cx="15" cy="24" r="9" fill="none" stroke="#e0b44a" stroke-width="5"/>
     <path d="M24 24 H43 M35 24 V31 M41 24 V30" stroke="#e0b44a" stroke-width="5" stroke-linecap="square"/>
     <circle cx="15" cy="24" r="3" fill="#7a5a14"/>`),
   factory_note: svg(`<path d="M11 7 h21 l6 6 v28 h-27 z" fill="#f4ead0" stroke="#8a7a52" stroke-width="1.5" transform="rotate(-6 24 24)"/>
     <g transform="rotate(-6 24 24)"><path d="M15 30 v-6 l4 -3 v3 l4 -3 v3 l4 -3 v9 z" fill="#3a3a3a"/><rect x="28" y="17" width="3" height="13" fill="#3a3a3a"/>
     <path d="M15 34 h18 M15 37 h12" stroke="#9a8a66" stroke-width="1.4"/><path d="M32 7 v6 h6" fill="#e2d4b0" stroke="#8a7a52" stroke-width="1.2"/></g>`),
+  sewer_note: svg(`<path d="M10 8 h22 l6 6 v28 h-28 z" fill="#c9d2a8" stroke="#5e6a3a" stroke-width="1.5" transform="rotate(5 24 24)"/>
+    <g transform="rotate(5 24 24)"><ellipse cx="17" cy="35" rx="5" ry="3" fill="#7d7a4a" opacity=".55"/><ellipse cx="31" cy="13" rx="3" ry="2" fill="#6b6440" opacity=".5"/>
+    <path d="M14 22 H34 M24 14 V32" stroke="#4a5a8a" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="24" cy="22" r="5" fill="#c9d2a8" stroke="#2f3a2a" stroke-width="1.8"/><path d="M21 20 v4 M24 19.5 v5 M27 20 v4" stroke="#2f3a2a" stroke-width="1.3"/>
+    <path d="M14 22 l-2 -2 M14 22 l-2 2 M34 22 l2 -2 M34 22 l2 2" stroke="#4a5a8a" stroke-width="1.5"/>
+    <path d="M32 8 v6 h6" fill="#b4bc92" stroke="#5e6a3a" stroke-width="1.2"/></g>`),
   backpack_basic: svg(`<rect x="11" y="12" width="26" height="31" rx="7" fill="#6b7a4a" stroke="#4a5533" stroke-width="1.5"/>
     <path d="M18 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="#4a5533" stroke-width="2.5"/>
     <rect x="15" y="27" width="18" height="11" rx="3" fill="#57653b"/>`),

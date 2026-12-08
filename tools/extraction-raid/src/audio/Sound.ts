@@ -229,6 +229,8 @@ export class Sound implements SoundSink {
 
   /** The one test step (sfx/step.wav, 0.24 s, the hit is right at the start). */
   private one(d: AudioNode, t: number, rate: number, surface: string | undefined, run: boolean, own: boolean) {
+    // v1.165.0: wading in the sewer water = the recorded puddle splashes (quieter)
+    if (surface === 'puddle' && this.bufs.steps) return this.clip(d, t, 'steps', `puddle.${run ? 'run' : 'walk'}`, rate, 0.55);
     // v1.145.5 (Dainis): grass walk = sfx/grass.wav (FSPGras_Walk_05), run = sfx/grass-run.wav (FSPGras_Run_05), both far quieter than concrete; EVERY other surface (concrete, wood, steel…) plays the one
     // running step (run-concrete) for walking AND running — only the pace changes.
     const buf = surface === 'grass' ? (run ? this.bufs['grass-run'] : this.bufs.grass) ?? this.bufs.grass ?? this.bufs['run-concrete'] ?? this.bufs.step

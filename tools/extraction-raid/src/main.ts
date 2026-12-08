@@ -34,6 +34,7 @@ import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
 import { RaidTracker, areaAt, levelInfo } from './meta/tasks';
 import { TaskToast } from './ui/TaskToast';
+import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
 import { RaidLoading } from './ui/RaidLoading';
 import { DUNGEONS, dungeonByClue } from './sim/dungeons';
@@ -82,6 +83,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const results = new ResultsScreen();
   const minimap = new Minimap(document.getElementById('minimap')!);
   const taskToast = new TaskToast();
+  const clueCard = new ClueCard();
   let tracker: RaidTracker | null = null, trackT = 0;
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
@@ -211,7 +213,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     renderer?.dispose();
     renderer = null; session = null; audio = null; tracker = null;
     sound.hush(); // wind + every raid sound stop at once
-    taskToast.clear(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    taskToast.clear(); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -263,15 +265,15 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
-    loading.showDungeon(d.name, d.tagline);
+    loading.showDungeon(d.name, d.tagline, d.pic);
     await frame();
     teardown(); // the district is gone for this player (sounds, AI, timers, scene, network)
     phase = 'loading'; tracker = tr;
     const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
     try {
-      await step(0.1, 'Opening the factory gates…');
+      await step(0.1, d.loadLines[0]);
       const map = d.buildMap();
-      await step(0.2, 'Waking up the guards…');
+      await step(0.2, d.loadLines[1]);
       session = new LocalSession(map, kit, 0, d.duration);
       await prepareWorld(step);
       me.hp = hp; // same health as when you walked in
@@ -285,13 +287,13 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       loading.hide();
       phase = 'play';
       begin(); touch.show(isTouch());
-      hud.message(`${d.name}: eliminate every guard and The Foreman`, 4);
+      hud.message(`${d.name}: eliminate every ${d.foes} and ${d.boss}`, 4);
     } catch (err) {
       if (my !== gen) return;
       if (me && me.status === 'alive') session?.forfeit();
       if (session && me) finishRaid();
       teardown(); loading.hide();
-      lobby.show('The factory could not load. The raid counts as lost.');
+      lobby.show(`The ${d.name} could not load. The raid counts as lost.`);
       console.error(err);
     }
   };
@@ -568,10 +570,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) { tracker.kill(e.kind ?? '', e.tag); trackT = 0; }
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
       // Dungeons (v1.162.0)
-      if (e.type === 'pickup' && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); continue; }
+      if (e.type === 'pickup' && e.player === session!.localId && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); clueCard.show(d.id); continue; }
+      if (e.type === 'dungeonStart' && e.player !== session!.localId) continue; // only the note carrier sees it
       if (e.type === 'dungeonStart') { tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'}`, 2.5); continue; }
+      if (e.type === 'dungeonCancel' && e.player !== session!.localId) continue;
       if (e.type === 'dungeonCancel') { hud.message(`Transfer cancelled: ${e.reason}`, 2); continue; }
-      if (e.type === 'dungeonCleared') { hud.message('Factory cleared! Grab the loot', 2.5); continue; }
+      if (e.type === 'dungeonCleared') { hud.message(`${DUNGEONS[world.map.dungeon?.id ?? '']?.short ?? 'Dungeon'} cleared! Grab the loot`, 2.5); continue; }
       if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon); return; } continue; }
       if (e.type === 'playerKilled') {
         const nm = (id: number) => id === session!.localId ? 'You' : ((session as any).names?.get(id) ?? `Player ${id}`);
@@ -666,7 +670,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setExtract(pd && me.portal ? { id: pd.id, progress: me.portal.t / pd.transfer, remaining: Math.max(0, pd.transfer - me.portal.t), title: `Entering the ${pd.name}`, hint: 'Stay in the area' }
       : ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);
     const tally = world.dungeonTally();
-    hud.setDungeon(tally ? { ...tally, clearT: world.clear ? world.clear.t : null } : null);
+    { const dd = DUNGEONS[world.map.dungeon?.id ?? ''];
+      hud.setDungeon(tally ? { ...tally, name: dd?.name, short: dd?.short, foes: dd?.foes, clearT: world.clear ? world.clear.t : null } : null); }
     minimap.update(dt);
     hud.update(dt);
     // Task objectives reached in this raid (provisional until extraction).
@@ -674,7 +679,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (tracker.visit(areaAt(world.map, me.pos.x, me.pos.z))) trackT = 0;
       if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); }
     }
-    taskToast.update(dt);
+    taskToast.update(dt); clueCard.update(dt);
   });
   window.addEventListener('resize', () => engine.resize());
   document.getElementById('loading')?.remove();

@@ -103,23 +103,31 @@ export class World {
   }
 
   // ---- Dungeons (v1.162.0) --------------------------------------------------------------------
-  /** Dungeon already entered from this raid (only one player per raid). */
-  dungeonUsed: string | null = null;
-  /** Where this raid's clue was put (tests / dev): breakable id or enemy id. */
-  clueAt: { dungeon: string; in: 'crate' | 'enemy'; id: number } | null = null;
+  /** Dungeons already entered from this raid (one player per dungeon per raid; v1.165.0: each dungeon on its own). */
+  usedDungeons = new Set<string>();
+  /** First dungeon entered (older tests / tools). */
+  get dungeonUsed(): string | null { return this.usedDungeons.values().next().value ?? null; }
+  /** Where each dungeon's clue was put this raid (tests / dev): breakable id or enemy id. */
+  clues: Record<string, { dungeon: string; in: 'crate' | 'enemy'; id: number }> = {};
+  get clueAt() { return this.clues.factory ?? null; }
   /** Dungeon map: all guards + the boss down → `t` seconds to the automatic extraction (the timer stops). */
   clear: { t: number } | null = null;
-  /** One clue per raid at most, hidden in a breakable crate/barrel or on an enemy (own random stream). */
+  /** Each dungeon with an entrance on this map hides at most one clue per raid, in a breakable crate/barrel or
+   *  on an enemy, from its own random stream (so the dungeons never change each other's clues). */
   private spawnClues() {
-    const ents = this.map.entrances ?? [];
-    if (!ents.length) return;
-    const r = makeRng(this.seed ^ 0xc1e5);
-    const d = DUNGEONS[ents[0].dungeon];
-    if (!d || r.next() >= d.clueChance) return;
-    const crates = this.breakables, foes = this.ai.enemies.filter((e) => !e.type.boss && e.kind !== 'miniboss');
-    const onEnemy = foes.length && (!crates.length || r.next() < 0.4);
-    if (onEnemy) { const e = r.pick(foes); e.loot.push({ def: d.clue, qty: 1 }); this.clueAt = { dungeon: d.id, in: 'enemy', id: e.id }; }
-    else if (crates.length) { const b = r.pick(crates); b.items.push({ def: d.clue, qty: 1 }); this.clueAt = { dungeon: d.id, in: 'crate', id: b.id }; }
+    const ids = [...new Set((this.map.entrances ?? []).map((e) => e.dungeon))];
+    const taken = new Set<string>();
+    for (const id of ids) {
+      const d = DUNGEONS[id];
+      if (!d) continue;
+      const r = makeRng(this.seed ^ d.clueSeed);
+      if (r.next() >= d.clueChance) continue;
+      const crates = this.breakables.filter((b) => (!d.clueRedOnly || b.tone === 'red') && !taken.has('b' + b.id));
+      const foes = this.ai.enemies.filter((e) => !e.type.boss && e.kind !== 'miniboss' && !(d.clueNoScav && e.kind === 'scavenger') && !taken.has('e' + e.id));
+      const onEnemy = foes.length && (!crates.length || r.next() < d.clueOnEnemy);
+      if (onEnemy) { const e = r.pick(foes); e.loot.push({ def: d.clue, qty: 1 }); this.clues[id] = { dungeon: id, in: 'enemy', id: e.id }; taken.add('e' + e.id); }
+      else if (crates.length) { const b = r.pick(crates); b.items.push({ def: d.clue, qty: 1 }); this.clues[id] = { dungeon: id, in: 'crate', id: b.id }; taken.add('b' + b.id); }
+    }
   }
   /** Carries this dungeon's clue in the backpack. */
   hasClue(p: PlayerState, dungeon: string) { const c = DUNGEONS[dungeon]?.clue; return !!c && p.inv.backpack.some((s) => s?.def === c); }
@@ -127,15 +135,16 @@ export class World {
     const ents = this.map.entrances;
     if (!ents?.length) return;
     const e = ents.find((x) => p.pos.x >= x.min.x && p.pos.x <= x.max.x && p.pos.z >= x.min.z && p.pos.z <= x.max.z && p.pos.y >= x.min.y && p.pos.y <= x.max.y && this.hasClue(p, x.dungeon));
-    if (!e || this.dungeonUsed) {
-      if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: this.dungeonUsed ? 'Someone else got there first' : 'Left the area' }); p.portal = null; }
+    const taken = !!e && this.usedDungeons.has(e.dungeon);
+    if (!e || taken || (p.portal && p.portal.id !== e.dungeon)) {
+      if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: taken ? 'Someone else got there first' : 'Left the area' }); p.portal = null; }
       return;
     }
     const d = DUNGEONS[e.dungeon];
     if (!p.portal) { p.portal = { id: d.id, t: 0 }; this.events.push({ type: 'dungeonStart', player: p.id, dungeon: d.id, duration: d.transfer }); return; }
     p.portal.t += dt;
     if (p.portal.t >= d.transfer) {
-      this.dungeonUsed = d.id;
+      this.usedDungeons.add(d.id);
       p.status = 'dungeon'; p.portal = null; p.extracting = null; p.useT = -1; p.vel = v3(); p.endedAt = this.elapsed;
       this.events.push({ type: 'dungeonEnter', player: p.id, dungeon: d.id });
     }

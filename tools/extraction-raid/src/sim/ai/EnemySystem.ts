@@ -3,7 +3,7 @@
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
-import { ENEMY_DROPS, FOREMAN_DROPS, LOOT_SOURCES } from '../lootConfig';
+import { ENEMY_DROPS, FOREMAN_DROPS, DRAIN_DROPS, LOOT_SOURCES } from '../lootConfig';
 import type { DamageKind } from '../armor';
 import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
@@ -12,6 +12,7 @@ import type { PlayerState, World } from '../World';
 import { AI_LOD, type AttackDef, ENEMY_SPAWN, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
+import { SEWERS } from '../sewers';
 
 export type AIState = 'guard' | 'patrol' | 'investigate' | 'chase' | 'search' | 'return' | 'retreat' | 'dead';
 export interface EnemyAttack { def: AttackDef; phase: 'windup' | 'active' | 'recovery'; t: number; aim: V3; dir: V3; hitDone: boolean; shotsLeft: number; shotT: number }
@@ -67,6 +68,7 @@ export class EnemySystem {
   spawnAll(newId: () => number) {
     const m = this.w.map, r = this.rng;
     if (m.dungeon && m.factory) return this.spawnFactory(newId);
+    if (m.dungeon && m.sewers) return this.spawnSewers(newId);
     const spawns = m.spawns.map((s) => s.pos);
     const okSpot = (p: V3) => spawns.every((s) => d2(s, p) >= ENEMY_SPAWN.minDistFromPlayerSpawn) && this.nav.walkableAt(p.x, p.z);
     // A spot must be reachable on foot from the anchor (walls between them = different room) and pass `extra`.
@@ -193,6 +195,35 @@ export class EnemySystem {
     hammer.dur = Math.round(hammer.stats!.durability * (0.6 + r.next() * 0.4));
     this.equipWeapon(e, hammer);
     e.dropChance = { weapon: FOREMAN_DROPS.hammer, helmet: FOREMAN_DROPS.helmet, armor: FOREMAN_DROPS.armor };
+  }
+
+  /** The Abandoned Sewers (v1.165.0): guards in every tunnel + The Drainkeeper (The Foreman's brother) in the
+   *  cistern chamber. Counts / health come from SEWERS (balancing knobs). */
+  private spawnSewers(newId: () => number) {
+    const m = this.w.map, s = m.sewers!, dg = m.dungeon!;
+    const tun = m.territories.sewers, boss = m.territories.drainkeeper;
+    const at = (x: number, z: number) => this.nav.nearestWalkable(x, z, 4) ?? v3(x, 0, z);
+    const NAME = { scavenger: 'Sewer rat', bandit: 'Sewer thug', elite: 'Drain warden' } as const;
+    for (const g of s.guards.slice(0, Math.max(0, Math.min(s.guards.length, SEWERS.guards)))) {
+      const p = at(g.x, g.z), route = g.route.map(([x, z]) => at(x, z));
+      const e = this.add(newId(), g.kind, p, 'sewers', route.length > 1 ? route : [p], tun);
+      e.tag = dg.guardTag; e.name = NAME[g.kind];
+      e.hp = e.maxHp = Math.round(e.maxHp * SEWERS.guardHp);
+    }
+    const e = this.add(newId(), 'miniboss', at(s.boss.x, s.boss.z), 'sewers', [], boss);
+    e.name = 'The Drainkeeper'; e.tag = dg.bossTag;
+    e.hp = e.maxHp = SEWERS.bossHp;
+    // His own exclusive armour + helmet and his brother's hammer (same rolled items drop, by DRAIN_DROPS chance).
+    const r = this.rng, rar = () => rollRarity(DRAIN_DROPS.rarity, r);
+    for (const [slot, def] of [['helmet', 'drain_helmet'], ['armor', 'drain_armor']] as const) {
+      const st = rollItem(def, rar(), r);
+      st.dur = Math.round(st.stats!.durability * (ENEMY_SPAWN.wornArmorDurability[0] + r.next() * (ENEMY_SPAWN.wornArmorDurability[1] - ENEMY_SPAWN.wornArmorDurability[0])));
+      e.armor[slot] = st;
+    }
+    const hammer = rollItem('factory_hammer', rar(), r);
+    hammer.dur = Math.round(hammer.stats!.durability * (0.6 + r.next() * 0.4));
+    this.equipWeapon(e, hammer);
+    e.dropChance = { weapon: DRAIN_DROPS.hammer, helmet: DRAIN_DROPS.helmet, armor: DRAIN_DROPS.armor };
   }
 
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */

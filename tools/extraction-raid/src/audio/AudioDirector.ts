@@ -4,6 +4,7 @@
 // AI states, crates) and tells a SoundSink what to play and where. Because it only READS the world, it works the
 // same on the host and on an online guest's mirror world. audio/Sound.ts is the WebAudio sink.
 import type { World } from '../sim/World';
+import { waterRects } from '../sim/sewers';
 import type { MapData } from '../sim/mapData';
 import type { SimEvent } from '../sim/protocol';
 import type { Enemy } from '../sim/ai/EnemySystem';
@@ -95,6 +96,7 @@ export function surfaceMap(map: MapData) {
     return segD(x, zz, t.x - dx, t.z - dz, t.x + dx, t.z + dz) < 1.6 * Math.max(1, t.s);
   });
   const inForest = (x: number, zz: number) => forest.some((t) => Math.hypot(x - t.x, zz - t.z) < (t.kind === 'ancient' ? 14 * t.s : 6 * t.s));
+  if (map.sewers) { const W = waterRects(map.sewers); return (x: number, z: number): Surface => (W.some((r) => x > r[0] && x < r[2] && z > r[1] && z < r[3]) ? 'puddle' : 'concrete'); } // v1.165.0: splashing in the sewer water
   if (map.dungeon) return (): Surface => 'concrete'; // v1.162.0: the factory floor is bare concrete
   return (x: number, zz: number, y = 0): Surface => {
     for (const [s, r, y0, y1] of up) if (y >= y0 && y <= y1 && inR(r, x, zz)) return s;

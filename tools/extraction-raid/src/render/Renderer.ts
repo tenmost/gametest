@@ -19,6 +19,8 @@ import { ConstructionView } from './construction/ConstructionView';
 import { TreeView } from './vegetation/TreeView';
 import { ClutterView } from './clutter/ClutterView';
 import { FactoryView } from './factory/FactoryView';
+import { SewerView } from './sewers/SewerView';
+import { ManholeView } from './sewers/Manhole';
 import { Surroundings } from './surroundings/Surroundings';
 import { HAZE } from './surroundings/layout';
 import { applyFog, fogFromUrl, type FogConfig } from './fog';
@@ -91,7 +93,7 @@ export class Renderer {
     const dungeon = !!world.map.dungeon;
     if (dungeon) { // indoor dungeon (v1.162.0): no sky haze, no distance fog
       this.setFog({ mode: 'off' } as Partial<FogConfig>);
-      scene.clearColor = new BB.Color4(0.12, 0.12, 0.14, 1);
+      scene.clearColor = world.map.sewers ? new BB.Color4(0.04, 0.05, 0.045, 1) : new BB.Color4(0.12, 0.12, 0.14, 1);
     }
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;
@@ -164,9 +166,13 @@ export class Renderer {
 
   /** The Abandoned Factory (v1.162.0) — the whole map is this one view. */
   factory: FactoryView | null = null;
+  /** The Abandoned Sewers (v1.165.0). */
+  sewers: SewerView | null = null;
   private buildMap(map: MapData) {
     const BB = B();
     if (map.factory) { this.factory = new FactoryView(this.scene, map.factory, this.quality); return; }
+    if (map.sewers) { this.sewers = new SewerView(this.scene, map.sewers, this.quality); return; }
+    if (map.entrances?.some((e) => e.look === 'manhole')) new ManholeView(this.scene); // the sewer manhole (v1.165.0)
     const colors: Record<BoxKind, string> = {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
@@ -427,6 +433,7 @@ export class Renderer {
       }
       this.roomLight(dt);
       this.factory?.update(dt);
+      this.sewers?.update(dt);
 
       const weapon = w.activeWeapon(me);
       // Aim (right mouse / AIM button): zoom in, strongest with the bow.
@@ -526,7 +533,7 @@ export class Renderer {
       out: [1.05, 1, 1, 1], shop: [0.9, 1, 0.9, 0.78], storage: [0.75, 0.92, 0.94, 1], tunnel: [0.45, 1, 0.85, 0.7],
       chamber: [0.62, 1, 0.55, 0.5], ramp: [0.7, 0.95, 0.95, 1],
     };
-    const [k, r, g, b] = this.world.map.dungeon ? [0.66, 0.9, 0.9, 1] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
+    const [k, r, g, b] = this.world.map.sewers ? [0.56, 0.86, 1, 0.86] as const : this.world.map.dungeon ? [0.66, 0.9, 0.9, 1] as const : T[this.camCell], L = this.light, a = Math.min(1, dt * 3);
     L.k += (k - L.k) * a; L.r += (r - L.r) * a; L.g += (g - L.g) * a; L.b += (b - L.b) * a;
     this.hemi.intensity = L.k; this.hemi.diffuse.set(L.r, L.g, L.b);
     this.keyLight.intensity = 0.7 * Math.min(1, L.k / 0.9);

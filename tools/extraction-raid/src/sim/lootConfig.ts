@@ -50,6 +50,10 @@ STAT_RANGES.foreman_armor = STAT_RANGES.steel_armor;
 STAT_RANGES.foreman_helmet = STAT_RANGES.steel_helmet;
 /** The Foreman's exclusive drops (v1.164.0): hammer always; armour + helmet by chance. Rarity uses `rarity`. */
 export const FOREMAN_DROPS = { hammer: 1, armor: 0.35, helmet: 0.35, rarity: { common: 10, uncommon: 32, rare: 38, epic: 17, legendary: 3 } as Record<Rarity, number> };
+STAT_RANGES.drain_armor = STAT_RANGES.steel_armor;
+STAT_RANGES.drain_helmet = STAT_RANGES.steel_helmet;
+/** The Drainkeeper's drops (v1.165.0): the hammer sometimes, his armour + helmet by chance. */
+export const DRAIN_DROPS = { hammer: 0.4, armor: 0.35, helmet: 0.35, rarity: { common: 8, uncommon: 30, rare: 39, epic: 19, legendary: 4 } as Record<Rarity, number> };
 /** Armour bonuses roll for uncommon+ (1) and rare+ (2). */
 export const ARMOR_BONUS_COUNT: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 2, legendary: 2 };
 

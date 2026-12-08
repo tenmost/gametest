@@ -32,7 +32,7 @@ export interface ItemDef {
   /** Armour material (wood / leather / steel). */
   material?: Material;
   /** Visual variant (v1.164.0): 'foreman' = The Foreman's exclusive look (dark steel, yellow markings). */
-  look?: 'foreman';
+  look?: 'foreman' | 'drain';
   /** Only dropped by one named enemy (never in loot tables, boxes or reward crates). */
   exclusive?: string;
   /** Generated with random rarity + stats (weapons and armour of the current loot system). */
@@ -74,11 +74,16 @@ export const ITEMS: Record<string, ItemDef> = {
   // ---- The Foreman's exclusive set (v1.164.0): only he carries it, only his body drops it.
   factory_hammer: def({ id: 'factory_hammer', name: 'Heavy Industrial Hammer', short: 'HMR', category: 'weapon', maxStack: 1, color: '#5c6168', shape: 'hammer',
     equip: ['melee', 'primary', 'secondary'], weapon: 'axe', equipment: true, h: 3, exclusive: 'foreman',
-    description: 'The Foreman\'s two-handed hammer. Longer reach and much heavier hits than an axe, but slow to swing and slow to recover. Only The Foreman carries it.' }),
+    description: 'The Foreman\'s two-handed hammer. Longer reach and much heavier hits than an axe, but slow to swing and slow to recover. Carried by The Foreman (always drops) and his brother The Drainkeeper (sometimes drops).' }),
   foreman_helmet: def({ id: 'foreman_helmet', name: "Foreman's Steel Helmet", short: 'FHL', category: 'helmet', maxStack: 1, color: '#575c63', shape: 'helm', material: 'steel', look: 'foreman', equip: ['helmet'], equipment: true, exclusive: 'foreman',
     description: 'Dark steel helmet with a yellow safety stripe. Same protection as a steel helmet. Only dropped by The Foreman.' }),
   foreman_armor: def({ id: 'foreman_armor', name: "Foreman's Steel Armour", short: 'FAR', category: 'armor', maxStack: 1, color: '#575c63', shape: 'plate', material: 'steel', look: 'foreman', equip: ['armor'], equipment: true, exclusive: 'foreman',
     description: 'Dark, rounded steel plates with yellow hazard markings and heavy bolts. Same protection as steel armour. Only dropped by The Foreman.' }),
+  // ---- The Drainkeeper's set (v1.165.0): steel stats exactly, a different look; only his body drops it.
+  drain_helmet: def({ id: 'drain_helmet', name: "Drainkeeper's Steel Helmet", short: 'DHL', category: 'helmet', maxStack: 1, color: '#4a524c', shape: 'helm', material: 'steel', look: 'drain', equip: ['helmet'], equipment: true, exclusive: 'drainkeeper',
+    description: 'Weathered dark steel with a slit visor, green markings and rust. Same protection as a steel helmet. Only dropped by The Drainkeeper.' }),
+  drain_armor: def({ id: 'drain_armor', name: "Drainkeeper's Steel Armour", short: 'DAR', category: 'armor', maxStack: 1, color: '#4a524c', shape: 'plate', material: 'steel', look: 'drain', equip: ['armor'], equipment: true, exclusive: 'drainkeeper',
+    description: 'Rounded, rust-streaked steel plates with green markings, bolts and an olive hood. Same protection as steel armour. Only dropped by The Drainkeeper.' }),
   stones: def({ id: 'stones', name: 'Stones', short: 'STO', category: 'ammo', maxStack: 30, color: '#8d8d86', shape: 'stones',
     description: 'Smoothed river stones for the Stone Shooter. Raid ammunition: not kept after extraction.' }),
   // ---- Armour by material (wooden / leather / steel). Stats are rolled per item.
@@ -151,6 +156,8 @@ export const ITEMS: Record<string, ItemDef> = {
   // Dungeon clues (v1.162.0): one per raid at most, kept only during the raid (not taken home), used up by the transfer.
   factory_note: def({ id: 'factory_note', name: 'Factory Access Note', short: 'NOTE', category: 'key', maxStack: 1, color: '#f1e6c8', shape: 'note', rarity: 'epic',
     description: 'A crumpled page with a hand-drawn map. Keep it in your backpack: the hidden factory entrance shows on your minimap.' }),
+  sewer_note: def({ id: 'sewer_note', name: 'Sewer Access Note', short: 'NOTE', category: 'key', maxStack: 1, color: '#c9d2a8', shape: 'note', rarity: 'epic',
+    description: 'A damp, dirty page with a drain map. Keep it in your backpack: the hidden sewer entrance shows on your minimap.' }),
   // Reward crates (v1.158.0, task rewards): opened from the lobby stash, never taken into a raid.
   crate_common: def({ id: 'crate_common', name: 'Common Equipment Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#7fa0b8', shape: 'crate', rarity: 'uncommon',
     description: 'Open it in your stash for 2 pieces of random equipment.' }),

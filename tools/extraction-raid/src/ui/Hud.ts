@@ -104,7 +104,7 @@ export class Hud {
   }
   /** Dungeon objective tracker + FACTORY CLEARED banner (v1.162.0). */
   private dgTrack = this.el('dgTrack'); private dgBanner = this.el('dgBanner'); private lastDg = '';
-  setDungeon(d: { guards: number; guardsAll: number; boss: number; bossAll: number; clearT: number | null } | null) {
+  setDungeon(d: { name?: string; short?: string; foes?: string; guards: number; guardsAll: number; boss: number; bossAll: number; clearT: number | null } | null) {
     const key = d ? `${d.guards}/${d.boss}/${d.clearT === null ? '' : Math.ceil(d.clearT)}` : '';
     if (key === this.lastDg) return;
     this.lastDg = key;
@@ -112,8 +112,8 @@ export class Hud {
     this.dgBanner.classList.toggle('show', !!d && d.clearT !== null);
     if (!d) return;
     const row = (t: string, n: number, all: number) => `<div class="${n >= all ? 'done' : ''}"><i>${n >= all ? '✓' : ''}</i>${t}: <b>${n}/${all}</b></div>`;
-    this.dgTrack.innerHTML = `<h4>Abandoned Factory</h4>${row('Guards eliminated', d.guards, d.guardsAll)}${row('Boss eliminated', d.boss, d.bossAll)}`;
-    if (d.clearT !== null) this.dgBanner.innerHTML = `<b>FACTORY CLEARED</b><span>Automatic extraction in ${Math.ceil(d.clearT)} second${Math.ceil(d.clearT) === 1 ? '' : 's'}.</span>`;
+    this.dgTrack.innerHTML = `<h4>${d.name ?? 'Abandoned Factory'}</h4>${row(d.foes === 'enemy' ? 'Enemies eliminated' : 'Guards eliminated', d.guards, d.guardsAll)}${row('Boss eliminated', d.boss, d.bossAll)}`;
+    if (d.clearT !== null) this.dgBanner.innerHTML = `<b>${d.short ?? 'FACTORY'} CLEARED</b><span>Automatic extraction in ${Math.ceil(d.clearT)} second${Math.ceil(d.clearT) === 1 ? '' : 's'}.</span>`;
   }
   update(dt: number) {
     if (this.hitT > 0 && (this.hitT -= dt) <= 0) this.hit.className = '';

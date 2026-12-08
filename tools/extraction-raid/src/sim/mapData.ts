@@ -97,9 +97,17 @@ export interface MapData {
   dungeon?: { id: string; guardTag: string; bossTag: string };
   /** The Abandoned Factory's layout (drawn by render/factory). */
   factory?: import('./factory').Factory;
+  /** The Abandoned Sewers' layout (v1.165.0; drawn by render/sewers). */
+  sewers?: import('./sewers').Sewers;
+  /** Rectangles the AI never walks into (v1.165.0: the sewer water channels). */
+  aiBlock?: Rect[];
 }
 /** Hidden dungeon entrance: a rectangle at a standing height. `dungeon` = id in sim/dungeons DUNGEONS. */
-export interface DungeonEntrance { dungeon: string; min: V3; max: V3 }
+export interface DungeonEntrance { dungeon: string; min: V3; max: V3;
+  /** something drawn there (v1.165.0): 'manhole' = a round cover in the road at the trigger's centre */
+  look?: 'manhole' }
+/** The sewer manhole on the front road (v1.165.0): centre of the cover. */
+export const MANHOLE = { x: -24, z: -54.2, r: 0.62 };
 
 export function inTerritory(t: Territory, p: V3, margin = 0): boolean {
   if (!t.rect) return Math.hypot(p.x - t.center.x, p.z - t.center.z) <= t.radius + margin;
@@ -565,7 +573,10 @@ export function buildRaidMap(): MapData {
   return {
     // v1.162.0: hidden entrance to the Abandoned Factory — on the construction frame's first-floor slab, under the
     // upper slab (Dainis's picture). No visuals: only the player carrying the Factory Access Note sees it on the map.
-    entrances: [{ dungeon: 'factory', min: v3(-76.5, construction.building.floor1 - 0.3, -71.2), max: v3(-73.4, construction.building.floor1 + 2.2, -66.3) }],
+    entrances: [
+      { dungeon: 'factory', min: v3(-76.5, construction.building.floor1 - 0.3, -71.2), max: v3(-73.4, construction.building.floor1 + 2.2, -66.3) },
+      { dungeon: 'sewers', min: v3(MANHOLE.x - 1.3, -0.3, MANHOLE.z - 1.3), max: v3(MANHOLE.x + 1.3, 2.2, MANHOLE.z + 1.3), look: 'manhole' },
+    ],
     aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },

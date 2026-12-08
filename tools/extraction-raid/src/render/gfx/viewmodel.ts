@@ -32,6 +32,11 @@ function armGeo(armor: ItemStack | null, left: boolean): Geo {
       g.box(0.104, 0.17, 0.1, { p: [0, 0.17, 0] }, { c: '#575c63', t: T.METAL }, { bev: 0.03, top: [1.1, 1.1] });
       g.box(0.108, 0.03, 0.104, { p: [0, 0.22, 0] }, { c: '#f2b21c', t: T.PLAIN }, { bev: 0.008 });
       for (const y of [0.12, 0.27]) g.ball(0.011, 0.011, 0.011, { p: [0, y, 0.052] }, { c: t >= 4 ? '#ffd36a' : '#3f4349', t: T.METAL }, { seg: 5 });
+    } else if (look.variant === 'drain') { // The Drainkeeper's bracer: weathered dark steel, green band, rust spot
+      g.box(0.104, 0.17, 0.1, { p: [0, 0.17, 0] }, { c: '#4a524c', t: T.METAL }, { bev: 0.03, top: [1.1, 1.1] });
+      g.box(0.108, 0.026, 0.104, { p: [0, 0.22, 0] }, { c: '#7fae4a', t: T.PLAIN }, { bev: 0.008 });
+      g.ball(0.022, 0.016, 0.008, { p: [0.02, 0.13, 0.052] }, { c: '#9a5a32', t: T.RUST }, { seg: 5 });
+      for (const y of [0.12, 0.27]) g.ball(0.011, 0.011, 0.011, { p: [-0.02, y, 0.052] }, { c: t >= 4 ? '#ffd36a' : '#3a3f3a', t: T.METAL }, { seg: 5 });
     } else if (look.material === 'steel') {
       g.box(0.1, 0.16, 0.095, { p: [0, 0.17, 0] }, { c: t >= 4 ? '#d8c070' : '#9aa3ab', t: T.METAL }, { bev: 0.02, top: [1.1, 1.1] });
       g.box(0.104, 0.02, 0.1, { p: [0, 0.25, 0] }, { c: t >= 2 ? acc : '#6e757c', t: T.METAL }, { bev: 0.006 });

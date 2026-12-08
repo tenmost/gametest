@@ -94,8 +94,11 @@ export class RaidLoading {
   }
 
   /** Dungeon transfer (v1.162.0): its own title, a picture and the dungeon's goal line. */
-  showDungeon(name: string, tagline: string) {
+  showDungeon(name: string, tagline: string, pic = 'factory') {
     this.show();
+    const pe = this.el.querySelector('.rl-dgpic') as HTMLElement;
+    pe.style.backgroundImage = `url('${ART}${pic}.jpg?v=1')`;
+    pe.classList.toggle('wide', pic === 'sewers'); // v1.165.0: the sewer picture is a wide banner
     this.el.classList.add('dg');
     const w = name.toUpperCase().split(' '), last = w.pop() ?? '';
     this.el.querySelector('.rl-dgt span')!.textContent = w.join(' ');

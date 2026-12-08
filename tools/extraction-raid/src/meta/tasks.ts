@@ -8,12 +8,13 @@
 import type { ItemStack, Rarity } from '../sim/items';
 import { ITEMS, rarityOf } from '../sim/items';
 import type { MapData as RaidMap } from '../sim/mapData';
+import { SEWERS, SEWER_TAGS } from '../sim/sewers';
 import { BACKPACK_SIZE, EQUIP_SLOTS, type Inventory } from '../sim/inventory';
 
 // ---- Configurable balance ------------------------------------------------------------------
 /** Stash: every player starts with 20 slots (2 rows of 10); task rewards add +5 at a time up to 50 (v1.160.0). */
 export const STASH_START = 20;
-export const STASH_MAX = 58; // 50 from Chapter One + 4 from Factory Clue (v1.162.0) + 4 from Heavy Metal (v1.164.0)
+export const STASH_MAX = 68; // 50 from Chapter One + 4 Factory Clue (v1.162.0) + 4 Heavy Metal (v1.164.0) + 5 Sewer Clue + 5 Beneath the Streets (v1.165.0)
 /** Backpack (raid bag): level 1 starts with 10 slots; tasks open +5 up to the full 20 (= BACKPACK_SIZE). */
 export const PACK_START = 10;
 export const PACK_MAX = BACKPACK_SIZE;
@@ -126,6 +127,27 @@ export const TASKS: TaskDef[] = [
       { id: 'helmet', kind: 'collect', defs: ['foreman_helmet'], text: "Obtain Foreman's Steel Helmet (any rarity)" },
       { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
     ], reward: { stash: 4, crates: ['crate_rare'] } },
+  // v1.165.0 — the second dungeon
+  { id: 'c2_sewer_clue', chapter: 2, title: 'Sewer Clue',
+    story: 'A mysterious document reveals the existence of abandoned underground sewers. Discover the hidden entrance and investigate what remains beneath the streets.',
+    objectives: [
+      { id: 'note', kind: 'event', event: 'clue:sewers', text: 'Find the Sewer Access Note' },
+      { id: 'entrance', kind: 'event', event: 'entrance:sewers', text: 'Discover the hidden sewer entrance' },
+      { id: 'enter', kind: 'event', event: 'enter:sewers', text: 'Enter the Abandoned Sewers' },
+      { id: 'guards', kind: 'killTag', tag: SEWER_TAGS.guard, n: SEWERS.guards, text: 'Eliminate all enemies' },
+      { id: 'boss', kind: 'killTag', tag: SEWER_TAGS.boss, text: 'Defeat The Drainkeeper' },
+      { id: 'extract', kind: 'event', event: 'extract:sewers', text: 'Successfully extract' },
+    ], reward: { stash: 5 } },
+  { id: 'c2_beneath_streets', chapter: 2, title: 'Beneath the Streets', fresh: true,
+    story: "The Drainkeeper wears distinctive reinforced steel equipment. Return to the Sewers and recover his protective gear.",
+    objectives: [
+      { id: 'note', kind: 'event', event: 'clue:sewers', text: 'Find another Sewer Access Note' },
+      { id: 'enter', kind: 'event', event: 'enter:sewers', text: 'Return to the Abandoned Sewers' },
+      { id: 'boss', kind: 'killTag', tag: SEWER_TAGS.boss, text: 'Defeat The Drainkeeper' },
+      { id: 'armor', kind: 'collect', defs: ['drain_armor'], text: "Obtain Drainkeeper's Steel Armour (any rarity)" },
+      { id: 'helmet', kind: 'collect', defs: ['drain_helmet'], text: "Obtain Drainkeeper's Steel Helmet (any rarity)" },
+      { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
+    ], reward: { stash: 5 } },
 ];
 export const taskById = (id: string) => TASKS.find((t) => t.id === id);
 const claimedSum = (s: { claimed: string[] }, k: 'stash' | 'pack') => s.claimed.reduce((a, id) => a + (taskById(id)?.reward[k] ?? 0), 0);
@@ -162,7 +184,7 @@ export const taskComplete = (s: TaskState, t: TaskDef) => t.objectives.every((o)
 // Level comes ONLY from story tasks (no stat boosts). Each task is worth TASK_XP; objectives done in the
 // active task fill the bar part of the way. Chapter One = levels 1–10; finishing all ten tasks fills Level 10.
 export const TASK_XP = 100;
-export const LEVEL_MAX = 12; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
+export const LEVEL_MAX = 14; // one level per story task (Chapter One = 10, Chapter Two adds one per task)
 export interface LevelInfo { level: number; xp: number; into: number; need: number; max: boolean }
 export function xpOf(s: TaskState): number {
   let xp = s.done.length * TASK_XP;

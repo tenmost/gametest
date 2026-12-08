@@ -5,6 +5,8 @@ import { VEH } from '../sim/district';
 import type { BoxKind } from '../sim/mapData';
 import type { ExtractInfo } from '../sim/extraction';
 import type { PlayerState, World } from '../sim/World';
+import { waterRects } from '../sim/sewers';
+import { DUNGEONS } from '../sim/dungeons';
 
 const SOLID: BoxKind[] = ['building', 'house', 'wall', 'berm', 'extractWall', 'shipping', 'bunker'];
 const STATUS_COLOR = { locked: '#9aa3ab', requirement: '#ffb347', available: '#3dff8a', extracting: '#5fd3ff' };
@@ -46,6 +48,14 @@ export class Minimap {
     g.fillRect(f.toX(-m.size.w / 2), f.toY(m.size.d / 2), m.size.w * f.s, m.size.d * f.s);
     // district: road + car park (asphalt), pavements, vehicles
     const rect = (r: number[], col: string) => { g.fillStyle = col; g.fillRect(f.toX(r[0]), f.toY(r[3]), (r[2] - r[0]) * f.s, (r[3] - r[1]) * f.s); };
+    if (m.sewers) { // dungeon (v1.165.0): the sewer cross — walkways, water, the boss chamber
+      const S = m.sewers;
+      for (const fl of S.floors) rect(fl.r, fl.room === 'chamber' ? 'rgba(120,78,64,0.9)' : 'rgba(112,116,104,0.95)');
+      for (const r of waterRects(S)) rect(r, 'rgba(92,112,58,0.95)');
+      for (const r of S.bridges) rect(r, 'rgba(150,150,140,0.95)');
+      for (const p of S.props) rect(p.r, 'rgba(58,60,58,0.95)');
+      this.stat = c; return;
+    }
     if (m.factory) { // dungeon (v1.162.0): the factory floor plan
       const F = m.factory, h = F.hall;
       rect([h.x0, h.z0, h.x1, h.z1], 'rgba(120,120,116,0.95)');
@@ -183,8 +193,13 @@ export class Minimap {
     for (const e of w.map.entrances ?? []) {
       if (me.status !== 'alive' || !w.hasClue(me, e.dungeon)) continue;
       const x = f.toX((e.min.x + e.max.x) / 2), y = f.toY((e.min.z + e.max.z) / 2), r = 8 * d, on = Math.sin(this.t * 6) > -0.2;
-      g.fillStyle = '#ffd23f'; g.globalAlpha = 0.18 + 0.3 * pulse; g.beginPath(); g.arc(x, y, r * 2.2, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
-      if (on) {
+      g.fillStyle = DUNGEONS[e.dungeon]?.badge ?? '#ffd23f'; g.globalAlpha = 0.18 + 0.3 * pulse; g.beginPath(); g.arc(x, y, r * 2.2, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      if (on && e.dungeon === 'sewers') { // a round manhole cover with a grid
+        g.fillStyle = '#1d1a14'; g.strokeStyle = '#8fd16a'; g.lineWidth = 2 * d;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.lineWidth = 1.4 * d; g.beginPath(); g.arc(x, y, r * 0.55, 0, Math.PI * 2); g.stroke();
+        for (const k of [-0.3, 0, 0.3]) { g.beginPath(); g.moveTo(x + k * r, y - r * 0.5); g.lineTo(x + k * r, y + r * 0.5); g.stroke(); }
+      } else if (on) {
         g.fillStyle = '#1d1a14'; g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * d;
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
         // little factory: saw-tooth roof + chimney

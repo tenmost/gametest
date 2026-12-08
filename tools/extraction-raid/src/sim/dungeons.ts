@@ -3,6 +3,7 @@
 // + its clue item in sim/items.ts. The flow (find clue → hidden entrance → transfer → clear → auto-extract) is shared.
 import type { MapData } from './mapData';
 import { buildFactoryMap } from './factory';
+import { buildSewersMap, SEWERS } from './sewers';
 
 export interface DungeonDef {
   id: string;
@@ -21,6 +22,29 @@ export interface DungeonDef {
   tagline: string;
   guards: number;
   buildMap: () => MapData;
+  /** v1.165.0 — everything that used to be written for the factory only */
+  /** short name for banners: "<short> CLEARED" */
+  short: string;
+  /** boss name (tracker, messages) */
+  boss: string;
+  /** what the guards are called in messages ("guard", "enemy") */
+  foes: string;
+  /** loading-screen picture (extraction-raid/loading/<pic>.jpg) */
+  pic: string;
+  /** loading-screen status lines while the map is built */
+  loadLines: [string, string];
+  /** minimap badge colour for the clue carrier */
+  badge: string;
+  /** own random stream for the clue (the dungeons never move each other's clue) */
+  clueSeed: number;
+  /** chance the clue is on an enemy instead of in a crate */
+  clueOnEnemy: number;
+  /** only in red (high-tier) crates (harder to find) */
+  clueRedOnly?: boolean;
+  /** never on scavengers (harder to find) */
+  clueNoScav?: boolean;
+  /** where the hidden entrance is (clue tutorial card) */
+  where: string;
 }
 
 export const DUNGEONS: Record<string, DungeonDef> = {
@@ -29,6 +53,20 @@ export const DUNGEONS: Record<string, DungeonDef> = {
     transfer: 5, duration: 600, clearCountdown: 10, guards: 5,
     tagline: 'Eliminate all enemies. Defeat the boss. Collect valuable loot. Extract alive.',
     buildMap: buildFactoryMap,
+    short: 'FACTORY', boss: 'The Foreman', foes: 'guard', pic: 'factory', badge: '#f0b445',
+    loadLines: ['Opening the factory gates…', 'Waking up the guards…'],
+    clueSeed: 0xc1e5, clueOnEnemy: 0.4,
+    where: 'First floor of the unfinished building at the Construction Site (climb the stairs or the fallen crane).',
+  },
+  sewers: {
+    id: 'sewers', name: 'Abandoned Sewers', clue: 'sewer_note', clueChance: 0.6,
+    transfer: 5, duration: 600, clearCountdown: 10, get guards() { return SEWERS.guards; },
+    tagline: 'Explore the darkness. Eliminate all enemies. Defeat the boss. Extract alive.',
+    buildMap: buildSewersMap,
+    short: 'SEWERS', boss: 'The Drainkeeper', foes: 'enemy', pic: 'sewers', badge: '#8fd16a',
+    loadLines: ['Lifting the manhole cover…', 'Something is moving in the dark…'],
+    clueSeed: 0x5e3e, clueOnEnemy: 0.5, clueRedOnly: true, clueNoScav: true,
+    where: 'A round manhole cover in the main road in front of the Mega Mart, west of the car park.',
   },
 };
 export const dungeonByClue = (def: string) => Object.values(DUNGEONS).find((d) => d.clue === def) ?? null;

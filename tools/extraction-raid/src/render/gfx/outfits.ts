@@ -8,7 +8,7 @@ import { BONE, restLayout } from './rig';
 import { heroBody, playerStyle, scavengerStyle, banditStyle, eliteStyle } from './toonBody';
 
 export type ClassKey = 'player' | 'scavenger' | 'bandit' | 'elite' | 'boss' | 'brute';
-export interface GearLook { material: 'wood' | 'leather' | 'steel'; tier: number; /** 'foreman' = The Foreman's exclusive look */ variant?: 'foreman' } // tier 0 common … 4 legendary
+export interface GearLook { material: 'wood' | 'leather' | 'steel'; tier: number; /** 'foreman' = The Foreman's exclusive look */ variant?: 'foreman' | 'drain' } // tier 0 common … 4 legendary
 export interface Look {
   cls: ClassKey; seed: number;
   helmet: GearLook | null; armor: GearLook | null;
@@ -69,7 +69,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
   if (look.cls === 'player') { // cartoon survivor body (toonBody.ts)
     const st = playerStyle(look.seed);
     if (look.armor) { st.vest = null; st.crossStrap = false; } // armour is worn instead of the vest
-    if (look.helmet?.variant === 'foreman') st.hairStyle = 'buzz'; // the round Foreman helmet sits close to the head
+    if (look.helmet?.variant === 'foreman' || look.helmet?.variant === 'drain') st.hairStyle = 'buzz'; // the round Foreman / Drainkeeper helmets sit close to the head
     heroBody(g, at, st, bulk, wide);
     if (look.armor) paintArmor(g, at, look.armor, look.cls);
     if (look.helmet) paintHelmet(g, at, look.helmet, look.cls);
@@ -78,7 +78,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
   if ((['scavenger', 'bandit', 'elite'] as ClassKey[]).includes(look.cls)) { // v1.154.0: cartoon body for the enemies too
     const st = look.cls === 'scavenger' ? scavengerStyle(look.seed) : look.cls === 'bandit' ? banditStyle(look.seed) : eliteStyle(look.seed);
     if (look.armor) { st.vest = null; st.crossStrap = false; }
-    if (look.helmet?.variant === 'foreman') st.hairStyle = 'buzz';
+    if (look.helmet?.variant === 'foreman' || look.helmet?.variant === 'drain') st.hairStyle = 'buzz';
     heroBody(g, at, st, bulk, wide);
     if (look.cls === 'bandit') { // red bandana over the lower face + knot at the back
       const h = { bone: BONE.head };
@@ -225,7 +225,7 @@ function classExtras(g: Geo, at: At, look: Look, P: Palette) {
     }
     case 'boss': case 'brute': {
       // fur mantle, red sash, skull emblem, iron knuckles (The Foreman's own armour replaces the mantle + sash)
-      if (look.armor?.variant === 'foreman') { for (const h of ['handL', 'handR'] as BoneName[]) g.box(0.1 * bulk, 0.035, 0.06 * bulk, { p: at(h, [0, -0.085, 0.01]) }, { c: '#575c63', t: T.METAL, bone: bn(h) }, { bev: 0.01 }); break; }
+      if (look.armor?.variant === 'foreman' || look.armor?.variant === 'drain') { for (const h of ['handL', 'handR'] as BoneName[]) g.box(0.1 * bulk, 0.035, 0.06 * bulk, { p: at(h, [0, -0.085, 0.01]) }, { c: look.armor.variant === 'drain' ? '#4a524c' : '#575c63', t: T.METAL, bone: bn(h) }, { bev: 0.01 }); break; }
       g.box(0.6 * wide, 0.17, 0.4 * bulk, { p: at('chest', [0, 0.2, -0.01]) }, { c: '#4a3a2a', t: T.FUR, bone: bn('chest') }, { bev: 0.075, top: [0.8, 0.85] });
       for (const s of [-1, 1]) g.ball(0.13, 0.11, 0.17, { p: at('chest', [s * 0.27 * wide, 0.17, -0.01]) }, { c: '#4a3a2a', t: T.FUR, bone: bn('chest') }, { seg: 8 });
       g.box(0.4 * wide, 0.08, 0.25 * bulk, { p: at('spine', [0, -0.02, 0.01]), r: [0, 0, 0.12] }, { c: '#8e2420', t: T.CLOTH, bone: bn('spine') }, { bev: 0.025 });
@@ -270,6 +270,21 @@ export function paintHelmet(g: Geo, at: At, gear: GearLook, cls: ClassKey) {
     for (const s of [-1, 1]) for (const a of [0.55, 1.05]) g.ball(0.019, 0.019, 0.019, { p: c([s * Math.sin(a) * 0.176, 0.045 + Math.cos(a) * 0.216, 0.03]) }, { c: t >= 4 ? gold : '#3f4349', t: T.METAL, ...h }, { seg: 6 });
     if (t >= 3) g.cyl(0.21, 0.207, 0.012, { p: c([0, 0.065, -0.005]) }, { c: t >= 4 ? gold : acc, t: T.METAL, ...h }, { sides: 14 });
     if (t >= 4) g.box(0.06, 0.04, 0.02, { p: c([0, 0.18, 0.15]), r: [-0.7, 0, 0] }, { c: '#ffb020', t: T.GLOW, ...h }, { bev: 0.008 }); // lamp
+    return;
+  }
+  if (gear.variant === 'drain') { // The Drainkeeper's helmet (v1.165.0): weathered dark dome, slit visor, olive hood, rust, green marks
+    const dk = t >= 3 ? '#57605a' : '#4a524c', grn = '#7fae4a', olive = '#5f6a3a', rust = '#9a5a32';
+    g.box(0.36, 0.26, 0.3, { p: c([0, -0.07, -0.08]) }, { c: olive, t: T.CLOTH, ...h }, { bev: 0.1, bot: [1.1, 1.15] }); // hood draped behind
+    g.ball(0.172, 0.215, 0.188, { p: c([0, 0.04, -0.005]) }, { c: dk, t: T.METAL, ...h }, { seg: 12, half: true, smooth: true });
+    g.box(0.3, 0.14, 0.07, { p: c([0, -0.005, 0.15]), r: [0.08, 0, 0] }, { c: shade(dk, 1.08), t: T.METAL, ...h }, { bev: 0.035 }); // visor plate
+    g.box(0.21, 0.022, 0.02, { p: c([0, 0.02, 0.188]) }, { c: '#0c0e0c', ...h }, { bev: 0.006 }); // eye slit
+    g.box(0.04, 0.12, 0.015, { p: c([0, -0.03, 0.19]) }, { c: '#0c0e0c', ...h }, { bev: 0.005 }); // breathing slit
+    g.ball(0.032, 0.21, 0.192, { p: c([0.07, 0.04, -0.005]) }, { c: grn, t: T.PLAIN, ...h }, { seg: 12, half: true, smooth: true }); // green marking stripe
+    for (const [x, y, z, r] of [[-0.1, 0.13, 0.1, 0.035], [0.12, 0.02, 0.13, 0.03], [-0.15, 0.04, -0.03, 0.03]] as [number, number, number, number][])
+      g.ball(r, r * 0.6, r, { p: c([x, y, z]) }, { c: rust, t: T.RUST, ...h }, { seg: 6 }); // rust spots
+    for (const s of [-1, 1]) g.ball(0.02, 0.02, 0.02, { p: c([s * 0.135, 0.0, 0.17]) }, { c: t >= 4 ? gold : '#3a3f3a', t: T.METAL, ...h }, { seg: 6 }); // visor bolts
+    if (t >= 3) g.cyl(0.18, 0.176, 0.014, { p: c([0, 0.05, -0.005]) }, { c: t >= 4 ? gold : acc, t: T.METAL, ...h }, { sides: 14 });
+    if (t >= 4) g.box(0.2, 0.012, 0.012, { p: c([0, 0.02, 0.196]) }, { c: '#9cff6a', t: T.GLOW, ...h }, { bev: 0.004 }); // glowing slit
     return;
   }
   if (gear.material === 'wood') {
@@ -360,6 +375,41 @@ export function paintArmor(g: Geo, at: At, gear: GearLook, cls: ClassKey) {
     }
     if (t >= 3) g.box(0.3 * wide, 0.02, 0.06, { p: C([0, 0.215, fz - 0.005]) }, { c: t >= 4 ? gold : acc, t: T.METAL, bone: bn('chest') }, { bev: 0.006 });
     if (t >= 4) g.box(0.05, 0.05, 0.012, { p: C([0, 0.16, fz + 0.03]), r: [0, 0, Math.PI / 4] }, { c: '#ffb020', t: T.GLOW, bone: bn('chest') }, { bev: 0.004 });
+    return;
+  }
+  if (gear.variant === 'drain') { // The Drainkeeper's armour (v1.165.0): weathered rounded plates, rust, green markings, olive scarf, crossed tools
+    const dk = t >= 3 ? '#57605a' : '#4a524c', lt = '#5f6862', grn = '#7fae4a', olive = '#5f6a3a', rust = '#9a5a32', bolt = t >= 4 ? gold : '#3a3f3a';
+    const fz = 0.152 * bulk;
+    g.box(0.5 * wide, 0.38, 0.3 * bulk, { p: C([0, 0.055, 0.005]) }, { c: dk, t: T.METAL, bone: bn('chest') }, { bev: 0.1, bot: [0.9, 0.92] });
+    g.box(0.36 * wide, 0.14, 0.05, { p: C([0, 0.12, fz]) }, { c: lt, t: T.METAL, bone: bn('chest') }, { bev: 0.035 }); // breast plate
+    // crossed tools: a wrench and a pipe key on the breast plate
+    for (const s of [-1, 1]) {
+      g.box(0.025, 0.2, 0.012, { p: C([0, 0.1, fz + 0.03]), r: [0, 0, s * 0.72] }, { c: '#c9ccc4', t: T.METAL, bone: bn('chest') }, { bev: 0.004 });
+      g.box(0.05, 0.035, 0.012, { p: C([s * 0.07, 0.17, fz + 0.032]), r: [0, 0, s * 0.72] }, { c: '#c9ccc4', t: T.METAL, bone: bn('chest') }, { bev: 0.004 });
+    }
+    for (const s of [-1, 1]) {
+      g.box(0.04, 0.24, 0.025, { p: C([s * 0.2 * wide, -0.02, fz - 0.02]) }, { c: grn, t: T.PLAIN, bone: bn('chest') }, { bev: 0.01 }); // green marking
+      for (const y of [0.18, -0.1]) g.ball(0.02, 0.02, 0.014, { p: C([s * 0.15 * wide, y, fz + 0.022]) }, { c: bolt, t: T.METAL, bone: bn('chest') }, { seg: 6 });
+    }
+    for (const [x, y, r] of [[-0.12, -0.05, 0.04], [0.14, 0.02, 0.03], [0.05, -0.12, 0.035]] as [number, number, number][])
+      g.ball(r, r * 0.7, 0.012, { p: C([x * wide, y, fz + 0.004]) }, { c: rust, t: T.RUST, bone: bn('chest') }, { seg: 6 }); // rust
+    g.cyl(0.16, 0.15, 0.1, { p: C([0, 0.25, 0]) }, { c: olive, t: T.CLOTH, bone: bn('chest') }, { sides: 12 }); // scarf round the neck
+    g.box(0.08, 0.2, 0.03, { p: C([0.08, 0.12, fz + 0.04]), r: [0.1, 0, -0.15] }, { c: olive, t: T.CLOTH, bone: bn('chest') }, { bev: 0.015, bot: [0.7, 1] }); // scarf tail
+    for (const [i, y] of [0.07, -0.02].entries()) g.box((0.38 - i * 0.02) * wide, 0.09, 0.255 * bulk, { p: Sp([0, y, 0.005]) }, { c: shade(dk, 0.95 - i * 0.06), t: T.METAL, bone: bn('spine') }, { bev: 0.03 });
+    g.box(0.42 * wide, 0.06, 0.27 * bulk, { p: at('hips', [0, 0.06, 0]) }, { c: '#4a3420', t: T.LEATHER, bone: bn('hips') }, { bev: 0.015 }); // belt
+    for (const s of [-1, 1]) g.box(0.16, 0.17, 0.045, { p: at('hips', [s * 0.1 * wide, -0.09, 0.13 * bulk]), r: [0.12, 0, s * 0.08] }, { c: dk, t: T.METAL, bone: bn('hips') }, { bev: 0.03 });
+    pauldron((s, ua) => {
+      g.ball(0.135 * bulk, 0.12, 0.145 * bulk, { p: at(ua, [s * 0.03, 0.03, 0]) }, { c: dk, t: T.METAL, bone: bn(ua) }, { seg: 10, half: true, smooth: true });
+      g.cyl(0.14 * bulk, 0.14 * bulk, 0.035, { p: at(ua, [s * 0.03, 0.045, 0]) }, { c: grn, t: T.PLAIN, bone: bn(ua) }, { sides: 12, caps: false }); // green rim band
+      g.ball(0.04, 0.03, 0.03, { p: at(ua, [s * 0.08, 0.1, 0.06]) }, { c: rust, t: T.RUST, bone: bn(ua) }, { seg: 6 });
+      for (const z of [-0.05, 0.05]) g.ball(0.022, 0.022, 0.022, { p: at(ua, [s * 0.05, 0.13, z]) }, { c: bolt, t: T.METAL, bone: bn(ua) }, { seg: 6 });
+    });
+    for (const fa of ['faL', 'faR'] as BoneName[]) {
+      g.box(0.13 * bulk, 0.16, 0.13 * bulk, { p: at(fa, [0, -0.14, 0]) }, { c: dk, t: T.METAL, bone: bn(fa) }, { bev: 0.035 }); // bracers
+      g.box(0.136 * bulk, 0.026, 0.136 * bulk, { p: at(fa, [0, -0.09, 0]) }, { c: grn, t: T.PLAIN, bone: bn(fa) }, { bev: 0.01 });
+    }
+    if (t >= 3) g.box(0.3 * wide, 0.02, 0.06, { p: C([0, 0.215, fz - 0.005]) }, { c: t >= 4 ? gold : acc, t: T.METAL, bone: bn('chest') }, { bev: 0.006 });
+    if (t >= 4) g.box(0.05, 0.05, 0.012, { p: C([0, 0.02, fz + 0.03]), r: [0, 0, Math.PI / 4] }, { c: '#9cff6a', t: T.GLOW, bone: bn('chest') }, { bev: 0.004 });
     return;
   }
   if (gear.material === 'wood') {

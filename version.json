@@ -1,6 +1,23 @@
 {
-  "current": "1.164.0",
+  "current": "1.165.0",
   "releases": [
+    {
+      "v": "1.165.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "The Abandoned Sewers",
+      "new": [
+        "A second hidden dungeon: the Abandoned Sewers. Find the rare Sewer Access Note in a raid, then stand on the manhole in the road in front of the Mega Mart for 5 seconds",
+        "A small picture card shows you exactly where each hidden entrance is when you pick up a note",
+        "Round brick tunnels, dirty water you can wade through, pipes, drains, flickering yellow and green lamps",
+        "Meet The Drainkeeper, The Foreman's brother. He swings the Heavy Industrial Hammer and wears his own steel armour and helmet",
+        "New: Drainkeeper's Steel Armour and Helmet (same protection as steel, their own look)",
+        "New tasks: #13 Sewer Clue and #14 Beneath the Streets, each gives +5 stash slots"
+      ],
+      "fixed": [
+        "Only the player carrying a note sees its entrance messages"
+      ]
+    },
     {
       "v": "1.164.0",
       "game": "extraction-raid",

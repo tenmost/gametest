@@ -141,7 +141,7 @@ ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks)?.id === 'c2_factory_
 const sb = p.stash.length;
 p = claim(p, 'c1_truth');
 ok(p.stash.length === sb + 5 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 5 slots');
-ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 58, 'all Chapter One stash rewards: 20 → 50 slots (58 with Chapter Two)');
+ok(p.tasks.stashBonus === 30 && p.stash.length === 50 && STASH_MAX === 68, 'all Chapter One stash rewards: 20 → 50 slots (68 with Chapter Two)');
 ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 10 → 20 slots (never more)');
 
 // ---- Task #11 Factory Clue (v1.162.0): everything counts only when you extract
@@ -179,7 +179,37 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'all backpack rewards: 1
   ok(q.tasks.done.includes('c2_heavy_metal') && P('extract'), 'raid 3: helmet → set complete, extracted → Task #12 done');
   const sb3 = q.stash.length; q = claim(q, 'c2_heavy_metal');
   ok(q.stash.length === sb3 + 4 && q.stash.length === 58, `reward: +4 stash slots (58)`);
-  ok(levelInfo(q.tasks).level === 12 && levelInfo(q.tasks).max, 'all 12 tasks: max level 12');
+  ok(levelInfo(q.tasks).level === 13 && !levelInfo(q.tasks).max && activeTask(q.tasks)?.id === 'c2_sewer_clue', '12 tasks: level 13, Task #13 Sewer Clue unlocks');
+  // ---- Task #13 Sewer Clue (v1.165.0)
+  const t13 = TASKS.find((t) => t.id === 'c2_sewer_clue')!;
+  ok(TASKS.indexOf(t13) === 12 && t13.objectives.length === 6 && t13.objectives.find((o) => o.id === 'guards')!.kind === 'killTag', 'Task #13: 13th task, 6 objectives');
+  const nG = (t13.objectives.find((o) => o.id === 'guards') as any).n;
+  const sew = { events: ['clue:sewers', 'entrance:sewers', 'enter:sewers', 'extract:sewers'], kills: [...Array(nG)].map(() => ({ kind: 'bandit', tag: 'sguard' })).concat([{ kind: 'miniboss', tag: 'drainkeeper' }]) };
+  q = raid(q, 'dead', sew).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_sewer')), 'dying in the sewers: no Task #13 progress');
+  q = raid(q, 'extracted', { events: ['clue:factory', 'enter:factory', 'extract:factory'], kills: [{ kind: 'miniboss', tag: 'foreman' }] }).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_sewer')), 'a factory run gives the sewer task nothing');
+  const preA = rollItem('drain_armor', 'rare');
+  q = raid(q, 'extracted', sew, [preA]).profile;
+  ok(q.tasks.done.includes('c2_sewer_clue') && activeTask(q.tasks)?.id === 'c2_beneath_streets' && !Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_beneath')), 'full sewer run: Task #13 done, #14 unlocks; armour from that raid does not count for #14');
+  const sb4 = q.stash.length; q = claim(q, 'c2_sewer_clue');
+  ok(q.stash.length === sb4 + 5 && q.stash.length === 63, `reward: +5 stash slots (63)`);
+  // ---- Task #14 Beneath the Streets: armour + helmet over several sewer raids
+  const t14 = TASKS.find((t) => t.id === 'c2_beneath_streets')!;
+  ok(TASKS.indexOf(t14) === 13 && t14.fresh && t14.objectives.length === 6 && t14.objectives[5].kind === 'finish', 'Task #14: 14th task, fresh-only, extract last');
+  const sw = { events: ['clue:sewers', 'enter:sewers', 'extract:sewers'], kills: [{ kind: 'miniboss', tag: 'drainkeeper' }] };
+  q = raid(q, 'dead', sw, [rollItem('drain_armor', 'epic'), rollItem('drain_helmet', 'epic')]).profile;
+  ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_beneath')), 'dying with the set: nothing');
+  q = raid(q, 'extracted', sw, [rollItem('drain_helmet', 'common')]).profile;
+  const Q = (o: string) => q.tasks.progress[`c2_beneath_streets.${o}`] ?? 0;
+  ok(Q('note') && Q('enter') && Q('boss') && Q('helmet') && !Q('armor') && !q.tasks.done.includes('c2_beneath_streets'), 'raid 1: helmet only, not finished');
+  q = raid(q, 'extracted', {}, [rollItem('foreman_armor', 'legendary')]).profile;
+  ok(!Q('armor'), "the Foreman's armour does not count");
+  q = raid(q, 'extracted', sw, [rollItem('drain_armor', 'uncommon')]).profile;
+  ok(q.tasks.done.includes('c2_beneath_streets') && Q('extract'), 'raid 2: armour → Task #14 done');
+  const sb5 = q.stash.length; q = claim(q, 'c2_beneath_streets');
+  ok(q.stash.length === sb5 + 5 && q.stash.length === 68 && q.stash.length === STASH_MAX, `reward: +5 stash slots (68 = max)`);
+  ok(levelInfo(q.tasks).level === 14 && levelInfo(q.tasks).max, 'all 14 tasks: max level 14');
 }
 
 // ---- old saves shrink to the level's size, but never lose an item
@@ -227,7 +257,7 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
   const q = newProfile();
   ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
   ok(levelOf(TASK_XP * 3).level === 4, '3 tasks done = level 4');
-  ok(levelOf(TASK_XP * 12).level === LEVEL_MAX && levelOf(TASK_XP * 12).max && LEVEL_MAX === 12, '12 tasks = max level 12');
+  ok(levelOf(TASK_XP * 14).level === LEVEL_MAX && levelOf(TASK_XP * 14).max && LEVEL_MAX === 14, '14 tasks = max level 14');
   ok(levelOf(TASK_XP * 99).level === LEVEL_MAX, 'level never above the max');
   const r1 = raid(q, 'extracted', { visited: [] });
   ok(!!r1.receipt?.tasks?.xp && r1.receipt.tasks.xp[1] > r1.receipt.tasks.xp[0], 'extracting on task 1 gives XP shown on results');
