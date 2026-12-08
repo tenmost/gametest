@@ -65,8 +65,10 @@
   #paint{width:100%;height:100%;display:block;cursor:crosshair}
   #paint .pr{cursor:pointer}
   #paint .bd{transform-box:fill-box;transform-origin:50% 100%}
-  #paint .bd.wig{animation:wig .7s ease-in-out}
-  @keyframes wig{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}35%{transform:rotate(12deg)}55%{transform:rotate(-9deg)}75%{transform:rotate(6deg)}}
+  #paint .bd.wig{animation:wig .5s ease-in-out}
+  #paint .pr.sel .bd{filter:drop-shadow(0 0 5px #3ee6c5) drop-shadow(0 0 2px #3ee6c5)}
+  #paint .pr.mvd .bd{opacity:.97}
+  @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-3.5deg)}55%{transform:rotate(3deg)}80%{transform:rotate(-1.5deg)}}
   #paint .bd.bob{animation:bob .45s ease-out}
   @keyframes bob{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
   /* the hider's tell: a little "breath" (squash + stretch) — different from the decoys' hop */
@@ -90,7 +92,7 @@
   #paint .boom{animation:boom .9s ease-out forwards;transform-box:fill-box;transform-origin:center}
   @keyframes boom{0%{transform:scale(.2);opacity:1}100%{transform:scale(2.4);opacity:0}}
   #cover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;
-    background:rgba(20,15,34,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:14px;margin:2px clamp(4px,1.5vw,16px)}
+    background:#1a1330;border-radius:14px;margin:2px clamp(4px,1.5vw,16px)}
   #cover.on{display:flex}
   #cover .big{font:400 clamp(30px,5vw,54px)/1.05 "Lilita One",Impact,sans-serif;color:#ffd35e}
   #cover p{font:700 clamp(14px,1.8vw,18px)/1.4 Inter,system-ui,sans-serif;color:#e9e3d2;max-width:520px}
@@ -113,6 +115,7 @@
   .ob.on{border-color:#3ee6c5;box-shadow:0 0 0 3px rgba(62,230,197,.35)}
   .ob svg{width:100%;height:100%;display:block}
   #cols{display:flex;gap:5px}
+  #trB{display:flex;gap:8px}
   .cl{width:34px;height:34px;border-radius:50%;border:3px solid #4a3d6a;padding:2px;background:#f5ead2}
   .cl svg{width:100%;height:100%}
   .cl.on{border-color:#3ee6c5}
@@ -166,7 +169,7 @@
     #top{grid-column:1/3;min-height:44px;padding-top:4px}
     #wrap{grid-row:2;grid-column:1}
     #bot{grid-row:2;grid-column:2;flex-direction:column;flex-wrap:nowrap;width:clamp(150px,27vw,230px);justify-content:center;overflow-y:auto;padding:4px 8px 6px 2px}
-    #tray{flex-direction:column} #objs{flex-wrap:wrap;max-width:none;justify-content:center;overflow:visible} .ob{width:40px;height:40px;border-width:2px}
+    #tray{flex-direction:column;gap:6px} #trB{width:100%} #trB .btn{flex:1;padding:0 4px;font-size:12.5px;min-height:36px} #objs{flex-wrap:wrap;max-width:none;justify-content:center;overflow:visible} .ob{width:40px;height:40px;border-width:2px}
     .cl{width:30px;height:30px} #msg{font-size:12px} .btn{min-height:40px;padding:0 12px;font-size:14px}
     .av{width:34px;height:34px;font-size:21px} .sc{font-size:24px}
     #cover .cnt{font-size:44px}
@@ -187,7 +190,7 @@
   </div>
   <div id="bot">
     <div id="msg"></div><div class="mags" id="mags"></div>
-    <div id="tray"><div id="objs"></div><div id="cols"></div><button class="btn" id="bBehind">🙈 Hide behind: OFF</button><button class="btn teal" id="bHide">✅ HIDE HERE</button></div>
+    <div id="tray"><div id="objs"></div><div id="cols"></div><div id="trB"><button class="btn" id="bMove" title="Move other things in the painting, so nobody can learn it by heart">✋ Move (3)</button><button class="btn" id="bBehind" title="Tuck behind the things in front of you">🙈 Behind: OFF</button></div><button class="btn teal" id="bHide">✅ HIDE HERE</button></div>
     <button class="btn gold" id="bWig" hidden>😜 WIGGLE <small id="wigN"></small></button>
     <div id="rotHint">🔄 Turn your phone sideways for a bigger painting</div>
   </div>
@@ -415,6 +418,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const SEEKV = { 1:{gap:[4,6],   first:[2,3.5],   dur:.7,  amp:.05,  rep:2, t:30, warm:true,  decoy:.3, bob:[1.2,2.2], fake:.25, dense:0},
                 2:{gap:[7,10],  first:[4,6.5],   dur:.5,  amp:.03,  rep:1, t:25, warm:true,  decoy:.8, bob:[.6,1.1],  fake:.55, dense:1},
                 3:{gap:[10,13], first:[6,9],     dur:.38, amp:.018, rep:1, t:22, warm:false, decoy:1,  bob:[.35,.7],  fake:.8,  dense:2} };
+const MOVES = 3;   // the hider may move this many OTHER things, so nobody can learn a painting by heart
 const ROUNDS = 6, HIDE_T = 25, SEEK_T = 25, TAPS = 3, WIG_MAX = 3, WIG_CD = 2.5, RES_T = 3.4;
 function seeded(seed){ let s = seed>>>0; return () => { s = (s + 0x6D2B79F5)>>>0; let t = s; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14)>>>0) / 4294967296; }; }
 const store = { get:(k,d)=>{ try{ const v=localStorage.getItem("hide_"+k); return v===null?d:v; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem("hide_"+k, v); }catch(e){} } };
@@ -444,7 +448,7 @@ const avOf = n => ANIMAL[(String(n||"").split(" ")[1])] || "🙂";
 
 /* ================= state ================= */
 const G = { mode:"menu", lvl:2, r:0, first:2, me:1, sc:{1:0,2:0}, names:{1:"You",2:"Computer"}, av:{1:"🦊",2:"🤖"},
-  phase:"idle", V:SEEKV[2], seekT:SEEK_T, si:0, props:[], hid:null, taps:[], wig:0, wigAt:-9, t0:0, tLeft:0, blinks:[], bi:0, res:null, gid:0, seed:1, pick:{k:null,c:0} };
+  phase:"idle", V:SEEKV[2], seekT:SEEK_T, si:0, props:[], hid:null, mv:[], move:{on:false, sel:null}, taps:[], wig:0, wigAt:-9, t0:0, tLeft:0, blinks:[], bi:0, res:null, gid:0, seed:1, pick:{k:null,c:0} };
 const hiderOf = r => (r % 2 === 0) ? G.first : 3 - G.first;
 const iHide = () => hiderOf(G.r) === G.me;
 const now = () => performance.now() / 1000;
@@ -504,7 +508,7 @@ function newRound(){
   const cpuHides = G.mode==="cpu" && !iHide();
   G.V = SEEKV[cpuHides ? G.lvl : 2]; G.seekT = G.V.t;
   G.props = layoutScene(G.si, rnd, G.mode==="cpu" ? SEEKV[G.lvl].dense : 1);
-  G.hid = null; G.taps = []; G.wig = 0; G.wigAt = -9; G.res = null; G.ai = null;
+  G.hid = null; G.mv = []; G.move = {on:false, sel:null}; G.taps = []; G.wig = 0; G.wigAt = -9; G.res = null; G.ai = null;
   // blink schedule (the same on both screens: from the round seed)
   const V = G.V; G.blinks = []; let t = V.first[0] + rnd()*(V.first[1]-V.first[0]); while(t < G.seekT - .5){ G.blinks.push(t); t += V.gap[0] + rnd()*(V.gap[1]-V.gap[0]); }
   G.bi = 0;
@@ -513,7 +517,7 @@ function newRound(){
   $("bWig").hidden = true;
   if(iHide()){
     cover(false); startPicking();
-    msg(`<b>🙈 Your turn to hide!</b><small>Pick an object, tap where to stand — or 🙈 hide behind things — then HIDE HERE</small>`);
+    msg(`<b>🙈 Your turn to hide!</b><small>Pick an object, tap where to stand, ✋ move other things around — then HIDE HERE</small>`);
   } else {
     $("tray").classList.remove("on");
     cover(true, "🙈 Close your eyes!", `<b>${esc(G.names[hiderOf(G.r)])}</b> is hiding somewhere in the painting…`);
@@ -555,9 +559,12 @@ function drawGhost(){
   const g = G.ghost, b = propBox(g);
   // put the ghost into the painting in its real place in the stack, so you see what covers it
   const list = G.props.map((p,i)=>({p, i:String(i)})).concat([{p:g, i:"g"}]).sort(depthOrder);
-  $("props").innerHTML = list.map(o=>propG(o.p, o.i, o.i==="g" ? " ghostPr" : "")).join("");
+  $("props").innerHTML = list.map(o=>propG(o.p, o.i, o.i==="g" ? " ghostPr" : o.i===G.move.sel ? " sel" : "")).join("");
+  const mb = $("bMove"); if(mb){ const left = MOVES - G.mv.length; mb.textContent = G.move.on ? (G.move.sel!==null ? "✋ Tap a spot" : `✋ Tap a thing (${left})`) : `✋ Move (${left})`;
+    mb.classList.toggle("gold", G.move.on); mb.disabled = !G.move.on && left<=0; }
+  $("ghost").style.display = G.move.on ? "none" : "";
   $("ghost").innerHTML = `<rect class="ghostLine" x="${b.x0-8}" y="${b.y0-8}" width="${b.x1-b.x0+16}" height="${b.y1-b.y0+12}" rx="10"/>`;
-  const bb = $("bBehind"); if(bb){ bb.textContent = g.z===0 ? "🙈 Hide behind: ON" : "🙈 Hide behind: OFF"; bb.classList.toggle("gold", g.z===0); }
+  const bb = $("bBehind"); if(bb){ bb.textContent = g.z===0 ? "🙈 Behind: ON" : "🙈 Behind: OFF"; bb.classList.toggle("gold", g.z===0); }
 }
 $("bBehind").onclick = () => { if(G.phase!=="hide" || !G.ghost) return; G.ghost.z = G.ghost.z===0 ? 1 : 0; G.pick.z = G.ghost.z; fitGhost(); drawGhost(); SND.tap(); };
 $("objs").onclick = e => { const b = e.target.closest(".ob"); if(!b || G.phase!=="hide") return; G.pick.k = b.dataset.k; G.ghost.k = b.dataset.k; fitGhost();
@@ -565,14 +572,32 @@ $("objs").onclick = e => { const b = e.target.closest(".ob"); if(!b || G.phase!=
 $("cols").onclick = e => { const b = e.target.closest(".cl"); if(!b || G.phase!=="hide") return; G.pick.c = +b.dataset.c; G.ghost.c = G.pick.c;
   document.querySelectorAll(".ob svg").forEach((s,i)=>s.innerHTML = PROPS[SCENES[G.si].props[i]].draw(G.pick.c)); paintCols(); drawGhost(); SND.tap(); };
 /* place the ghost on the surface closest to the tap (surfaces whose span covers the tap first) */
+function surfAt(x, y){ const sf = SCENES[G.si].surf; let best = 0, bd = 1e9;
+  sf.forEach((s,i)=>{ const dx = Math.max(s.x0-x, 0, x-s.x1), dy = y <= s.y ? (s.y - y)*.6 : (y - s.y)*1.6; const d = dx*3 + dy; if(d<bd){ bd=d; best=i; } }); return best; }
+/* move one of the painting's own things to another spot (hider only, MOVES per round). Moves travel with the hiding spot. */
+function moveProp(i, x, y){
+  const sf = SCENES[G.si].surf, p = G.props[+i], s = surfAt(x, y), rel = p.sc / sf[p.s].k, sc = sf[s].k*rel, w = PROPS[p.k].w*sc;
+  const nx = Math.round(Math.max(sf[s].x0 + w/2, Math.min(sf[s].x1 - w/2, x)));
+  const m = {i:+i, x:nx, s, sc:+sc.toFixed(3), flip: Math.random()<.5, z: Math.random()<.5 ? 0 : 1};
+  G.mv = G.mv.filter(o=>o.i!==m.i).concat([m]); applyMoves(G.props, [m]);
+}
+function applyMoves(props, mv){ const sf = SCENES[G.si].surf; (mv||[]).forEach(m=>{ const p = props[m.i]; if(!p || !sf[m.s]) return; Object.assign(p, {x:m.x, s:m.s, y:sf[m.s].y, sc:m.sc, flip:m.flip, z:m.z}); }); }
+function propUnder(ev){ for(const el of document.elementsFromPoint(ev.clientX, ev.clientY)){ const pr = el.closest && el.closest("#props .pr"); if(pr && pr.dataset.i!=="g") return pr.dataset.i; if(el===paint) break; } return null; }
+$("bMove").onclick = () => { if(G.phase!=="hide" || !iHide()) return; const M = G.move;
+  if(M.on){ M.on = false; M.sel = null; } else if(G.mv.length < MOVES){ M.on = true; M.sel = null; }
+  drawGhost(); SND.tap(); };
+function moveTap(x, y, ev){ const M = G.move;
+  if(M.sel===null){ const i = propUnder(ev); if(i===null) return; if(!G.mv.some(o=>o.i===+i) && G.mv.length>=MOVES) return; M.sel = i; drawGhost(); SND.tap(); return; }
+  moveProp(M.sel, x, y); M.sel = null; if(G.mv.length >= MOVES) M.on = false;
+  if(G.ghost.z===0) fitGhost(); drawGhost(); SND.hide(); }
 function placeGhost(x, y){
-  const sf = SCENES[G.si].surf; let best = 0, bd = 1e9;
-  sf.forEach((s,i)=>{ const dx = Math.max(s.x0-x, 0, x-s.x1), dy = y <= s.y ? (s.y - y)*.6 : (y - s.y)*1.6; const d = dx*3 + dy; if(d<bd){ bd=d; best=i; } });
+  const sf = SCENES[G.si].surf, best = surfAt(x, y);
   G.ghost.s = best; G.ghost.sc = sf[best].k; G.ghost.x = x; G.ghost.flip = x > 800; fitGhost(); drawGhost(); SND.tap();
 }
 function confirmHide(){
   if(G.phase!=="hide" || !iHide()) return;
-  const g = G.ghost; G.hid = {k:g.k, c:g.c, x:Math.round(g.x), y:g.y, s:g.s, sc:g.sc, flip:g.flip, z:g.z ?? 1};
+  const g = G.ghost; G.hid = {k:g.k, c:g.c, x:Math.round(g.x), y:g.y, s:g.s, sc:g.sc, flip:g.flip, z:g.z ?? 1, mv:G.mv.slice()};
+  G.move.on = false; G.move.sel = null; $("ghost").style.display = "";
   $("tray").classList.remove("on"); $("ghost").innerHTML = ""; SND.hide();
   if(G.mode==="online") net.sendHid(G.r, G.hid);
   startSeek();
@@ -595,7 +620,9 @@ function startSeek(){
 function wigBtn(){ const left = WIG_MAX - G.wig; $("wigN").textContent = `(${left})`; $("bWig").disabled = left<=0 || now()-G.wigAt < WIG_CD || G.phase!=="seek"; }
 $("bWig").onclick = () => { if(G.phase!=="seek" || !iHide() || G.wig>=WIG_MAX || now()-G.wigAt<WIG_CD) return; doWiggle(); if(G.mode==="online") net.send("wig",{r:G.r, n:G.wig}); };
 function doWiggle(){
-  G.wig++; G.wigAt = now(); const e = elOf("h"); if(e){ const bd = e.firstChild; bd.classList.remove("wig"); void bd.getBBox(); bd.classList.add("wig"); }
+  G.wig++; G.wigAt = now(); const k = G.props.length, who = ["h"];
+  for(let j=0, n=1+Math.floor(Math.random()*3); j<n && k; j++) who.push(String(Math.floor(Math.random()*k)));   // other things wiggle at the same moment, so a wiggle doesn't point straight at you
+  who.forEach(i=>{ const e = elOf(i); if(e && !e.classList.contains("no")){ const bd = e.firstChild; bd.classList.remove("wig"); void bd.getBBox(); bd.classList.add("wig"); } });
   SND.wig(); if(iHide()) wigBtn(); if(G.ai) G.ai.saw("wig");
 }
 function seekTap(i){
@@ -679,7 +706,7 @@ requestAnimationFrame(loop);
 paint.addEventListener("pointerdown", e => {
   ac();
   const p = toScene(e);
-  if(G.phase==="hide" && iHide()){ placeGhost(p.x, p.y); return; }
+  if(G.phase==="hide" && iHide()){ if(G.move.on) moveTap(p.x, p.y, e); else placeGhost(p.x, p.y); return; }
   if(G.phase==="seek" && !iHide()){ const i = hitAt(p.x, p.y, e); if(i!==null) { SND.tap(); seekTap(i); } }
 });
 
@@ -690,6 +717,8 @@ const AI_LV = { 1:{notice:.22, sigma:300, miss:.55, t0:[7,11], dt:[4,6.5], wig:2
 const rr = (a,b) => a + Math.random()*(b-a);
 /* computer hides: lots of the same thing around = good hiding */
 function cpuHide(){
+  const sf0 = SCENES[G.si].surf, nm = 1 + Math.floor(Math.random()*MOVES);   // the computer moves things around too
+  for(let n=0; n<nm && G.props.length; n++){ const i = Math.floor(Math.random()*G.props.length), s = Math.floor(Math.random()*sf0.length); moveProp(i, rr(sf0[s].x0, sf0[s].x1), sf0[s].y); }
   const L = AI_LV[G.lvl], kinds = {}; G.props.forEach(p=>{ kinds[p.k] = (kinds[p.k]||0) + 1; });
   let k = Object.keys(kinds).sort((a,b)=>kinds[b]-kinds[a])[0];
   if(Math.random() > L.hide){ const all = SCENES[G.si].props; k = all[Math.floor(Math.random()*all.length)]; }
@@ -717,7 +746,7 @@ function cpuHide(){
 function cpuSeekStart(){
   const L = AI_LV[G.lvl], g = G.gid;
   const A = G.ai = { seen:[], hints:[], next: rr(...L.t0), moving:false,
-    saw(kind){ const p = kind==="wig" ? Math.min(.95, L.notice+.35) : L.notice; if(Math.random() < p){ const b = propBox(G.hid);
+    saw(kind){ const p = kind==="wig" ? Math.min(.9, L.notice+.12) : L.notice; if(Math.random() < p){ const b = propBox(G.hid);
       A.seen.push({x: b.cx + (Math.random()-.5)*L.sigma*1.6, y: b.cy + (Math.random()-.5)*L.sigma}); } },
     hint(i, bd){ A.hints.push({i, bd}); },
     tick(el){ if(A.moving || el < A.next || G.taps.length>=TAPS) return; A.go(); },
@@ -764,7 +793,7 @@ const esc = t => String(t).replace(/[<>&"]/g, ch=>({"<":"&lt;",">":"&gt;","&":"&
   })();
 
 /* test hook */
-window.__hide = { G, startCpu, newRound, layoutScene, SCENES, PROPS, seekTap, confirmHide, placeGhost, hitAt, propBox, get net(){ return net; } };
+window.__hide = { G, startCpu, newRound, layoutScene, SCENES, PROPS, seekTap, confirmHide, placeGhost, moveProp, hitAt, propBox, get net(){ return net; } };
 
 /* ================= ONLINE (Supabase Realtime: broadcast + presence only, no tables, no login) =================
    Lobby "hide-lobby": who is on the online screen, invites, random pairing. Game "hide-g-<CODE>": two players.
@@ -946,7 +975,7 @@ function onStart(m){
 /* messages for a later round wait until that round has started */
 function recv(kind, m){ if(!N.started) return; if(m.r > G.r || (m.r===G.r && kind!=="hid" && G.phase==="hide")){ N.pend.push([kind,m]); return; } if(m.r < G.r) return; apply(kind, m); }
 function apply(kind, m){
-  if(kind==="hid"){ if(iHide() || G.phase!=="hide") return; G.hid = m.h; startSeek(); N.flush2(); }
+  if(kind==="hid"){ if(iHide() || G.phase!=="hide") return; G.hid = m.h; applyMoves(G.props, m.h.mv); startSeek(); N.flush2(); }
   else if(kind==="tap"){ if(!iHide() || G.phase!=="seek") return; if(m.n !== G.taps.length + 1) return; seekTap(m.i); }
   else if(kind==="wig"){ if(iHide() || G.phase!=="seek" || m.n <= G.wig) return; doWiggle(); }
   else if(kind==="end"){ if(!iHide() || G.res) return; if(G.phase==="seek"){ G.phase = "result"; G.res = m.res; $("bWig").hidden = true; scoreRound(m.res); } }
