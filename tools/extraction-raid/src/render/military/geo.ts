@@ -12,7 +12,7 @@ import { LBL, type LabelKey } from '../crash/atlas';
 import { TRUCK, type Military, type MLook } from '../../sim/military';
 import { VR } from '../vehicles/regions';
 import { softBar } from '../vehicles/geo';
-import { caseGeo, acGeo, drumGeo, tubePath } from '../vehicles/props';
+import { caseGeo, acGeo, drumGeo, tubePath, bagWall } from '../vehicles/props';
 import { through, turnY, vcyl } from '../vehicles/tank';
 
 type RGB = [number, number, number];
@@ -167,30 +167,15 @@ export function militaryGeo(m: Military, C: GeoCtx) {
     for (const [i, x] of [[0, -L / 2 - 0.05], [nu, L / 2 + 0.05]] as [number, number][]) { const tip = f(x, cy, 0); // tied ends
       for (let j = 0; j < nv; j++) { const a = ring[i][j], b = ring[i][(j + 1) % nv]; oq('vehicle', a, b, tip, tip, ctr(i ? x - 0.3 : x + 0.3), mul(col, 0.84)); } }
   };
-  const bagCol = (): RGB => { const k = 0.9 + R() * 0.16, g = R(); return g < 0.2 ? mul([0.86, 0.9, 0.62], k) : mul([1.08, 0.92, 0.62], k); }; // mostly tan, some olive
-  const bag = (x0: number, y: number, z0: number, x1: number, z1: number, h: number) => {
-    const alongX = x1 - x0 >= z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = Math.max(x1 - x0, z1 - z0) + 0.06;
-    const T = Math.min(x1 - x0, z1 - z0), f = frame(cx, 0, cz, alongX ? 0 : Math.PI / 2), j = (R() - 0.5) * 0.05;
-    for (const o of T > 0.6 ? [-0.24, 0.24] : [0]) pillow((px, py, pz) => f(px + j, py, pz + o * T), L, (T > 0.6 ? 0.55 : 0.62) * T, h + 0.05, y - 0.02, bagCol());
-  };
-  const wallBags = (x0: number, z0: number, x1: number, z1: number, H: number) => {
-    const alongX = x1 - x0 >= z1 - z0, L = alongX ? x1 - x0 : z1 - z0, rows = Math.round(H / 0.26), n = Math.max(1, Math.round(L / 0.72)), bl = L / n;
-    for (let r = 0; r < rows; r++) for (let k = 0; k < n + (r % 2 ? 1 : 0); k++) {
-      const off = r % 2 ? -bl / 2 : 0, a = Math.max(0, off + k * bl), b = Math.min(L, off + (k + 1) * bl); if (b - a < 0.15) continue;
-      const y = r * (H / rows);
-      if (alongX) bag(x0 + a + 0.01, y, z0, x0 + b - 0.01, z1, H / rows + 0.02); else bag(x0, y, z0 + a + 0.01, x1, z0 + b - 0.01, H / rows + 0.02);
-    }
-  };
-  for (const [x0, z0, x1, z1] of m.sandbags) wallBags(x0, z0, x1, z1, 1.3);
-  // sandbag rings: courses of bags laid round the circle like bricks (every second course shifted half a bag)
-  for (const g of m.rings) {
-    const rows = Math.round(g.h / 0.26), bh = g.h / rows, n = 14, half = g.r * Math.sin(Math.PI / n) + 0.06;
-    for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) {
-      const a = ((k + 0.5 + (r % 2) * 0.5) / n) * Math.PI * 2, d = Math.atan2(Math.sin(a - g.gap), Math.cos(a - g.gap));
-      if (Math.abs(d) < g.gw + 0.3) continue; // bag ends line up with the collision segments at the gap
-      const x = g.x + Math.sin(a) * g.r, z = g.z + Math.cos(a) * g.r, f = frame(x, 0, z, a + Math.PI / 2), y = r * bh;
-      pillow(f, 2 * half + 0.12, 0.66, bh + 0.06, y - 0.02, bagCol());
-    }
+  // v1.152.1 (Dainis): every sandbag wall / ring = ONE solid bumpy object, the bags are in the texture
+  if (C.vemit) { const EV = C.vemit(I, () => 1); let sd = 1;
+    for (const [x0, z0, x1, z1] of m.sandbags) { const alongX = x1 - x0 >= z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      if (alongX) bagWall(EV, (s2, d, y) => [x0 + s2, y, cz + d], x1 - x0, z1 - z0, 1.3, Q, sd++);
+      else bagWall(EV, (s2, d, y) => [cx + d, y, z0 + s2], z1 - z0, x1 - x0, 1.3, Q, sd++); }
+    for (const g of m.rings) { // the arc covers exactly the collision segments (12 round the circle, the gap left open)
+      const step = (Math.PI * 2) / 12, ds = [...Array(12).keys()].map((k) => { const a2 = (k + 0.5) * step; return Math.atan2(Math.sin(a2 - g.gap), Math.cos(a2 - g.gap)); }).filter((d) => Math.abs(d) >= g.gw);
+      const dmin = Math.min(...ds.filter((d) => d > 0)) - step / 2 + 0.03, a0 = g.gap + dmin, span = Math.PI * 2 - 2 * dmin, L = g.r * span;
+      bagWall(EV, (s2, d, y) => { const th = a0 + s2 / g.r; return [g.x + Math.sin(th) * (g.r + d), y, g.z + Math.cos(th) * (g.r + d)]; }, L, 0.82, g.h, Q, sd++); }
   }
 
   // ------------------------------------------------------------------ military trucks

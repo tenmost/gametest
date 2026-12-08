@@ -1,6 +1,16 @@
 {
-  "current": "1.152.0",
+  "current": "1.152.1",
   "releases": [
+    {
+      "v": "1.152.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Solid sandbag walls",
+      "new": [],
+      "fixed": [
+        "Sandbag walls at the military base are one solid wall now, with no gaps between the bags. Each bag bulges out a little and has its own cloth look with seams."
+      ]
+    },
     {
       "v": "1.152.0",
       "game": "extraction-raid",

@@ -273,6 +273,24 @@ function signs(g: G) {
     g.fillStyle = '#f0c63a'; for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k * Math.PI * 2) / 3; g.beginPath(); g.arc(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, 6, 0, 7); g.fill(); } g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill(); g.fillStyle = '#26231f'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill(); }
 }
 
+/** v1.152.1: one cartoon sandbag (tile = one bag): tan burlap, weave, dark seam at the edges, a stitched seam, soft folds. */
+function sandbag(g: G) {
+  const [x, y, w, h] = PX.sandbag, r = rng(4242);
+  const grd = g.createRadialGradient(x + w * 0.45, y + h * 0.4, 4, x + w / 2, y + h / 2, w * 0.62);
+  grd.addColorStop(0, '#e9cf98'); grd.addColorStop(0.65, '#d2b077'); grd.addColorStop(1, '#8f6d3e');
+  g.fillStyle = grd; g.fillRect(x, y, w, h);
+  g.globalAlpha = 0.16; g.strokeStyle = '#6e5130'; g.lineWidth = 1; // burlap weave
+  for (let i = 2; i < w; i += 4) { g.beginPath(); g.moveTo(x + i, y); g.lineTo(x + i, y + h); g.stroke(); }
+  for (let j = 2; j < h; j += 4) { g.beginPath(); g.moveTo(x, y + j); g.lineTo(x + w, y + j); g.stroke(); }
+  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(110,80,44,.45)'; g.lineWidth = 2; // soft folds
+  for (let k = 0; k < 3; k++) { const fx = x + 18 + r() * (w - 36); g.beginPath(); g.moveTo(fx, y + 6 + r() * 8); g.quadraticCurveTo(fx + 8, y + h / 2, fx - 4, y + h - 8 - r() * 8); g.stroke(); }
+  g.strokeStyle = '#7a5a33'; g.lineWidth = 2; g.setLineDash([5, 4]); // stitched seam near the top
+  g.beginPath(); g.moveTo(x + 8, y + 9); g.lineTo(x + w - 8, y + 9); g.stroke(); g.setLineDash([]);
+  g.lineWidth = 5; g.strokeStyle = '#5a4126'; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); // seam between bags
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,240,200,.35)'; g.beginPath(); g.moveTo(x + 10, y + h * 0.3); g.quadraticCurveTo(x + w / 2, y + 5, x + w - 10, y + h * 0.3); g.stroke(); // light on the bulge
+}
+
 let cached: HTMLCanvasElement | null = null;
 export function paintVehicleAtlas(): HTMLCanvasElement {
   if (cached) return cached;
@@ -293,6 +311,7 @@ export function paintVehicleAtlas(): HTMLCanvasElement {
   parts(g);
   military(g);
   signs(g);
+  sandbag(g);
   void ROW;
   return (cached = c);
 }

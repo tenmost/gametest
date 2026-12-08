@@ -27,6 +27,8 @@ export const PX = {
   // v1.149.0: FBI SUVs, petrol pumps, scrap-yard + investigation signs (strip y 1856–1920)
   fbi: [0, 1856, 192, 64] as const, lightbar: [192, 1856, 128, 64] as const, warn: [320, 1856, 64, 64] as const, nosmoke: [384, 1856, 64, 64] as const,
   pumpface: [448, 1856, 128, 64] as const, scrap: [576, 1856, 256, 64] as const, sticker: [832, 1856, 128, 64] as const, biohazard: [960, 1856, 64, 64] as const,
+  // v1.152.1: one sandbag (the solid sandbag walls repeat it per bag)
+  sandbag: [1408, 1856, 128, 64] as const,
 };
 type PR = readonly [number, number, number, number];
 const U = (r: PR, pad?: number) => R(r[0], r[1], r[2], r[3], pad);
@@ -39,6 +41,7 @@ export const VR = {
   star: U(PX.star, 3), heliWin: U(PX.heliWin, 3), hazard: U(PX.hazard, 4), inside: U(PX.inside, 4), camo: U(PX.camo, 4), links: U(PX.links, 3),
   heli: U(PX.heli, 4), blade: U(PX.blade, 4), band: U(PX.band, 4), olive: U(PX.olive, 8),
   fbi: U(PX.fbi, 3), lightbar: U(PX.lightbar, 3), warn: U(PX.warn, 2), nosmoke: U(PX.nosmoke, 2), pumpface: U(PX.pumpface, 3), scrap: U(PX.scrap, 3), sticker: U(PX.sticker, 3), biohazard: U(PX.biohazard, 2),
+  sandbag: U(PX.sandbag, 1),
 };
 /** Point (u, v) ∈ [0,1]² inside a region. */
 export const at = (r: UVR, u: number, v: number): [number, number] => [r[0] + (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v];

@@ -338,3 +338,37 @@ export function forkliftGeo(E: VEmit, q: 0 | 1 | 2) {
   for (const z of [0.3, -0.85]) for (const sx of [-1, 1]) softWheel(E, sx, 0.5, 0.27, z, 0.22, seg, false);
   softBar(E, 'z', -0.1, 1.0, 0.45, 0.1, 1.3, 0.6, 0.03, 1, VR.dark); // steering column
 }
+
+/** v1.152.1 (Dainis: "one solid object with little bumps, the bags in the texture"): a sandbag wall as ONE closed
+ *  surface. P(s, d, y) = point at distance s along the wall (0..L), d across it (± = the two faces), height y.
+ *  Rows of bags in a brick bond: each bag bulges out a little (0 at its edges, so the surface stays closed) and
+ *  carries the one-bag texture; top row bulges up; flat ends. */
+export function bagWall(E: VEmit, P: (s: number, d: number, y: number) => V3, L: number, T: number, H: number, q: 0 | 1 | 2, seed = 1) {
+  const rows = Math.max(1, Math.round(H / 0.27)), rh = H / rows, n = Math.max(1, Math.round(L / 0.72)), bl = L / n;
+  const A = 0.07, su = q ? 4 : 3, sv = q ? 3 : 2, sw = q ? 3 : 2, reg = VR.sandbag;
+  let st = seed * 9301 + 49297; const rnd = () => ((st = (st * 9301 + 49297) % 233280) / 233280);
+  const pw = (t: number) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t)))), 0.55);
+  const fade = (s: number) => Math.min(1, Math.min(s, L - s) / 0.12);
+  const top = (s: number, u: number, w: number) => H + 0.075 * pw(u) * pw(w) * fade(s);
+  for (let r = 0; r < rows; r++) {
+    const off = r % 2 ? bl / 2 : 0;
+    for (let c0 = -off; c0 < L - 0.01; c0 += bl) {
+      const a = Math.max(0, c0), b = Math.min(L, c0 + bl); if (b - a < 0.03) continue;
+      const k = 0.88 + rnd() * 0.18, U = (s: number) => (s - c0) / bl;
+      for (const sd of [-1, 1]) for (let i = 0; i < su; i++) for (let j = 0; j < sv; j++) {
+        const sA = a + ((b - a) * i) / su, sB = a + ((b - a) * (i + 1)) / su, vA = j / sv, vB = (j + 1) / sv, yA = (r + vA) * rh, yB = (r + vB) * rh;
+        const pt = (s: number, v: number, y: number) => P(s, sd * (T / 2 + A * pw(U(s)) * pw(v) * fade(s)), y);
+        E([pt(sA, vA, yA), pt(sB, vA, yA), pt(sB, vB, yB), pt(sA, vB, yB)], [at(reg, U(sA), vA), at(reg, U(sB), vA), at(reg, U(sB), vB), at(reg, U(sA), vB)], P((sA + sB) / 2, 0, (yA + yB) / 2), k);
+      }
+      if (r === rows - 1) for (let i = 0; i < su; i++) for (let w = 0; w < sw; w++) { // pillowy top
+        const sA = a + ((b - a) * i) / su, sB = a + ((b - a) * (i + 1)) / su, wA = w / sw, wB = (w + 1) / sw, dA = -T / 2 + T * wA, dB = -T / 2 + T * wB;
+        const pt = (s: number, ww: number, d: number) => P(s, d, top(s, U(s), ww));
+        E([pt(sA, wA, dA), pt(sB, wA, dA), pt(sB, wB, dB), pt(sA, wB, dB)], [at(reg, U(sA), wA), at(reg, U(sB), wA), at(reg, U(sB), wB), at(reg, U(sA), wB)], P((sA + sB) / 2, 0, H - 0.3), k);
+      }
+    }
+  }
+  for (const s of [0, L]) for (let r = 0; r < rows; r++) for (let w = 0; w < sw; w++) { // flat ends: bag ends stacked
+    const dA = -T / 2 + (T * w) / sw, dB = -T / 2 + (T * (w + 1)) / sw, yA = r * rh, yB = r === rows - 1 ? H : (r + 1) * rh;
+    E([P(s, dA, yA), P(s, dB, yA), P(s, dB, yB), P(s, dA, yB)], [at(reg, w / sw, 0), at(reg, (w + 1) / sw, 0), at(reg, (w + 1) / sw, 1), at(reg, w / sw, 1)], P(s === 0 ? 0.3 : L - 0.3, 0, (yA + yB) / 2), 0.86);
+  }
+}
