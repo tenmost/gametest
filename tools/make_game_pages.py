@@ -297,7 +297,8 @@ AD_SLOTS = {'side': '', 'bottom': ''}
 
 LOGO = {'fallscar': '/fallscar/logo-s.webp?v=3'}  # game logos shown at the top of About (v1.177.2)
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'fallscar': '/fallscar/og-image.jpg?v=2',
-      **{g: f'/{g}/og-image.jpg?v=1' for g in ['hide-in-the-painting','needle-drop','four-in-a-row','sea-battle','dragon-blaze','stunt-bike']}}
+      'hide-in-the-painting': '/hide-in-the-painting/og-image.jpg?v=2',
+      **{g: f'/{g}/og-image.jpg?v=1' for g in ['needle-drop','four-in-a-row','sea-battle','dragon-blaze','stunt-bike']}}
 MINW = {'rps-rivals': 900}
 NOINDEX = {'fallscar', 'needle-drop', 'hide-in-the-painting'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
 ICON = {'hide-in-the-painting': '🙈', 'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}

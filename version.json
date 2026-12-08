@@ -1,6 +1,16 @@
 {
-  "current": "1.198.0",
+  "current": "1.198.1",
   "releases": [
+    {
+      "v": "1.198.1",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "New main picture",
+      "new": [
+        "Hide in the Painting has a new, brighter main picture on the games page and when you share the game."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.198.0",
       "game": "extraction-raid",
