@@ -1,6 +1,16 @@
 {
-  "current": "1.177.2",
+  "current": "1.177.3",
   "releases": [
+    {
+      "v": "1.177.3",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Sharper logo",
+      "new": [],
+      "fixed": [
+        "The Extraction Raid logo is sharper, with clean edges."
+      ]
+    },
     {
       "v": "1.177.2",
       "game": "extraction-raid",

@@ -43,7 +43,7 @@ export class StartScreen {
     const small = Math.min(innerWidth, innerHeight * 16 / 9) <= 1000 || innerHeight <= 560;
     const el = document.createElement('div'); el.id = 'start';
     el.innerHTML = `<div class="st-bg" style="background-image:url('lobby-bg${small ? '-s' : ''}.jpg')"></div>
-      <div class="st-box"><h1><img class="st-logo" src="logo.webp?v=1" alt="Extraction Raid"></h1><p class="st-sub">Loot · Fight · Get out alive</p>
+      <div class="st-box"><h1><img class="st-logo" src="logo.webp?v=2" alt="Extraction Raid"></h1><p class="st-sub">Loot · Fight · Get out alive</p>
         <div class="st-bar"><div class="st-fill"></div></div><div class="st-msg">Starting…</div>
         <button class="st-go" type="button">▶ TAP TO PLAY</button>
         <div class="st-hint">Sound on — the camp music starts when you tap</div></div>`;
