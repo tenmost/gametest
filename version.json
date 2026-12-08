@@ -1,6 +1,17 @@
 {
-  "current": "1.170.1",
+  "current": "1.170.2",
   "releases": [
+    {
+      "v": "1.170.2",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "One Start Raid button",
+      "new": [
+        "There is now one big orange START RAID button. A Solo / Online switch above it decides whether you go in alone or look for other players.",
+        "The first menu page is now called CAMP (it is where you see your character and gear), so it no longer looks like a start button."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.170.1",
       "game": "extraction-raid",

@@ -83,7 +83,7 @@ export class Lobby {
   onOnline: () => void = () => {};
   onCancelOnline: () => void = () => {};
   /** The FIND MATCH ONLINE + ENTER RAID buttons at the bottom of the menu (state comes from the matchmaker). */
-  mmHtml: () => string = () => '<button class="lb-go on" data-act="online">🌐 Find match online</button><button class="lb-go off" data-act="enter">▶ Enter raid</button>';
+  mmHtml: () => string = () => '<button class="lb-go start" data-act="enter">▶ Start raid</button>';
   /** Update only the match buttons (the rest of the lobby, e.g. a drag in the stash, is left alone). */
   refreshMM() {
     const el = this.el.querySelector('.lb-mm');
@@ -166,7 +166,7 @@ export class Lobby {
           <div class="lb-tr">${this.saveBadge()}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
-          <nav class="lb-nav">${nav('play', 'Play')}${nav('tasks', 'Tasks')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
+          <nav class="lb-nav">${nav('play', 'Camp')}${nav('tasks', 'Tasks')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
           <main class="lb-main lb-s-${this.section}">${this.renderSection(p)}</main>
         </div>
         <div class="lb-toast"></div>
@@ -481,6 +481,7 @@ export class Lobby {
     if (sec) { if (sec.dataset.sec === 'settings' && this.section !== 'settings') this.friendList = null; this.section = sec.dataset.sec as Section; this.selected = null; this.placing = false; this.confirmReset = false; this.render(); return; }
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
+    if (act === 'mode') { const md = (t.closest('[data-mode]') as HTMLElement).dataset.mode; try { localStorage.setItem('ext_mode', md === 'online' ? 'online' : 'solo'); } catch { /* */ } this.refreshMM(); return; }
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
     if (act === 'cancel-online') { this.onCancelOnline(); return; }

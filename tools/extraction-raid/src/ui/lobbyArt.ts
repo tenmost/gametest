@@ -14,7 +14,7 @@ export const SHIELD = `<svg viewBox="0 0 64 72" aria-hidden="true">
 const I = (p: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 /** Menu icons. */
 export const NAV_ICON = {
-  play: I('<path d="M7 4 L20 12 L7 20 Z" fill="currentColor"/>'),
+  play: I('<path d="M12 3 L22 20 H2 Z" fill="currentColor"/><path d="M12 9 L16 20 H8 Z" fill="rgba(0,0,0,.45)"/><path d="M12 3 L12 1" stroke="currentColor" stroke-width="2"/>'), // camp tent (v1.170.2)
   stash: I('<rect x="3" y="6" width="18" height="14" rx="2" fill="currentColor"/><path d="M3 11 H21 M10 11 V14 H14 V11" stroke="#1a3d6e" stroke-width="1.8" fill="none"/><rect x="5" y="3" width="14" height="4" rx="1" fill="currentColor" opacity=".7"/>'),
   stats: I('<rect x="4" y="12" width="4" height="8" rx="1" fill="currentColor"/><rect x="10" y="7" width="4" height="13" rx="1" fill="currentColor"/><rect x="16" y="3" width="4" height="17" rx="1" fill="currentColor"/>'),
   settings: I('<path d="M12 2 l2 3 3.4-.6.6 3.4 3 2-1.6 3 1.6 3-3 2-.6 3.4-3.4-.6-2 3-2-3-3.4.6-.6-3.4-3-2 1.6-3-1.6-3 3-2 .6-3.4 3.4.6z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="#1a3d6e"/>'),

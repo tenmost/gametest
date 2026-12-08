@@ -8,6 +8,10 @@ const css = `
   .lb-nav { min-height: 0; }
   .lb-mm { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
   .lb-go { min-height: 64px; border-radius: 14px; border: 2px solid; color: #fff; font: 400 18px 'Lilita One', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; line-height: 1.1; padding: 8px 10px; text-shadow: 0 2px 0 rgba(0,0,0,.3); transition: transform .08s, filter .08s; }
+  .lb-go.start { min-height: 74px; font-size: 24px; background: linear-gradient(#ffb43a, #ff7a1a); border-color: #ffe08a; box-shadow: 0 5px 0 #b9530c, 0 10px 22px rgba(120,50,0,.4); }
+  .lb-sw { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; border-radius: 12px; background: rgba(16,11,7,.75); border: 2px solid #b98c4c; }
+  .lb-sw button { min-height: 36px; border: 0; border-radius: 9px; background: transparent; color: #d9c7a5; font: 400 16px 'Lilita One', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+  .lb-sw button.on { background: linear-gradient(#8a6436, #5a3e21); color: #ffe9b8; box-shadow: inset 0 0 0 2px #ffd98a; }
   .lb-go:hover { filter: brightness(1.1); } .lb-go:active { transform: translateY(2px); }
   .lb-go.on { background: linear-gradient(#7a5532, #4f3520); border-color: #d8aa64; box-shadow: 0 4px 0 #1e130a, 0 8px 18px rgba(20,10,0,.4); }
   .lb-go.off { background: linear-gradient(#6fd34a, #2fa83a); border-color: #c4f5a6; box-shadow: 0 4px 0 #1d6e25, 0 8px 18px rgba(0,60,10,.3); }
@@ -17,7 +21,7 @@ const css = `
   .lb-go .x { display: block; font: 700 11px system-ui, sans-serif; margin-top: 4px; opacity: .9; text-decoration: underline; text-shadow: none; }
   .lb-mm .err { font: 700 11px system-ui, sans-serif; color: #fff; background: rgba(160,40,30,.85); border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
   @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(230,182,96,.3); } }
-  @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 8.5px; } }
+  @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 8.5px; } .lb-go.start { min-height: 46px; font-size: 14px; white-space: nowrap; } .lb-sw button { min-height: 28px; font-size: 12px; } }
   /* Match found: a slim bar over the lobby's top header (never over the stash / loadout), clicks go through. */
   #mmCount { position: fixed; left: 50%; top: max(6px, 1.2vh); transform: translateX(-50%); z-index: 70; pointer-events: none; display: none; align-items: center; gap: 12px;
     background: rgba(10,14,12,.92); border: 2px solid #ffd36b; border-radius: 10px; padding: 2px 14px; color: #fff; font-family: system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.55); white-space: nowrap; }
@@ -38,17 +42,20 @@ export class MatchUI {
     this.el = document.createElement('div'); this.el.id = 'mmCount'; document.body.appendChild(this.el);
   }
 
+  /** v1.170.2: ONE start button. A Solo / Online switch above it picks what START RAID does (saved per device). */
+  static mode(): 'solo' | 'online' { try { return localStorage.getItem('ext_mode') === 'online' ? 'online' : 'solo'; } catch { return 'solo'; } }
   buttons(): string {
     const m = this.mm;
-    const offline = '<button class="lb-go off" data-act="enter">▶ Enter raid<small>offline, alone</small></button>';
     if (m.state === 'idle') {
-      return `<button class="lb-go on" data-act="online">🌐 Find match online<small>raid with other players</small></button>${offline}${m.error ? `<div class="err">${m.error}</div>` : ''}`;
+      const md = MatchUI.mode(), on = md === 'online';
+      return `<div class="lb-sw"><button class="${on ? '' : 'on'}" data-act="mode" data-mode="solo">Solo</button><button class="${on ? 'on' : ''}" data-act="mode" data-mode="online">Online</button></div>`
+        + `<button class="lb-go start" data-act="${on ? 'online' : 'enter'}">▶ Start raid<small>${on ? 'find other players' : 'on your own'}</small></button>${m.error ? `<div class="err">${m.error}</div>` : ''}`;
     }
     if (m.state === 'search') {
       const t = (Date.now() - m.since) / 1000, n = Math.max(0, m.online - 1);
-      return `<button class="lb-go wait" data-act="cancel-online">🔎 Searching ${fmt(t)}<small>${n ? `${n} other player${n > 1 ? 's' : ''} online` : 'waiting for players…'}</small><span class="x">✕ Cancel</span></button>${offline}`;
+      return `<button class="lb-go wait" data-act="cancel-online">🔎 Searching ${fmt(t)}<small>${n ? `${n} other player${n > 1 ? 's' : ''} online` : 'waiting for players…'}</small><span class="x">✕ Cancel</span></button>`;
     }
-    return `<button class="lb-go found" data-act="cancel-online">⚔ Match found · ${Math.ceil(m.left)}<small>${m.members.length} / ${MAX_ONLINE} players</small><span class="x">✕ Leave</span></button>${offline}`;
+    return `<button class="lb-go found" data-act="cancel-online">⚔ Match found · ${Math.ceil(m.left)}<small>${m.members.length} / ${MAX_ONLINE} players</small><span class="x">✕ Leave</span></button>`;
   }
 
   /** Big countdown in the middle (only while a match is found and counting). */

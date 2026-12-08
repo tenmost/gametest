@@ -8,6 +8,7 @@ const srv = spawn('python3', ['-m', 'http.server', '8771', '-d', '/tmp/bench'], 
 await new Promise((r) => setTimeout(r, 700));
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: 800, height: 450 } });
+await ctx.addInitScript(() => { try { localStorage.setItem('ext_mode', 'online'); } catch {} }); // v1.170.2: START RAID does online only in Online mode
 const mock = fs.readFileSync(new URL('./mocksb.js', import.meta.url), 'utf8');
 await ctx.route(/supabase-js/, (r) => r.fulfill({ contentType: 'application/javascript', body: mock }));
 await ctx.route(/googletagmanager|supabase\.co/, (r) => r.abort());
