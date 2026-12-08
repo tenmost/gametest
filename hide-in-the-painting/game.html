@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script src="/consent.js?v=1"></script><script>if(!document.documentElement.classList.contains("inFrame")){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G";document.head.appendChild(s)}</script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script>if(!document.documentElement.classList.contains("inFrame")){var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779";document.head.appendChild(s)}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hide in the Painting (test) — Play Online Free | joyjoy.gg</title>
-<meta name="description" content="Hide in the Painting: turn into something in a cartoon painting and hide — your friend has 3 taps to find you. Watch for blinking eyes! Play vs the computer or online. Test version.">
+<meta name="description" content="Hide in the Painting: turn into something in a cartoon painting and hide — your friend has 3 taps to find you. Watch closely — the hidden one moves a tiny bit differently! Play vs the computer or online. Test version.">
 <link rel="canonical" href="https://www.joyjoy.gg/hide-in-the-painting/"><meta name="robots" content="noindex,follow">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0c10">
@@ -69,10 +69,9 @@
   @keyframes wig{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}35%{transform:rotate(12deg)}55%{transform:rotate(-9deg)}75%{transform:rotate(6deg)}}
   #paint .bd.bob{animation:bob .45s ease-out}
   @keyframes bob{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
-  #paint .eyes{opacity:0;transition:opacity .08s}
-  #paint .pr.blink .eyes,#paint .pr.found .eyes{opacity:1}
-  #paint .pr.blink .pu{animation:look .45s steps(2) infinite}
-  @keyframes look{50%{transform:translateX(-4px)}}
+  /* the hider's tell: a little "breath" (squash + stretch) — different from the decoys' hop */
+  #paint .pr.tell .bd{animation:tell var(--td,.55s) ease-in-out var(--tr,1)}
+  @keyframes tell{0%,100%{transform:scale(1,1)}35%{transform:scale(calc(1 + var(--ta,.05)),calc(1 - var(--ta,.05)))}70%{transform:scale(calc(1 - var(--ta,.05)/2),calc(1 + var(--ta,.05)/2))}}
   #paint .pr.no{opacity:.55}
   #paint .pr.found .bd{animation:hop .5s ease-out 3}
   @keyframes hop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-26px) scale(1.12)}}
@@ -130,6 +129,8 @@
   @media (max-height:560px){ .steps{display:none} }
   .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   .lab{font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;color:#c9c3b2;margin-top:4px}
+  .menuArt .mb{transform-box:fill-box;transform-origin:50% 100%;animation:mb 3s ease-in-out infinite}
+  @keyframes mb{0%,80%,100%{transform:scale(1,1)}86%{transform:scale(1.07,.93)}93%{transform:scale(.97,1.04)}}
   .menuArt{width:min(420px,80vw);height:auto;max-height:22vh}
   @media (max-height:560px){ .menuArt{display:none} }
   .card{background:linear-gradient(180deg,#2e2446,#1c1630);border:3px solid #f0c44e;border-radius:20px;padding:18px 22px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:10px;align-items:center}
@@ -191,14 +192,14 @@
     <div class="logo">HIDE <em>in the</em> <span>PAINTING</span></div>
     <div><span class="tpill">TEST VERSION</span></div>
     <svg class="menuArt" id="menuArt" viewBox="0 0 520 170"></svg>
-    <div class="sub">Turn into something in the painting and hide. Your friend gets <b>3 taps</b> to find you. Watch closely — hidden things <b>blink</b>! 👀</div>
+    <div class="sub">Turn into something in the painting and hide. Your friend gets <b>3 taps</b> to find you. Watch closely — the hidden one <b>breathes</b> 🫁 a tiny bit differently!</div>
     <div class="lab">PLAY VS COMPUTER</div>
-    <div class="row"><button class="btn gold lv" data-lvl="1">😊 Easy<small>blinks a lot · 30 s</small></button><button class="btn gold lv" data-lvl="2">🙂 Normal<small>quick blinks · sharp computer</small></button><button class="btn gold lv" data-lvl="3">😈 Hard<small>rare tiny blinks · HOT/COLD only</small></button></div>
+    <div class="row"><button class="btn gold lv" data-lvl="1">😊 Easy<small>breathes a lot · 30 s</small></button><button class="btn gold lv" data-lvl="2">🙂 Normal<small>small breaths · sharp computer</small></button><button class="btn gold lv" data-lvl="3">😈 Hard<small>rare tiny breaths · HOT/COLD only</small></button></div>
     <div class="lab">PLAY WITH FRIENDS</div>
     <div class="row"><button class="btn teal" id="bOnline">🌍 Play online</button></div>
     <div class="steps">
       <div><b>🙈</b>One player hides: pick an object from the painting and stand somewhere.</div>
-      <div><b>👀</b>The other has 3 taps to find it. Hidden things blink and look around!</div>
+      <div><b>👀</b>The other has 3 taps to find it. Watch for the one that squishes and breathes!</div>
       <div><b>🔥</b>Wrong tap? You get a clue: 🔥 hot · 🙂 warm · ❄️ cold.</div>
     </div>
   </div>
@@ -397,16 +398,16 @@ function layoutScene(si, rnd, dense=0){
 
 /* ================= HIDE IN THE PAINTING — game =================
    Rounds alternate: one player HIDES (turns into a prop of the painting and picks a spot), the other SEEKS with 3 taps.
-   The hidden prop blinks (eyes pop open) on a seeded schedule — the same on both screens online. Hider may WIGGLE (+1 if not found).
+   The hidden prop 'breathes' (squash + stretch, the tell) on a seeded schedule — the same on both screens online. Hider may WIGGLE (+1 if not found).
    Found on tap 1/2/3 = seeker +3/+2/+1; not found = hider +2 (+1 per wiggle). 6 rounds (3 hides each). */
 const $ = id => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
-/* WHAT A LEVEL CHANGES when YOU seek (the computer hides): how often + how long + how big the eyes blink, seek time,
+/* WHAT A LEVEL CHANGES when YOU seek (the computer hides): how often + how long + how strong the hider "breathes" (the tell, no eyes), seek time,
    clues (Hard = only HOT or COLD), decoy wobbles that happen together with a blink, and how crowded the painting is.
    When YOU hide, the blinks use Normal and the level decides how sharp the computer's eyes are (AI_LV). Online = Normal. */
-const SEEKV = { 1:{gap:[3,4.5], first:[1.5,2.5], dur:.6,  eye:1.05, t:30, warm:true,  decoy:0,  bob:[1.4,2.4], dense:0},
-                2:{gap:[5,7.5], first:[3,5],     dur:.38, eye:.72,  t:25, warm:true,  decoy:.5, bob:[.8,1.4],  dense:1},
-                3:{gap:[8,11],  first:[5,8],     dur:.22, eye:.5,   t:22, warm:false, decoy:1,  bob:[.45,.9],  dense:2} };
+const SEEKV = { 1:{gap:[3,4.5], first:[1.5,2.5], dur:.8,  amp:.09, rep:2, t:30, warm:true,  decoy:0,  bob:[1.4,2.4], dense:0},
+                2:{gap:[5,7.5], first:[3,5],     dur:.55, amp:.05, rep:1, t:25, warm:true,  decoy:.5, bob:[.8,1.4],  dense:1},
+                3:{gap:[8,11],  first:[5,8],     dur:.42, amp:.03, rep:1, t:22, warm:false, decoy:1,  bob:[.45,.9],  dense:2} };
 const ROUNDS = 6, HIDE_T = 25, SEEK_T = 25, TAPS = 3, WIG_MAX = 3, WIG_CD = 2.5, RES_T = 3.4;
 function seeded(seed){ let s = seed>>>0; return () => { s = (s + 0x6D2B79F5)>>>0; let t = s; t = Math.imul(t ^ t>>>15, t | 1); t ^= t + Math.imul(t ^ t>>>7, t | 61); return ((t ^ t>>>14)>>>0) / 4294967296; }; }
 const store = { get:(k,d)=>{ try{ const v=localStorage.getItem("hide_"+k); return v===null?d:v; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem("hide_"+k, v); }catch(e){} } };
@@ -445,7 +446,7 @@ const now = () => performance.now() / 1000;
 const paint = $("paint");
 function propG(p, i, extra=""){
   const P = PROPS[p.k];
-  return `<g class="pr${extra}" data-i="${i}" transform="translate(${p.x.toFixed(1)} ${p.y})"><g class="bd"><g transform="scale(${(p.flip?-p.sc:p.sc).toFixed(3)} ${p.sc.toFixed(3)})">${P.draw(p.c)}${i==="h"?eyesSVG(P, G.V.eye):""}</g></g></g>`;
+  return `<g class="pr${extra}" data-i="${i}" transform="translate(${p.x.toFixed(1)} ${p.y})"><g class="bd"><g transform="scale(${(p.flip?-p.sc:p.sc).toFixed(3)} ${p.sc.toFixed(3)})">${P.draw(p.c)}</g></g></g>`;
 }
 function drawScene(){
   const S = SCENES[G.si], list = G.props.map((p,i)=>({p, i:String(i)}));
@@ -557,7 +558,7 @@ function startSeek(){
     msg(`<b>${G.mode==="cpu"?"🤖 The computer is looking!":"👀 "+esc(G.names[3-G.me])+" is looking!"}</b><small>Stay still… or WIGGLE for +1 point (risky!)</small>`);
     if(G.mode==="cpu") cpuSeekStart();
   } else {
-    msg(`<b>🔍 Find the hidden one!</b><small>${G.mode!=="cpu" ? "Watch for blinking eyes 👀 — you have 3 taps" : ["","Easy: it blinks a lot 👀","Normal: quick small blinks 👀","Hard: rare tiny blinks · clues only HOT or COLD"][G.lvl]}</small>`);
+    msg(`<b>🔍 Find the hidden one!</b><small>${G.mode!=="cpu" ? "Look for the one that breathes 🫁 — you have 3 taps" : ["","Easy: it breathes a lot 🫁","Normal: small, quick breaths 🫁","Hard: rare tiny breaths · clues only HOT or COLD"][G.lvl]}</small>`);
   }
 }
 function wigBtn(){ const left = WIG_MAX - G.wig; $("wigN").textContent = `(${left})`; $("bWig").disabled = left<=0 || now()-G.wigAt < WIG_CD || G.phase!=="seek"; }
@@ -635,9 +636,11 @@ function loop(){
   } else setTimer(G.phase==="result"?0:1);
 }
 function bobSome(n){ const k = G.props.length; for(let j=0;j<n && k;j++){ const e = elOf(String(Math.floor(Math.random()*k))); if(e && !e.classList.contains("no")){ const bd = e.firstChild; bd.classList.remove("bob"); void bd.getBBox(); bd.classList.add("bob"); } } }
-function blink(){ const e = elOf("h"); if(!e) return; e.classList.add("blink"); if(iHide()) SND.blink(); if(G.ai) G.ai.saw("blink");
+function blink(){ const e = elOf("h"); if(!e) return; const V = G.V;
+  e.style.setProperty("--ta", V.amp); e.style.setProperty("--td", V.dur+"s"); e.style.setProperty("--tr", V.rep);
+  e.classList.remove("tell"); void e.getBBox(); e.classList.add("tell"); if(iHide()) SND.blink(); if(G.ai) G.ai.saw("blink");
   if(Math.random() < G.V.decoy) bobSome(2 + Math.floor(Math.random()*2));       // decoys wobble at the same moment, so the eye is pulled elsewhere
-  setTimeout(()=>e.classList.remove("blink"), G.V.dur*1000); }
+  setTimeout(()=>e.classList.remove("tell"), V.dur*V.rep*1000 + 50); }
 requestAnimationFrame(loop);
 
 /* ---- input on the painting ---- */
@@ -720,11 +723,11 @@ function toMenu(){ G.gid++; if(String(G.mode).startsWith("online")) net.leave(fa
 $("bHome").onclick = toMenu; $("bMenu").onclick = toMenu;
 $("bAgain").onclick = () => { if(G.mode==="cpu") startCpu(G.lvl); else net.again(); };
 const esc = t => String(t).replace(/[<>&"]/g, ch=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[ch]));
-/* the menu picture: a few props peeking, one of them with eyes */
+/* the menu picture: a few props, one of them secretly breathing */
 (()=>{ const ks = ["lamp","teddy","plant","cat","clock","vase","duck"], xs = [50,120,195,270,345,420,480];
   $("menuArt").innerHTML = `<rect x="4" y="4" width="512" height="162" rx="14" fill="#b07a1f"/><rect x="14" y="14" width="492" height="142" rx="8" fill="#f5dca6"/><rect x="14" y="128" width="492" height="28" fill="#b97a45"/>`
-    + ks.map((k,i)=>`<g transform="translate(${xs[i]} 140) scale(.82)">${PROPS[k].draw(i%4)}${i===3?eyesSVG(PROPS[k]):""}</g>`).join("");
-  const e = $("menuArt").querySelector(".eyes"); if(e){ e.style.transition = "opacity .1s"; setInterval(()=>{ e.style.opacity = 1; setTimeout(()=>e.style.opacity = 0, 500); }, 2600); e.style.opacity = 0; } })();
+    + ks.map((k,i)=>`<g transform="translate(${xs[i]} 140) scale(.82)"><g class="${i===3?"mb":""}">${PROPS[k].draw(i%4)}</g></g>`).join("");
+  })();
 
 /* test hook */
 window.__hide = { G, startCpu, newRound, layoutScene, SCENES, PROPS, seekTap, confirmHide, placeGhost, hitAt, propBox, get net(){ return net; } };

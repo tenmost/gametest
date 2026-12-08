@@ -1,6 +1,16 @@
 {
-  "current": "1.192.0",
+  "current": "1.192.1",
   "releases": [
+    {
+      "v": "1.192.1",
+      "game": "hide-in-the-painting",
+      "date": "2026-12-08",
+      "title": "Hide in the Painting: no more eyes",
+      "new": [
+        "No more blinking eyes! Now the hidden thing gives itself away by breathing: every few seconds it squishes and stretches a tiny bit, while other things just hop. Look closely to spot the difference.",
+        "Easy: big breaths that come often. Hard: rare, tiny, quick breaths, while other things hop at the same moment to trick you."
+      ]
+    },
     {
       "v": "1.192.0",
       "game": "extraction-raid",
