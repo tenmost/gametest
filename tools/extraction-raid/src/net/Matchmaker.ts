@@ -32,6 +32,9 @@ export class Matchmaker {
   party: () => string[] = () => [];
   /** Host: the parties taken (each unit = leader first), for seating. */
   units: string[][] = [];
+  /** v1.201.0: true from the end of the countdown until the raid starts loading — the party must keep
+   *  following the room (the search is already stopped then, so state is 'idle'). */
+  launching = false;
   private ch: any = null;
   private timer = 0;
   private end = 0;
@@ -49,6 +52,7 @@ export class Matchmaker {
 
   async start() {
     if (this.active) return;
+    this.launching = false;
     this.state = 'search'; this.since = Date.now(); this.error = ''; this.members = []; this.left = 0;
     this.onUpdate();
     let client: any;
@@ -144,8 +148,9 @@ export class Matchmaker {
       this.track();
       if (this.left <= 0) {
         const members = this.members.slice(), units = this.units.map((u) => u.slice());
+        this.launching = true;
         await this.stop(false);
-        this.onStartHost(members, units);
+        try { this.onStartHost(members, units); } finally { this.launching = false; }
         return;
       }
     }

@@ -45,6 +45,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 export class MatchUI {
   private el: HTMLDivElement;
   party: Party | null = null;
+  /** v1.201.0: text while the leader's party-only raid is getting ready ('' = not starting). */
+  partyWait = '';
   constructor(private mm: Matchmaker) {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     this.el = document.createElement('div'); this.el.id = 'mmCount'; document.body.appendChild(this.el);
@@ -70,7 +72,10 @@ export class MatchUI {
       return this.partyBtn() + `<button class="lb-go found" data-act="party">⚔ Match found · ${Math.ceil(r.left)}<small>${r.n} / ${MAX_ONLINE} players</small>${leave}</button>`;
     }
     if (m.state === 'idle' && p?.inParty) {
-      return this.partyBtn() + `<button class="lb-go start" data-act="online">▶ Start raid<small>your party (${p.members.length}) + other players</small></button>${m.error ? `<div class="err">${m.error}</div>` : ''}`;
+      // v1.201.0 (Dainis): the leader can start a raid with ONLY the party (no other players), or search for more.
+      if (this.partyWait) return this.partyBtn() + `<button class="lb-go wait" data-act="party">⏳ ${this.partyWait}<small>party raid</small></button>`;
+      return this.partyBtn() + `<button class="lb-go start" data-act="party-raid">▶ Party raid<small>only your party (${p.members.length})</small></button>`
+        + `<button class="lb-go on" data-act="online">🔎 Party + others<small>find more players</small></button>${m.error ? `<div class="err">${m.error}</div>` : ''}`;
     }
     if (m.state === 'idle') {
       const md = MatchUI.mode(), on = md === 'online';

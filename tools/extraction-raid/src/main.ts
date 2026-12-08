@@ -3,7 +3,7 @@ startDomI18n();
 import { playIntro, wantIntro } from './ui/Intro';
 import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession, type Session } from './net/Session';
-import { GuestSession, HostSession, MAX_ONLINE, OnlineRoom, type GoMsg } from './net/Online';
+import { GuestSession, HostSession, MAX_ONLINE, OnlineRoom, newCode, type GoMsg } from './net/Online';
 import { Matchmaker } from './net/Matchmaker';
 import { MatchUI } from './ui/MatchUI';
 import { Party } from './net/Party';
@@ -218,7 +218,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const party = new Party(room);
   mmUi.party = party;
   mm.party = () => party.others();
-  party.mmState = () => ({ st: mm.state, since: mm.since, left: mm.left, n: mm.members.length, low: mm.low, code: (mm.state === 'host' || mm.state === 'match') && room.connected ? room.code : '' });
+  party.mmState = () => ({ st: partyLaunch ? 'host' : mm.state, since: mm.since, left: mm.left, n: mm.members.length, low: mm.low, code: room.connected && (mm.state === 'host' || mm.state === 'match' || mm.launching || partyLaunch || phase !== 'lobby') ? room.code : '' });
+  // v1.201.0: while the raid is starting / running the members must stay in the room — before, the leader sent
+  // code '' the moment the countdown ended (search stopped), the members left the room and never got the start.
   party.onNote = (t) => { if (phase === 'lobby') lobby.toast(t, 3200); };
   // Member: follow the leader into its raid room (or out of it when the search goes back / stops).
   party.onFollow = async (code) => {
@@ -229,10 +231,41 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const err = await room.join(code, false);
     if (err && phase === 'lobby') lobby.toast(err, 3500);
   };
+  // v1.201.0 (Dainis): PARTY RAID = the leader starts a raid with only the party, no matchmaking. The leader opens a
+  // room, the members follow it (party mirror code), and once everyone is in, the normal host start runs.
+  let partyLaunch = false;
+  const startPartyRaid = async () => {
+    if (partyLaunch || phase !== 'lobby' || !party.inParty || !party.isLeader) return;
+    if (bgHost) { lobby.toast('Your friends are still in your last raid. Wait until they finish, or start an offline raid.', 4000); return; }
+    partyLaunch = true; mm.error = '';
+    const done = (msg = '') => { partyLaunch = false; mmUi.partyWait = ''; if (msg) { mm.error = msg; if (room.connected && phase === 'lobby') room.leave(); } mmPaint(); };
+    try {
+      if (mm.active) await mm.stop();
+      if (room.connected) await room.leave();
+      mmUi.partyWait = 'Opening the raid…'; mmPaint();
+      const err = await room.join(newCode(), true);
+      if (err) { done(err); return; }
+      const others = party.others(), t0 = Date.now();
+      while (Date.now() - t0 < 15000) {
+        if (phase !== 'lobby' || !party.inParty) { done(); return; }
+        const here = new Set(room.members.map((m) => m.key));
+        const n = others.filter((k) => here.has(k)).length;
+        mmUi.partyWait = `Waiting for your party ${n + 1}/${others.length + 1}`; mmPaint();
+        if (n === others.length) break;
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      const here = new Set(room.members.map((m) => m.key)), came = others.filter((k) => here.has(k));
+      if (!came.length) { done('Your party could not join. Try again.'); return; }
+      const keys = [room.key, ...came];
+      mm.onStartHost(keys, [keys]);
+      done(phase === 'lobby' ? 'The raid could not start. Try again.' : '');
+    } catch { done('The raid could not start. Try again.'); }
+  };
   const partyUi = new PartyUI(party, () => phase === 'lobby' && lobby.visible);
   partyUi.onAccept = () => { if (mm.active) mm.stop(); };
   lobby.onParty = (act) => {
     if (act === 'party-leave') { party.leave(); if (room.connected && phase === 'lobby') room.leave(); mmPaint(); return; }
+    if (act === 'party-raid') { startPartyRaid(); return; }
     if (!party.connected) party.connect();
     partyUi.show();
   };

@@ -1,6 +1,18 @@
 {
-  "current": "1.200.0",
+  "current": "1.201.0",
   "releases": [
+    {
+      "v": "1.201.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: party raid",
+      "new": [
+        "👥 Party raid: the party leader can now start a raid with only the party — no waiting for other players. Press ▶ Party raid. 🔎 Party + others still finds more players."
+      ],
+      "fixed": [
+        "A party could get stuck after the match countdown and the raid never started for the party members."
+      ]
+    },
     {
       "v": "1.200.0",
       "game": "extraction-raid",

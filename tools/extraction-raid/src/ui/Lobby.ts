@@ -593,7 +593,7 @@ export class Lobby {
     if (act === 'enter') { this.onEnterRaid(); return; }
     if (act === 'online') { this.onOnline(); return; }
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
-    if (act === 'party' || act === 'party-leave') { this.onParty(act); return; }
+    if (act === 'party' || act === 'party-leave' || act === 'party-raid') { this.onParty(act); return; }
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'fs') { toggleFullscreen((m) => this.toast(m, 7000)); return; }
