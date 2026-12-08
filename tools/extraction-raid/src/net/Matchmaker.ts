@@ -5,7 +5,7 @@
 // starts again from 30 every time another player joins, but never runs past MATCH_MAX 90 s after the match
 // was found; a full raid starts FULL_START 5 s later. At 0 the host starts the raid with everyone who made
 // it into the room (2 is enough); the guests follow its `go`.
-import { MAX_ONLINE, OnlineRoom, newCode } from './Online';
+import { MAX_ONLINE, OnlineRoom, newCode, trackSafe } from './Online';
 
 export const MATCH_WAIT = 30;
 export const MATCH_MAX = 90;
@@ -86,8 +86,8 @@ export class Matchmaker {
   private fail(msg: string) { this.stop(); this.error = msg; this.onUpdate(); }
 
   private track() {
-    if (!this.ch) return Promise.resolve();
-    return this.ch.track({ n: this.room.name, st: this.state, t: this.since, c: this.members.length, pm: this.party() }).catch?.(() => {});
+    if (this.ch) trackSafe(this.ch, { n: this.room.name, st: this.state, t: this.since, c: this.members.length, pm: this.party() }); // v1.201.1: limited
+    return Promise.resolve();
   }
 
   private readPresence() {

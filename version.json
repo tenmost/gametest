@@ -1,6 +1,17 @@
 {
-  "current": "1.201.0",
+  "current": "1.201.1",
   "releases": [
+    {
+      "v": "1.201.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: smoother online play",
+      "new": [],
+      "fixed": [
+        "Online raids lagged and could end with \"the host left\": the game talked to the online service too often while looking for a match, and the service then slowed the connection down. It now stays within the limit.",
+        "If the raid connection drops for a moment, the game now connects again by itself."
+      ]
+    },
     {
       "v": "1.201.0",
       "game": "extraction-raid",

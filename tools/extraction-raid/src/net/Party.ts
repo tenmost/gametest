@@ -4,7 +4,7 @@
 // matchmaker counts the party as one unit, and the leader tells the members which raid room to join (`mm`
 // message with the room code) — they follow its countdown and start the same raid. Max PARTY_MAX players (one
 // side of the map). No codes, no typing: tap a name → Invite, the other player taps ✓ Join.
-import type { OnlineRoom } from './Online';
+import { type OnlineRoom, trackSafe } from './Online';
 
 export const PARTY_MAX = 3;
 export type PSt = 'camp' | 'search' | 'raid';
@@ -77,7 +77,7 @@ export class Party {
     const s = JSON.stringify(data);
     if (!force && s === this.lastTrack) return;
     this.lastTrack = s;
-    try { await this.ch.track(data); } catch { /* ignore */ }
+    trackSafe(this.ch, data); // v1.201.1: limited
   }
   setStatus(st: PSt) { if (this.status !== st) { this.status = st; this.track(); this.onUpdate(); } }
 

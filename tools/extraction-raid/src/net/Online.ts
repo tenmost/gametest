@@ -23,6 +23,46 @@ const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newCode = () => Array.from({ length: 5 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
+
+// v1.201.1 PRESENCE LIMITER (Dainis: lag + "the host left" in party raids). Supabase Realtime CLOSES a channel when one
+// browser sends more than 5 presence updates in 30 s (log: ClientPresenceRateLimitReached); after that our messages go
+// through the slow REST fallback and nothing comes in. The matchmaker re-tracked every 0.5 s during its countdown.
+// Every presence update of Fallscar (raid room, matchmaking, party) goes through trackSafe(): identical data is never
+// re-sent, at most PRES_MAX per channel and PRES_ALL in total per 30 s; extra updates wait (only the newest is kept,
+// the raid room first).
+const PRES_WIN = 30000, PRES_MAX = 3, PRES_ALL = 5;
+const presAll: number[] = [];
+const presCh = new WeakMap<any, number[]>();
+const presLast = new WeakMap<any, string>();
+const presWait = new Map<any, { data: any; prio: boolean }>();
+let presTimer = 0;
+const presTrim = (a: number[], now: number) => { while (a.length && now - a[0] > PRES_WIN) a.shift(); };
+function presFlush() {
+  const now = Date.now();
+  presTrim(presAll, now);
+  const list = [...presWait.entries()].sort((a, b) => Number(b[1].prio) - Number(a[1].prio));
+  let next = Infinity;
+  for (const [ch, w] of list) {
+    const s = JSON.stringify(w.data);
+    if (presLast.get(ch) === s) { presWait.delete(ch); continue; }
+    const mine = presCh.get(ch) ?? []; presTrim(mine, now); presCh.set(ch, mine);
+    const allFull = !w.prio && presAll.length >= PRES_ALL; // the raid room only counts against its own channel
+    if (mine.length >= PRES_MAX || allFull) {
+      const free = Math.max(mine.length >= PRES_MAX ? mine[0] : 0, allFull ? presAll[0] : 0) + PRES_WIN + 60;
+      next = Math.min(next, free); continue;
+    }
+    presWait.delete(ch); presLast.set(ch, s); mine.push(now); presAll.push(now);
+    try { const r = ch.track(w.data); r?.catch?.(() => {}); } catch { /* ignore */ }
+  }
+  if (next < Infinity && !presTimer) presTimer = window.setTimeout(() => { presTimer = 0; presFlush(); }, Math.max(100, next - Date.now()));
+}
+/** Presence update that never trips Supabase's rate limit (see above). `prio` = the raid room. */
+export function trackSafe(ch: any, data: any, prio = false) {
+  if (!ch) return;
+  presWait.set(ch, { data, prio });
+  presFlush();
+}
+
 export interface Member { key: string; name: string; host: boolean; busy: boolean }
 /** What the host tells everyone when a raid starts. */
 export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host: string; seats: Record<string, { id: number; slot: number }>;
@@ -47,6 +87,8 @@ export class OnlineRoom {
   private ch: any = null;
   private client: any = null;
   private lastGo: GoMsg | null = null;
+  private joinedAt = 0;
+  private reopenT = 0;
 
   /** Player level (from story tasks) + logged in to joyjoy.gg — shown on the killer card. */
   level = 1;
@@ -71,14 +113,11 @@ export class OnlineRoom {
     if (this.code.length !== 5) return 'The code has 5 letters';
     let client: any;
     try { client = await this.lib(); } catch { return 'Could not reach the online service. Check your connection.'; }
-    const ch = client.channel(`ext-g-${this.code}`, { config: { broadcast: { self: false }, presence: { key: this.key } } });
-    this.ch = ch;
-    ch.on('presence', { event: 'sync' }, () => this.sync());
-    ch.on('presence', { event: 'leave' }, ({ key }: any) => { this.onLeave?.(key); });
-    ch.on('broadcast', { event: 'm' }, ({ payload }: any) => this.msg(payload));
+    this.joinedAt = Date.now();
+    const ch = this.open(client);
     const ok = await new Promise<boolean>((res) => {
       const to = setTimeout(() => res(false), 9000);
-      ch.subscribe((st: string) => { if (st === 'SUBSCRIBED') { clearTimeout(to); res(true); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(to); res(false); } });
+      this.subscribe(ch, (st) => { if (st === 'SUBSCRIBED') { clearTimeout(to); res(true); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(to); res(false); } });
     });
     if (!ok || this.ch !== ch) { await this.leave(); return 'Could not connect. Try again.'; }
     this.connected = true;
@@ -95,12 +134,41 @@ export class OnlineRoom {
     return null;
   }
 
-  async track() { if (this.ch && this.connected) try { await this.ch.track({ n: this.name, lv: this.level, a: this.acc ? 1 : 0, h: this.host ? 1 : 0, b: this.busy ? 1 : 0, t: Date.now() }); } catch { /* ignore */ } }
+  async track() { if (this.ch && this.connected) trackSafe(this.ch, { n: this.name, lv: this.level, a: this.acc ? 1 : 0, h: this.host ? 1 : 0, b: this.busy ? 1 : 0, t: this.joinedAt }, true); }
+  private open(client: any) {
+    const ch = client.channel(`ext-g-${this.code}`, { config: { broadcast: { self: false }, presence: { key: this.key } } });
+    this.ch = ch;
+    ch.on('presence', { event: 'sync' }, () => this.sync());
+    ch.on('presence', { event: 'leave' }, ({ key }: any) => { this.onLeave?.(key); });
+    ch.on('broadcast', { event: 'm' }, ({ payload }: any) => this.msg(payload));
+    return ch;
+  }
+  /** v1.201.1: if Supabase closes the room channel while we are in it, join it again (same code) instead of going silent. */
+  private subscribe(ch: any, first: (st: string) => void) {
+    let up = false;
+    ch.subscribe((st: string) => {
+      if (st === 'SUBSCRIBED') up = true;
+      first(st);
+      if (up && this.ch === ch && this.connected && (st === 'CLOSED' || st === 'CHANNEL_ERROR' || st === 'TIMED_OUT')) this.reopen(ch);
+    });
+  }
+  private reopen(old: any) {
+    if (this.reopenT) return;
+    this.reopenT = window.setTimeout(async () => {
+      this.reopenT = 0;
+      if (this.ch !== old || !this.connected || !this.client) return;
+      try { await this.client.removeChannel(old); } catch { /* ignore */ }
+      if (this.ch !== old || !this.connected) return;
+      const ch = this.open(this.client);
+      this.subscribe(ch, (st) => { if (st === 'SUBSCRIBED' && this.ch === ch) this.track(); });
+    }, 800);
+  }
   setBusy(b: boolean) { if (this.busy !== b) { this.busy = b; this.track(); } }
 
   async leave() {
     const ch = this.ch;
     this.ch = null; this.connected = false; this.members = []; this.lastGo = null;
+    if (this.reopenT) { clearTimeout(this.reopenT); this.reopenT = 0; }
     if (ch) { try { await ch.untrack(); } catch { /* ignore */ } try { await this.client.removeChannel(ch); } catch { /* ignore */ } }
     this.onChange();
   }
