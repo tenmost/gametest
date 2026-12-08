@@ -28,6 +28,8 @@ export interface Profile {
   gifts?: string[];
   /** Story tasks: confirmed progress, completed / claimed tasks, stash slots earned (v1.158.0). */
   tasks: TaskState;
+  /** Short summary of the last finished raid, shown on the Camp page (v1.170.5). */
+  lastRaid?: { outcome: Outcome; at: number; time: number; extract: string | null; kept: number; lost: number };
 }
 
 export type Outcome = 'extracted' | 'dead' | 'mia' | 'abandoned';
@@ -189,6 +191,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     if (r.outcome === 'dead') p.stats.died++; else p.stats.mia++;
   }
   p.stats.raids++;
+  p.lastRaid = { outcome: r.outcome, at: Date.now(), time: Math.round(r.time), extract: r.extract, kept: receipt.kept.length, lost: receipt.lost.length };
   p.activeRaid = null;
   p.settled = [...p.settled, r.raidId].slice(-100);
   fitProfile(p);

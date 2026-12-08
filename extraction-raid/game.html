@@ -305,6 +305,23 @@
   .lb-info li b { flex: none; width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.15); display: grid; place-items: center; font-size: 13px; }
   .lb-info li.warn { color: var(--brass); } .lb-info li.warn b { background: rgba(255,180,58,.3); }
   .lb-info li.good { color: #b9f59a; } .lb-info li.good b { background: rgba(95,211,90,.3); }
+  /* Camp page notes (v1.170.5): reward ready / current task on paper / last raid */
+  .cn-col { position: absolute; left: 0; top: 0; z-index: 3; width: min(270px, 42%); display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+  .cn-note { position: relative; text-align: left; cursor: pointer; padding: 14px 14px 10px; border: 0; border-radius: 4px; color: #3a2614; transform: rotate(-1.2deg);
+    background: linear-gradient(rgba(255,255,255,.35), transparent 35%), #f3e4c0; box-shadow: 0 2px 0 #c9b083, 0 8px 16px rgba(20,10,0,.45); font-family: system-ui, sans-serif; }
+  .cn-note::before { content: ''; position: absolute; left: 50%; top: -7px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a7a, #c62f22 60%, #7a1710); box-shadow: 0 2px 3px rgba(0,0,0,.45); }
+  .cn-note:hover { transform: rotate(-1.2deg) translateY(-2px); }
+  .cn-k { display: block; font: 400 13px var(--fh); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: #a5501c; }
+  .cn-note b { display: block; font: 400 20px/1.1 var(--fh); letter-spacing: .02em; color: #2c1a0c; margin: 1px 0 4px; } .cn-note small { display: block; font: 600 13px system-ui, sans-serif; color: #4a3420; }
+  .cn-note ul { list-style: none; margin: 2px 0 0; padding: 0; } .cn-note li { display: flex; align-items: center; gap: 7px; font: 700 13px/1.3 system-ui, sans-serif; padding: 2px 0; }
+  .cn-note li i { flex: none; width: 17px; height: 17px; border: 2px solid #5a3d22; border-radius: 4px; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #fff; }
+  .cn-note li.ok i { background: #3fa83a; border-color: #2a7a26; } .cn-note li span { flex: 1; min-width: 0; } .cn-note li em { font: 400 15px var(--fh); font-style: normal; color: #a5501c; }
+  .cn-ready { text-align: left; cursor: pointer; padding: 10px 12px; border-radius: 10px; color: #fff; background: linear-gradient(#4fb83c, #2b8a2e); border: 2px solid #b9f59a;
+    box-shadow: 0 3px 0 #17561a, 0 0 18px rgba(120,230,90,.5); animation: tkGlow 1.8s ease-in-out infinite; font-family: system-ui, sans-serif; }
+  .cn-ready b { display: block; font: 400 20px var(--fh); letter-spacing: .03em; } .cn-ready small { display: block; font: 600 13px system-ui, sans-serif; }
+  .cn-last { padding: 8px 12px; border-radius: 10px; background: var(--pg); border: 2px solid var(--nvB); box-shadow: 0 3px 0 var(--nvS); }
+  .cn-last b { display: block; font: 400 16px var(--fh); letter-spacing: .03em; } .cn-last.ok b { color: #9cf06a; } .cn-last.bad b { color: #ff9b8a; }
+  .cn-last small { display: block; font: 600 13px system-ui, sans-serif; color: #e9dcc2; }
   /* Camp page gear tiles (v1.170.4) */
   .lb-gear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .lb-gt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 10px; cursor: pointer; min-width: 0;
@@ -476,6 +493,7 @@
     .lb-lo { padding: 7px !important; } .lb-lo h3 { font-size: 13px; margin-bottom: 5px; }
     .lb-lo-row { grid-template-columns: 28px minmax(0, 1fr); padding: 3px 6px; margin-bottom: 3px; column-gap: 7px; } .lb-lo-ic { width: 28px; height: 28px; padding: 4px; border-radius: 6px; }
     .lb-lo-row span { font-size: 10px; } .lb-lo-row em { font-size: 13px; }
+    .cn-col { gap: 6px; width: min(200px, 44%); } .cn-note { padding: 9px 9px 6px; } .cn-note b { font-size: 15px; } .cn-note li { font-size: 11px; } .cn-k { font-size: 11px; } .cn-ready { padding: 6px 8px; } .cn-ready b { font-size: 15px; } .cn-ready small, .cn-last small, .cn-note small { font-size: 11px; } .cn-last { padding: 5px 8px; } .cn-last b { font-size: 13px; }
     .lb-gear { gap: 5px; } .lb-gt { padding: 4px 2px; font-size: 10px; } .lb-gt i { width: 28px; height: 28px; } .lb-tostash { margin-top: 6px; padding: 5px; font-size: 13px !important; } .lb-rules { margin-top: 5px; } .lb-rules summary { font-size: 12px; }
     .lb-info { margin-top: 5px; gap: 3px; } .lb-info li { font-size: 12px; } .lb-info li b { width: 16px; height: 16px; font-size: 10px; }
     .lb-main .card { padding: 7px 8px; } .lb-main h3 { font-size: 13px; } .lb-fig { max-height: 220px; } .lb-char-cap { font-size: 11px; padding: 2px 8px; }
@@ -708,7 +726,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.170.4"></script>
+<script src="game.js?v=1.170.5"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.

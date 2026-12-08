@@ -200,11 +200,10 @@ export class Lobby {
     const info = (ic: string, t: string, cls = '') => `<li class="${cls}"><b>${ic}</b><span>${t}</span></li>`;
     return `
       <section class="lb-play">
-        <div class="lb-char"><i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i><div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
+        <div class="lb-char">${this.campNotes(p)}<i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i><div class="lb-char-cap">🎒 ${bp.length ? `${bp.length} item stack${bp.length > 1 ? 's' : ''} in backpack` : 'Backpack empty'}</div></div>
         <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div>
           <ul class="lb-info">
             ${noWeapon ? info('🪓', `No weapon: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
-            ${this.taskInfo(p, info)}
           </ul>
           <button class="ib lb-tostash" data-sec="stash">Open stash</button>
           <details class="lb-rules"><summary>ⓘ Raid rules</summary><ul class="lb-info">
@@ -319,6 +318,28 @@ export class Lobby {
     x = Math.max(4, Math.min(x, hr.width - cw - 4));
     y = Math.max(4, y);
     c.style.left = `${x}px`; c.style.top = `${y}px`;
+  }
+
+  /** v1.170.5: notes pinned on the Camp page — reward ready (green, glowing), current task (paper), last raid. */
+  private campNotes(p: Profile) {
+    const out: string[] = [];
+    if (this.isGuest()) out.push(`<button class="cn-note" data-act="login"><em class="cn-k">Story</em><b>Log in to play the story</b><small>Tasks, reward crates and more stash space</small></button>`);
+    else {
+      const c = claimable(p.tasks);
+      if (c.length) out.push(`<button class="cn-ready" data-sec="tasks"><b>🎁 Reward ready!</b><small>${esc(c[0].title)}${c.length > 1 ? ` + ${c.length - 1} more` : ''} — tap to claim</small></button>`);
+      const t = activeTask(p.tasks);
+      if (t) {
+        const objs = t.objectives.map((o) => { const n = objTarget(o), v = Math.min(n, progressOf(p.tasks, t, o)); return `<li class="${v >= n ? 'ok' : ''}"><i>${v >= n ? '✓' : ''}</i><span>${esc(o.text)}</span>${n > 1 ? `<em>${v}/${n}</em>` : ''}</li>`; }).join('');
+        out.push(`<button class="cn-note" data-sec="tasks"><em class="cn-k">Task ${TASKS.indexOf(t) + 1}</em><b>${esc(t.title)}</b><ul>${objs}</ul></button>`);
+      }
+    }
+    const L = p.lastRaid;
+    if (L) {
+      const ago = Math.max(0, Date.now() - L.at), m = Math.round(ago / 60000), when = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+      const ok = L.outcome === 'extracted', t = `${Math.floor(L.time / 60)}:${String(L.time % 60).padStart(2, '0')}`;
+      out.push(`<div class="cn-last ${ok ? 'ok' : 'bad'}"><b>${ok ? '✅ Extracted' : L.outcome === 'dead' ? '💀 Died' : '❓ Missing'}</b><small>Last raid · ${when} · ${t}${ok ? ` · brought back ${L.kept} item${L.kept === 1 ? '' : 's'}` : L.lost ? ` · lost ${L.lost} item${L.lost === 1 ? '' : 's'}` : ''}</small></div>`);
+    }
+    return out.length ? `<div class="cn-col">${out.join('')}</div>` : '';
   }
 
   /** One line about the active task on the Play page. */

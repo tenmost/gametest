@@ -1,6 +1,18 @@
 {
-  "current": "1.170.4",
+  "current": "1.170.5",
   "releases": [
+    {
+      "v": "1.170.5",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Camp notes",
+      "new": [
+        "The Camp page now has your current task pinned as a paper note, so you see your goal before every raid. Tap it to open Tasks.",
+        "A glowing green note tells you when a task reward is ready to claim.",
+        "A small card shows how your last raid went: extracted or not, how long, and how many items you brought back or lost."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.170.4",
       "game": "extraction-raid",
