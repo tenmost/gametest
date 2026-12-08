@@ -151,7 +151,12 @@ export class CloudSync {
   schedule(important: boolean) {
     if (!this.available) return;
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.push(), important ? 0 : 1500);
+    this.timer = setTimeout(() => { this.timer = null; this.push(); }, important ? 0 : 1500);
+  }
+  /** v1.161.0: resolves once nothing is waiting to be saved (or after `maxMs`) — the "Returning to Stash" screen waits for it. */
+  async waitIdle(maxMs = 4000) {
+    const t0 = Date.now();
+    while ((this.busy || this.timer || this.again) && this.available && Date.now() - t0 < maxMs) await new Promise((r) => setTimeout(r, 80));
   }
   async push() {
     if (!this.available) return;
@@ -170,7 +175,7 @@ export class CloudSync {
     } catch { /* offline: the device copy is kept, next save retries */ }
     finally {
       this.busy = false;
-      if (this.again) { this.again = false; this.timer = setTimeout(() => this.push(), 300); }
+      if (this.again) { this.again = false; this.timer = setTimeout(() => { this.timer = null; this.push(); }, 300); }
     }
   }
 }

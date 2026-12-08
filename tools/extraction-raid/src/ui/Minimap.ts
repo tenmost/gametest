@@ -25,6 +25,8 @@ export class Minimap {
     this.ctx = this.canvas.getContext('2d')!;
   }
 
+  /** Raid over: drop the finished raid (v1.161.0). */
+  clear() { (this as any).world = null; (this as any).me = null; this.stat = null; }
   setWorld(world: World, me: PlayerState) { this.world = world; this.me = me; this.stat = null; this.acc = 1; }
 
   private fit() {

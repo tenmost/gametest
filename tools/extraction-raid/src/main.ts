@@ -35,6 +35,7 @@ import { AudioDirector } from './audio/AudioDirector';
 import { RaidTracker, areaAt, levelInfo } from './meta/tasks';
 import { TaskToast } from './ui/TaskToast';
 import { Friends } from './meta/friends';
+import { RaidLoading } from './ui/RaidLoading';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -136,7 +137,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // ---- Raid-scoped objects (replaced on every new raid) ----
   let session: (Session & { names?: Map<number, string> }) | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
   let killer: { name: string; lv: number; acc: boolean; me: boolean } | null = null;
-  let raidOver = false, resultShownIn = -1, pendingResult: Receipt | null = null, raidId = '';
+  let raidOver = false, pendingResult: Receipt | null = null, raidId = '';
 
   const count = (def: string) => world.count(me, def);
   const selectWeapon = (i: number) => { if (world.weaponIn(me, i)) input.weapon = i; };
@@ -172,41 +173,140 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const mm = new Matchmaker(room);
   const mmUi = new MatchUI(mm);
   lobby.mmHtml = () => mmUi.buttons();
-  const mmPaint = () => { if (lobby.visible) lobby.refreshMM(); mmUi.paint(lobby.visible && !session); };
+  const mmPaint = () => { if (lobby.visible) lobby.refreshMM(); mmUi.paint(lobby.visible && phase === 'lobby'); };
   mm.onUpdate = mmPaint;
   setInterval(mmPaint, 250); // search timer / countdown
-  lobby.onOnline = () => { mm.start(); };
+  lobby.onOnline = () => { if (bgHost) { lobby.toast('Your friends are still in your last raid. Wait until they finish, or start an offline raid.', 4000); return; } mm.start(); };
   lobby.onCancelOnline = () => { mm.stop(); };
   type Mode = { host?: GoMsg; guest?: GoMsg };
+  // ---- Raid lifecycle (v1.161.0) ----
+  // lobby → loading (ENTERING RAID screen; nothing runs) → play → ending → teardown → lobby.
+  // A host whose friends are still in the raid keeps it running in the background (bgHost, no rendering).
+  let phase: 'lobby' | 'loading' | 'play' | 'ending' = 'lobby';
+  let bgHost: HostSession | null = null;
+  let gen = 0;
+  const loading = new RaidLoading();
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-  const startRaid = (mode: Mode = {}) => {
+  /** The host left its old raid for good: end it for the friends still inside. */
+  const stopBgHost = (ask: boolean) => {
+    if (!bgHost) return true;
+    if (ask && bgHost.guestsInRaid() > 0 && !confirm('Your friends are still in your last raid. It runs in your game: if you start a new one, that raid ends for them and they lose what they carry. Continue?')) return false;
+    bgHost.dispose(); bgHost = null;
+    room.setBusy(false);
+    if (room.connected) room.leave();
+    return true;
+  };
+
+  /** Throw the finished (or failed) raid away completely. Keeps shared caches (textures, sounds, engine). */
+  const teardown = () => {
+    if (session instanceof HostSession && session.guestsInRaid() > 0) {
+      bgHost = session; // friends still playing: the simulation keeps running for them (no drawing)
+      lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000);
+    } else session?.dispose();
     renderer?.dispose();
-    session?.dispose();
+    renderer = null; session = null; audio = null; tracker = null;
+    sound.hush(); // wind + every raid sound stop at once
+    taskToast.clear(); minimap.clear();
+    if (inv.open) inv.toggle(false);
+    touch.releaseAll(); touch.show(false); input.reset();
+    if (document.pointerLockElement) document.exitPointerLock();
+    playing = false; start.style.display = 'none';
+    delete (window as any).__game;
+    (world as any) = undefined; (me as any) = undefined;
+    phase = 'lobby';
+    if (!bgHost) { room.setBusy(false); if (room.connected) room.leave(); } // a match is one raid; search again for the next one
+  };
+
+  const enterRaid = async (mode: Mode = {}) => {
+    if (phase !== 'lobby') return false;
+    if (!stopBgHost(!mode.host && !mode.guest)) return false;
+    const my = ++gen;
+    phase = 'loading'; km.enabled = false; touch.enabled = false;
     raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
     const r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
-    if (!r.ok) { lobby.show(r.error); return false; }
-    // Offline: random free spawn of the six. Online: the host's seats.
-    session = mode.host ? new HostSession(room, buildRaidMap(), r.kit!, mode.host)
-      : mode.guest ? new GuestSession(room, buildRaidMap(), r.kit!, mode.guest)
-      : new LocalSession(buildRaidMap(), r.kit!);
-    room.setBusy(!!(mode.host || mode.guest));
-    world = session.world;
-    me = world.players.get(session.localId)!;
-    const names = session.names;
-    renderer = new Renderer(engine, world, session.localId, quality(), (id) => names?.get(id) ?? 'Player');
-    audio = new AudioDirector(sound, world.map); audio.voices = profiles.get().settings.voices !== false;
-    input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
-    touch.releaseAll(); touch.show(isTouch());
-    minimap.setWorld(world, me);
-    results.hide(); lobby.hide(); mmUi.paint(false);
-    raidOver = false; resultShownIn = -1; pendingResult = null; killer = null;
-    // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
-    const kit = r.kit!;
-    tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
-    taskToast.clear(); trackT = 0;
-    if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
-    (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
-    return true;
+    if (!r.ok) { phase = 'lobby'; lobby.show(r.error); if (mode.host || mode.guest) room.leave(); return false; }
+    results.hide(); mmUi.paint(false);
+    loading.show(); lobby.hide();
+    const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
+    try {
+      await step(0.05, 'Packing your gear…');
+      await step(0.12, 'Building the map…');
+      const map = buildRaidMap();
+      await step(0.2, 'Spawning enemies and loot…');
+      session = mode.host ? new HostSession(room, map, r.kit!, mode.host)
+        : mode.guest ? new GuestSession(room, map, r.kit!, mode.guest, true)
+        : new LocalSession(map, r.kit!);
+      room.setBusy(!!(mode.host || mode.guest));
+      world = session.world;
+      me = world.players.get(session.localId)!;
+      const names = session.names;
+      await step(0.32, 'Building the world…');
+      renderer = new Renderer(engine, world, session.localId, quality(), (id) => names?.get(id) ?? 'Player');
+      await step(0.5, 'Preparing textures and lights…');
+      await Promise.race([renderer.scene.whenReadyAsync(), wait(9000)]);
+      // Draw a few frames looking all round so every shader is compiled before the raid starts (no freeze, no pop-in).
+      for (let i = 0; i < 4; i++) {
+        await step(0.6 + i * 0.06, 'Compiling shaders…');
+        renderer.sync(0, me.yaw + (i * Math.PI) / 2, 0, 1 / 60);
+        renderer.scene.render();
+      }
+      await step(0.86, 'Loading sounds…');
+      await sound.ready(3000);
+      audio = new AudioDirector(sound, world.map); audio.voices = profiles.get().settings.voices !== false;
+      input.reset(); input.yaw = me.yaw; input.pitch = 0; input.weapon = me.active; input.crouch = false;
+      touch.releaseAll(); touch.show(false);
+      minimap.setWorld(world, me);
+      raidOver = false; pendingResult = null; killer = null;
+      // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
+      const kit = r.kit!;
+      tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
+      taskToast.clear(); trackT = 0;
+      (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
+      // Online: everyone starts together.
+      if (session instanceof HostSession) {
+        const hs = session, t0 = performance.now();
+        let last = t0;
+        while (!hs.allJoined() && performance.now() - t0 < 25000) {
+          const now = performance.now(); hs.waitTick((now - last) / 1000); last = now;
+          await step(0.92, 'Waiting for the other players to load…');
+          await wait(100);
+        }
+      } else if (session instanceof GuestSession) {
+        const gs = session, t0 = performance.now();
+        gs.ready();
+        let last = t0;
+        while (!gs.isJoined && !gs.isHostGone && performance.now() - t0 < 25000) {
+          const now = performance.now();
+          gs.update((now - last) / 1000, () => input.buildCmd(), () => input.consumed()); last = now;
+          gs.drainEvents();
+          await step(0.92, 'Syncing with the host…');
+          await wait(100);
+        }
+        if (gs.isHostGone || !gs.isJoined) throw new Error('The host could not start the raid. Search again.');
+      }
+      await step(1, 'Ready');
+      await loading.minTime();
+      if (my !== gen) return false;
+      if (!mode.host && !mode.guest) await loading.ready(); // the click/tap also unlocks mouse lock + full screen
+      if (my !== gen) return false;
+      loading.hide();
+      phase = 'play';
+      if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
+      if (mode.host || mode.guest) clickToPlay(); // everyone has loaded: the raid runs now; a click gives mouse lock / full screen
+      else { begin(); touch.show(isTouch()); }
+      return true;
+    } catch (err) {
+      if (my !== gen) return false;
+      const msg = err instanceof Error && err.message !== 'cancelled' ? err.message : '';
+      if (me && me.status === 'alive') session?.forfeit(); // never leave a half-started raid open
+      if (session && me) finishRaid();
+      teardown(); loading.hide();
+      lobby.show(msg || 'The raid could not start. Please try again.');
+      console.error(err);
+      return false;
+    }
   };
 
   const finishRaid = () => {
@@ -216,20 +316,34 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     pendingResult = r.receipt ?? null;
     if (pendingResult) (pendingResult as any).killer = me.status === 'dead' ? killer : null;
     syncRoom();
-    resultShownIn = 1.2; // short pause so the moment registers
   };
 
-  const backToLobby = () => {
-    if (session instanceof HostSession && session.guestsInRaid() > 0
-      && !confirm('Your friends are still in the raid. It runs in your game: if you leave now, the raid ends for them and they lose what they carry. Leave anyway?')) return;
-    results.hide();
-    session?.dispose();
-    renderer?.dispose(); renderer = null; session = null; audio = null; sound.hush(); tracker = null; taskToast.clear();
-    room.setBusy(false);
-    if (room.connected) room.leave(); // a match is one raid; search again for the next one
+  /** The raid is over for this player: stop it and go back to the lobby (with the results card on top). */
+  const endRaid = async (outcome: string) => {
+    phase = 'ending';
     if (inv.open) inv.toggle(false);
-    touch.show(false);
-    lobby.show();
+    touch.releaseAll(); touch.show(false); input.reset();
+    if (document.pointerLockElement) document.exitPointerLock();
+    finishRaid();
+    audio = null; sound.hush();
+    const receipt = pendingResult;
+    if (outcome === 'extracted') {
+      loading.showReturn();
+      loading.set(0.15, 'Saving your loot…');
+      teardown(); // the raid is gone the moment the return screen covers it
+      await wait(500);
+      loading.set(0.55, tracker || profiles.owner ? 'Confirming task progress…' : 'Putting your gear in the stash…');
+      await Promise.all([acct.cloud?.waitIdle(5000), wait(900)]);
+      loading.set(1, 'Done');
+      await loading.minTime(1800);
+      lobby.open('stash'); lobby.show();
+      loading.hide();
+    } else {
+      await wait(1300); // short pause so the moment registers (the frozen raid stays on screen, silent)
+      teardown();
+      lobby.show();
+    }
+    if (receipt) results.show(receipt);
   };
 
   // Start / resume overlay (needed for pointer lock and fullscreen, which require a tap/click).
@@ -257,13 +371,17 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   document.addEventListener('pointerlockchange', () => {
     if (!mobile && playing && !inv.open && !raidOver && !km.locked() && km.lockSupported()) pause();
   });
-  results.onContinue = backToLobby;
-  lobby.onEnterRaid = async () => { if (mm.active) await mm.stop(); if (room.connected) await room.leave(); if (startRaid()) begin(); };
+  results.onContinue = () => results.hide();
+  lobby.onEnterRaid = async () => {
+    if (phase !== 'lobby' || !stopBgHost(true)) return;
+    if (mm.active) await mm.stop(); if (room.connected) await room.leave();
+    await enterRaid();
+  };
   // Host: START RAID in the room window. Seats: host = player 1, friends 2-4, all spawning on the same side.
   // Host: countdown over → everyone who made it into the room gets a seat. Host = player 1, the rest 2-4,
   // all spawning on the same side.
   mm.onStartHost = (taken) => {
-    if (session) return;
+    if (phase !== 'lobby' || bgHost) return;
     const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, 4);
     if (ms.length < 2) { room.leave(); mm.error = 'The other players left. Search again.'; mmPaint(); return; }
     const map = buildRaidMap(), side = Math.random() < 0.5 ? 'north' : 'south';
@@ -272,8 +390,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const order = [room.key, ...ms.map((m) => m.key).filter((k) => k !== room.key)];
     order.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i] }; });
     const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats };
-    if (!startRaid({ host: go })) return;
-    clickToPlay(); // started by the timer: mouse lock / full screen need a click
+    enterRaid({ host: go });
   };
   function clickToPlay() {
     playing = false;
@@ -282,10 +399,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   }
   // Guest: the host started → join in (a click is needed for mouse lock / full screen).
   room.onGo = (go) => {
-    if (session) return; // already in a raid
+    if (phase !== 'lobby' || bgHost) return; // already in a raid
     mm.stop(false);
-    if (!startRaid({ guest: go })) return;
-    clickToPlay();
+    enterRaid({ guest: go });
   };
 
   // Inventory: raid keeps running. PC frees the cursor; touch hides the game buttons.
@@ -338,7 +454,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     let last = performance.now();
     wk.onmessage = () => {
       const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now;
-      if (document.visibilityState === 'hidden' && session instanceof HostSession) session.update(dt, () => input.buildCmd(), () => input.consumed());
+      if (document.visibilityState !== 'hidden') return;
+      if (phase === 'play' && session instanceof HostSession) session.update(dt, () => input.buildCmd(), () => input.consumed());
+      else if (bgHost) tickBg(dt);
     };
   } catch { /* no workers: the raid pauses while the host's tab is hidden */ }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') input.reset(); });
@@ -347,14 +465,26 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
 
   // Newer version online? Reload from the lobby (at start and every 3 minutes while the lobby is open).
-  const upd = () => checkUpdate(() => !session && lobby.visible);
+  const upd = () => checkUpdate(() => phase === 'lobby' && !bgHost && lobby.visible);
   upd(); setInterval(upd, 180000);
 
+  /** The host's old raid for friends still inside it (lobby open): simulate + send snapshots, nothing drawn or heard. */
+  const tickBg = (dt: number) => {
+    const h = bgHost!;
+    h.update(dt, () => input.buildCmd(), () => input.consumed());
+    h.drainEvents();
+    if (h.guestsInRaid() === 0) { h.dispose(); bgHost = null; room.setBusy(false); if (room.connected) room.leave(); }
+  };
   let workMs = 0;
   engine.runRenderLoop(() => {
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-    if (!session || !renderer) return; // in the lobby: nothing to simulate or draw
+    if (phase === 'lobby' || phase === 'loading') { if (bgHost) tickBg(dt); return; } // nothing to simulate or draw
+    if (!session || !renderer) return;
+    if (phase === 'ending') { // the raid is over for this player: last picture, silent; a host keeps it running for friends
+      if (session instanceof HostSession) { session.update(dt, () => input.buildCmd(), () => input.consumed()); session.drainEvents(); }
+      renderer.scene.render(); return;
+    }
     const alive = me.status === 'alive';
     km.enabled = playing && alive;
     touch.enabled = playing && !inv.open && !hudEditor.open && alive;
@@ -410,14 +540,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (raidOver) continue;
         raidOver = true;
         hud.message(e.outcome === 'extracted' ? 'Extracted!' : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
-        if (inv.open) inv.toggle(false);
-        touch.releaseAll(); touch.show(false); input.reset();
-        finishRaid();
+        endRaid(e.outcome);
+        return; // nothing more of this raid this frame
       }
-    }
-    if (resultShownIn > 0 && (resultShownIn -= dt) <= 0 && pendingResult) {
-      if (document.pointerLockElement) document.exitPointerLock();
-      results.show(pendingResult);
     }
 
     audio?.update(world, session!.localId, input.yaw, dt);

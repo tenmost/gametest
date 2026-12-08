@@ -263,6 +263,10 @@ export class HostSession implements Session {
   inventoryAction(a: InvAction) { return this.world.inventoryAction(this.localId, a); }
   forfeit() { this.world.forfeit(this.localId); }
   /** Friends still inside the raid (the host must keep the game open for them). */
+  /** Loading screen (v1.161.0): every seat has joined (each guest joins only once its own raid has finished loading). */
+  allJoined() { return [...this.keys.values()].every((id) => this.world.players.has(id)); }
+  /** While the host waits on the loading screen: keep repeating the start for friends who haven't arrived yet. The world does NOT run. */
+  waitTick(dt: number) { if ((this.goT += dt) > 1.5) { this.goT = 0; this.room.send(this.go); } }
   guestsInRaid() { return [...this.world.players.values()].filter((p) => p.id !== this.localId && p.status === 'alive').length; }
   dispose() { this.room.send({ t: 'bye' }); this.room.onRaid = null; this.room.onLeave = null; }
 }
@@ -290,7 +294,8 @@ export class GuestSession implements Session {
   private joinT = 0; private joined = false;
   ended = false;
 
-  constructor(private room: OnlineRoom, map: MapData, private kit: Inventory | null, readonly go: GoMsg) {
+  /** `deferJoin` (v1.161.0): don't join until ready() — the host only starts once everyone has finished loading. */
+  constructor(private room: OnlineRoom, map: MapData, private kit: Inventory | null, readonly go: GoMsg, private deferJoin = false) {
     const seat = go.seats[room.key];
     this.localId = seat.id;
     this.world = new World(map, go.seed, go.dur);
@@ -305,8 +310,13 @@ export class GuestSession implements Session {
       else if (m.t === 'bye') this.hostLeft();
     };
     room.onLeave = (key) => { if (key === go.host) this.hostLeft(); };
-    this.sendJoin();
+    if (!deferJoin) this.sendJoin();
   }
+  /** Our raid has finished loading: join the host's raid (repeated by update() until the host confirms). */
+  ready() { this.deferJoin = false; this.lastSnap = performance.now(); this.sendJoin(); }
+  /** The host has us in its raid (its snapshots include our player). */
+  get isJoined() { return this.joined; }
+  get isHostGone() { return this.hostGone; }
 
   private sendJoin() { this.room.send({ t: 'join', id: this.localId, n: this.room.name, lv: this.room.level, ac: this.room.acc ? 1 : 0, kit: this.kit }); }
 
@@ -345,7 +355,7 @@ export class GuestSession implements Session {
       this.pressedSince = 0;
       this.room.send({ t: 'in', id: this.localId, c });
     }
-    if (!this.joined && (this.joinT += dt) > 1.5) { this.joinT = 0; this.sendJoin(); }
+    if (!this.joined && !this.deferJoin && (this.joinT += dt) > 1.5) { this.joinT = 0; this.sendJoin(); }
     // Everyone else: glide towards the latest snapshot.
     const k = Math.min(1, dt * 14);
     for (const p of w.players.values()) {
@@ -366,7 +376,8 @@ export class GuestSession implements Session {
     for (const a of w.arrows) if (!a.stuck) { a.vel.y -= BOW.gravity * (a.gravity ?? 1) * dt; a.pos.x += a.vel.x * dt; a.pos.y += a.vel.y * dt; a.pos.z += a.vel.z * dt; }
     w.raidTimeLeft = Math.max(0, w.raidTimeLeft - dt);
     // No word from the host for a long time = the raid is gone.
-    if (!this.hostGone && performance.now() - this.lastSnap > 10000) this.hostLeft();
+    // (Before the host has us in, it may still be waiting for slower friends to load: give it longer.)
+    if (!this.hostGone && performance.now() - this.lastSnap > (this.joined ? 10000 : 40000)) this.hostLeft();
     return this.acc / SIM_DT;
   }
 

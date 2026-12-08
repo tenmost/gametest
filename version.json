@@ -1,6 +1,22 @@
 {
-  "current": "1.160.0",
+  "current": "1.161.0",
   "releases": [
+    {
+      "v": "1.161.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Entering Raid loading screen + clean return to the stash",
+      "new": [
+        "A new ENTERING RAID screen while the raid loads: a real loading bar, tips about looting, extracting and staying alert, and a START RAID button when everything is ready.",
+        "The raid now loads completely before it starts, so there is no freezing or pop-in in the first seconds.",
+        "Online: everyone finishes loading first and then the raid starts for all players together.",
+        "After a successful extraction you see EXTRACTION SUCCESSFUL while your loot and task progress are saved, then you land in your stash."
+      ],
+      "fixed": [
+        "Wind and other raid sounds no longer keep playing in the lobby after a raid.",
+        "A finished raid is now really closed: enemies, timers and drawing stop when you return to the lobby."
+      ]
+    },
     {
       "v": "1.160.0",
       "game": "extraction-raid",

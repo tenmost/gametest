@@ -19,6 +19,11 @@ type AC = AudioContext;
 export class Sound implements SoundSink {
   ctx: AC | null = null;
   private master: GainNode | null = null;
+  /** Raid bus (v1.161.0): every raid sound + the wind goes through this; hush() cuts it off and makes a new one,
+   *  so nothing from a finished raid can keep playing in the lobby. */
+  private bus: GainNode | null = null;
+  /** Tests: has hush() run since the last raid sound / wind? */
+  hushed = 0;
   private noiseBuf: AudioBuffer | null = null;
   private L = { x: 0, y: 0, z: 0, yaw: 0 };
   private live = 0; // sounds playing (cap so a big fight can't pile up hundreds of nodes)
@@ -42,8 +47,13 @@ export class Sound implements SoundSink {
     const c = this.ctx!;
     for (const k of SHEETS) this.raw[k]?.then((ab) => {
       if (!ab || this.bufs[k]) return;
-      c.decodeAudioData(ab.slice(0)).then((b) => { this.bufs[k] = b; if (k === 'wind') this.startWind(); }).catch(() => {});
+      c.decodeAudioData(ab.slice(0)).then((b) => { this.bufs[k] = b; }).catch(() => {});
     });
+  }
+  /** Loading screen: wait (max `ms`) until the sound files are downloaded and decoded. */
+  async ready(ms = 3000) {
+    const t0 = performance.now();
+    while (!this.loaded && this.ctx && performance.now() - t0 < ms) await new Promise((r) => setTimeout(r, 60));
   }
   /** Tests: are the recorded sprites decoded? */
   get loaded() { return SHEETS.every((k) => !!this.bufs[k]); }
@@ -59,6 +69,7 @@ export class Sound implements SoundSink {
       comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
       this.master = ctx.createGain(); this.master.gain.value = this.volume;
       this.master.connect(comp); comp.connect(ctx.destination);
+      this.bus = ctx.createGain(); this.bus.connect(this.master);
       const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       this.noiseBuf = b;
@@ -68,22 +79,39 @@ export class Sound implements SoundSink {
   }
   /** Render one sound into samples without a speaker (tests + previews): returns mono samples at 44.1 kHz. */
   async renderOffline(name: SfxName, o: SfxOpts = {}, secs = 1.5): Promise<Float32Array> {
-    const keep = { ctx: this.ctx, master: this.master, noise: this.noiseBuf, live: this.live, L: this.L };
+    const keep = { ctx: this.ctx, master: this.master, bus: this.bus, noise: this.noiseBuf, live: this.live, L: this.L };
     const off = new OfflineAudioContext(1, Math.round(44100 * secs), 44100);
     const n = 44100 * 2, b = off.createBuffer(1, n, 44100), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.ctx = off as unknown as AudioContext; this.noiseBuf = b; this.live = 0; this.L = { x: 0, y: 0, z: 0, yaw: 0 };
-    this.master = off.createGain(); this.master.gain.value = 1; this.master.connect(off.destination);
+    this.master = off.createGain(); this.master.gain.value = 1; this.master.connect(off.destination); this.bus = this.master;
     this.offline = true;
     try { this.play(name, o); } finally { this.offline = false; }
     const out = await off.startRendering();
-    Object.assign(this, { ctx: keep.ctx, master: keep.master, noiseBuf: keep.noise, live: keep.live, L: keep.L });
+    Object.assign(this, { ctx: keep.ctx, master: keep.master, bus: keep.bus, noiseBuf: keep.noise, live: keep.live, L: keep.L });
     return out.getChannelData(0);
   }
   private offline = false;
   setVolume(v: number) { this.volume = Math.max(0, Math.min(1, v)); if (this.master) this.master.gain.value = this.volume; }
-  /** Leaving the raid: nothing long is playing any more, kept for main.ts. */
-  hush() { /* clips are short */ }
+  /**
+   * The raid is over (v1.161.0 fix — the wind kept blowing in the stash): fade out and cut off the raid bus, which
+   * stops the wind loop, footsteps, growls, shots and every other raid sound at once, and start a fresh bus for the next raid.
+   * Before, hush() did nothing and the looping wind (started as soon as it was decoded) stayed at its last raid level.
+   */
+  hush() {
+    this.hushed++;
+    const c = this.ctx;
+    if (this.windSrc) { try { this.windSrc.stop(); } catch { /* */ } try { this.windSrc.disconnect(); } catch { /* */ } }
+    this.windSrc = null; this.windGain = null; this.windLp = null;
+    if (!c || !this.bus || !this.master || this.offline) return;
+    const old = this.bus;
+    old.gain.setTargetAtTime(0, c.currentTime, 0.03);
+    setTimeout(() => { try { old.disconnect(); } catch { /* */ } }, 250);
+    this.bus = c.createGain(); this.bus.connect(this.master);
+    this.live = 0;
+  }
+  /** Tests: is any raid sound (wind loop) still running? */
+  get windOn() { return !!this.windSrc; }
 
   listener(x: number, y: number, z: number, yaw: number) { this.L = { x, y, z, yaw }; }
 
@@ -95,12 +123,13 @@ export class Sound implements SoundSink {
     const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = b.duration - 0.06;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 9000;
     const g = c.createGain(); g.gain.value = 0;
-    s.connect(lp); lp.connect(g); g.connect(this.master!);
+    s.connect(lp); lp.connect(g); g.connect(this.bus!);
     s.start(0, Math.random() * (b.duration - 1));
     this.windSrc = s; this.windGain = g; this.windLp = lp;
   }
   wind(level: number, muffle: boolean) {
     const c = this.ctx;
+    if (!this.windSrc) this.startWind(); // only while a raid is running (AudioDirector calls this every frame)
     if (!c || !this.windGain || !this.windLp) return;
     this.windGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.45, c.currentTime, 0.8);
     this.windLp.frequency.setTargetAtTime(muffle ? 700 : 9000, c.currentTime, 0.5);
@@ -126,9 +155,9 @@ export class Sound implements SoundSink {
     const gain = c.createGain(); gain.gain.value = g;
     let head: AudioNode = gain;
     if (cut < 19000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.connect(gain); head = lp; }
-    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; gain.connect(p); p.connect(this.master!); } else gain.connect(this.master!);
+    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; gain.connect(p); p.connect(this.bus!); } else gain.connect(this.bus!);
     this.live++;
-    if (!this.offline) setTimeout(() => { this.live--; try { gain.disconnect(); } catch { /* */ } }, hold);
+    if (!this.offline) setTimeout(() => { this.live = Math.max(0, this.live - 1); try { gain.disconnect(); } catch { /* */ } }, hold);
     return head;
   }
   /** Filtered noise burst. */

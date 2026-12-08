@@ -125,6 +125,8 @@ export class Lobby {
   }
 
   get visible() { return this.el.classList.contains('show'); }
+  /** Open a lobby section (v1.161.0: after extraction the player lands on the stash). */
+  open(sec: Section) { this.section = sec; this.selected = null; this.placing = false; if (this.visible) this.render(); }
   show(notice?: string) {
     this.el.classList.add('show');
     document.body.classList.add('in-lobby');
@@ -141,7 +143,7 @@ export class Lobby {
     this.render();
     return r.ok;
   }
-  private toast(t: string, ms = 2200) {
+  toast(t: string, ms = 2200) {
     const el = this.el.querySelector('.lb-toast') as HTMLElement | null;
     if (!el) return;
     el.textContent = t; el.classList.add('show');
