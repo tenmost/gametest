@@ -66,6 +66,7 @@ export class Lobby {
   onEnterRaid: () => void = () => {};
   onSettings: (s: Profile['settings']) => void = () => {};
   onCustomizeHud: () => void = () => {};
+  onIntro: () => void = () => {};
   onOnline: () => void = () => {};
   onCancelOnline: () => void = () => {};
   /** The FIND MATCH ONLINE + ENTER RAID buttons at the bottom of the menu (state comes from the matchmaker). */
@@ -313,6 +314,7 @@ export class Lobby {
       <label class="lb-set lb-check"><input type="checkbox" ${st.voices !== false ? 'checked' : ''} data-set="voices"><span>Monster sounds (boss growls and the odd enemy laugh)</span></label>
       <div class="lb-set"><span>Touch controls</span><button class="ib" data-act="hud">Customize controls…</button><span class="lb-note">Move, resize and fade the on-screen buttons and the minimap. ${st.hudLayout && Object.keys(st.hudLayout).length ? 'Custom layout in use.' : 'Default layout.'}</span></div>
       <label class="lb-set lb-check"><input type="checkbox" ${st.showFps ? 'checked' : ''} data-set="showFps"><span>Show FPS counter</span></label>
+      <div class="lb-set"><span>Story</span><button class="ib" data-act="intro">▶ Watch the story intro</button></div>
       <div class="lb-set"><span>Profile</span>
         ${this.confirmReset
           ? '<div class="lb-row"><button class="ib warn" data-act="reset-yes">Yes, erase everything</button><button class="ib" data-act="reset-no">Cancel</button></div><p class="lb-note">Stash, loadout and statistics will be reset to a new player.</p>'
@@ -334,6 +336,7 @@ export class Lobby {
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
+    if (act === 'intro') { this.onIntro(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
     if (act === 'reset-yes') { this.svc.reset(); this.confirmReset = false; this.render(); this.toast('Profile reset'); return; }

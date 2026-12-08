@@ -1,3 +1,4 @@
+import { playIntro, wantIntro } from './ui/Intro';
 import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession, type Session } from './net/Session';
 import { GuestSession, HostSession, OnlineRoom, type GoMsg } from './net/Online';
@@ -99,6 +100,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   applySettings();
   lobby.onSettings = applySettings;
   lobby.onCustomizeHud = () => editHud(() => lobby.render());
+  lobby.onIntro = () => { playIntro({ volume: profiles.get().settings.volume ?? 0.8 }); };
 
   // ---- Raid-scoped objects (replaced on every new raid) ----
   let session: (Session & { names?: Map<number, string> }) | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
@@ -450,4 +452,6 @@ function waitForBabylon(tries = 0) {
   if (tries > 200) { document.getElementById('loading')!.textContent = 'Could not load Babylon.js. Check your connection and reload.'; return; }
   setTimeout(() => waitForBabylon(tries + 1), 50);
 }
+// v1.157.0: story intro on the first launch (plays while the account + profile load behind it)
+if (wantIntro()) playIntro();
 waitForBabylon();
