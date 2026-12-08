@@ -7,6 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Extraction Raid">
+<link rel="manifest" href="/extraction-raid/app.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Extraction Raid (test) — Play Online Free | joyjoy.gg</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -266,6 +270,29 @@
   .lb-tr { display: flex; align-items: center; gap: 8px; }
   .lb-ico { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 2px solid var(--nvB); background: linear-gradient(#5a4129, #2c1f14); color: #fff; padding: 10px; cursor: pointer;
     box-shadow: 0 3px 0 var(--nvS), 0 6px 14px rgba(20,10,0,.38); }
+  /* v1.177.0: update banner + away screen */
+  #updBar { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 300; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px 8px 16px; border-radius: 14px; background: linear-gradient(#3a2a1a, #21170e); border: 2px solid #b98c4c; color: #fbf0d8; font: 600 14px system-ui, sans-serif;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5); white-space: nowrap; max-width: 94vw; }
+  #updBar button { border: 0; border-radius: 10px; padding: 8px 14px; font: 800 14px system-ui, sans-serif; cursor: pointer; background: linear-gradient(#ffb347, #e07a1e); color: #fff; }
+  #updBar button.x { background: transparent; color: #d9c7a5; padding: 8px; }
+  body:not(.in-lobby) #updBar { display: none; }
+  #afk { position: fixed; inset: 0; z-index: 350; display: grid; place-items: center; background: rgba(10,7,4,.72); backdrop-filter: blur(3px); cursor: pointer; }
+  #afk > div { text-align: center; padding: 24px 30px; border-radius: 18px; background: linear-gradient(#3a2a1a, #21170e); border: 3px solid #b98c4c; color: #fbf0d8; max-width: 88vw; }
+  #afk b { font: 400 30px 'Lilita One', system-ui, sans-serif; color: #ffd27a; }
+  #afk p { margin: 8px 0 16px; font-size: 15px; color: #e9dcc2; }
+  #afk button { border: 0; border-radius: 12px; padding: 12px 26px; font: 400 22px 'Lilita One', system-ui, sans-serif; color: #fff; background: linear-gradient(#ffb347, #e07a1e); cursor: pointer; }
+  /* v1.177.0: full screen + touch button layout, always in sight (Dainis couldn't find them) */
+  #sysBtns { display: none; flex-direction: column; gap: 6px; pointer-events: auto; }
+  body.touch #sysBtns { display: flex; }
+  #sysBtns button { width: clamp(34px, 7.5vmin, 42px); height: clamp(34px, 7.5vmin, 42px); padding: 7px; border-radius: 50%; background: rgba(0,0,0,.42);
+    border: 1px solid rgba(255,255,255,.4); color: #fff; touch-action: none; }
+  #sysBtns button svg { width: 100%; height: 100%; display: block; }
+  #sysBtns button.hide { display: none; }
+  body:not(.touch) .lb-pad { display: none; }
+  .lb-pad { width: auto !important; display: flex; align-items: center; gap: 6px; border-radius: 999px !important; padding: 8px 14px 8px 10px !important; }
+  .lb-pad svg { width: 26px !important; height: 26px !important; flex: none; }
+  .lb-pad b { font: 700 14px system-ui, sans-serif; letter-spacing: .02em; }
   .lb-ico svg { width: 100%; height: 100%; display: block; } .lb-ico:hover { filter: brightness(1.12); }
   .lb-body { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(150px, 17vw, 230px) minmax(0, 1fr); gap: 14px; }
   .lb-nav { display: flex; flex-direction: column; gap: 10px; }
@@ -508,6 +535,7 @@
     .lb-frame { gap: 6px; } .lb-prof { padding: 4px 10px 4px 6px; gap: 7px; } .lb-shield { width: 34px; height: 38px; }
     .lb-pinfo b { font-size: 15px; max-width: 160px; } .lb-lvl { font-size: 11px; } .lb-xp { width: 120px; height: 8px; margin-top: 1px; } .lb-pinfo small { display: none; }
     .lb-ico { width: 34px; height: 34px; padding: 7px; }
+    .lb-pad { padding: 5px 10px 5px 7px !important; } .lb-pad svg { width: 20px !important; height: 20px !important; } .lb-pad b { font-size: 12px; }
     .lb-body { gap: 8px; grid-template-columns: 118px minmax(0, 1fr); } .lb-nav { gap: 6px; }
     .lb-nav-b { min-height: 34px; font-size: 13px; padding: 4px 8px; gap: 6px; border-radius: 9px; } .lb-nav-b i { width: 16px; height: 16px; }
 
@@ -734,6 +762,7 @@
   </div>
   <div class="tb-mid"><div id="raidtimer">10:00</div><div class="tb-sub">Raid time</div></div>
   <div class="tb-right">
+    <div id="sysBtns"><button id="fsBtn" aria-label="Full screen" title="Full screen"></button><button id="padBtn" aria-label="Change button layout" title="Change button layout"></button></div>
     <button id="bagBtn" aria-label="Inventory"><svg viewBox="0 0 48 48"><rect x="11" y="12" width="26" height="31" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="currentColor" stroke-width="3"/><rect x="16" y="27" width="16" height="10" rx="3" fill="currentColor" opacity=".5"/></svg><kbd>TAB</kbd></button>
     <div class="tb-right-col"><div id="minimap" aria-hidden="true"></div></div>
   </div>
@@ -753,7 +782,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.176.0"></script>
+<script src="game.js?v=1.177.0"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.

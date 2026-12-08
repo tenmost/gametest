@@ -38,7 +38,16 @@ export class Sound implements SoundSink {
   private last = new Map<string, number>(); // last clip index per list (so the same step never plays twice in a row)
   voicesOn = true;
 
+  /** v1.177.0: the lobby music is downloaded in full while the start screen shows, so it plays the moment
+   *  the player taps TAP TO PLAY (before, it streamed after the first click and came in ~3 s late). */
+  readonly musicReady: Promise<void>;
+  private musicUrl: string | null = null;
+  private musicFirst = true;
   constructor(private base = 'sfx/') {
+    this.musicReady = typeof fetch === 'undefined' ? Promise.resolve() : Promise.race([
+      fetch(`${this.base}lobby-music.mp3?v=1`).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) this.musicUrl = URL.createObjectURL(b); }).catch(() => {}),
+      new Promise<void>((r) => setTimeout(r, 12000)), // a slow connection never blocks the game
+    ]);
     // download the sprites early (small: ~450 KB); they are decoded once the audio context exists
     if (typeof fetch !== 'undefined') for (const k of SHEETS)
       this.raw[k] = fetch(`${this.base}${k}.${WAV(k) ? 'wav' : 'mp3'}?v=${SFX_V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
@@ -134,24 +143,35 @@ export class Sound implements SoundSink {
   private musicOn = false;
   private musicStop = 0;
   /** Call every frame / on every screen change: true in the lobby, false from the moment a raid starts loading. */
+  private ensureMusic() {
+    const c = this.ctx;
+    if (this.music || !c || !this.master) return;
+    const a = new Audio(this.musicUrl ?? `${this.base}lobby-music.mp3?v=1`); a.loop = true; a.preload = 'auto';
+    this.music = a;
+    try { this.musicGain = c.createGain(); this.musicGain.gain.value = 0; c.createMediaElementSource(a).connect(this.musicGain); this.musicGain.connect(this.master); }
+    catch { this.musicGain = null; }
+  }
+  /** Call inside a tap when the music must start LATER (after the story intro): iPhones only let a media element
+   *  play from a tap, so it is started silently now and paused straight away. */
+  primeMusic() {
+    this.unlock(); this.ensureMusic();
+    const a = this.music; if (!a || this.musicWant) return;
+    if (!this.musicGain) a.volume = 0;
+    const p = a.play(); if (p) p.then(() => { if (!this.musicWant) a.pause(); }, () => {});
+  }
   lobbyMusic(on: boolean) { if (on === this.musicWant) return; this.musicWant = on; this.applyMusic(); }
   private applyMusic() {
     const c = this.ctx;
     if (!c || !this.master || this.offline || this.musicWant === this.musicOn) return;
     const t = c.currentTime;
     if (this.musicWant) {
-      if (!this.music) {
-        const a = new Audio(`${this.base}lobby-music.mp3?v=1`); a.loop = true; a.preload = 'auto';
-        this.music = a;
-        try { this.musicGain = c.createGain(); this.musicGain.gain.value = 0; c.createMediaElementSource(a).connect(this.musicGain); this.musicGain.connect(this.master); }
-        catch { this.musicGain = null; }
-      }
+      this.ensureMusic();
       clearTimeout(this.musicStop);
-      const p = this.music.play();
+      const p = this.music!.play();
       if (p) p.then(() => {}, () => { this.musicOn = false; }); // blocked until the next click → unlock() tries again
       this.musicOn = true;
-      if (this.musicGain) { const g = this.musicGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(Sound.MUSIC_VOL, t + 1.6); }
-      else this.music.volume = Sound.MUSIC_VOL * this.volume;
+      if (this.musicGain) { const g = this.musicGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(Sound.MUSIC_VOL, t + (this.musicFirst ? 0.35 : 1.6)); this.musicFirst = false; }
+      else this.music!.volume = Sound.MUSIC_VOL * this.volume;
     } else {
       this.musicOn = false;
       const FADE = 0.7; // quick, but a fade — never a hard cut

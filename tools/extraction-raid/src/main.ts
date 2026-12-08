@@ -40,6 +40,9 @@ import { RaidLoading } from './ui/RaidLoading';
 import { DUNGEONS, dungeonByClue } from './sim/dungeons';
 import * as Inv from './sim/inventory';
 import type { Inventory } from './sim/inventory';
+import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscreen } from './ui/fullscreen';
+import { StartScreen, loadImage } from './ui/StartScreen';
+import { pausePreview, previewReady } from './render/Preview';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -52,18 +55,37 @@ declare const __EXT_V__: string;
  */
 const BUILD_V = typeof __EXT_V__ !== 'undefined' ? __EXT_V__ : 'dev';
 const vnum = (v: string) => v.split('.').map((x) => +x || 0).reduce((a, x) => a * 1000 + x, 0);
-async function checkUpdate(canReload: () => boolean) {
-  if (BUILD_V === 'dev' || !/^\d/.test(BUILD_V)) return;
+async function newerVersion(): Promise<string | null> {
+  if (BUILD_V === 'dev' || !/^\d/.test(BUILD_V)) return null;
   try {
     const j = await (await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' })).json();
     const rel = (j.releases as { v: string; game?: string }[]).find((r) => r.game === 'extraction-raid');
-    if (!rel || vnum(rel.v) <= vnum(BUILD_V) || !canReload()) return;
-    const key = `ext_upd_${rel.v}`;
-    if (sessionStorage.getItem(key)) return; // tried once already this session: don't loop
-    sessionStorage.setItem(key, '1');
-    const u = new URL(location.href); u.searchParams.set('u', rel.v);
-    location.replace(u.toString());
-  } catch { /* offline / blocked: keep playing this version */ }
+    return rel && vnum(rel.v) > vnum(BUILD_V) ? rel.v : null;
+  } catch { return null; } // offline / blocked: keep playing this version
+}
+function reloadTo(v: string) {
+  const key = `ext_upd_${v}`;
+  if (sessionStorage.getItem(key)) return false; // tried once already this session: don't loop
+  sessionStorage.setItem(key, '1');
+  const u = new URL(location.href); u.searchParams.set('u', v);
+  location.replace(u.toString());
+  return true;
+}
+/** v1.177.0 (Dainis: "it showed me the loading screen a couple of times while I sat in the lobby"): only the
+ *  START screen reloads by itself. Later a new version shows a banner with a RELOAD button instead, and only
+ *  reloads alone while the tab is hidden (nobody is looking). */
+async function checkUpdate(canReload: () => boolean) {
+  const v = await newerVersion();
+  if (!v || !canReload()) return;
+  if (document.hidden) { reloadTo(v); return; }
+  let bar = document.getElementById('updBar');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'updBar';
+    bar.innerHTML = `<span>🆕 A new version of the game is ready</span><button type="button">↻ Reload</button><button type="button" class="x" aria-label="Later">✕</button>`;
+    bar.querySelector('button')!.addEventListener('click', () => { sessionStorage.removeItem(`ext_upd_${v}`); reloadTo(v); });
+    bar.querySelector('.x')!.addEventListener('click', () => bar!.remove());
+    document.body.appendChild(bar);
+  }
 }
 
 function boot(acct: { account: Account | null; initial: Profile | null; key: string; cloud: CloudSync | null; note?: string }) {
@@ -507,6 +529,15 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // Pointer events report the real device ('mouse' vs 'touch'); compatibility mouse events after a tap are ignored.
   window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) setTouchMode(false); });
   window.addEventListener('keydown', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) setTouchMode(false); });
+  // v1.177.0: ⛶ full screen + 🎮 button layout, always on the touch HUD (pointerup = counts as a tap for full screen)
+  {
+    const fsB = document.getElementById('fsBtn')!, padB = document.getElementById('padBtn')!;
+    const paint = () => { fsB.innerHTML = FS_ICON(isFullscreen()); fsB.classList.toggle('hide', !fsUseful()); };
+    padB.innerHTML = PAD_ICON; paint(); onFullscreen(paint);
+    for (const b of [fsB, padB]) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    fsB.addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); toggleFullscreen((m) => hud.message(m, 7)); });
+    padB.addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); if (session && playing && !raidOver && !hudEditor.open) { if (inv.open) inv.toggle(false); inv.onCustomize(); } });
+  }
   document.getElementById('bagBtn')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (session && playing && !raidOver) inv.toggle(); });
 
   ['gesturestart', 'gesturechange', 'dblclick'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false } as any));
@@ -530,7 +561,24 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
 
   // Newer version online? Reload from the lobby (at start and every 3 minutes while the lobby is open).
   const upd = () => checkUpdate(() => phase === 'lobby' && !bgHost && lobby.visible);
-  upd(); setInterval(upd, 180000);
+  setInterval(upd, 180000); // (the first check runs on the start screen, before the player has done anything)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) upd(); });
+
+  // v1.177.0 AWAY FROM THE CAMP (Dainis): after AFK_MS with no input in the lobby, stop any match search, stop
+  // drawing the 3D character, fade the music and show "Still there?". A tap brings everything back.
+  let lastInput = performance.now();
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) window.addEventListener(ev, () => { lastInput = performance.now(); }, { capture: true, passive: true });
+  const goAfk = () => {
+    afk = true;
+    if (mm.active) mm.stop();
+    pausePreview(true);
+    const d = document.createElement('div'); d.id = 'afk';
+    d.innerHTML = `<div><b>💤 Still there?</b><p>You were away for a while, so the camp is paused${mm.error ? '' : ' and nobody is searching for a match'}.</p><button type="button">▶ I'm back</button></div>`;
+    const back = (e: Event) => { e.preventDefault(); e.stopPropagation(); afk = false; pausePreview(false); lastInput = performance.now(); d.remove(); };
+    d.addEventListener('click', back);
+    document.body.appendChild(d);
+  };
+  setInterval(() => { if (!afk && started && phase === 'lobby' && !bgHost && performance.now() - lastInput > AFK_MS) goAfk(); }, 5000);
 
   /** The host's old raid for friends still inside it (lobby open): simulate + send snapshots, nothing drawn or heard. */
   const tickBg = (dt: number) => {
@@ -544,7 +592,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (bgHost) tickBg(dt); // the host's old raid for friends (also while the host is in a dungeon)
-    sound.lobbyMusic(phase === 'lobby' && !document.getElementById('intro')); // v1.166.0: lobby music, fades out when a raid starts
+    sound.lobbyMusic(started && !afk && phase === 'lobby' && !document.getElementById('intro')); // v1.166.0: lobby music, fades out when a raid starts
     if (phase === 'lobby' || phase === 'loading') return; // nothing to simulate or draw
     if (!session || !renderer) return;
     if (phase === 'ending') { // the raid is over for this player: last picture, silent; a host keeps it running for friends
@@ -686,11 +734,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   });
   window.addEventListener('resize', () => engine.resize());
   document.getElementById('loading')?.remove();
+  bootDone(sound);
 }
 
 /** Find the joyjoy.gg login and the newest copy of the player's profile before the lobby opens. */
 async function prepareProfile() {
-  const msg = (t: string) => { const l = document.getElementById('loading'); if (l) l.textContent = t; };
+  const msg = (t: string) => { const l = document.getElementById('loading'); if (l) l.textContent = t; start.status(t); };
   msg('Checking your joyjoy.gg account…');
   const account = await getAccount();
   if (!account) return { account: null, initial: null, key: GUEST_KEY, cloud: null };
@@ -712,9 +761,29 @@ async function prepareProfile() {
 
 function waitForBabylon(tries = 0) {
   if (typeof BABYLON !== 'undefined') { prepareProfile().then(boot, () => boot({ account: null, initial: null, key: GUEST_KEY, cloud: null })); return; }
-  if (tries > 200) { document.getElementById('loading')!.textContent = 'Could not load Babylon.js. Check your connection and reload.'; return; }
+  if (tries > 200) { document.getElementById('loading')!.textContent = 'Could not load Babylon.js. Check your connection and reload.'; start.status('Could not load the 3D engine. Check your connection and reload.'); return; }
   setTimeout(() => waitForBabylon(tries + 1), 50);
 }
-// v1.157.0: story intro on the first launch (plays while the account + profile load behind it)
-if (wantIntro()) playIntro();
+// v1.177.0 START SCREEN: nothing opens until the account, lobby picture, lobby music and 3D character are ready;
+// then TAP TO PLAY starts the music in that same tap and opens the lobby (the story intro first on the first launch).
+const start = new StartScreen();
+let started = false, afk = false;
+const AFK_MS = (+(new URLSearchParams(location.search).get('afk') ?? '') || 600) * 1000; // 10 min (?afk=<seconds> for tests)
+let bootDone: (s: Sound) => void = () => {};
+const booted = new Promise<Sound>((r) => { bootDone = r; });
+start.track('picture', loadImage(Math.min(innerWidth, innerHeight * 16 / 9) <= 1000 || innerHeight <= 560 ? 'lobby-bg-s.jpg' : 'lobby-bg.jpg'));
+start.track('update', newerVersion().then((v) => { if (v && reloadTo(v)) start.status('Updating to the newest version…'); }));
+start.track('camp', booted.then(async (s) => {
+  start.status('Getting the camp ready…');
+  await start.track('music', s.musicReady, 2);
+  await previewReady();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // the lobby has been drawn once
+}), 3).then(() => start.ready());
+start.onTap = () => {
+  started = true;
+  const s = (window as any).__sound as Sound | undefined;
+  if (wantIntro()) { s?.primeMusic(); playIntro(); } // the music starts when the intro ends
+  else { s?.unlock(); s?.lobbyMusic(true); }
+};
+{ const q = new URLSearchParams(location.search).get('start'); if (q === '0' || (navigator.webdriver && q !== '1')) start.skip(); }
 waitForBabylon();

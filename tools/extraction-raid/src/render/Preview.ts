@@ -38,7 +38,7 @@ function init() {
     const up = () => { P!.drag = null; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     engine.runRenderLoop(() => {
-      if (!P || !P.canvas.isConnected || P.canvas.clientWidth === 0) return;
+      if (!P || paused || !P.canvas.isConnected || P.canvas.clientWidth === 0) return;
       const now = performance.now();
       if (now - P.last < 32) return; // ~30 fps is plenty for a turntable
       const dt = Math.min(0.1, (now - (P.last || now)) / 1000); P.last = now;
@@ -55,6 +55,15 @@ function init() {
     failed = true;
     return null;
   }
+}
+
+let paused = false;
+/** v1.177.0: stop drawing the turntable while the player is away (AFK screen). */
+export function pausePreview(on: boolean) { paused = on; }
+/** v1.177.0: resolves when the lobby character's shaders are ready (the start screen waits for it). */
+export async function previewReady() {
+  if (!P) return;
+  try { await P.scene.whenReadyAsync(); } catch { /* draw anyway */ }
 }
 
 /** Replace the SVG figure inside `host` with the 3D preview of this gear (keeps the SVG if 3D fails). */

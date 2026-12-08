@@ -1,0 +1,15 @@
+{
+  "name": "Extraction Raid — joyjoy.gg",
+  "short_name": "Extraction Raid",
+  "description": "Loot, fight and get out alive — a 3D extraction game in your browser.",
+  "start_url": "/extraction-raid/game.html",
+  "scope": "/extraction-raid/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#111111",
+  "theme_color": "#1a120b",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

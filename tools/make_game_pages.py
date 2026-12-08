@@ -352,6 +352,9 @@ def ad(slot_key):
             f'data-ad-slot="{slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
             '<script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
 
+# v1.177.0: a game that should open full screen from the phone's home screen gets its own manifest
+APPMETA = {'extraction-raid': '<link rel="manifest" href="/extraction-raid/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Extraction Raid">'}
+
 def page(slug, g):
     url = f'{B}/{slug}/'; og = B + OG.get(slug, '/og-image.jpg?v=3'); e = html.escape
     ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
@@ -378,7 +381,7 @@ def page(slug, g):
 <meta name="description" content="{e(g['desc'])}">
 <link rel="canonical" href="{url}">
 <meta name="robots" content="{'noindex,follow' if slug in NOINDEX else 'index,follow,max-image-preview:large'}">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">{APPMETA.get(slug, '<link rel="manifest" href="/site.webmanifest">')}
 <meta name="theme-color" content="#0b0c10">
 <meta property="og:type" content="website"><meta property="og:site_name" content="joyjoy"><meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(g['name'])} — play free on joyjoy.gg"><meta property="og:description" content="{e(g['desc'])}">

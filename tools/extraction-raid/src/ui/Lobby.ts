@@ -15,6 +15,7 @@ import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 import { summary } from '../sim/itemGen';
+import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscreen } from './fullscreen';
 
 const TASK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 H17 A3 3 0 0 1 17 9 H16 V19 A2 2 0 0 1 14 21 H5 A2 2 0 0 1 3 19 V18 H13 V6 A3 3 0 0 0 6 3 Z" fill="currentColor"/><path d="M8 8 H13 M8 11.5 H13 M8 15 H11" stroke="#3a2614" stroke-width="1.6"/></svg>';
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -122,6 +123,7 @@ export class Lobby {
     this.el.addEventListener('pointerdown', (e) => { this.lastPointer = e.pointerType; }, true);
     this.el.addEventListener('dblclick', (e) => { if (this.lastPointer !== 'mouse') return; const r = this.selAt(e.target as HTMLElement); if (r) this.quick(r); });
     this.el.addEventListener('click', (e) => this.click(e));
+    onFullscreen(() => { const b = this.el.querySelector('.lb-fs'); if (b) b.innerHTML = FS_ICON(isFullscreen()); });
     this.el.addEventListener('input', (e) => this.input(e));
     this.el.addEventListener('keydown', (e) => { const t = e.target as HTMLElement; if (t.dataset?.fr) { e.stopPropagation(); if (e.key === 'Enter') this.friendAct('fr-add', t); } });
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -166,7 +168,7 @@ export class Lobby {
         <header class="lb-head">
           <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Not logged in' : `Level ${L.level}`}</span>
             ${guest ? '' : `<div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small>`}</div></div>
-          <div class="lb-tr">${this.saveBadge()}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
+          <div class="lb-tr">${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
           <nav class="lb-nav">${nav('play', 'Camp')}${nav('tasks', 'Tasks')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
@@ -551,6 +553,7 @@ export class Lobby {
     if (act === 'cancel-online') { this.onCancelOnline(); return; }
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
+    if (act === 'fs') { toggleFullscreen((m) => this.toast(m, 7000)); return; }
     if (act === 'intro') { this.onIntro(); return; }
     if (act.startsWith('fr-')) { this.friendAct(act, t); return; }
     if (act === 'claim') {

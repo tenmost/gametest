@@ -1,6 +1,21 @@
 {
-  "current": "1.176.0",
+  "current": "1.177.0",
   "releases": [
+    {
+      "v": "1.177.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Start screen, full screen + button layout",
+      "new": [
+        "A start screen loads everything first \u2014 the camp, your character and the music. Tap PLAY and the music starts right away.",
+        "Full screen button on phones and iPads: in the camp (top right) and in a raid (next to the backpack). On iPhone it tells you how to add the game to your home screen, which opens it full screen.",
+        "New Buttons button in the camp and in raids on phones and tablets to move and resize your touch controls \u2014 no need to open the backpack first.",
+        "Away from the camp for 10 minutes? The game pauses, stops any match search and asks if you are still there."
+      ],
+      "fixed": [
+        "The game no longer reloads by itself while you sit in the camp. When a new version is out, a small Reload bar shows instead."
+      ]
+    },
     {
       "v": "1.176.0",
       "game": "extraction-raid",
