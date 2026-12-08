@@ -81,39 +81,49 @@ export class Sound implements SoundSink {
 
   // ---- Dungeon room tone (v1.167.0, Dainis's recordings): a quiet loop under everything in the factory / sewers ----
   /** Level of the room tone under the master volume (the files are levelled to the same loudness). */
-  static AMB_VOL = { factory: 0.55, sewers: 0.55, outdoor: 0.6 } as Record<string, number>;
+  static AMB_VOL = { factory: 0.55, sewers: 0.55, outdoor: 0.6, mega: 0.6 } as Record<string, number>;
   private amb: { name: string; a: HTMLAudioElement; g: GainNode | null; lv: GainNode | null; lp: BiquadFilterNode | null } | null = null;
+  /** One streamed loop: source → low-pass → fade gain → level gain → master. */
+  private loop(name: string, fadeIn: number) {
+    const c = this.ctx!;
+    const a = new Audio(`${this.base}amb-${name}.mp3?v=1`); a.loop = true; a.preload = 'auto';
+    let g: GainNode | null = null, lv: GainNode | null = null, lp: BiquadFilterNode | null = null;
+    try {
+      g = c.createGain(); g.gain.value = 0; lv = c.createGain(); lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
+      c.createMediaElementSource(a).connect(lp); lp.connect(g); g.connect(lv); lv.connect(this.master!);
+    } catch { g = null; lv = null; lp = null; a.volume = (Sound.AMB_VOL[name] ?? 0.5) * this.volume; }
+    if (g) { const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Sound.AMB_VOL[name] ?? 0.5, t + fadeIn); }
+    a.play().catch(() => {});
+    return { name, a, g, lv, lp };
+  }
+  private dropLoop(old: { a: HTMLAudioElement; g: GainNode | null; lv: GainNode | null } | null) {
+    const c = this.ctx; if (!old || !c) return;
+    const t = c.currentTime;
+    if (old.g) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + 0.6); }
+    setTimeout(() => { old.a.pause(); try { old.g?.disconnect(); old.lv?.disconnect(); } catch { /* */ } }, 700);
+  }
   /** Start (or switch to) the looping room tone `name` (sfx/amb-<name>.mp3), or fade it out with null. */
   ambience(name: string | null) {
     const c = this.ctx;
     if (!c || !this.master || this.offline) return;
     if (this.amb && this.amb.name === name) { if (this.amb.a.paused) this.amb.a.play().catch(() => {}); return; }
-    const old = this.amb; this.amb = null;
-    if (old) { // quick fade, then stop
-      const t = c.currentTime;
-      if (old.g) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0, t + 0.6); }
-      setTimeout(() => { old.a.pause(); try { old.g?.disconnect(); old.lv?.disconnect(); } catch { /* */ } }, 700);
-    }
+    this.dropLoop(this.amb); this.amb = null;
+    if (name !== 'outdoor') { this.dropLoop(this.mega); this.mega = null; } // the Mega Mart layer only lives on the main map
     if (!name) return;
-    const a = new Audio(`${this.base}amb-${name}.mp3?v=1`); a.loop = true; a.preload = 'auto';
-    let g: GainNode | null = null;
-    let lv: GainNode | null = null, lp: BiquadFilterNode | null = null;
-    try {
-      g = c.createGain(); g.gain.value = 0; lv = c.createGain(); lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
-      c.createMediaElementSource(a).connect(lp); lp.connect(g); g.connect(lv); lv.connect(this.master);
-    } catch { g = null; lv = null; lp = null; a.volume = (Sound.AMB_VOL[name] ?? 0.5) * this.volume; }
-    if (g) { const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Sound.AMB_VOL[name] ?? 0.5, t + 2.5); } // slow fade in
-    a.play().catch(() => {});
-    this.amb = { name, a, g, lv, lp };
+    this.amb = this.loop(name, 2.5);
   }
-
-  /** Main-map ambience (v1.168.0): `level` 0–1 on top of AMB_VOL, `muffle` = inside a hall (quieter + high frequencies cut). */
-  ambienceAt(level: number, muffle: boolean) {
+  /** Main-map ambience (v1.168.0): `level` 0–1 on top of AMB_VOL, `muffle` = inside a hall (quieter + high frequencies cut).
+   *  v1.169.0: `mega` 0–1 = how far you are inside the main warehouse — its own loop fades in while the outdoor one fades out. */
+  ambienceAt(level: number, muffle: boolean, mega = 0) {
     const c = this.ctx, A = this.amb;
     if (!c || !A || !A.lv || !A.lp) return;
-    A.lv.gain.setTargetAtTime(Math.max(0, Math.min(1, level)), c.currentTime, 0.6);
+    const m = Math.max(0, Math.min(1, mega));
+    A.lv.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * Math.cos(m * Math.PI / 2), c.currentTime, 0.5); // equal-power cross-fade
     A.lp.frequency.setTargetAtTime(muffle ? 1100 : 20000, c.currentTime, 0.5);
+    if (m > 0.001 && !this.mega) this.mega = this.loop('mega', 0.05); // started at level 0, the cross-fade brings it in
+    if (this.mega?.lv) { if (this.mega.a.paused) this.mega.a.play().catch(() => {}); this.mega.lv.gain.setTargetAtTime(Math.sin(m * Math.PI / 2), c.currentTime, 0.5); }
   }
+  private mega: { name: string; a: HTMLAudioElement; g: GainNode | null; lv: GainNode | null; lp: BiquadFilterNode | null } | null = null;
 
   // ---- Lobby music (v1.166.0, Dainis: "Glasswilds" loop in the lobby until you go into a raid, then a quick fade) ----
   /** Music level under the master volume. */

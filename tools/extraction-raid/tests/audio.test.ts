@@ -188,7 +188,11 @@ ok(surf(15, 33) === 'grass', 'the park north of the warehouse = grass');
   // v1.168.0: the main map plays the recorded outdoor ambience instead of the wind loop; inside a hall it is quieter + muffled
   const names: (string | null)[] = [], at: [number, boolean][] = []; const w = new World(map); w.addPlayer(1);
   const d2 = new AudioDirector({ listener() {}, play() {}, wind() { at.push([-1, false]); }, ambience(n: string | null) { names.push(n); }, ambienceAt(l: number, m: boolean) { at.push([l, m]); } }, map);
-  d2.update(w, 1, 0, 1 / 60); const pl = w.players.get(1)!; pl.pos.x = 0; pl.pos.z = -20; d2.update(w, 1, 0, 1 / 60);
+  d2.update(w, 1, 0, 1 / 60); const pl = w.players.get(1)!; pl.pos.x = 52; pl.pos.z = 34; d2.update(w, 1, 0, 1 / 60);
   ok(names[0] === 'outdoor' && at.length === 2 && at[0][0] === 1 && !at[0][1], `outside: outdoor ambience at full level, no wind loop (${JSON.stringify(at[0])})`);
-  ok(at[1][0] < 1 && at[1][1], `inside the shop it is quieter and muffled (${JSON.stringify(at[1])})`);
+  ok(at[1][0] < 1 && at[1][1], `inside a hall it is quieter and muffled (${JSON.stringify(at[1])})`);
+  // v1.169.0: the main warehouse has its own loop, cross-faded in from just outside the wall
+  const wz = (map.zones as any).warehouse, cx = (wz.min.x + wz.max.x) / 2;
+  const mOut = d2.megaAt(cx, wz.min.z - 3), mDoor = d2.megaAt(cx, wz.min.z), mIn = d2.megaAt(cx, wz.min.z + 7), mMid = d2.megaAt(cx, (wz.min.z + wz.max.z) / 2);
+  ok(mOut === 0 && mDoor > 0 && mDoor < 1 && mIn === 1 && mMid === 1, `Mega Mart sound fades in through the doorway (out ${mOut}, door ${mDoor.toFixed(2)}, inside ${mIn}, middle ${mMid})`);
 }

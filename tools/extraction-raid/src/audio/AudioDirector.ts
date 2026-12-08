@@ -32,10 +32,12 @@ export interface SoundSink {
   wind?(level: number, muffle: boolean): void;
   /** looping dungeon room tone (v1.167.0): 'factory' | 'sewers' | null */
   ambience?(name: string | null): void;
-  ambienceAt?(level: number, muffle: boolean): void;
+  ambienceAt?(level: number, muffle: boolean, mega?: number): void;
 }
 /** Wind (v1.137.0): quiet everywhere, louder in the forest and in a few gusty spots (new spots every raid). */
 /** Main-map ambience: level inside halls (garage, Warehouse 1/2, shops); `windLoop` = also play the old wind loop. */
+/** Main warehouse ambience blend distances (m): starts MEGA.out outside the wall, full MEGA.in inside. */
+export const MEGA = { out: 2, in: 6 };
 export const OUTDOOR = { inside: 0.45, windLoop: false };
 export const WIND = { base: 0.16, forest: 0.42, spot: 0.38, spotR: 24, spots: 6, indoors: 0.3 };
 const INDOOR: Surface[] = ['tile', 'stone', 'wood', 'carpet', 'steel', 'metalgrate', 'woodstairs'];
@@ -149,13 +151,21 @@ export class AudioDirector {
   windLevel = 0;
 
   private indoorMap: boolean;
-  constructor(private sink: SoundSink, map: MapData, private rnd: () => number = Math.random) {
+  constructor(private sink: SoundSink, private map: MapData, private rnd: () => number = Math.random) {
     this.indoorMap = !!map.dungeon;
     this.surface = surfaceMap(map);
     for (let i = 0; i < 400 && this.windSpots.length < WIND.spots; i++) {
       const x = (this.rnd() - 0.5) * (map.size.w - 20), z = (this.rnd() - 0.5) * (map.size.d - 20);
       if (!INDOOR.includes(this.surface(x, z)) && this.surface(x, z) !== 'concrete') this.windSpots.push({ x, z });
     }
+  }
+  /** v1.169.0: 0 outside → 1 well inside the main warehouse (Mega Mart): smooth over MEGA.out m outside the wall … MEGA.in m inside. */
+  megaAt(x: number, z: number): number {
+    const r = (this.map.zones as Record<string, { min: { x: number; z: number }; max: { x: number; z: number } }> | undefined)?.warehouse;
+    if (!r || this.indoorMap) return 0;
+    const d = Math.min(x - r.min.x, r.max.x - x, z - r.min.z, r.max.z - z); // + inside, − outside
+    const t = Math.max(0, Math.min(1, (d + MEGA.out) / (MEGA.in + MEGA.out)));
+    return t * t * (3 - 2 * t);
   }
   /** How loud the wind is where you stand (before the slow random swell). */
   windAt(x: number, z: number, y = 0): { level: number; muffle: boolean } {
@@ -184,8 +194,9 @@ export class AudioDirector {
     S.listener(L.x, L.y, L.z, yaw);
     if (S.ambience) S.ambience(w.map.sewers ? 'sewers' : w.map.factory ? 'factory' : 'outdoor'); // dungeon room tone / main-map birds + wind (no-op when unchanged)
     if (!this.indoorMap && S.ambienceAt) { // main map (v1.168.0, Dainis's recording replaces the synth wind loop): quieter + muffled inside halls
-      const inside = INDOOR.includes(this.surface(me.pos.x, me.pos.z, me.pos.y));
-      S.ambienceAt(inside ? OUTDOOR.inside : 1, inside);
+      const mega = this.megaAt(me.pos.x, me.pos.z);
+      const inside = mega < 0.5 && INDOOR.includes(this.surface(me.pos.x, me.pos.z, me.pos.y));
+      S.ambienceAt(inside ? OUTDOOR.inside : 1, inside, mega);
     }
     if (S.wind && OUTDOOR.windLoop) {
       this.swellT -= dt;
