@@ -1,6 +1,16 @@
 {
-  "current": "1.191.0",
+  "current": "1.191.1",
   "releases": [
+    {
+      "v": "1.191.1",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Pick your language on the start screen",
+      "new": [
+        "The Fallscar start screen now has flag buttons in the top-right corner: tap English or Latviešu before you play."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.191.0",
       "game": "hide-in-the-painting",
