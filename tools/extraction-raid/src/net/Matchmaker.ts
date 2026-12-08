@@ -1,11 +1,17 @@
 // FIND MATCH ONLINE: automatic matchmaking, no codes. Everyone searching sits in one presence channel
 // `ext-mm`. When at least 2 are searching, the one who has searched longest becomes the host: he opens a
-// raid room (OnlineRoom, random code nobody has to type) and starts a 10 s countdown, broadcast every
-// half second with the list of players taken (max 6). More searchers keep joining during the countdown.
-// At 0 the host starts the raid with everyone who made it into the room; the guests follow its `go`.
+// raid room (OnlineRoom, random code nobody has to type) and starts a countdown, broadcast every half
+// second with the list of players taken (max 6). v1.188.0 (Dainis): the countdown is MATCH_WAIT 30 s and
+// starts again from 30 every time another player joins, but never runs past MATCH_MAX 90 s after the match
+// was found; a full raid starts FULL_START 5 s later. At 0 the host starts the raid with everyone who made
+// it into the room (2 is enough); the guests follow its `go`.
 import { MAX_ONLINE, OnlineRoom, newCode } from './Online';
 
-export const MATCH_COUNTDOWN = 10;
+export const MATCH_WAIT = 30;
+export const MATCH_MAX = 90;
+export const FULL_START = 5;
+/** Fewer players than this in matchmaking = show the 'few players online' warning. */
+export const LOW_PLAYERS = MAX_ONLINE;
 type St = 'idle' | 'search' | 'host' | 'match';
 interface Pres { key: string; n: string; st: St; t: number; c: number }
 
@@ -25,6 +31,7 @@ export class Matchmaker {
   private ch: any = null;
   private timer = 0;
   private end = 0;
+  private found = 0;
   private hostKey = '';
   private hostSeen = 0;
   private joining = false;
@@ -33,6 +40,8 @@ export class Matchmaker {
   constructor(private room: OnlineRoom) {}
 
   get active() { return this.state !== 'idle'; }
+  /** Few players in matchmaking right now (the raid may start with only 2). */
+  get low() { return this.online < LOW_PLAYERS; }
 
   async start() {
     if (this.active) return;
@@ -102,17 +111,21 @@ export class Matchmaker {
         this.joining = false;
         if (this.state !== 'search') return;
         if (err) { this.error = err; this.onUpdate(); return; }
-        this.state = 'host'; this.members = [me]; this.end = now + MATCH_COUNTDOWN * 1000;
+        this.state = 'host'; this.members = [me]; this.found = now; this.end = now + MATCH_WAIT * 1000;
         await this.track();
       }
     }
     if (this.state === 'host') {
       // Drop players who left matchmaking; take new searchers while there is room.
       this.members = this.members.filter((k) => k === me || this.pres.some((p) => p.key === k));
+      const before = this.members.length;
       for (const p of this.pres.filter((p) => p.st === 'search').sort((a, b) => a.t - b.t)) {
         if (this.members.length >= MAX_ONLINE) break;
         if (!this.members.includes(p.key)) this.members.push(p.key);
       }
+      const t = Date.now();
+      if (this.members.length > before && before >= 2) this.end = Math.max(this.end, Math.min(t + MATCH_WAIT * 1000, this.found + MATCH_MAX * 1000));
+      if (this.members.length >= MAX_ONLINE) this.end = Math.min(this.end, t + FULL_START * 1000); // full raid: go soon
       if (this.members.length < 2) { await this.backToSearch(); return; } // everybody else left
       this.left = Math.max(0, (this.end - Date.now()) / 1000);
       this.ch.send({ type: 'broadcast', event: 'cd', payload: { host: me, code: this.room.code, members: this.members, left: this.left } }).catch?.(() => {});

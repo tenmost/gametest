@@ -1,6 +1,17 @@
 {
-  "current": "1.187.0",
+  "current": "1.188.0",
   "releases": [
+    {
+      "v": "1.188.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: smarter matchmaking",
+      "new": [
+        "Online matchmaking waits up to 30 seconds for more players once 2 are found. Every new player who joins gives another 30 seconds (never more than 90 seconds in total). A full raid of 6 starts after 5 seconds.",
+        "When only a few players are online, you see a warning that the raid may start with just 2 players."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.187.0",
       "game": "extraction-raid",

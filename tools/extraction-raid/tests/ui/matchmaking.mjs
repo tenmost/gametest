@@ -1,5 +1,5 @@
 // FIND MATCH ONLINE with 3 browsers (BroadcastChannel mock of Supabase Realtime): A and B search → countdown,
-// C searches during the countdown and is taken in, all three start the same raid after 10 s.
+// C searches during the countdown and is taken in (the 30 s wait starts again), all three start the same raid.
 // Needs the /tmp/bench build (index.html + game.js + babylon.js) served on :8771.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import { spawn } from 'node:child_process';
@@ -31,8 +31,10 @@ await A.screenshot({ path: '/tmp/bench/shots/mm-found.png' });
 await C.evaluate(() => document.querySelector('[data-act=online]').click());
 await C.waitForTimeout(2500);
 console.log('C:', await btn(C), '|', await big(C));
+console.log('low-player note:', await C.evaluate(() => document.querySelector('.lb-mm .lowp')?.innerText ?? 'none'));
+await C.screenshot({ path: '/tmp/bench/shots/mm-low.png' });
 const inRaid = (p) => p.evaluate(() => !!(window.__game && window.__game.session));
-for (let i = 0; i < 30 && !((await inRaid(A)) && (await inRaid(B)) && (await inRaid(C))); i++) await A.waitForTimeout(1000);
+for (let i = 0; i < 70 && !((await inRaid(A)) && (await inRaid(B)) && (await inRaid(C))); i++) await A.waitForTimeout(1000);
 for (const [n, p] of [['A', A], ['B', B], ['C', C]]) console.log(n, await p.evaluate(() => { const g = window.__game; return g ? `id ${g.session.localId} players ${[...g.world.players.keys()].join(',')} overlay "${document.querySelector('#start h1').textContent}"` : 'not in raid'; }));
 await A.waitForTimeout(3000);
 console.log('A world players', await A.evaluate(() => [...window.__game.world.players.values()].map((p) => p.id + ':' + p.status).join(' ')));

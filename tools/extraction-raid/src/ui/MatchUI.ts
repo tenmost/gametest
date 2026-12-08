@@ -20,6 +20,7 @@ const css = `
   .lb-go small { display: block; font: 700 12px system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; opacity: .9; margin-top: 3px; text-shadow: none; }
   .lb-go .x { display: block; font: 700 12px system-ui, sans-serif; margin-top: 4px; opacity: .9; text-decoration: underline; text-shadow: none; }
   .lb-mm .err { font: 700 11px system-ui, sans-serif; color: #fff; background: rgba(160,40,30,.85); border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
+  .lb-mm .lowp { font: 700 12px system-ui, sans-serif; color: #2a1a06; background: #f2c25a; border: 1px solid #b98c4c; border-radius: 8px; padding: 6px 9px; line-height: 1.3; }
   @keyframes lbPulse { 50% { box-shadow: 0 0 0 4px rgba(230,182,96,.3); } }
   @media (max-height: 520px), (max-width: 760px) { .lb-mm { gap: 6px; } .lb-go { min-height: 42px; font-size: 12px; padding: 4px 6px; border-radius: 10px; } .lb-go small { font-size: 10px; } .lb-go.start { min-height: 46px; font-size: 14px; white-space: nowrap; } .lb-sw button { min-height: 28px; font-size: 12px; } }
   /* Match found: a slim bar over the lobby's top header (never over the stash / loadout), clicks go through. */
@@ -53,9 +54,11 @@ export class MatchUI {
     }
     if (m.state === 'search') {
       const t = (Date.now() - m.since) / 1000, n = Math.max(0, m.online - 1);
-      return `<button class="lb-go wait" data-act="cancel-online">🔎 Searching ${fmt(t)}<small>${n ? `${n} other player${n > 1 ? 's' : ''} online` : 'waiting for players…'}</small><span class="x">✕ Cancel</span></button>`;
+      return `<button class="lb-go wait" data-act="cancel-online">🔎 Searching ${fmt(t)}<small>${n ? `${n} other player${n > 1 ? 's' : ''} online` : 'waiting for players…'}</small><span class="x">✕ Cancel</span></button>`
+        + (m.low ? `<div class="lowp">⚠ Few players online right now — a raid can start with just 2.</div>` : '');
     }
-    return `<button class="lb-go found" data-act="cancel-online">⚔ Match found · ${Math.ceil(m.left)}<small>${m.members.length} / ${MAX_ONLINE} players</small><span class="x">✕ Leave</span></button>`;
+    return `<button class="lb-go found" data-act="cancel-online">⚔ Match found · ${Math.ceil(m.left)}<small>${m.members.length} / ${MAX_ONLINE} players</small><span class="x">✕ Leave</span></button>`
+        + (m.low && m.members.length < MAX_ONLINE ? `<div class="lowp">⚠ Few players online — waiting a little for more.</div>` : '');
   }
 
   /** Big countdown in the middle (only while a match is found and counting). */
@@ -65,6 +68,6 @@ export class MatchUI {
     if (!on) return;
     const n = Math.ceil(m.left);
     this.el.innerHTML = `<div class="t">MATCH FOUND!</div><div class="n${n <= 3 ? ' hot' : ''}">${n > 0 ? n : 'GO'}</div>`
-      + `<div class="p">${m.members.length} / ${MAX_ONLINE} players${m.members.length < MAX_ONLINE ? ' · more can join' : ''}<br>get your gear ready</div>`;
+      + `<div class="p">${m.members.length} / ${MAX_ONLINE} players${m.members.length < MAX_ONLINE ? ' · more can join' : ''}<br>${m.low && m.members.length < MAX_ONLINE ? 'few players online right now' : 'get your gear ready'}</div>`;
   }
 }
