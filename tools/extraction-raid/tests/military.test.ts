@@ -62,9 +62,11 @@ ok(M.trucks.length === 2, 'two military trucks in the yard');
 // enemies: ground guards in the yard + one sentry per tower platform with a ranged weapon
 for (const seed of [1, 2, 3]) {
   const w = new World(map, seed), es = w.ai.enemies.filter((e) => e.area === 'military');
-  const sentries = es.filter((e) => e.post), ground = es.filter((e) => !e.post);
+  const sentries = es.filter((e) => e.post), ground = es.filter((e) => !e.post && e.kind !== 'miniboss');
+  const cmd = es.filter((e) => e.kind === 'miniboss');
   ok(sentries.length === ENEMY_SPAWN.militarySentries && ground.length === ENEMY_SPAWN.militaryGuards && sentries.every((e) => M.towers.some((t) => Math.abs(e.pos.y - t.deck) < 0.01 && Math.hypot(e.pos.x - t.x, e.pos.z - t.z) < 0.1) && w.ai.isRanged(e))
-    && ground.every((e) => inTerritory(map.territories.military, e.pos)), `seed ${seed}: ${ground.length} guards in the yard + ${sentries.length} armed tower sentries`);
+    && ground.every((e) => inTerritory(map.territories.military, e.pos)) && cmd.length === 1 && cmd[0].name === 'The Commander' && inTerritory(map.territories.military, cmd[0].pos),
+    `seed ${seed}: ${ground.length} guards in the yard + ${sentries.length} armed tower sentries + The Commander`);
 }
 // a sentry spots a player in the yard and shoots; he never leaves his platform
 { const w = new World(map, 5); const s = w.ai.enemies.find((e) => e.post)!; w.ai.enemies = [s];

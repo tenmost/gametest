@@ -63,6 +63,19 @@ export const ITEM_ICONS: Record<string, string> = {
     <rect x="15" y="27" width="18" height="11" rx="3" fill="#57653b"/>`),
 };
 
+/** Reward crate icon: painted wooden crate with a coloured band + star. */
+const crateIcon = (band: string, glow = '') => svg(`${glow ? `<circle cx="24" cy="26" r="21" fill="${glow}" opacity=".35"/>` : ''}
+  <rect x="7" y="12" width="34" height="29" rx="3" fill="#b07a44" stroke="#5b3a1c" stroke-width="2"/>
+  <path d="M7 21 H41 M7 32 H41" stroke="#7d5229" stroke-width="1.6"/>
+  <rect x="5" y="8" width="38" height="8" rx="2.5" fill="${band}" stroke="#3a2a14" stroke-width="1.6"/>
+  <rect x="20" y="8" width="8" height="33" fill="${band}" stroke="#3a2a14" stroke-width="1.3"/>
+  <path d="M24 19 l2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z" fill="#fff7d0" stroke="#3a2a14" stroke-width=".9"/>`);
+ITEM_ICONS.crate_common = crateIcon('#8fb3cc');
+ITEM_ICONS.crate_rare = crateIcon('#4a90e2', '#4a90e2');
+ITEM_ICONS.crate_legendary = crateIcon('#f0a030', '#ffd36b');
+ITEM_ICONS.crate_weapon = crateIcon('#d2693a');
+ITEM_ICONS.crate_armor = crateIcon('#7aa64e');
+
 export const itemIcon = (def: string) => ITEM_ICONS[def] ?? svg('<rect x="10" y="10" width="28" height="28" rx="4" fill="#777"/>');
 
 /** Full-body placeholder silhouette for the equipment screen. */

@@ -32,6 +32,8 @@ import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
+import { RaidTracker, areaAt } from './meta/tasks';
+import { TaskToast } from './ui/TaskToast';
 
 declare const BABYLON: any;
 
@@ -51,6 +53,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const hud = new Hud();
   const results = new ResultsScreen();
   const minimap = new Minimap(document.getElementById('minimap')!);
+  const taskToast = new TaskToast();
+  let tracker: RaidTracker | null = null, trackT = 0;
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
   if (acct.account) {
@@ -166,6 +170,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     minimap.setWorld(world, me);
     results.hide(); lobby.hide(); mmUi.paint(false);
     raidOver = false; resultShownIn = -1; pendingResult = null;
+    // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
+    const kit = r.kit!;
+    tracker = new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
+    taskToast.clear(); trackT = 0;
     if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
     (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
     return true;
@@ -174,7 +182,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const finishRaid = () => {
     // Settle exactly once through the profile service: keeps or loses gear.
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
-    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt });
+    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts });
     pendingResult = r.receipt ?? null;
     resultShownIn = 1.2; // short pause so the moment registers
   };
@@ -184,7 +192,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       && !confirm('Your friends are still in the raid. It runs in your game: if you leave now, the raid ends for them and they lose what they carry. Leave anyway?')) return;
     results.hide();
     session?.dispose();
-    renderer?.dispose(); renderer = null; session = null; audio = null; sound.hush();
+    renderer?.dispose(); renderer = null; session = null; audio = null; sound.hush(); tracker = null; taskToast.clear();
     room.setBusy(false);
     if (room.connected) room.leave(); // a match is one raid; search again for the next one
     if (inv.open) inv.toggle(false);
@@ -330,7 +338,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (!en) hud.message(e.killed ? `Target down! (${e.zone}, -${e.damage})` : `${critTxt}Hit ${e.zone} -${e.damage}`, e.killed ? 2 : 0.9);
         else if (!e.killed) hud.message(`${critTxt}${en.name}: ${e.zone} -${e.damage}${arm}`, 0.9);
       } else if (e.type === 'respawn') hud.message('Target respawned');
-      else if (e.type === 'enemyKilled') hud.message(e.boss ? `${e.name} defeated! Search the body` : `Killed ${e.name}`, e.boss ? 3.5 : 1.6);
+      if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) { tracker.kill(e.kind ?? '', e.tag); trackT = 0; }
+      if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
+      if (e.type === 'enemyKilled') hud.message(e.boss ? `${e.name} defeated! Search the body` : `Killed ${e.name}`, e.boss ? 3.5 : 1.6);
       else if (e.type === 'enemyStunned') { const en = world.ai.byId(e.enemy); if (en && Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z) < 30) hud.message(`${en.name} is stunned: hit it now!`, 1.6); }
       else if (e.type === 'playerHit') {
         const rel = e.from ? Math.atan2(e.from.x - me.pos.x, e.from.z - me.pos.z) - input.yaw : null;
@@ -420,6 +430,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setExtract(ex ? { id: ex.point.id, progress: ex.progress, remaining: ex.remaining } : null);
     minimap.update(dt);
     hud.update(dt);
+    // Task objectives reached in this raid (provisional until extraction).
+    if (tracker && alive) {
+      if (tracker.visit(areaAt(world.map, me.pos.x, me.pos.z))) trackT = 0;
+      if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); }
+    }
+    taskToast.update(dt);
   });
   window.addEventListener('resize', () => engine.resize());
   document.getElementById('loading')?.remove();

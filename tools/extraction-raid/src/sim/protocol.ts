@@ -47,4 +47,4 @@ export type SimEvent =
   | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
   | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }
   | { type: 'enemyStunned'; enemy: number; time: number }
-  | { type: 'enemyKilled'; enemy: number; name: string; boss: boolean };
+  | { type: 'enemyKilled'; enemy: number; name: string; boss: boolean; kind?: string; tag?: string; /** Player id who landed the killing blow. */ killer?: number };

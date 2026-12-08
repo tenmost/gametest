@@ -1,5 +1,5 @@
 // Item registry. Pure data shared by world loot, inventory, future server and economy.
-export type ItemShape = 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate';
+export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate';
 export type Material = 'wood' | 'leather' | 'steel';
 export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
 
@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate',
 };
 
 export interface ItemDef {
@@ -136,6 +136,17 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
   bunker_key: def({ id: 'bunker_key', name: 'Bunker key', short: 'KEY', category: 'key', maxStack: 1, color: '#e0b44a', shape: 'gem', rarity: 'rare',
     description: 'Opens the emergency bunker extractions (B and D). Used up only when you extract successfully. Found in storage boxes.' }),
+  // Reward crates (v1.158.0, task rewards): opened from the lobby stash, never taken into a raid.
+  crate_common: def({ id: 'crate_common', name: 'Common Equipment Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#7fa0b8', shape: 'crate', rarity: 'uncommon',
+    description: 'Open it in your stash for 2 pieces of random equipment.' }),
+  crate_rare: def({ id: 'crate_rare', name: 'Rare Equipment Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#4a90e2', shape: 'crate', rarity: 'rare',
+    description: 'Open it in your stash for 2 pieces of Rare or better equipment.' }),
+  crate_legendary: def({ id: 'crate_legendary', name: 'Legendary Equipment Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#f0a030', shape: 'crate', rarity: 'legendary',
+    description: 'Open it in your stash: one guaranteed Legendary item plus one Epic item. Their stats are still random.' }),
+  crate_weapon: def({ id: 'crate_weapon', name: 'Weapon Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#b9653a', shape: 'crate', rarity: 'rare',
+    description: 'Open it in your stash for one random weapon (Uncommon or better).' }),
+  crate_armor: def({ id: 'crate_armor', name: 'Armor Crate', short: 'CRT', category: 'crate', maxStack: 10, color: '#6d8a4a', shape: 'crate', rarity: 'rare',
+    description: 'Open it in your stash for one body armour and one helmet (Uncommon or better).' }),
   circuit: def({ id: 'circuit', name: 'Circuit board', short: 'PCB', category: 'valuable', maxStack: 1, color: '#2ecc71', shape: 'box', w: 2, rarity: 'uncommon',
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
 };
@@ -158,6 +169,8 @@ export interface ItemStack {
   uid?: string;
   rarity?: Rarity;
   stats?: Record<string, number>;
+  /** Came out of a reward crate: never counts for "find it in a raid" task objectives. */
+  crate?: boolean;
 }
 export const rarityOf = (st: ItemStack): Rarity => st.rarity ?? ITEMS[st.def].rarity;
 export type { Inventory } from './inventory';

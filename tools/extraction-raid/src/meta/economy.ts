@@ -8,6 +8,8 @@ import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
 import { rollItem } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
+import { type RaidFacts, type TaskNews, type TaskState, STASH_START, applyRaid, claimable, newTaskState, taskById } from './tasks';
+import { crateSize, isCrate, rollCrate } from './crates';
 
 export interface Profile {
   version: 3;
@@ -24,15 +26,19 @@ export interface Profile {
   settled: string[];
   /** One-time gifts already given to this profile (e.g. 'bandage1' = 3 bandages when bandages came in). */
   gifts?: string[];
+  /** Story tasks: confirmed progress, completed / claimed tasks, stash slots earned (v1.158.0). */
+  tasks: TaskState;
 }
 
 export type Outcome = 'extracted' | 'dead' | 'mia' | 'abandoned';
-export interface RaidReport { raidId: string; outcome: Outcome; inventory: Inventory; time: number; extract: string | null }
+export interface RaidReport { raidId: string; outcome: Outcome; inventory: Inventory; time: number; extract: string | null; /** Task facts (v1.158.0); used only when extracted. */ facts?: RaidFacts }
 export interface Receipt {
   raidId: string; outcome: Outcome; time: number; extract: string | null;
   kept: ItemStack[]; // equipment + supplies kept (moved to stash or still equipped)
   lost: ItemStack[]; // everything lost on a failed raid
   overflow: ItemStack[]; // kept items that did not fit in the stash (left in the backpack)
+  /** Task progress confirmed by this raid (extracted only). */
+  tasks?: TaskNews;
 }
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -50,6 +56,9 @@ export function stripCurrency(p: any): Profile {
     if (Array.isArray(q) && !q.includes('bandage')) { const i = q.indexOf(null); if (i >= 0) q[i] = 'bandage'; }
     rest.gifts = [...gifts, 'bandage1'];
   }
+  // Tasks came in (v1.158.0): existing players keep the stash size they have; task rewards add on top.
+  if (!rest.tasks || typeof rest.tasks !== 'object') rest.tasks = newTaskState();
+  else rest.tasks = { ...newTaskState(), ...rest.tasks };
   return rest as Profile;
 }
 const fail = (p: Profile, error: string) => ({ ok: false as const, profile: p, error });
@@ -59,7 +68,7 @@ export function newProfile(): Profile {
   loadout.equip.melee = rollItem('axe', 'common'); // starter axe with its own Common stats
   loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
   const p: Profile = {
-    version: 3, stash: Array(ECONOMY.stashSize).fill(null), loadout,
+    version: 3, stash: Array(STASH_START).fill(null), loadout, tasks: newTaskState(),
     stats: { raids: 0, extracted: 0, died: 0, mia: 0 },
     settings: { sensitivity: 1, showFps: true, graphics: 'auto' }, activeRaid: null, settled: [], gifts: ['bandage1'],
   };
@@ -142,6 +151,8 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     });
     p.loadout = inv;
     p.stats.extracted++;
+    // Task progress from this raid counts only now, after a successful extraction.
+    if (r.facts) { const t = applyRaid(p.tasks ?? newTaskState(), r.facts, r.inventory); p.tasks = t.state; receipt.tasks = t.news; }
   } else {
     const lost = r.outcome === 'abandoned' ? prev.loadout : r.inventory; // abandoned: the loadout that went in
     for (const s of EQUIP_SLOTS) { const st = lost.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.lost.push({ ...st }); }
@@ -181,6 +192,8 @@ function moveL(p: Profile, from: LobbyRef, to: LobbyRef): boolean {
   if (!valid(p, from) || !valid(p, to) || refKeyL(from) === refKeyL(to)) return false;
   const a = lget(p, from), b = lget(p, to);
   if (!a || !accepts(to, a.def) || ITEMS[a.def].fixed || (b && ITEMS[b.def].fixed)) return false;
+  // Reward crates live in the stash only (they are opened in the lobby, never carried into a raid).
+  if ((isCrate(a.def) && to.kind !== 'st') || (b && isCrate(b.def) && from.kind !== 'st')) return false;
   if (b && b.def === a.def && ITEMS[a.def].maxStack > 1) {
     const k = Math.min(a.qty, ITEMS[a.def].maxStack - b.qty);
     if (k <= 0) return false;
@@ -217,6 +230,7 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
     case 'store': case 'pack': {
       const st = valid(p, a.from) ? lget(p, a.from) : null;
       if (!st || ITEMS[st.def].fixed) break;
+      if (a.type === 'pack' && isCrate(st.def)) { error = 'Crates stay in your stash: open them here'; break; }
       const target = a.type === 'store' ? p.stash : p.loadout.backpack;
       const d = ITEMS[st.def];
       // Merge into stacks first, then an empty slot.
@@ -241,6 +255,40 @@ export function lobbyAction(prev: Profile, a: LobbyAction) {
   if (!ok) return fail(prev, error || 'Not allowed');
   // Partial "store" keeps whatever moved; total item count never changes.
   return { ok: true as const, profile: p };
+}
+
+// ---- Tasks + reward crates (v1.158.0) ---------------------------------------------------------
+const freeSlots = (stash: (ItemStack | null)[]) => stash.filter((s) => !s).length;
+
+/** Claim a completed task's reward: stash slots first (permanent), then crates. Refused (nothing lost) if they don't fit. */
+export function claimTask(prev: Profile, id: string) {
+  if (prev.activeRaid) return fail(prev, 'Your gear is in a raid');
+  const t = taskById(id);
+  if (!t || !claimable(prev.tasks).some((x) => x.id === id)) return fail(prev, 'Nothing to claim');
+  const p = clone(prev);
+  const add = t.reward.stash ?? 0;
+  if (add) { for (let i = 0; i < add; i++) p.stash.push(null); p.tasks.stashBonus += add; }
+  for (const c of t.reward.crates ?? []) {
+    if (!addToStash(p.stash, c, 1)) return fail(prev, `Make room in your stash first: the ${ITEMS[c].name} needs a free slot`);
+  }
+  p.tasks.claimed = [...p.tasks.claimed, id];
+  return { ok: true as const, profile: p };
+}
+
+/** Open one reward crate from a stash slot. Refused (crate kept) if the items would not fit. */
+export function openCrate(prev: Profile, i: number, rng?: { next(): number }) {
+  if (prev.activeRaid) return fail(prev, 'Your gear is in a raid');
+  const st = prev.stash[i];
+  if (!Number.isInteger(i) || !st || !isCrate(st.def)) return fail(prev, 'That is not a crate');
+  const n = crateSize(st.def), room = freeSlots(prev.stash) + (st.qty === 1 ? 1 : 0);
+  if (room < n) return fail(prev, `Make room in your stash first: this crate holds ${n} item${n > 1 ? 's' : ''} (${room} free slot${room === 1 ? '' : 's'})`);
+  const p = clone(prev);
+  const c = p.stash[i]!;
+  c.qty -= 1;
+  if (!c.qty) p.stash[i] = null;
+  const items = rollCrate(st.def, rng);
+  for (const it of items) addInstanceToStash(p.stash, it);
+  return { ok: true as const, profile: p, items };
 }
 
 /** Total units of every item the player owns (stash + loadout). Used by tests to prove nothing is duplicated. */

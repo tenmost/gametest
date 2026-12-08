@@ -89,7 +89,7 @@ export const AIM = { speedMul: 0.6, bowFov: 0.72, meleeFov: 1.05, hipFov: 1.15 }
 
 /** Out-of-raid economy. All values configurable for balancing. */
 export const ECONOMY = {
-  stashSize: 60, // 10 × 6
+  stashSize: 60, // old stash size (profiles made before v1.158.0 keep it); new players start at tasks.STASH_START
   stashCols: 10,
   /** New players' stash contents (the axe + basic backpack are equipped separately). */
   starterStash: [['bandage', 3]] as [string, number][],

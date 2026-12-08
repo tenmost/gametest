@@ -70,6 +70,8 @@ export interface Military {
   area: { min: V3; max: V3 };
   scav: V3[];
   guards: V3[];
+  /** The Commander (mini-boss) stands here in the yard. */
+  boss: V3;
   /** Sentries standing on the tower platforms (y = deck height). */
   sentries: V3[];
   loot: { pos: V3; tier: 'mid' | 'high' }[];
@@ -294,6 +296,6 @@ export function buildMilitary(hw: number): Military {
   return {
     yard, post, towers, gate, fenceH, fence, jerseys, sandbags, rings, hq, net, trucks, crates, tank, rocket,
     nets, openings, tents, booth, hedgehogs, flag, targets, cans, sacks, ammo, fuel, lights, helipad, jeeps,
-    area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, sentries, loot, cases, boxes, vis,
+    area: { min: v3(X0, 0, Z0), max: v3(X1, 0, Z1) }, scav: [], guards, boss: v3(-55, 0, 37), sentries, loot, cases, boxes, vis,
   };
 }

@@ -127,6 +127,7 @@ export const ENEMY_SPAWN = {
   crashScavengers: 5, // UFO crash site (always on)
   garageScavengers: 2, // abandoned repair garage (always on)
   garageGuards: 2, // bandits guarding the garage for its boss (always on)
+  militaryBoss: true, // The Commander (a Brute) in the military base yard (v1.158.0, always on)
   garageBoss: true, // The Mechanic (a Brute) in the garage hall (always on)
   militaryGuards: 3, // armed guards patrolling the military outpost (always on)
   militarySentries: 2, // one armed sentry on each guard tower (always on)

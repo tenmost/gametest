@@ -483,6 +483,7 @@ export function buildRaidMap(): MapData {
     ...garage.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'garage' })), // repair garage
     ...garage.guards.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'garage' })),
     { kind: 'miniboss' as const, pos: garage.boss, area: 'garage' },
+    { kind: 'miniboss' as const, pos: military.boss, area: 'military' }, // The Commander (v1.158.0)
     ...military.guards.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'military' })), // military outpost: ground guards
     ...military.sentries.map((p) => ({ kind: 'bandit' as const, pos: p, area: 'tower' })), // ... and a sentry on each tower
     ...construction.scav.map((p) => ({ kind: 'scavenger' as const, pos: p, area: 'construction' })), // construction site

@@ -1,6 +1,20 @@
 {
-  "current": "1.157.0",
+  "current": "1.158.0",
   "releases": [
+    {
+      "v": "1.158.0",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Tasks, stash upgrades and reward crates",
+      "new": [
+        "Tasks: Chapter One has 10 story tasks with objectives, progress and rewards \u2014 find them in the lobby under Tasks",
+        "Task progress is saved when you extract alive; a small note shows in the raid when you reach an objective",
+        "New mini-boss: The Commander guards the Military Base",
+        "Reward crates (Common, Rare, Legendary, Weapon, Armor): open them in your stash and see what you got",
+        "Finishing tasks makes your stash bigger for good"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.157.0",
       "game": "extraction-raid",

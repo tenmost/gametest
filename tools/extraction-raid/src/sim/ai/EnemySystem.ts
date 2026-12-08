@@ -36,6 +36,8 @@ export interface Enemy {
   firingSpot: V3 | null; strafeDir: number; strafeT: number;
   /** Sentry on a raised post (guard tower): never moves, only turns and shoots. */
   post?: boolean;
+  /** Named enemy for tasks (e.g. 'mechanic', 'commander'). */
+  tag?: string;
 }
 
 const ZONE_MUL: Record<HitZone, number> = { head: 2.2, body: 1, legs: 0.65 };
@@ -117,7 +119,7 @@ export class EnemySystem {
     for (const a of of('boss')) {
       if (r.next() >= ENEMY_SPAWN.bossChance) continue;
       const p = place(a.pos, 1.5, inChamber); if (!p) continue;
-      this.add(newId(), 'boss', p, 'market', [], market);
+      this.add(newId(), 'boss', p, 'market', [], market).tag = 'butcher';
     }
     // Warehouse restricted storage: its own bandits (spawned last so the rest of the raid's random layout is unchanged).
     fill(of('bandit').filter((a) => a.area === 'storage'), ENEMY_SPAWN.storageBandits, 3, bandit);
@@ -136,7 +138,7 @@ export class EnemySystem {
     // ... its boss, The Mechanic (a Brute: wide sweeps + charges), and a few guards standing watch.
     if (gt && ENEMY_SPAWN.garageBoss) for (const a of of('miniboss').filter((x) => x.area === 'garage')) {
       const p = place(a.pos, 1.5, (q) => inTerritory(gt, q)); if (!p) continue;
-      const e = this.add(newId(), 'miniboss', p, 'garage', [], gt); e.name = 'The Mechanic';
+      const e = this.add(newId(), 'miniboss', p, 'garage', [], gt); e.name = 'The Mechanic'; e.tag = 'mechanic';
     }
     if (gt) fill(of('bandit').filter((a) => a.area === 'garage'), ENEMY_SPAWN.garageGuards, 1.5, (a, p) => { this.add(newId(), 'bandit', p, 'garage', [], gt); });
     // Military outpost (north-west corner): armed guards patrolling the yard + a sentry on each tower platform who
@@ -157,6 +159,11 @@ export class EnemySystem {
       const others = con.filter((b) => b !== a).map((b) => this.nav.nearestWalkable(b.pos.x, b.pos.z, 4)).filter(Boolean) as V3[];
       this.add(newId(), 'scavenger', p, 'construction', [p, ...r.shuffle(others).slice(0, 2)], kt);
     });
+    // Military base mini-boss, The Commander (v1.158.0, tasks): spawned last so the rest of the raid's layout is unchanged.
+    if (mt && ENEMY_SPAWN.militaryBoss) for (const a of of('miniboss').filter((x) => x.area === 'military')) {
+      const p = place(a.pos, 1.5, (q) => inTerritory(mt, q)); if (!p) continue;
+      const e = this.add(newId(), 'miniboss', p, 'military', [], mt); e.name = 'The Commander'; e.tag = 'commander';
+    }
   }
 
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */
@@ -702,7 +709,7 @@ export class EnemySystem {
     e.hp = Math.max(0, e.hp - ar.damage);
     const now = this.w.elapsed;
     e.lastHurt = now;
-    if (e.hp === 0) { this.kill(e); return { dealt: ar.damage, absorbed: ar.absorbed, killed: true }; }
+    if (e.hp === 0) { this.kill(e, attacker?.id); return { dealt: ar.damage, absorbed: ar.absorbed, killed: true }; }
     if (attacker) {
       e.awareness = 1.2;
       e.target = attacker.id;
@@ -722,7 +729,7 @@ export class EnemySystem {
     return { dealt: ar.damage, absorbed: ar.absorbed, killed: false };
   }
 
-  private kill(e: Enemy) {
+  private kill(e: Enemy, killer?: number) {
     e.state = 'dead'; e.attack = null; e.vel = v3(); e.engaged = false;
     // Body becomes a searchable container: rolled loot + worn armour (with its remaining durability).
     const items = [...e.loot];
@@ -731,7 +738,7 @@ export class EnemySystem {
     for (const st of [e.weapon, e.armor.helmet, e.armor.armor]) if (st && !ITEMS[st.def].legacy && this.rng.next() < e.wornDrop) items.push(st);
     e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
     this.w.noise(e.pos, 12, null);
-    this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss });
+    this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss, kind: e.kind, ...(e.tag ? { tag: e.tag } : {}), ...(killer !== undefined ? { killer } : {}) });
   }
 
   /** Hitboxes for projectile / melee checks (scaled for big enemies). */

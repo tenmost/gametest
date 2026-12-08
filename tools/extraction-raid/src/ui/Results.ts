@@ -5,6 +5,7 @@ import { ITEMS } from '../sim/items';
 import { itemIcon, rarityColor } from './icons';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 
+const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
 const ICON_OK = '<svg viewBox="0 0 48 48"><path d="M24 4 L40 10 V23 C40 33 33 40 24 44 C15 40 8 33 8 23 V10 Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 24 L22 30 L33 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_FAIL = '<svg viewBox="0 0 48 48"><path d="M24 4 L40 10 V23 C40 33 33 40 24 44 C15 40 8 33 8 23 V10 Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 17 L31 31 M31 17 L17 31" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
@@ -35,12 +36,14 @@ export class ResultsScreen {
         <div class="rs-sub">Extracted equipment (${r.kept.length})</div>
         <div class="rs-list">${kept}</div>
         <p class="rs-note">Equipped gear stays on you; everything in your backpack moved to the stash with its exact stats and durability. Ammo is not kept.</p>
+        ${r.tasks && (r.tasks.lines.length || r.tasks.completed.length) ? `<div class="rs-sub">📜 Task progress saved</div><div class="rs-tasks">${r.tasks.lines.map((l) => `<div>${esc(l)}</div>`).join('')}${r.tasks.completed.map((t) => `<div class="done">★ Task complete: ${esc(t)} — claim the reward in the lobby (Tasks)</div>`).join('')}</div>` : ''}
         ${r.overflow.length ? `<p class="rs-warn">Stash full: ${r.overflow.map((s) => ITEMS[s.def].name).join(', ')} stayed in your backpack.</p>` : ''}`;
     } else {
       const lost = r.lost.length ? r.lost.map((s) => gear(s, 'Lost', 'lost')).join('') : '<div class="rs-empty">You carried nothing of value</div>';
       body = `
         <div class="rs-list">${lost}</div>
-        <p class="rs-note">${r.outcome === 'abandoned' ? 'The game closed or you left during the raid, so the gear you brought was lost. ' : ''}Everything you carried is gone. Items in your stash are safe.</p>`;
+        <p class="rs-note">${r.outcome === 'abandoned' ? 'The game closed or you left during the raid, so the gear you brought was lost. ' : ''}Everything you carried is gone. Items in your stash are safe.</p>
+        <p class="rs-note">Task progress from this raid was not saved: progress only counts when you extract. Earlier progress is kept.</p>`;
     }
     this.el.innerHTML = `
       <div class="rs-card ${ok ? 'ok' : 'fail'}">

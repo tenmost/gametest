@@ -1,0 +1,175 @@
+// Task system + reward crates (v1.158.0).
+import { claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency, type Profile } from '../src/meta/economy';
+import { AREAS, MINIBOSSES, RaidTracker, STASH_START, TASKS, activeTask, areaAt, claimable, foundItems, type RaidFacts } from '../src/meta/tasks';
+import { CRATES } from '../src/meta/crates';
+import { rollItem } from '../src/sim/itemGen';
+import { makeRng } from '../src/sim/rng';
+import { buildRaidMap } from '../src/sim/mapData';
+import { World } from '../src/sim/World';
+import { ITEMS, type ItemStack } from '../src/sim/items';
+const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+let id = 0;
+/** One raid: start, put `found` items in the backpack, settle with the facts. */
+function raid(p: Profile, outcome: 'extracted' | 'dead', f: Partial<RaidFacts> = {}, found: ItemStack[] = []) {
+  const rid = `r${++id}`;
+  const s = startRaid(p, rid); if (!s.ok) throw new Error(s.error);
+  const inv = clone(s.kit);
+  const brought = [...inv.backpack, ...Object.values(inv.equip)].filter((x) => x?.uid).map((x) => x!.uid!);
+  for (const it of found) inv.backpack[inv.backpack.indexOf(null)] = it;
+  const r = settleRaid(s.profile, { raidId: rid, outcome, inventory: inv, time: 300, extract: outcome === 'extracted' ? 'B' : null,
+    facts: { visited: [], kills: [], broughtIn: brought, ...f } });
+  if (!r.ok) throw new Error(r.error);
+  return r;
+}
+const claim = (p: Profile, tid: string) => { const r = claimTask(p, tid); ok(r.ok, `claim ${tid}`); return r.ok ? r.profile : p; };
+
+// ---- new player
+let p = newProfile();
+ok(p.stash.length === STASH_START && STASH_START < 60, `new players start with a smaller stash (${STASH_START})`);
+ok(activeTask(p.tasks)?.id === 'c1_first_steps' && TASKS.length === 10, 'chapter one: 10 tasks, First Steps is active');
+ok(TASKS.every((t) => t.chapter === 1 && t.objectives.length > 0), 'every task has objectives');
+
+// ---- dying gives nothing
+let r = raid(p, 'dead');
+ok(r.profile.tasks.done.length === 0 && !r.receipt.tasks, 'dying: no task progress');
+p = r.profile;
+
+// ---- 1. First Steps (+2) and the same raid can count for Task 2 (it becomes active right after)
+r = raid(p, 'extracted', { visited: ['megamart', 'petrol'] });
+p = r.profile;
+ok(p.tasks.done[0] === 'c1_first_steps' && activeTask(p.tasks)?.id === 'c1_territory', 'extracting completes First Steps; Know Your Territory is active');
+ok(p.tasks.progress['c1_territory.visit_megamart'] === 1 && p.tasks.progress['c1_territory.visit_petrol'] === 1, 'same raid: 2 of 5 areas counted for the next task');
+ok(claimable(p.tasks).length === 1, 'First Steps waits for Claim');
+const before = p.stash.length;
+p = claim(p, 'c1_first_steps');
+ok(p.stash.length === before + 2 && p.tasks.stashBonus === 2, 'claim: +2 stash slots');
+ok(!claimTask(p, 'c1_first_steps').ok, 'a reward cannot be claimed twice');
+
+// ---- 2. Territory: visits only confirmed on extraction
+r = raid(p, 'dead', { visited: ['garage', 'military', 'construction'] });
+p = r.profile;
+ok(!p.tasks.progress['c1_territory.visit_garage'], 'areas visited in a lost raid do not count');
+r = raid(p, 'extracted', { visited: ['garage', 'military'] }); p = r.profile;
+ok(activeTask(p.tasks)?.id === 'c1_territory', 'still 1 area missing');
+r = raid(p, 'extracted', { visited: ['construction'] }); p = r.profile;
+ok(p.tasks.done.includes('c1_territory'), 'all 5 areas over three raids → done (earlier progress kept)');
+p = claim(p, 'c1_territory');
+
+// ---- 3. 5 regular kills, across raids; boss kills don't count as "regular"
+r = raid(p, 'extracted', { kills: [{ kind: 'scavenger' }, { kind: 'bandit' }, { kind: 'miniboss', tag: 'mechanic' }] }); p = r.profile;
+ok(p.tasks.progress['c1_survive.kills'] === 2, 'regular kills counted (mini-boss not)');
+r = raid(p, 'dead', { kills: [{ kind: 'scavenger' }, { kind: 'scavenger' }, { kind: 'scavenger' }] }); p = r.profile;
+ok(p.tasks.progress['c1_survive.kills'] === 2, 'kills in a lost raid are thrown away, earlier kills stay');
+r = raid(p, 'extracted', { kills: [{ kind: 'elite' }, { kind: 'scavenger' }, { kind: 'bandit' }, { kind: 'bandit' }] }); p = r.profile;
+ok(p.tasks.done.includes('c1_survive') && r.receipt.tasks!.completed.includes('Learning to Survive'), '5 / 5 → done');
+// claim with a full stash: refused, nothing lost
+const full = clone(p);
+for (let i = 0; i < full.stash.length; i++) if (!full.stash[i]) full.stash[i] = rollItem('axe', 'common', makeRng(i + 50));
+const refused = claimTask(full, 'c1_survive');
+ok(!refused.ok && /room/i.test(refused.ok ? '' : refused.error), 'full stash: crate reward is refused with a message');
+ok(claimable(full.tasks).some((t) => t.id === 'c1_survive'), '... and stays claimable (not lost)');
+p = claim(p, 'c1_survive');
+const ci = p.stash.findIndex((s) => s?.def === 'crate_common');
+ok(ci >= 0, 'Common Equipment Crate is in the stash');
+ok(!lobbyAction(p, { type: 'pack', from: { kind: 'st', i: ci } }).ok, 'a crate cannot go into the backpack');
+
+// ---- crates open into rolled, crate-marked items; full stash keeps the crate
+const fullC = clone(p);
+for (let i = 0; i < fullC.stash.length; i++) if (!fullC.stash[i]) fullC.stash[i] = rollItem('axe', 'common', makeRng(i + 90));
+ok(!openCrate(fullC, ci).ok && fullC.stash[ci]?.def === 'crate_common', 'opening with no room is refused; crate kept');
+const o = openCrate(p, ci, makeRng(7));
+ok(o.ok && o.items!.length === 2 && o.items!.every((it) => it.crate && it.uid && it.stats) && !o.profile.stash.some((s) => s?.def === 'crate_common'), 'Common crate → 2 rolled items, marked as crate loot');
+p = o.ok ? o.profile : p;
+let legOk = true;
+for (let k = 0; k < 200; k++) {
+  const q = newProfile(); q.stash[0] = { def: 'crate_legendary', qty: 1 };
+  const x = openCrate(q, 0, makeRng(k));
+  if (!x.ok || !x.items!.some((it) => it.rarity === 'legendary')) legOk = false;
+}
+ok(legOk, 'Legendary crate: 200 / 200 openings hold a Legendary item');
+for (const c of Object.keys(CRATES)) { const q = newProfile(); q.stash[0] = { def: c, qty: 1 }; const x = openCrate(q, 0, makeRng(3)); ok(x.ok && x.items!.length === CRATES[c].length, `${ITEMS[c].name} opens`); }
+{ const q = newProfile(); q.stash[0] = { def: 'crate_weapon', qty: 1 }; ok(openCrate(q, 0).items!.every((it) => ITEMS[it.def].category === 'weapon'), 'Weapon Crate → a weapon'); }
+{ const q = newProfile(); q.stash[0] = { def: 'crate_armor', qty: 1 }; const it = openCrate(q, 0).items!; ok(it.some((x) => ITEMS[x.def].category === 'armor') && it.some((x) => ITEMS[x.def].category === 'helmet'), 'Armor Crate → armour + helmet'); }
+
+// ---- 4. Military Secrets: The Commander
+r = raid(p, 'extracted', { kills: [{ kind: 'miniboss', tag: 'mechanic' }] }); p = r.profile;
+ok(activeTask(p.tasks)?.id === 'c1_military', 'killing the Mechanic does not finish Military Secrets');
+r = raid(p, 'extracted', { kills: [{ kind: 'miniboss', tag: 'commander' }] }); p = r.profile;
+ok(p.tasks.done.includes('c1_military'), 'The Commander → done');
+p = claim(p, 'c1_military');
+
+// ---- 5. collection: found in raid only; crate items and brought-in items do not count
+const bowL = rollItem('bow', 'legendary', makeRng(11)), bowC = rollItem('bow', 'uncommon', makeRng(12)), bowR = rollItem('bow', 'epic', makeRng(13));
+const crateBow = { ...rollItem('bow', 'rare', makeRng(14)), crate: true };
+r = raid(p, 'extracted', {}, [crateBow]); p = r.profile;
+ok(!p.tasks.progress['c1_collector1.bow_rare'], 'a bow from a crate does not count');
+// bring a found bow back in (it is now in the stash → loadout) and extract: no new credit
+p = lobbyAction(p, { type: 'pack', from: { kind: 'st', i: p.stash.findIndex((s) => s?.uid === crateBow.uid) } }).profile;
+r = raid(p, 'extracted'); p = r.profile;
+ok(!p.tasks.progress['c1_collector1.bow_rare'], 'items you brought in do not count as found');
+r = raid(p, 'dead', {}, [bowL]); p = r.profile;
+ok(!p.tasks.progress['c1_collector1.bow_legendary'], 'a Legendary bow found but not extracted does not count');
+r = raid(p, 'extracted', {}, [bowC, bowR]); p = r.profile;
+ok(p.tasks.progress['c1_collector1.bow_common'] === 1 && p.tasks.progress['c1_collector1.bow_rare'] === 1, 'Uncommon → Common tier, Epic → Rare tier');
+r = raid(p, 'extracted', {}, [rollItem('bow', 'legendary', makeRng(15))]); p = r.profile;
+ok(p.tasks.done.includes('c1_collector1'), 'Weapon Collector I done with the Legendary one');
+p = claim(p, 'c1_collector1');
+ok(p.stash.some((s) => s?.def === 'crate_weapon'), 'Weapon Crate rewarded');
+
+// ---- 6-8 collections in one go each
+const tiers = (def: string, k: number) => [rollItem(def, 'common', makeRng(k)), rollItem(def, 'rare', makeRng(k + 1)), rollItem(def, 'legendary', makeRng(k + 2))];
+for (const [tid, def, k] of [['c1_collector2', 'stone_shooter', 30], ['c1_armor', 'steel_armor', 40], ['c1_helmets', 'wood_helmet', 50]] as const) {
+  // make room for 3 found items
+  for (let i = 0; i < p.stash.length; i++) if (p.stash[i]?.def === 'axe') p.stash[i] = null;
+  r = raid(p, 'extracted', {}, tiers(def, k)); p = r.profile;
+  ok(p.tasks.done.includes(tid), `${tid}: all three tiers in one raid`);
+  p = claim(p, tid);
+  for (let i = 0; i < p.stash.length; i++) if (p.stash[i]?.stats) p.stash[i] = null; // keep room for the next test
+}
+
+// ---- 9 every mini-boss (across raids), 10 The Butcher
+r = raid(p, 'extracted', { kills: [{ kind: 'miniboss', tag: 'commander' }] }); p = r.profile;
+ok(activeTask(p.tasks)?.id === 'c1_hunter' && p.tasks.progress['c1_hunter.mb_commander'] === 1, 'Hunter: Commander counted');
+r = raid(p, 'extracted', { kills: [{ kind: 'miniboss', tag: 'mechanic' }] }); p = r.profile;
+ok(p.tasks.done.includes('c1_hunter') && MINIBOSSES.length === 2, 'Hunter: all mini-bosses over two raids');
+p = claim(p, 'c1_hunter');
+r = raid(p, 'extracted', { kills: [{ kind: 'boss', tag: 'butcher' }] }); p = r.profile;
+ok(p.tasks.done.includes('c1_truth') && activeTask(p.tasks) === null, 'The Beginning of the Truth done; chapter one finished');
+const sb = p.stash.length;
+p = claim(p, 'c1_truth');
+ok(p.stash.length === sb + 6 && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate + 6 slots');
+ok(p.tasks.stashBonus === 24 && p.stash.length === STASH_START + 24, 'all stash rewards: +24 slots');
+
+// ---- old save keeps its 60 slots
+const old: any = clone(newProfile()); delete old.tasks; old.stash = Array(60).fill(null);
+const m = stripCurrency(old);
+ok(m.stash.length === 60 && activeTask(m.tasks)?.id === 'c1_first_steps', 'existing players keep their 60-slot stash and start the tasks');
+
+// ---- foundItems
+ok(foundItems({ backpack: [bowL, crateBow, { def: 'arrows', qty: 5 }], equip: { primary: bowC, secondary: null, melee: null, helmet: null, armor: null, backpack: null }, quick: [] } as any, [bowC.uid!]).map((x) => x.uid).join() === bowL.uid, 'found = not brought in, not from a crate, equipment only');
+
+// ---- map: the five areas, the Commander spawns, kill events carry the killer
+const map = buildRaidMap();
+const hits = Object.fromEntries(AREAS.map((a) => [a.id, 0]));
+for (let x = -80; x <= 80; x += 2) for (let z = -80; z <= 100; z += 2) { const a = areaAt(map, x, z); if (a) hits[a]++; }
+ok(AREAS.every((a) => hits[a.id] > 10), `every area can be entered (${AREAS.map((a) => `${a.id} ${hits[a.id]}`).join(', ')})`);
+const w = new (World as any)(map, 5);
+const tags = w.ai.enemies.map((e: any) => e.tag).filter(Boolean).sort().join();
+ok(tags === 'butcher,commander,mechanic', `named enemies spawn every raid (${tags})`);
+w.addPlayer(1); const pl = w.players.get(1);
+const cmd = w.ai.enemies.find((e: any) => e.tag === 'commander');
+w.ai.damage(cmd, pl, 9999, 'body');
+const ev = w.drainEvents().find((e: any) => e.type === 'enemyKilled');
+ok(ev && ev.killer === pl.id && ev.tag === 'commander' && ev.kind === 'miniboss', 'kill event names the killer and the tag');
+
+// ---- tracker: provisional notifications
+const tr = new RaidTracker(newProfile().tasks, []);
+ok(tr.check(newProfile().loadout).length === 0, 'tracker: nothing to report at the start (extract objective is not announced)');
+const t2 = { ...newProfile().tasks, done: ['c1_first_steps'], claimed: ['c1_first_steps'] };
+const tr2 = new RaidTracker(t2, []);
+tr2.visit('megamart');
+const msg = tr2.check(newProfile().loadout);
+ok(msg.length === 1 && /Mega Mart/.test(msg[0]), `tracker: area discovered → "${msg[0]}"`);
+ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announced once');

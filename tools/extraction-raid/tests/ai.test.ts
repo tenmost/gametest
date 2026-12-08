@@ -64,7 +64,8 @@ for (const seed of [1, 2, 3]) {
   ok(a !== b, 'regular enemy positions differ between raids');
   let minis = 0; for (let s = 0; s < 40; s++) minis += new World(map, 100 + s).ai.enemies.filter((e) => e.kind === 'miniboss').length;
   const gm = (s: number) => new World(map, 100 + s).ai.enemies.filter((e) => e.kind === 'miniboss');
-  ok(minis === 40 && [0, 1, 2].every((s) => gm(s).every((e) => e.area === 'garage')), `the only mini-boss is The Mechanic in the repair garage, every raid (${minis} in 40 raids)`);
+  ok(minis === 80 && [0, 1, 2].every((s) => gm(s).map((e) => `${e.area}:${e.name}`).sort().join() === 'garage:The Mechanic,military:The Commander'),
+    `two mini-bosses every raid: The Mechanic (repair garage) + The Commander (military base) (${minis} in 40 raids)`);
   const boss = new World(map, 5).ai.enemies.find((e) => e.kind === 'boss')!;
   ok(d2(boss.pos, map.territories.market.center) < 5, 'main boss spawns in the boss chamber');
 }

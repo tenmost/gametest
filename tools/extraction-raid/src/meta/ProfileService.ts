@@ -2,13 +2,16 @@
 // A ServerProfileService would send the same requests to the backend, which runs economy.ts itself
 // and returns the new profile; the client never decides items on its own.
 import { rollItem } from '../sim/itemGen';
-import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, lobbyAction, newProfile, settleRaid, startRaid, stripCurrency } from './economy';
+import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency } from './economy';
+import type { ItemStack } from '../sim/items';
 
 export interface ProfileService {
   get(): Profile;
   startRaid(raidId: string): { ok: boolean; error?: string; kit?: Profile['loadout']; freeMelee?: boolean };
   settleRaid(report: RaidReport): { ok: boolean; error?: string; receipt?: import('./economy').Receipt };
   lobby(a: LobbyAction): { ok: boolean; error?: string };
+  claimTask(id: string): { ok: boolean; error?: string };
+  openCrate(i: number): { ok: boolean; error?: string; items?: ItemStack[] };
   saveSettings(s: Profile['settings']): void;
   reset(): void;
 }
@@ -98,6 +101,17 @@ export class LocalProfileService implements ProfileService {
     const r = lobbyAction(this.p, a);
     if (r.ok) this.persist(r.profile);
     return r.ok ? { ok: true } : { ok: false, error: r.error };
+  }
+  claimTask(id: string) {
+    const r = claimTask(this.p, id);
+    if (r.ok) this.persist(r.profile, true);
+    return r.ok ? { ok: true } : { ok: false, error: r.error };
+  }
+  openCrate(i: number) {
+    const r = openCrate(this.p, i);
+    if (!r.ok) return { ok: false, error: r.error };
+    this.persist(r.profile, true);
+    return { ok: true, items: r.items };
   }
   saveSettings(s: Profile['settings']) { this.persist({ ...this.p, settings: s }); }
   reset() { this.persist(newProfile(), true); }

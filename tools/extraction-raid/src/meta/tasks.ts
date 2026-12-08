@@ -1,0 +1,219 @@
+// Task system (v1.158.0): story chapters of main tasks with objectives and rewards.
+// Pure data + pure functions (server-portable, like economy.ts). Add a chapter = add entries to CHAPTERS / TASKS;
+// add a new kind of objective = one case in `objCount` (and, if it needs a new raid fact, a field in RaidFacts).
+//
+// Rules: one main task is active at a time (the first one not completed). Progress from a raid only counts when
+// the player EXTRACTS; dying / MIA / leaving throws that raid's progress away (earlier confirmed progress stays).
+// A completed task waits for "Claim reward"; the next task becomes active straight away. Rewards are never given twice.
+import type { ItemStack, Rarity } from '../sim/items';
+import { ITEMS, rarityOf } from '../sim/items';
+import type { MapData as RaidMap } from '../sim/mapData';
+import { EQUIP_SLOTS, type Inventory } from '../sim/inventory';
+
+// ---- Configurable balance ------------------------------------------------------------------
+/** Stash size for new players (slots). Task rewards add to it permanently. */
+export const STASH_START = 30;
+
+/**
+ * "Rarity tiers" used by collection objectives. The game has five rarities; tasks ask for three tiers:
+ * Common tier (Common / Uncommon), Rare tier (Rare / Epic) and Legendary. Change the groups here.
+ */
+export const TIERS: { id: TierId; label: string; rarities: Rarity[] }[] = [
+  { id: 'common', label: 'Common tier', rarities: ['common', 'uncommon'] },
+  { id: 'rare', label: 'Rare tier', rarities: ['rare', 'epic'] },
+  { id: 'legendary', label: 'Legendary', rarities: ['legendary'] },
+];
+export type TierId = 'common' | 'rare' | 'legendary';
+export const tierOf = (r: Rarity): TierId | null => TIERS.find((t) => t.rarities.includes(r))?.id ?? null;
+
+/** Mini-bosses on the map today (task "Mini-Boss Hunter" asks for all of them). Add new ones here. */
+export const MINIBOSSES: { tag: string; name: string; where: string }[] = [
+  { tag: 'commander', name: 'The Commander', where: 'Military Base' },
+  { tag: 'mechanic', name: 'The Mechanic', where: 'Repair Garage' },
+];
+
+/** Areas players can discover (entering the area during a raid). */
+export const AREAS: { id: string; name: string }[] = [
+  { id: 'megamart', name: 'Mega Mart' },
+  { id: 'petrol', name: 'Petrol Station' },
+  { id: 'garage', name: 'Repair Garage' },
+  { id: 'military', name: 'Military Base' },
+  { id: 'construction', name: 'Construction Site' },
+];
+
+// ---- Definitions ---------------------------------------------------------------------------
+export type Objective =
+  | { id: string; kind: 'extract'; text: string }
+  | { id: string; kind: 'visit'; area: string; text: string }
+  | { id: string; kind: 'kill'; kinds: string[]; n: number; text: string }
+  | { id: string; kind: 'killTag'; tag: string; text: string }
+  | { id: string; kind: 'collect'; defs?: string[]; cats?: string[]; tier: TierId; text: string };
+
+export interface Reward { stash?: number; crates?: string[] }
+export interface TaskDef { id: string; chapter: number; title: string; story: string; objectives: Objective[]; reward: Reward }
+
+export const CHAPTERS: { n: number; title: string }[] = [
+  { n: 1, title: 'Chapter One — The Fall' },
+  // Next chapters (planned): classified documents, alien research, mysterious keys, underground labs, hidden dungeons, more bosses.
+];
+
+const tierObjs = (id: string, what: string, sel: { defs?: string[]; cats?: string[] }): Objective[] =>
+  TIERS.map((t) => ({ id: `${id}_${t.id}`, kind: 'collect' as const, ...sel, tier: t.id, text: `${what} — ${t.label}` }));
+
+export const TASKS: TaskDef[] = [
+  { id: 'c1_first_steps', chapter: 1, title: 'First Steps',
+    story: 'The broadcasts stopped weeks ago. Out there is a dead city full of supplies — and things that want you dead. Go in, look around, and come back alive.',
+    objectives: [{ id: 'extract', kind: 'extract', text: 'Enter the map and extract alive' }], reward: { stash: 2 } },
+  { id: 'c1_territory', chapter: 1, title: 'Know Your Territory',
+    story: 'Every survivor needs to know the ground. Scout the landmarks of the district so you know where the loot — and the danger — is.',
+    objectives: AREAS.map((a) => ({ id: `visit_${a.id}`, kind: 'visit' as const, area: a.id, text: `Discover the ${a.name}` })), reward: { stash: 4 } },
+  { id: 'c1_survive', chapter: 1, title: 'Learning to Survive',
+    story: 'Scavengers and bandits pick the ruins clean and shoot on sight. Thin them out and prove you can hold your own.',
+    objectives: [{ id: 'kills', kind: 'kill', kinds: ['scavenger', 'bandit', 'elite'], n: 5, text: 'Eliminate regular enemies' }], reward: { crates: ['crate_common'] } },
+  { id: 'c1_military', chapter: 1, title: 'Military Secrets',
+    story: 'The army pulled out of the base in the north-west, but someone stayed behind. The Commander guards whatever they left. Take him down.',
+    objectives: [{ id: 'commander', kind: 'killTag', tag: 'commander', text: 'Eliminate The Commander (Military Base)' }], reward: { stash: 4 } },
+  { id: 'c1_collector1', chapter: 1, title: 'Weapon Collector I',
+    story: 'A good Arrow Thrower can keep you alive. Find them in raids — a crate prize does not count — and bring one of each tier home.',
+    objectives: tierObjs('bow', 'Extract with an Arrow Thrower', { defs: ['bow'] }), reward: { crates: ['crate_weapon'] } },
+  { id: 'c1_collector2', chapter: 1, title: 'Weapon Collector II',
+    story: 'Stone Shooters are everywhere in the district. Learn which ones are worth carrying: bring one of each tier home.',
+    objectives: tierObjs('shooter', 'Extract with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 4 } },
+  { id: 'c1_armor', chapter: 1, title: 'Protective Gear',
+    story: 'Wood, leather or steel — armour is what keeps you breathing. Find body armour of every tier in raids.',
+    objectives: tierObjs('armor', 'Extract with body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
+  { id: 'c1_helmets', chapter: 1, title: 'Head Protection',
+    story: 'Headshots end raids. Find helmets of every tier and bring them back to the stash.',
+    objectives: tierObjs('helmet', 'Extract with a helmet', { cats: ['helmet'] }), reward: { stash: 4 } },
+  { id: 'c1_hunter', chapter: 1, title: 'Mini-Boss Hunter',
+    story: 'The district\'s warlords keep the best gear for themselves. Hunt every one of them down — one raid at a time is fine.',
+    objectives: MINIBOSSES.map((m) => ({ id: `mb_${m.tag}`, kind: 'killTag' as const, tag: m.tag, text: `Eliminate ${m.name} (${m.where})` })), reward: { crates: ['crate_rare'] } },
+  { id: 'c1_truth', chapter: 1, title: 'The Beginning of the Truth',
+    story: 'Everything points to the Mega Mart. Deep in its sealed storage, The Butcher guards what the invaders left behind. End him — and find out what really happened.',
+    objectives: [{ id: 'butcher', kind: 'killTag', tag: 'butcher', text: 'Eliminate The Butcher (main building)' }], reward: { crates: ['crate_legendary'], stash: 6 } },
+];
+export const taskById = (id: string) => TASKS.find((t) => t.id === id);
+export const objTarget = (o: Objective) => (o.kind === 'kill' ? o.n : 1);
+export const rewardText = (r: Reward) => [
+  ...(r.stash ? [`+${r.stash} stash slots`] : []),
+  ...(r.crates ?? []).map((c) => ITEMS[c].name),
+].join(' · ');
+
+// ---- Saved state ---------------------------------------------------------------------------
+export interface TaskState {
+  /** Completed task ids (in order). */
+  done: string[];
+  /** Completed tasks whose reward was claimed. */
+  claimed: string[];
+  /** Confirmed objective progress, key `${taskId}.${objectiveId}`. */
+  progress: Record<string, number>;
+  /** Stash slots added by task rewards (on top of the start size). */
+  stashBonus: number;
+}
+export const newTaskState = (): TaskState => ({ done: [], claimed: [], progress: {}, stashBonus: 0 });
+
+export const activeTask = (s: TaskState) => TASKS.find((t) => !s.done.includes(t.id)) ?? null;
+export const claimable = (s: TaskState) => TASKS.filter((t) => s.done.includes(t.id) && !s.claimed.includes(t.id));
+export const progressOf = (s: TaskState, t: TaskDef, o: Objective) => Math.min(objTarget(o), s.progress[`${t.id}.${o.id}`] ?? 0);
+export const taskComplete = (s: TaskState, t: TaskDef) => t.objectives.every((o) => progressOf(s, t, o) >= objTarget(o));
+
+// ---- Raid facts ----------------------------------------------------------------------------
+/** What happened in one raid (only applied when the player extracted). */
+export interface RaidFacts {
+  /** Area ids entered. */
+  visited: string[];
+  /** Enemies this player killed. */
+  kills: { kind: string; tag?: string }[];
+  /** Item uids the player brought INTO the raid (not "found"). */
+  broughtIn: string[];
+}
+
+/** Equipment found during the raid and carried out: not brought in, not from a reward crate. */
+export function foundItems(inv: Inventory, broughtIn: string[]): ItemStack[] {
+  const inn = new Set(broughtIn);
+  const all = [...inv.backpack, ...EQUIP_SLOTS.map((s) => inv.equip[s])];
+  return all.filter((s): s is ItemStack => !!s && !!s.uid && !!s.stats && !s.crate && !inn.has(s.uid));
+}
+
+/** How much this raid adds to one objective. */
+function objCount(o: Objective, f: RaidFacts, found: ItemStack[]): number {
+  switch (o.kind) {
+    case 'extract': return 1;
+    case 'visit': return f.visited.includes(o.area) ? 1 : 0;
+    case 'kill': return f.kills.filter((k) => o.kinds.includes(k.kind) && !k.tag).length;
+    case 'killTag': return f.kills.some((k) => k.tag === o.tag) ? 1 : 0;
+    case 'collect': return found.some((s) => (!o.defs || o.defs.includes(s.def)) && (!o.cats || o.cats.includes(ITEMS[s.def].category)) && tierOf(rarityOf(s)) === o.tier) ? 1 : 0;
+  }
+}
+
+export interface TaskNews { lines: string[]; completed: string[] }
+
+/**
+ * Apply an EXTRACTED raid to the task state. The active task takes the raid's facts; if that completes it,
+ * the next task becomes active and gets the same facts too (one raid can finish several tasks).
+ */
+export function applyRaid(prev: TaskState, f: RaidFacts, inv: Inventory): { state: TaskState; news: TaskNews } {
+  const s: TaskState = JSON.parse(JSON.stringify(prev));
+  const found = foundItems(inv, f.broughtIn);
+  const news: TaskNews = { lines: [], completed: [] };
+  for (let guard = 0; guard < TASKS.length; guard++) {
+    const t = activeTask(s);
+    if (!t) break;
+    for (const o of t.objectives) {
+      const before = progressOf(s, t, o), n = objTarget(o);
+      if (before >= n) continue;
+      const add = objCount(o, f, found);
+      if (!add) continue;
+      const after = Math.min(n, before + add);
+      s.progress[`${t.id}.${o.id}`] = after;
+      news.lines.push(`${t.title}: ${o.text}${n > 1 ? ` ${after}/${n}` : ''}${after >= n ? ' ✓' : ''}`);
+    }
+    if (!taskComplete(s, t)) break;
+    s.done.push(t.id);
+    news.completed.push(t.title);
+  }
+  return { state: s, news };
+}
+
+// ---- In-raid preview (provisional progress, shown as notifications) -------------------------
+/** Which area (if any) a position is in. */
+export function areaAt(map: RaidMap, x: number, z: number): string | null {
+  const inR = (r: { min: { x: number; z: number }; max: { x: number; z: number } } | undefined) => !!r && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z;
+  if (inR(map.zones.warehouse)) return 'megamart';
+  if (inR(map.crash?.area)) return 'petrol';
+  if (inR(map.garage?.area)) return 'garage';
+  if (inR(map.military?.area)) return 'military';
+  if (map.construction && inR(map.construction.area) && !inR(map.construction.areaCut)) return 'construction';
+  return null;
+}
+
+/**
+ * Follows one raid for the local player: collects facts and reports objectives that would be completed
+ * (or advanced) if the player extracts now. Nothing here is saved; the profile only changes on extraction.
+ */
+export class RaidTracker {
+  facts: RaidFacts;
+  private shown = new Set<string>();
+  constructor(private state: TaskState, broughtIn: string[]) { this.facts = { visited: [], kills: [], broughtIn }; }
+
+  visit(area: string | null) { if (area && !this.facts.visited.includes(area)) { this.facts.visited.push(area); return true; } return false; }
+  kill(kind: string, tag?: string) { this.facts.kills.push({ kind, ...(tag ? { tag } : {}) }); }
+
+  /** New provisional messages since the last call (each objective step is announced once). */
+  check(inv: Inventory): string[] {
+    const t = activeTask(this.state);
+    if (!t) return [];
+    const preview = applyRaid(this.state, this.facts, inv);
+    const out: string[] = [];
+    for (const o of t.objectives) {
+      const n = objTarget(o), was = progressOf(this.state, t, o);
+      const now = progressOf(preview.state, t, o) || (preview.state.done.includes(t.id) ? n : 0);
+      if (o.kind === 'extract' || now <= was) continue;
+      const key = `${o.id}:${now}`;
+      if (this.shown.has(key)) continue;
+      this.shown.add(key);
+      out.push(now >= n ? `✓ ${o.text}${n > 1 ? ` ${n}/${n}` : ''}` : `${o.text} ${now}/${n}`);
+    }
+    return out;
+  }
+}

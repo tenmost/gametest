@@ -48,7 +48,7 @@ for (const seed of [1, 2, 3]) {
   ok(gar.length === 5 && gk('scavenger') === 2 && gk('bandit') === 2 && gk('miniboss') === 1 && gar.every((e) => inGar(e.pos)) && gar.find((e) => e.kind === 'miniboss')!.name === 'The Mechanic',
     `seed ${seed}: repair garage = The Mechanic (mini-boss) + 2 guards + 2 scavengers (${gar.map((e) => e.kind).join(', ')})`);
   ok(es.filter((e) => e.area === 'construction').every((e) => e.kind === 'scavenger' && inCon(e.pos)) && es.filter((e) => e.area === 'construction').length === 3, `seed ${seed}: 3 scavengers at the construction site`);
-  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage' && e.area !== 'military' && e.area !== 'construction').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 1 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage' || e.area === 'garage' || (e.area === 'military' && inMil(e.pos))),
+  ok(es.filter((e) => e.area !== 'crash' && e.area !== 'garage' && e.area !== 'military' && e.area !== 'construction').every((e) => inWH(e.pos)) && crash.length === 5 && crash.every((e) => e.kind === 'scavenger' && inCrash0(e.pos)) && c('miniboss') === 2 && c('elite') === 4 && c('boss') === 1 && es.filter((e) => e.kind === 'bandit').every((e) => e.area === 'storage' || e.area === 'garage' || (e.area === 'military' && inMil(e.pos))),
     `seed ${seed}: ${es.length} enemies, inside the warehouse + 5 scavengers at the crash site (${c('bandit')} storage bandits, ${c('elite')} elites, ${c('boss')} boss)`);
 }
 

@@ -10,12 +10,19 @@ import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
 import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
+import { CHAPTERS, TASKS, type TaskDef, activeTask, claimable, objTarget, progressOf, rewardText } from '../meta/tasks';
+import { isCrate } from '../meta/crates';
+import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
+import { summary } from '../sim/itemGen';
+
+const TASK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 H17 A3 3 0 0 1 17 9 H16 V19 A2 2 0 0 1 14 21 H5 A2 2 0 0 1 3 19 V18 H13 V6 A3 3 0 0 0 6 3 Z" fill="currentColor"/><path d="M8 8 H13 M8 11.5 H13 M8 15 H11" stroke="#1a3d6e" stroke-width="1.6"/></svg>';
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const SLOT_LABEL: Record<EquipSlot, string> = {
   helmet: 'Helmet', armor: 'Body armour', backpack: 'Backpack', primary: 'Primary weapon', secondary: 'Secondary weapon', melee: 'Melee weapon',
 };
 const SHORT_LABEL: Record<EquipSlot, string> = { primary: 'Primary', secondary: 'Secondary', melee: 'Melee', helmet: 'Helmet', armor: 'Armour', backpack: 'Backpack' };
-type Section = 'play' | 'stash' | 'stats' | 'settings';
+type Section = 'play' | 'tasks' | 'stash' | 'stats' | 'settings';
 type Sel = LobbyRef | { kind: 'q'; i: number };
 const selKey = (s: Sel) => (s.kind === 'q' ? `q:${s.i}` : refKeyL(s));
 function parseSel(k: string): Sel | null {
@@ -139,7 +146,8 @@ export class Lobby {
   render() {
     const p = this.p();
     const level = 1 + Math.floor(p.stats.extracted / 3), xp = p.stats.extracted % 3;
-    const nav = (s: Section, t: string) => `<button class="lb-nav-b${s === 'play' ? ' play' : ''}${this.section === s ? ' on' : ''}" data-sec="${s}"><i>${NAV_ICON[s]}</i><span>${t}</span></button>`;
+    const nClaim = claimable(p.tasks).length;
+    const nav = (s: Section, t: string) => `<button class="lb-nav-b${s === 'play' ? ' play' : ''}${this.section === s ? ' on' : ''}" data-sec="${s}"><i>${s === 'tasks' ? TASK_ICON : NAV_ICON[s]}</i><span>${t}</span>${s === 'tasks' && nClaim ? `<em class="lb-badge" title="Rewards to claim">${nClaim}</em>` : ''}</button>`;
     this.el.innerHTML = `
       <div class="lb-bg"></div>
       <div class="lb-frame">
@@ -149,7 +157,7 @@ export class Lobby {
           <div class="lb-tr">${this.saveBadge()}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
-          <nav class="lb-nav">${nav('play', 'Play')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
+          <nav class="lb-nav">${nav('play', 'Play')}${nav('tasks', 'Tasks')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
           <main class="lb-main lb-s-${this.section}">${this.renderSection(p)}</main>
         </div>
         <div class="lb-toast"></div>
@@ -162,6 +170,7 @@ export class Lobby {
   private renderSection(p: Profile) {
     switch (this.section) {
       case 'play': return this.renderPlay(p);
+      case 'tasks': return this.renderTasks(p);
       case 'stash': return this.renderStash(p);
       case 'stats': return this.renderStats(p);
       default: return this.renderSettings(p);
@@ -184,6 +193,7 @@ export class Lobby {
         <div class="lb-lo lb-panel"><h3>Current loadout</h3>${rows}
           <ul class="lb-info">
             ${noWeapon ? info('🪓', `No weapon equipped: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
+            ${this.taskInfo(p, info)}
             ${info('⏱', `Raid: ${Math.round(RAID.duration / 60)} min · spawn north or south, extract on the opposite side.`)}
             ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · bunkers need a key (${bu.countdown} s).`)}
             ${info('⚠', 'Everything you carry in is lost if you die.', 'warn')}
@@ -249,9 +259,10 @@ export class Lobby {
       <div class="cx-meta">${d.equipment ? '' : CATEGORY_LABEL[d.category]}</div></div></div>
       <div class="cx-desc">${sel.kind === 'q' ? '' : statBlockFor(lget(p, sel)!, p.loadout.equip, sel.kind === 'eq')}<div class="cx-text">${d.description}</div></div>
       <div class="cx-btns">
+        ${b('open', '🎁 Open crate', k === 'st' && isCrate(def), 'on')}
         ${b('equip', 'Equip', k !== 'eq' && k !== 'q' && !!d.equip)}
         ${b('unequip', 'Unequip', k === 'eq' && !d.fixed)}
-        ${b('pack', 'To backpack', k === 'st')}
+        ${b('pack', 'To backpack', k === 'st' && !isCrate(def))}
         ${b('store', 'To stash', k === 'bp')}
         ${b('quick', 'Add to hotbar', k !== 'q' && !!d.quick && !onBar)}
         ${b('unquick', 'Remove from hotbar', k === 'q' || (!!d.quick && onBar && k === 'bp'))}
@@ -296,6 +307,58 @@ export class Lobby {
     c.style.left = `${x}px`; c.style.top = `${y}px`;
   }
 
+  /** One line about the active task on the Play page. */
+  private taskInfo(p: Profile, info: (ic: string, t: string, cls?: string) => string) {
+    const c = claimable(p.tasks).length;
+    if (c) return info('🎁', `${c} task reward${c > 1 ? 's' : ''} ready — open Tasks to claim.`, 'good');
+    const t = activeTask(p.tasks);
+    if (!t) return info('📜', 'Chapter One complete. More story is coming.', 'good');
+    const done = t.objectives.filter((o) => progressOf(p.tasks, t, o) >= objTarget(o)).length;
+    return info('📜', `Task: ${esc(t.title)} (${done}/${t.objectives.length}) · progress counts when you extract.`);
+  }
+
+  private renderTasks(p: Profile) {
+    const s = p.tasks, act = activeTask(s), claim = claimable(s);
+    const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip slot">▦ +${t.reward.stash} stash slots</span>`] : [])
+      .concat((t.reward.crates ?? []).map((c) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i>${ITEMS[c].name}</span>`)).join('')}</div>`;
+    const claims = claim.map((t) => `<div class="tk-claim"><div><b>★ ${esc(t.title)}</b> complete${chips(t)}</div><button class="ib on" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
+    const objs = (t: TaskDef) => t.objectives.map((o) => {
+      const n = objTarget(o), v = progressOf(s, t, o), ok = v >= n;
+      return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${esc(o.text)}</span>${n > 1 || o.kind === 'collect' ? `<em>${v}/${n}</em>` : ''}</li>`;
+    }).join('');
+    const active = act ? `<div class="card tk-active">
+        <div class="tk-ch">${esc(CHAPTERS.find((c) => c.n === act.chapter)?.title ?? '')} · Task ${TASKS.indexOf(act) + 1} of ${TASKS.filter((t) => t.chapter === act.chapter).length}</div>
+        <h3>${esc(act.title)}</h3><p class="tk-story">${esc(act.story)}</p>
+        <ul class="tk-obj">${objs(act)}</ul>
+        <div class="tk-rh">Reward</div>${chips(act)}
+        <p class="lb-note">Progress is saved only when you extract alive. Dying throws away that raid's progress; what you already confirmed stays. Items from crates don't count as found.</p>
+      </div>`
+      : '<div class="card tk-active"><div class="tk-ch">Chapter One complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every task of Chapter One. Classified documents, alien research and hidden dungeons are coming in the next chapter.</p></div>';
+    const list = CHAPTERS.map((c) => `<div class="tk-chap">${esc(c.title)}</div>` + TASKS.filter((t) => t.chapter === c.n).map((t, i) => {
+      const done = s.done.includes(t.id), cur = act?.id === t.id;
+      const st = done ? (s.claimed.includes(t.id) ? 'done' : 'claim') : cur ? 'cur' : 'lock';
+      const tag = st === 'done' ? '✓' : st === 'claim' ? '🎁' : st === 'cur' ? '▶' : '🔒';
+      return `<div class="tk-it ${st}"><i>${tag}</i><div><b>${i + 1}. ${esc(t.title)}</b><small>${st === 'lock' ? 'Locked — finish the task before it' : esc(rewardText(t.reward))}</small></div></div>`;
+    }).join('')).join('');
+    return `<section class="lb-tasks">
+      <div class="tk-left">${claims ? `<div class="card tk-claims"><h3>Rewards ready</h3>${claims}</div>` : ''}${active}</div>
+      <div class="card tk-list"><h3>All tasks <span class="cap">${s.done.length} / ${TASKS.length} done · stash ${p.stash.length} slots</span></h3>${list}</div>
+    </section>`;
+  }
+
+  /** Crate opening: shake, burst, then the items one by one. */
+  private reveal(crate: string, items: ItemStack[]) {
+    const ov = document.createElement('div');
+    ov.className = 'lb-reveal';
+    const card = (it: ItemStack, i: number) => `<div class="rv-item" style="--rc:${rarityColor(it)};animation-delay:${1.15 + i * 0.35}s"><i>${itemIcon(it.def)}</i><b style="color:${rarityColor(it)}">${ITEMS[it.def].name}</b><span style="color:${rarityColor(it)}">${RARITY_LABEL[rarityOf(it)]}</span><small>${summary(it)}</small></div>`;
+    ov.innerHTML = `<div class="rv-box"><h3>${ITEMS[crate].name}</h3><div class="rv-crate">${itemIcon(crate)}</div><div class="rv-items">${items.map(card).join('')}</div>
+      <button class="ib on rv-ok" style="animation-delay:${1.3 + items.length * 0.35}s">Collect — it's in your stash</button></div>`;
+    this.el.appendChild(ov);
+    const close = () => ov.remove();
+    ov.querySelector('.rv-ok')!.addEventListener('click', close);
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+  }
+
   private renderStats(p: Profile) {
     const s = p.stats, rate = s.raids ? Math.round((s.extracted / s.raids) * 100) : 0;
     const tile = (ic: string, v: string, l: string, c: string) => `<div class="card lb-stat" style="--tc:${c}"><i>${ic}</i><div><b>${v}</b><span>${l}</span></div></div>`;
@@ -337,12 +400,28 @@ export class Lobby {
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
     if (act === 'intro') { this.onIntro(); return; }
+    if (act === 'claim') {
+      const tid = (t.closest('[data-task]') as HTMLElement).dataset.task!;
+      const task = TASKS.find((x) => x.id === tid);
+      const r = this.svc.claimTask(tid);
+      this.render();
+      this.toast(r.ok ? `Reward claimed: ${task ? rewardText(task.reward) : ''}${task?.reward.crates?.length ? ' — open crates in your stash' : ''}` : r.error ?? 'Could not claim', r.ok ? 4000 : 3500);
+      return;
+    }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
     if (act === 'reset-yes') { this.svc.reset(); this.confirmReset = false; this.render(); this.toast('Profile reset'); return; }
     const sel = this.selected;
     if (!sel) return;
     if (act === 'move') { this.placing = !this.placing; this.refreshSel(); return; }
+    if (act === 'open' && sel.kind === 'st') {
+      const crate = lget(this.p(), sel)?.def;
+      const r = this.svc.openCrate(sel.i);
+      if (!r.ok) { this.toast(r.error ?? 'Could not open', 3500); return; }
+      this.selected = null; this.render();
+      if (crate && r.items) this.reveal(crate, r.items);
+      return;
+    }
     if (sel.kind === 'q') { if (act === 'unquick') { this.act({ type: 'assignQuick', index: sel.i, def: null }); this.selected = null; this.render(); } return; }
     const st = lget(this.p(), sel);
     if (act === 'quick' && st) {
