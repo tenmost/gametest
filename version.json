@@ -1,6 +1,16 @@
 {
-  "current": "1.192.2",
+  "current": "1.192.3",
   "releases": [
+    {
+      "v": "1.192.3",
+      "game": "extraction-raid",
+      "date": "2026-12-08",
+      "title": "Fallscar: no more hair through helmets",
+      "new": [],
+      "fixed": [
+        "Hair no longer pokes through the steel helmet. Under leather and wooden helmets only a little hair shows at the back of the neck."
+      ]
+    },
     {
       "v": "1.192.2",
       "game": "hide-in-the-painting",

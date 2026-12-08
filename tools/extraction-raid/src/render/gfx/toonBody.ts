@@ -10,7 +10,7 @@ import { BONE, type BoneName } from './rig';
 type At = (b: BoneName, o?: V3) => V3;
 
 export interface BodyStyle {
-  skin: string; hair: string; hairStyle: 'messy' | 'short' | 'buzz' | 'bald';
+  skin: string; hair: string; hairStyle: 'messy' | 'short' | 'buzz' | 'bald' | 'nape';
   beard: 'none' | 'stubble' | 'full'; brow: string; eye: string;
   shirt: string; sleeves: 'rolled' | 'long';
   vest: string | null; vestTrim: string;
@@ -123,7 +123,9 @@ export function heroBody(g: Geo, at: At, S: BodyStyle, bulk: number, wide: numbe
     g.box(0.222, 0.075, 0.206, { p: hp([0, 0.012, 0.012]) }, { c: mix(S.skin, S.hair, 0.35), t: T.FUR, ...hb, dark: 0.05 }, { bev: 0.045, bot: [0.8, 0.84] });
   } else if (S.beard === 'full') g.box(0.21, 0.12, 0.16, { p: hp([0, 0.0, 0.07]) }, { c: S.hair, t: T.FUR, ...hb }, { bev: 0.045, bot: [0.7, 0.8] });
   // hair: a messy cap with a few chunky locks falling forward
-  if (S.hairStyle !== 'bald') {
+  if (S.hairStyle === 'nape') { // under a helmet (v1.192.3): only a short strip at the back of the neck, nothing that could poke through
+    g.box(0.2, 0.1, 0.05, { p: hp([0, 0.13, -0.1]) }, { c: S.hair, t: T.FUR, ...hb }, { bev: 0.02 });
+  } else if (S.hairStyle !== 'bald') {
     const hair = { c: S.hair, t: T.FUR, ...hb };
     const th = S.hairStyle === 'buzz' ? 0.03 : 0.065;
     g.box(0.268, th, 0.27, { p: hp([0, 0.255 + th / 2 - 0.03, -0.005]) }, hair, { bev: th * 0.45 });

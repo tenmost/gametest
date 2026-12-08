@@ -64,12 +64,20 @@ function palette(cls: ClassKey, seed: number): Palette {
 }
 
 // ---------------------------------------------------------------- the body
+/** Hair under a helmet (v1.192.3, Dainis: hair showed through the steel helmet). The box-shaped hair cap is wider at its
+ *  corners than the round steel helmet, so: steel = no hair (the helmet hides the whole head), leather / wood = only a
+ *  nape strip below the helmet, the named boss helmets keep the short buzz they were made for. */
+function hairUnder(st: { hairStyle: string }, helmet: GearLook | null) {
+  if (!helmet || st.hairStyle === 'bald') return;
+  if (helmet.variant === 'foreman' || helmet.variant === 'drain' || helmet.variant === 'frost') st.hairStyle = 'buzz';
+  else st.hairStyle = helmet.material === 'steel' ? 'bald' : 'nape';
+}
 export function paintCharacter(g: Geo, at: At, look: Look) {
   const P = palette(look.cls, look.seed), bulk = buildOf(look.cls).bulk, wide = buildOf(look.cls).width;
   if (look.cls === 'player') { // cartoon survivor body (toonBody.ts)
     const st = playerStyle(look.seed);
     if (look.armor) { st.vest = null; st.crossStrap = false; } // armour is worn instead of the vest
-    if (look.helmet?.variant === 'foreman' || look.helmet?.variant === 'drain' || look.helmet?.variant === 'frost') st.hairStyle = 'buzz'; // the round Foreman / Drainkeeper helmets sit close to the head
+    hairUnder(st, look.helmet);
     heroBody(g, at, st, bulk, wide);
     if (look.armor) paintArmor(g, at, look.armor, look.cls);
     if (look.helmet) paintHelmet(g, at, look.helmet, look.cls);
@@ -78,7 +86,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
   if ((['scavenger', 'bandit', 'elite'] as ClassKey[]).includes(look.cls)) { // v1.154.0: cartoon body for the enemies too
     const st = look.cls === 'scavenger' ? scavengerStyle(look.seed) : look.cls === 'bandit' ? banditStyle(look.seed) : eliteStyle(look.seed);
     if (look.armor) { st.vest = null; st.crossStrap = false; }
-    if (look.helmet?.variant === 'foreman' || look.helmet?.variant === 'drain' || look.helmet?.variant === 'frost') st.hairStyle = 'buzz';
+    hairUnder(st, look.helmet);
     heroBody(g, at, st, bulk, wide);
     if (look.cls === 'bandit') { // red bandana over the lower face + knot at the back
       const h = { bone: BONE.head };
@@ -116,7 +124,7 @@ export function paintCharacter(g: Geo, at: At, look: Look) {
   else if (P.beard === 'stubble') g.box(0.19, 0.06, 0.02, { p: hp([0, 0.005, 0.13]) }, { c: mix(P.skin, P.hair, 0.45), t: T.FUR, ...head }, { bev: 0.01 });
   // hair
   const hairT = { c: P.hair, t: T.FUR, ...head };
-  if (P.hairStyle !== 'bald') {
+  if (P.hairStyle !== 'bald' && !look.helmet) { // no hair under a helmet (it poked through the steel one)
     const thick = P.hairStyle === 'buzz' ? 0.035 : 0.07;
     g.box(0.265, thick, 0.27, { p: hp([0, 0.245 + thick / 2 - 0.02, 0]) }, hairT, { bev: thick * 0.45 });
     g.box(0.265, 0.17, 0.06, { p: hp([0, 0.15, -0.115]) }, hairT, { bev: 0.02 });
