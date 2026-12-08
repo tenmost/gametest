@@ -2,7 +2,7 @@
 
 Usage: python3 make_sfx.py <unzipped footsteps pack dir> <unzipped monster pack dir> <laugh .flac> <repo root>
 
-Writes <repo>/extraction-raid/sfx/steps.mp3 + monsters.mp3 (mono, all clips one after another with silence
+Writes <repo>/fallscar/sfx/steps.mp3 + monsters.mp3 (mono, all clips one after another with silence
 between them) and src/audio/sfxManifest.ts (where each clip starts and how long it is).
 Sources:
   - footsteps: "pack2_footsteps" (FSP* files) — Dainis's download (surface folders grass, leaves, …)
@@ -48,7 +48,7 @@ def sprite(name, clips):
         man.setdefault(k[0], []).append([round(t, 4), round(len(a) / SR, 4)])
         parts += [a, gap]; t += len(a) / SR + G
     data = np.concatenate(parts).clip(-1, 1)
-    out = os.path.join(REPO, 'extraction-raid', 'sfx', name)
+    out = os.path.join(REPO, 'fallscar', 'sfx', name)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '56k', out], input=data.tobytes(), check=True)
     print(name, f'{t:.1f} s', f'{os.path.getsize(out) // 1024} KB')

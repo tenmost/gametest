@@ -1,7 +1,7 @@
 import asyncio,os,sys
 D=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D); from serve import route
 from playwright.async_api import async_playwright
-OUT=os.path.join(D,'../../extraction-raid/_thumb.html')
+OUT=os.path.join(D,'../../fallscar/_thumb.html')
 OL='#2a1608'
 def plank(x,y,r,w=86,h=20):
   return f'<g transform="translate({x} {y}) rotate({r})"><rect x="{-w/2}" y="{-h/2}" width="{w}" height="{h}" rx="4" fill="#d9483a" stroke="{OL}" stroke-width="4"/><rect x="{-w/2+5}" y="{-h/2+3}" width="{w-10}" height="4" rx="2" fill="#ff8a6a"/><circle cx="{-w/2+9}" cy="0" r="3.5" fill="#3a3a44"/><circle cx="{w/2-9}" cy="0" r="3.5" fill="#3a3a44"/></g>'
@@ -46,7 +46,7 @@ svg=f'''<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox
 <!-- arrows + sparkles -->
 {''.join(f'<path d="M{x} {y} l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6 l14 -6z" fill="#fff6c8"/>' for x,y in [(260,120),(640,110),(700,280),(210,300),(470,90),(540,330),(380,310)])}
 </svg>'''
-html=f'''<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}#t{{width:800px;height:500px;position:relative;overflow:hidden;font-family:'Arial Black',Impact,sans-serif;background:url(/extraction-raid/lobby-bg.jpg) 45% 100%/auto 560px}}
+html=f'''<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}#t{{width:800px;height:500px;position:relative;overflow:hidden;font-family:'Arial Black',Impact,sans-serif;background:url(/fallscar/lobby-bg.jpg) 45% 100%/auto 560px}}
 #t::before{{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 56% 62%,rgba(0,0,0,0) 30%,rgba(10,6,0,.5) 100%)}}
 svg{{position:absolute;left:0;top:0}}
 .w{{position:absolute;left:28px;top:16px;font-size:100px;line-height:1;color:#ffe14a;-webkit-text-stroke:6px #2a1206;paint-order:stroke fill;text-shadow:0 7px 0 #e8473a,0 12px 18px rgba(0,0,0,.5);transform:rotate(-7deg)}}
@@ -56,6 +56,6 @@ open(OUT,'w').write(html)
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch();pg=await b.new_page(viewport={'width':800,'height':500})
-    await pg.route('**/*',route);await pg.goto('http://jj.local/extraction-raid/_thumb.html');await pg.wait_for_timeout(800)
+    await pg.route('**/*',route);await pg.goto('http://jj.local/fallscar/_thumb.html');await pg.wait_for_timeout(800)
     await pg.locator('#t').screenshot(path=D+'/b.png');await b.close()
 asyncio.run(main())

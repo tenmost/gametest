@@ -176,7 +176,7 @@ GAMES['stunt-bike'] = dict(
        ('How do I get 3 stars?', 'Finish faster than the 3-star time shown after each ride. Landing flips takes seconds off your time.'),
        ('Does it work on phones?', 'Yes. Turn your phone sideways and use the two big buttons: GAS on the right, BRAKE on the left.')])
 
-GAMES['extraction-raid'] = dict(
+GAMES['fallscar'] = dict(
   name='Fallscar', emoji='🏹',
   title='Fallscar (test) — 3D Survival Raid Game Online | joyjoy.gg',
   desc='Fallscar is a 3D first-person raid game in your browser: loot a market district, fight with axes, bows and stone shooters, find armour and escape before time runs out. Test version.',
@@ -250,9 +250,9 @@ GAMES['needle-drop'] = dict(
        ('Why does it say test version?', 'The game is new and still being built. Levels, points and the look can change.'),
        ('Does it work on phones?', 'Yes — one tap anywhere on the screen. It works held upright or sideways.')])
 
-ORDER = ['needle-drop', 'extraction-raid', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+ORDER = ['needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'extraction-raid': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -263,12 +263,12 @@ BLURB = {'needle-drop': 'Drop the needle into the smallest hole. Test version.',
 AD_CLIENT = 'ca-pub-1739201069289779'
 AD_SLOTS = {'side': '', 'bottom': ''}
 
-LOGO = {'extraction-raid': '/extraction-raid/logo-s.webp?v=3'}  # game logos shown at the top of About (v1.177.2)
-OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'extraction-raid': '/extraction-raid/og-image.jpg?v=2'}
+LOGO = {'fallscar': '/fallscar/logo-s.webp?v=3'}  # game logos shown at the top of About (v1.177.2)
+OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'fallscar': '/fallscar/og-image.jpg?v=2'}
 MINW = {'rps-rivals': 900}
-NOINDEX = {'extraction-raid', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'needle-drop': '🪡', 'extraction-raid': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'needle-drop': 'Arcade · one-tap timing · test version', 'extraction-raid': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
+NOINDEX = {'fallscar', 'needle-drop'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
+ICON = {'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 
@@ -355,7 +355,7 @@ def ad(slot_key):
             '<script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
 
 # v1.177.0: a game that should open full screen from the phone's home screen gets its own manifest
-APPMETA = {'extraction-raid': '<link rel="manifest" href="/extraction-raid/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Fallscar">'}
+APPMETA = {'fallscar': '<link rel="manifest" href="/fallscar/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Fallscar">'}
 
 def page(slug, g):
     url = f'{B}/{slug}/'; og = B + OG.get(slug, '/og-image.jpg?v=3'); e = html.escape
