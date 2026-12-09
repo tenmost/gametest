@@ -103,7 +103,8 @@
     filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
   #mark i{position:absolute;inset:-8px;border:4px solid #ff3b5c;border-radius:50%;border-left-color:transparent;border-bottom-color:transparent;transform:rotate(-45deg)}
   #mark i.no{display:none} #mark b{position:absolute;top:44px;font:800 12px/1 Inter,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
-  #cross{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 3px #000}
+  #cross{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 3px #000;transition:all .08s}
+  #cross.lock{width:22px;height:22px;margin:-11px;border:3px solid #ffd628;box-shadow:0 0 8px #ffd628}
   #lockHint{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font:800 14px/1 Inter,sans-serif;padding:9px 14px;border-radius:10px;display:none}
   #topBtns{position:absolute;right:170px;top:10px;display:flex;gap:6px;pointer-events:auto}
   .ib{width:40px;height:40px;border-radius:12px;background:rgba(20,30,20,.6);color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center}
@@ -832,7 +833,25 @@ function dropCherries(e) {
   c.pos.set(e.pos.x, e.pos.y + (e.team === 'H' ? 1.9 : .1), e.pos.z);
   feed(`🍒 ${nameOf(e)} dropped a cherry!`); if (near(e)) SFX.drop();
 }
-function doSwing(e) { e.swing = .3; e.swingHit = .11; e.atkCd = SP.swingCd; if (near(e, 20)) SFX.swing(); }
+// AIM: which bee the player is pointing at (crosshair near it on screen + within swatting reach)
+const AIM = { b: null, t: 0 };
+function inReach(e, b, m = 0) { const dy = b.pos.y - e.pos.y; return hyp(b.pos.x - e.pos.x, b.pos.z - e.pos.z) <= SP.swingR + .4 + m && dy > -.8 - m && dy < SP.reach + .2 + m; }
+const _pv = new V3();
+function scr(p, W, H) { _pv.copy(p).project(cam); return _pv.z < 1 && _pv.z > -1 ? { x: (_pv.x + 1) / 2 * W, y: (1 - _pv.y) / 2 * H } : null; }
+function updateAim(W, H) {
+  AIM.b = null; if (!player || player.team !== 'H' || player.down) return;
+  const touch = matchMedia('(pointer:coarse)').matches, R = Math.max(56, Math.min(W, H) * .12);
+  let best = null, bd = 1e9;
+  for (const b of bees) {
+    if (b.down || !inReach(player, b)) continue;
+    const q = scr(b.pos, W, H); if (!q || q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue;
+    const d = touch ? hyp(b.pos.x - player.pos.x, b.pos.z - player.pos.z) : hyp(q.x - W / 2, q.y - H / 2);
+    if (!touch && d > R) continue;
+    if (d < bd) { bd = d; best = b; }
+  }
+  AIM.b = best; if (best) AIM.t = .25;
+}
+function doSwing(e) { if (e.isPlayer && AIM.b) AIM.t = .25; e.swing = .3; e.swingHit = .11; e.atkCd = SP.swingCd; if (near(e, 20)) SFX.swing(); }
 function swingHit(e) {
   if (window.__dbg) window.__dbg.swing++;
   const f = fwd(e.yaw); let hit = false;
@@ -843,6 +862,9 @@ function swingHit(e) {
     const dot = h > .01 ? (dx * f.x + dz * f.z) / h : 1;
     if (h < 1 || dot > .42) { knockOut(b, e); hit = true; if (window.__dbg) window.__dbg.koSwing++; }
   }
+  // the player's aimed bee (yellow ring): a hit as long as it is still within reach
+  const ab = e.isPlayer && AIM.b && AIM.t > 0 ? AIM.b : null;
+  if (ab && !ab.down && inReach(e, ab, .5)) { knockOut(ab, e); hit = true; }
   if (hit && near(e, 26)) SFX.swat();
   // shake a tree that holds a cherry
   for (const c of CHS) {
@@ -1201,7 +1223,7 @@ function playerControl(e, dt) {
 function step(dt) {
   G.time += dt;
   for (const e of ents) { if (e.team === 'H' && !e.down && e.hp < SP.hHp && (e.healT = (e.healT || 0) + dt) > SP.heal) { e.hp++; e.healT = 0; if (e.isPlayer) feed('💚 You got your breath back — +1 ❤️', 'h'); }
-    e.atkCd -= dt; e.sprayCd -= dt; e.inv -= dt; e.stun -= dt; if (e.swing > 0) e.swing -= dt;
+    e.atkCd -= dt; e.sprayCd -= dt; e.inv -= dt; e.stun -= dt; if (e.isPlayer) AIM.t -= dt; if (e.swing > 0) e.swing -= dt;
     if (e.swingHit > 0) { e.swingHit -= dt; if (e.swingHit <= 0 && !e.down && G.phase === 'play') swingHit(e); } }
   if (G.phase === 'count') {
     G.t -= dt; const s = Math.ceil(G.t);
@@ -1437,9 +1459,18 @@ function edgeAt(rel, W, H) {   // rel: angle from straight ahead, positive = to 
 }
 function drawSense() {
   const W = sense.width, H = sense.height; sctx.clearRect(0, 0, W, H);
+  updateAim(W, H); $('cross').classList.toggle('lock', !!AIM.b);
   if (!player || player.down || G.phase === 'count') return;
   const yaw = camS.yaw;
   if (player.team === 'H') {
+    // bees you can swat right now: thin ring; the one you aim at: big yellow ring + SWAT!
+    for (const b of bees) {
+      if (b.down || !inReach(player, b)) continue; const q = scr(b.pos, W, H); if (!q) continue;
+      const on = b === AIM.b, r = on ? 26 + Math.sin(G.time * 12) * 3 : 18;
+      sctx.lineWidth = on ? 4 : 2; sctx.strokeStyle = on ? 'rgba(255,214,40,.95)' : 'rgba(255,255,255,.55)';
+      sctx.beginPath(); sctx.arc(q.x, q.y, r, 0, TAU); sctx.stroke();
+      if (on) { sctx.font = 'bold 15px sans-serif'; sctx.textAlign = 'center'; sctx.fillStyle = '#ffd628'; sctx.strokeStyle = 'rgba(0,0,0,.6)'; sctx.lineWidth = 3; sctx.strokeText('SWAT!', q.x, q.y - r - 6); sctx.fillText('SWAT!', q.x, q.y - r - 6); }
+    }
     // every bee you can hear: yellow sound waves on the side it comes from (red when it is diving at you)
     for (const b of bees) {
       if (b.down) continue; const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = hyp(dx, dz, b.pos.y - player.pos.y - 1);
@@ -1524,7 +1555,7 @@ placeCherries();
 requestAnimationFrame(frame);
 
 /* test hook: __cc.sim(seconds) runs the game without drawing; __cc.auto = the player plays itself */
-window.__cc = { G, CHS, ents, SPOTS, SPOT_OK, SP, KNOW, step, startMatch, place, placeCherries, get player() { return player; },
+window.__cc = { AIM, doSwing, G, CHS, ents, SPOTS, SPOT_OK, SP, KNOW, step, startMatch, place, placeCherries, get player() { return player; },
   autoMatch(side, diff = 1, maxT = 900) { SAVE.diff = diff; G.PLAYER_AI = true; startMatch(side); let t = 0; while (G.phase !== 'over' && t < maxT) { step(1 / 30); t += 1 / 30; } return { t: Math.round(t), score: { ...G.score } }; },
   cam, camS, renderer, scene };
 </script>

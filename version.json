@@ -1,6 +1,14 @@
 {
-  "current": "1.239.0",
+  "current": "1.239.1",
   "releases": [
+    {
+      "v": "1.239.1",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: easier swatting",
+      "new": ["Bees close enough to swat get a white ring around them.", "Point your crosshair at a bee in reach: the ring turns yellow with SWAT!, and your swat hits that bee."],
+      "fixed": []
+    },
     {
       "v": "1.239.0",
       "game": "extraction-raid",
