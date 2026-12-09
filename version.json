@@ -1,6 +1,17 @@
 {
-  "current": "1.216.0",
+  "current": "1.217.0",
   "releases": [
+    {
+      "v": "1.217.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Raiders come for your boxes",
+      "new": [
+        "Purge raiders now go for the boxes in your base: they break in and smash them, and their contents spill out.",
+        "If your boxes are upstairs, raiders knock out the walls and foundations below until the upper floor comes crashing down."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.216.0",
       "game": "extraction-raid",

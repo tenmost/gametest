@@ -1,6 +1,6 @@
 // Enemy AI framework: perception (sight + hearing), state machine, navigation, attacks, territory, loot.
 // Pure simulation (no rendering). Runs inside World.step at a fixed rate with distance-based LOD.
-import { pieceBoxes, pieceCentre } from '../building';
+import { isFurn, type Piece, pieceBoxes, pieceCentre } from '../building';
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
@@ -36,6 +36,9 @@ export interface Enemy {
   siege?: number | null;
   /** v1.215.0: sent by the purge (hunts players, no leash) */
   raider?: boolean;
+  /** v1.217.0: raider re-thinks which base piece to go for every ~0.75 s. */
+  raidT?: number;
+  raidOn?: boolean;
   attack: EnemyAttack | null; cds: Record<string, number>;
   stunT: number; lastHurt: number; cover: V3 | null;
   thinkAcc: number; lod: 'near' | 'mid' | 'far';
@@ -646,6 +649,37 @@ export class EnemySystem {
     }
     return best;
   }
+  /** v1.217.0 raiders come for the base's boxes (storage + workbench). A box on the ground: smash it (or what walls it
+   *  in). A box upstairs: knock out the ground floor under / round it until the support rule brings it down. A player
+   *  close by and reachable wins over the boxes (they fight back). No boxes → null (old player siege). */
+  private raidTarget(e: Enemy, target: PlayerState | undefined): number | null {
+    const B = this.w.build;
+    if (target && target.status === 'alive' && d2(e.pos, target.pos) < 7) {
+      const tc = this.nav.nearestWalkable(target.pos.x, target.pos.z, 2);
+      if (tc && this.nav.connected(e.pos, tc)) return null;
+    }
+    let box: Piece | null = null, bd = Infinity;
+    for (const pc of B.pieces.values()) {
+      if (!isFurn(pc.k) || pc.k === 'bed') continue;
+      const c = pieceCentre(pc), d = Math.hypot(c.x - e.pos.x, c.z - e.pos.z) + pc.l * 6; // ground boxes first
+      if (d < bd) { bd = d; box = pc; }
+    }
+    if (!box) return null;
+    const bc = pieceCentre(box);
+    if (box.l === 0 && this.approach(e, bc)) return box.id;
+    // walled in or upstairs: the nearest ground piece round it (reachable first; foundations only for upstairs boxes)
+    let best: number | null = null, sc = Infinity;
+    for (const pc of B.pieces.values()) {
+      if (pc.l > 0 || isFurn(pc.k) || pc.k === 'floor') continue;
+      if (pc.k === 'found' && box.l === 0) continue;
+      const c = pieceCentre(pc), r = Math.hypot(c.x - bc.x, c.z - bc.z);
+      if (r > 9) continue;
+      const reach = this.approach(e, c) ? 0 : 20;
+      const s = r + reach + (pc.k === 'door' || pc.k === 'window' ? -1.5 : 0) + (pc.k === 'found' ? 1 : 0);
+      if (s < sc) { sc = s; best = pc.id; }
+    }
+    return best;
+  }
   /** A walkable spot next to `c` that this enemy can actually reach (not the other side of the wall). */
   private approach(e: Enemy, c: V3): V3 | null {
     let best: V3 | null = null, bd = Infinity;
@@ -741,10 +775,22 @@ export class EnemySystem {
         // v1.214.0: walled in behind something a player built → smash through it
         if (this.w.build.pieces.size) {
           if (e.siege != null && !this.w.build.pieces.has(e.siege)) e.siege = null;
-          const tc = this.nav.nearestWalkable(target.pos.x, target.pos.z, 2);
-          const shut = !tc || !this.nav.connected(e.pos, tc) || (e.stuckN ?? 0) >= 2 && this.w.build.pieces.size > 0;
-          if (shut && e.siege == null) e.siege = this.pickSiege(e, target);
-          if (!shut && e.siege != null && (e.stuckN ?? 0) === 0) e.siege = null;
+          let raid = false;
+          if (e.raider) {
+            e.raidT = (e.raidT ?? 0) - dt;
+            if (e.raidT <= 0 || (e.raidOn && e.siege == null)) {
+              e.raidT = 0.75; const r = this.raidTarget(e, target);
+              if (r != null) e.siege = r; else if (e.raidOn) e.siege = null;
+              e.raidOn = r != null;
+            }
+            raid = !!e.raidOn;
+          }
+          if (!raid) {
+            const tc = this.nav.nearestWalkable(target.pos.x, target.pos.z, 2);
+            const shut = !tc || !this.nav.connected(e.pos, tc) || (e.stuckN ?? 0) >= 2 && this.w.build.pieces.size > 0;
+            if (shut && e.siege == null) e.siege = this.pickSiege(e, target);
+            if (!shut && e.siege != null && (e.stuckN ?? 0) === 0) e.siege = null;
+          }
           if (e.siege != null) {
             const pc = this.w.build.pieces.get(e.siege)!, c = pieceCentre(pc), melee = e.attacks.find((a) => a.kind === 'melee');
             if (this.pieceDist(e, e.siege) < (melee ? melee.range + 0.3 : 1.6)) {

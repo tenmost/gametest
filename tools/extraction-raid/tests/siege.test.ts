@@ -40,5 +40,26 @@ p2.pos = v3(X + C / 2, BUILD.found, Z + C / 2);
 const e2 = w2.ai.spawnAt('scavenger', v3(X - 6, 0, Z + 2));
 for (let t = 0; t < 60 * 8; t++) { e2.state = 'chase'; e2.target = p2.id; e2.lastSeen = w2.elapsed; e2.lastKnown = copy(p2.pos); p2.hp = 100; w2.step(1 / 60, new Map()); if (e2.pos.y > 0.3) stepped = true; }
 ok(stepped && e2.pos.y > 0.3, `enemies step up onto a foundation (y ${e2.pos.y.toFixed(2)})`);
+// v1.217.0 raiders come for the boxes
+function raid(pcs: Piece[], secs: number, gone: (w: World) => boolean, seed: number) {
+  const w3 = new World(map, seed); w3.ai.enemies.length = 0; const pl = w3.addPlayer(1);
+  w3.build.applyWire(pcs.map(toWire));
+  pl.pos = v3(X - 40, 0, Z + 40); pl.prevPos = copy(pl.pos);
+  const r = w3.ai.spawnRaider('scavenger', v3(X - 10, 0, Z + 2));
+  let t = 0;
+  for (; t < secs * 60; t++) { pl.hp = 100; pl.pos = v3(X - 40, 0, Z + 40); w3.step(1 / 60, new Map()); if (gone(w3)) break; }
+  return { w: w3, t: t / 60, r };
+}
+const box = (l: number) => P('matbox', ci, cj, l, { q: 0, s: 0, items: Array(8).fill(null) });
+{ id = 100; const pcs = [P('found', ci, cj, 0), box(0)];
+  const r = raid(pcs, 120, (q) => ![...q.build.pieces.values()].some((x) => x.k === 'matbox'), 91);
+  ok(![...r.w.build.pieces.values()].some((x) => x.k === 'matbox'), `a raider walks past the far player and smashes an open box (${r.t.toFixed(1)} s)`); }
+{ id = 200; const pcs = [P('found', ci, cj, 0), P('wall', ci, cj, 0, { d: 'x' }), P('wall', ci, cj + 1, 0, { d: 'x' }), P('wall', ci, cj, 0, { d: 'z' }), P('wall', ci + 1, cj, 0, { d: 'z' }), box(0)];
+  const r = raid(pcs, 180, (q) => ![...q.build.pieces.values()].some((x) => x.k === 'matbox'), 92);
+  ok(![...r.w.build.pieces.values()].some((x) => x.k === 'matbox'), `walled-in box: breaks a wall, then the box (${r.t.toFixed(1)} s)`); }
+{ id = 300; const pcs = [P('found', ci, cj, 0), P('wall', ci, cj, 0, { d: 'x' }), P('wall', ci, cj + 1, 0, { d: 'x' }), P('wall', ci, cj, 0, { d: 'z' }), P('wall', ci + 1, cj, 0, { d: 'z' }), P('floor', ci, cj, 1), box(1)];
+  const n0 = pcs.length;
+  const r = raid(pcs, 300, (q) => ![...q.build.pieces.values()].some((x) => x.k === 'matbox'), 93);
+  ok(![...r.w.build.pieces.values()].some((x) => x.k === 'matbox'), `box upstairs: the ground floor is knocked out and it falls (${r.t.toFixed(1)} s, ${r.w.build.pieces.size}/${n0} pieces left)`); }
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);
