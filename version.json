@@ -1,6 +1,14 @@
 {
-  "current": "1.240.1",
+  "current": "1.240.2",
   "releases": [
+    {
+      "v": "1.240.2",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: bee attack lock",
+      "new": ["Playing as a bee: aim at a human and a red STING! ring locks on. Click to attack and your bee zooms at them faster, following them as they run."],
+      "fixed": []
+    },
     {
       "v": "1.240.1",
       "game": "site",
