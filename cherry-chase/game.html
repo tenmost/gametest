@@ -212,7 +212,7 @@ const V3 = THREE.Vector3;
 /* ---------------- tuning ---------------- */
 // v1.231.0 (Dainis): tiny bees (bScale = model size, a bee is ~14 cm), 3 small cherries hidden anywhere (even in boxes),
 // nobody knows where; the team that brings home the most cherries wins (2 of 3 ends it, or the time runs out)
-const SP = { hRun: 5.3, hJump: 6.4, grav: 18, bFly: 8.4, bVert: 5, carryH: .72, carryB: .5, bush: .6,
+const SP = { hRun: 5.3, hJump: 20.5, hGrav: 30, grav: 18, bFly: 8.4, bVert: 5, carryH: .72, carryB: .5, bush: .6,
   dash: 15, dashT: .33, swingR: 2.5, swingCd: .6, sprayR: 4.2, sprayCd: 14, bMaxY: 9.5, bCarryY: 3.4, reach: 2.7,
   respB: 4, respH: 7, stun: .6, stingCd: 1.2, hInv: .7, hHp: 3, round: 240, need: 2, nCh: 3, bScale: .1, bR: .12, bGrab: .75, hear: 15, smell: 45, nose: 2, sniff: 1.8 };
 const SKILL = [.45, .75, 1];
@@ -888,7 +888,7 @@ function moveHuman(e, mx, mz, jump, dt) {
   const k = Math.min(1, dt * 12);
   e.vel.x = lerp(e.vel.x, mx * sp, k); e.vel.z = lerp(e.vel.z, mz * sp, k);
   if (jump && e.onG) { e.vy = SP.hJump; e.onG = false; }
-  e.vy -= SP.grav * dt; e.pos.y += e.vy * dt; if (e.pos.y <= 0) { e.pos.y = 0; e.vy = 0; e.onG = true; }
+  e.vy -= SP.hGrav * dt; e.pos.y += e.vy * dt; if (e.pos.y <= 0) { e.pos.y = 0; e.vy = 0; e.onG = true; }
   e.kx *= Math.max(0, 1 - dt * 6); e.kz *= Math.max(0, 1 - dt * 6);
   e.pos.x += (e.vel.x + e.kx) * dt; e.pos.z += (e.vel.z + e.kz) * dt; collideHuman(e.pos);
   e.walk += hyp(e.vel.x, e.vel.z) * dt * 2.1;
@@ -1020,17 +1020,17 @@ function botHuman(e, dt) {
   }
   // face where we go, or the bee we fight
   let face = (mx || mz) ? yawTo(mx, mz) : e.yaw;
-  const b = nearestFoe(e, 3.6, o => o.pos.y - e.pos.y < SP.reach + 1.2);
+  const b = nearestFoe(e, 3.6, o => o.pos.y - e.pos.y < SP.reach + 7.3);
   if (b) face = yawTo(b.pos.x - e.pos.x, b.pos.z - e.pos.z);
   if (g.mode === 'shake' && g.tree && hyp(g.tree.x - e.pos.x, g.tree.z - e.pos.z) < 2) face = yawTo(g.tree.x - e.pos.x, g.tree.z - e.pos.z);
   e.yaw += clamp(angDiff(e.yaw, face), -dt * 9, dt * 9);
-  // jump at a bee hovering just above
-  if (b && b.pos.y - e.pos.y > SP.reach - .4 && hyp(b.pos.x - e.pos.x, b.pos.z - e.pos.z) < 2.6 && rnd() < dt * 4 * e.skill) jump = true;
+  // jump at a bee above (a jump reaches as high as bees fly)
+  if (b && e.onG && b.pos.y - e.pos.y > SP.reach - .4 && hyp(b.pos.x - e.pos.x, b.pos.z - e.pos.z) < 2.6 && rnd() < dt * 4 * e.skill) jump = true;
   moveHuman(e, mx, mz, jump, dt);
   // fighting
   if (e.atkCd <= 0 && !(e.stun > 0)) {
     let want = false;
-    if (b && hyp(b.pos.x - e.pos.x, b.pos.z - e.pos.z) < SP.swingR - .2 && Math.abs(angDiff(e.yaw, yawTo(b.pos.x - e.pos.x, b.pos.z - e.pos.z))) < .9) {
+    if (b && b.pos.y - e.pos.y > -.6 && b.pos.y - e.pos.y < SP.reach - .1 && hyp(b.pos.x - e.pos.x, b.pos.z - e.pos.z) < SP.swingR - .2 && Math.abs(angDiff(e.yaw, yawTo(b.pos.x - e.pos.x, b.pos.z - e.pos.z))) < .9) {
       g.react += dt; if (g.react > .32 - .24 * e.skill) want = true;
     } else g.react = 0;
     if (g.mode === 'shake' && g.ch && g.ch.state === 'spot' && hyp(g.tree.x - e.pos.x, g.tree.z - e.pos.z) < 1.9) want = true;
@@ -1054,14 +1054,14 @@ function botBee(e, dt) {
         const err = (1 - e.skill) * .5; const dir = new V3(hx + (rnd() - .5) * err * d, ty - e.pos.y + (rnd() - .5) * err, hz + (rnd() - .5) * err * d);
         startDash(e, dir); g.react = 0;
       }
-    } else if (hd > 4.2) {
+    } else if (hd > 5) {
       // fly in low, around walls if needed
       if (!lineFree(GB, e.pos.x, e.pos.z, tx, tz) && e.pos.y < 3.4) { const p = followPath(e, GB, { x: tx, z: tz }, dt); dx = p.dx; dz = p.dz; }
       else { dx = hx / hd; dz = hz / hd; }
       dy = clamp((Math.min(f.pos.y + SP.reach + .9, e.carry ? SP.bCarryY : 9) - e.pos.y) * 1.2, -1, 1);
     } else {
       // hover around the human while the sting recharges
-      const a = Math.atan2(hz, hx) + Math.PI / 2, away = hd < 3.8 ? -.8 : .2; dx = Math.cos(a) * .7 + hx / hd * away; dz = Math.sin(a) * .7 + hz / hd * away;
+      const a = Math.atan2(hz, hx) + Math.PI / 2, away = hd < 4.4 ? -.8 : .2; dx = Math.cos(a) * .7 + hx / hd * away; dz = Math.sin(a) * .7 + hz / hd * away;
       dy = clamp((f.pos.y + (e.carry ? 2.9 : SP.reach + .9) - e.pos.y) * 1.4, -1, 1);
     }
   } else if (g.goal) {

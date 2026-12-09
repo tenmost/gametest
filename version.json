@@ -1,6 +1,14 @@
 {
-  "current": "1.237.0",
+  "current": "1.237.1",
   "releases": [
+    {
+      "v": "1.237.1",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: super jumps",
+      "new": ["Humans now jump super high — as high as the bees can fly, so no bee is safe up in the air."],
+      "fixed": []
+    },
     {
       "v": "1.237.0",
       "game": "extraction-raid",
