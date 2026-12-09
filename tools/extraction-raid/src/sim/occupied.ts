@@ -1,0 +1,234 @@
+// OCCUPIED TERRITORY (v1.204.0, Dainis's spec "Environmental Storytelling and Occupied Territory Visual Upgrade"):
+// the places where enemies live are dressed as captured, fortified, lived-in survivor settlements — bright cartoon
+// style, not grim. Pure data (no Babylon), drawn by render/occupied/OccupiedView.ts, tested by tests/occupied.test.ts.
+//   • WALL pieces (no collision): graffiti / painted symbols (atlas decals), scrap-metal sheets bolted on, boarded-up
+//     windows, reinforcing timbers round doors. Each sits on its own plane in front of the wall.
+//   • FREE pieces: pointed-stake barricades, sandbag walls, signs on posts, flags, watch posts, camp furniture (beds,
+//     sleeping bags, tables, chairs, campfires, fire barrels, supply stacks, water) and scorch marks.
+// Every solid piece adds a 'prop' collision box. A piece that would touch a wall, prop, loot spot, enemy anchor, spawn
+// or a kept lane (doors, driveways, roof routes) is DROPPED with the reason (`dropped`), never squeezed in.
+import type { Box } from './mapData';
+import { v3 } from './math';
+
+type R2 = [number, number, number, number];
+export type DecalCell =
+  | 'g_keepout' | 'g_territory' | 'g_turnback' | 'g_notres' | 'g_nothuman' | 'g_ours' | 'g_tally' | 'g_arrow'
+  | 'f_butcher' | 'f_rats' | 'f_kings' | 'f_hand' | 's_quarantine' | 's_biohazard' | 's_restricted' | 's_organism' | 's_milx'
+  | 'w_keepout' | 'w_turnback' | 'w_notres' | 'w_territory' | 'c_butcher' | 'c_rats' | 'c_kings' | 'c_hand' | 'c_torn'
+  | 'g_scorch' | 'g_holes' | 'g_ratsword' | 'g_kingsword' | 'g_butcherword' | 'g_go';
+/** Paint on a wall: centre (x, y, z) on the wall face, outward normal (nx, nz), size, slight turn, distance off the wall. */
+export interface Decal { cell: DecalCell; x: number; y: number; z: number; nx: number; nz: number; w: number; h: number; tilt: number; off: number; site: string }
+/** Paint on the ground (scorch marks). */
+export interface FloorDecal { cell: DecalCell; x: number; z: number; y: number; w: number; h: number; yaw: number; site: string }
+/** Corrugated scrap sheet bolted to a wall (centre x/z on the wall face). */
+export interface Sheet { x: number; z: number; nx: number; nz: number; y0: number; y1: number; w: number; tilt: number; off: number; col: [number, number, number]; site: string }
+/** Planks nailed across a window / gap (centre on the wall face). */
+export interface Boards { x: number; z: number; nx: number; nz: number; y0: number; y1: number; w: number; off: number; seed: number; site: string }
+/** Heavy timbers round a doorway (posts + lintel), outside the opening. */
+export interface DoorFrame { x0: number; x1: number; z: number; nx: number; nz: number; h: number; off: number; along: 'x' | 'z'; site: string }
+/** Row of sharpened stakes along an axis-aligned line, leaning out towards (nx, nz). */
+export interface Stakes { x0: number; z0: number; x1: number; z1: number; nx: number; nz: number; h: number; seed: number; site: string }
+/** Sandbag wall: an axis-aligned block of bags (x0..x1, z0..z1), height h, standing on y. */
+export interface Bags { x0: number; z0: number; x1: number; z1: number; y: number; h: number; site: string }
+export type ThingKind = 'mattress' | 'sleepbag' | 'cot' | 'table' | 'chair' | 'bench' | 'firebarrel' | 'campfire' | 'supplies' | 'water' | 'drum' | 'tyres' | 'crate' | 'rug';
+export interface Thing { k: ThingKind; x: number; z: number; y: number; yaw: number; seed: number; site: string; inside: boolean }
+export interface Sign { x: number; z: number; y: number; yaw: number; cell: DecalCell; site: string }
+export interface Flag { x: number; z: number; y: number; h: number; cell: DecalCell; yaw: number; site: string }
+/** Makeshift watch post: 4 legs, plank deck at `deck` (out of reach), half walls of planks/sheets, tin roof. */
+export interface Post { x: number; z: number; y: number; deck: number; s: number; yaw: number; site: string }
+export interface Occupied {
+  decals: Decal[]; floor: FloorDecal[]; sheets: Sheet[]; boards: Boards[]; frames: DoorFrame[]; stakes: Stakes[]; bags: Bags[];
+  things: Thing[]; signs: Sign[]; flags: Flag[]; posts: Post[];
+  boxes: Box[];
+  /** wall spans that carry sheets/boards: climbing ivy keeps off them (x0, z0, x1, z1 of the wall strip) */
+  wallKeep: R2[];
+  dropped: { what: string; x: number; z: number; why: string }[];
+}
+
+/** Footprint half sizes [hx, hz], height and whether it blocks (collision box). */
+export const THING: Record<ThingKind, { hx: number; hz: number; h: number; solid: boolean }> = {
+  mattress: { hx: 0.95, hz: 0.45, h: 0.22, solid: false },
+  sleepbag: { hx: 0.95, hz: 0.38, h: 0.18, solid: false },
+  cot: { hx: 0.98, hz: 0.38, h: 0.42, solid: false },
+  rug: { hx: 1.1, hz: 0.75, h: 0.02, solid: false },
+  table: { hx: 0.75, hz: 0.45, h: 0.78, solid: true },
+  chair: { hx: 0.24, hz: 0.24, h: 0.9, solid: false },
+  bench: { hx: 0.95, hz: 0.38, h: 0.92, solid: true },
+  firebarrel: { hx: 0.32, hz: 0.32, h: 0.92, solid: true },
+  campfire: { hx: 0.6, hz: 0.6, h: 0.25, solid: false },
+  supplies: { hx: 0.62, hz: 0.52, h: 1.12, solid: true },
+  water: { hx: 0.42, hz: 0.3, h: 0.46, solid: false },
+  drum: { hx: 0.32, hz: 0.32, h: 0.92, solid: true },
+  tyres: { hx: 0.42, hz: 0.42, h: 0.75, solid: true },
+  crate: { hx: 0.45, hz: 0.45, h: 0.9, solid: true },
+};
+export const SIGN = { w: 1.6, h: 0.8, top: 2.05, post: 0.09 };
+export const STAKE = { lean: 0.72, len: 1.85, gap: 0.42, r: 0.075 };
+export const BAG_H = 0.21; // one course of sandbags
+
+export interface OccCtx {
+  boxes: Box[];
+  /** nothing solid here: door lanes, driveways, roof-route landings, exits */
+  keepRects: (R2 | [number, number, number, number, number, number])[];
+  /** [x, z, radius, y] — loot spots, crates, enemy anchors, spawns */
+  keepPts: [number, number, number, number][];
+  /** test hook: inside a building (interior light) */
+  inside: (x: number, z: number, y: number) => boolean;
+}
+
+let seedN = 1;
+export function buildOccupied(ctx: OccCtx): Occupied {
+  const O: Occupied = { decals: [], floor: [], sheets: [], boards: [], frames: [], stakes: [], bags: [], things: [], signs: [], flags: [], posts: [], boxes: [], wallKeep: [], dropped: [] };
+  seedN = 1;
+  const solids = ctx.boxes.filter((b) => b.kind !== 'floor' && b.kind !== 'foliage');
+  const hitBox = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
+    [...solids, ...O.boxes].find((b) => b.min.x < x1 - 0.01 && b.max.x > x0 + 0.01 && b.min.y < y1 - 0.01 && b.max.y > y0 + 0.01 && b.min.z < z1 - 0.01 && b.max.z > z0 + 0.01);
+  const blocked = (what: string, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, solid: boolean): string | null => {
+    for (const r of ctx.keepRects) {
+      const ry0 = r.length > 4 ? r[4]! : 0, ry1 = r.length > 4 ? r[5]! : 3.5; // a lane on the ground unless told otherwise
+      if (solid && x0 < r[2] && x1 > r[0] && z0 < r[3] && z1 > r[1] && y0 < ry1 && y0 + 0.01 > ry0 - 0.5) return 'kept lane';
+    }
+    for (const [px, pz, rad, py] of ctx.keepPts) {
+      if (Math.abs(py - y0) > 2) continue;
+      const d = Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+      if (d < rad) return 'loot / anchor / spawn';
+    }
+    const b = hitBox(x0, y0, z0, x1, y1, z1);
+    if (b) return `touches ${b.kind} at ${b.min.x.toFixed(1)},${b.min.z.toFixed(1)}`;
+    return null;
+  };
+  const addBox = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => O.boxes.push({ min: v3(x0, y0, z0), max: v3(x1, y1, z1), kind: 'prop' });
+  const drop = (what: string, x: number, z: number, why: string) => O.dropped.push({ what, x, z, why });
+
+  // ---------------------------------------------------------------------------------------------- placing helpers
+  /** footprint of a rotated rectangle (yaw radians) */
+  const foot = (x: number, z: number, hx: number, hz: number, yaw: number): R2 => {
+    const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), ex = hx * c + hz * s, ez = hx * s + hz * c;
+    return [x - ex, z - ez, x + ex, z + ez];
+  };
+  const thing = (site: string, k: ThingKind, x: number, z: number, yaw = 0, y = 0) => {
+    const T = THING[k], f = foot(x, z, T.hx, T.hz, yaw);
+    const why = blocked(k, f[0], y, f[1], f[2], y + T.h, f[3], T.solid) ?? (T.solid ? null : null);
+    // soft things still may not stand inside a wall / prop
+    const soft = !T.solid ? hitBox(f[0], y + 0.02, f[1], f[2], y + Math.max(0.1, T.h), f[3]) : null;
+    if (why || soft) { drop(k, x, z, why ?? `soft piece inside ${soft!.kind}`); return false; }
+    O.things.push({ k, x, z, y, yaw, seed: seedN++ * 7919, site, inside: ctx.inside(x, z, y) });
+    if (T.solid) addBox(f[0], y, f[1], f[2], y + T.h, f[3]);
+    return true;
+  };
+  const bags = (site: string, x0: number, z0: number, x1: number, z1: number, h = 1.08, y = 0) => {
+    const why = blocked('bags', x0, y, z0, x1, y + h, z1, true);
+    if (why) { drop('sandbags', (x0 + x1) / 2, (z0 + z1) / 2, why); return false; }
+    O.bags.push({ x0, z0, x1, z1, y, h, site }); addBox(x0, y, z0, x1, y + h, z1); return true;
+  };
+  const stakes = (site: string, x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, h = 1.6) => {
+    // collision: a strip from 0.8 m behind the line (the back props) to 1.35 m in front (the points lean out)
+    const F = 1.35, Bk = 0.8;
+    const bx0 = Math.min(x0, x1) + (nx < 0 ? -F : nx > 0 ? -Bk : -0.2), bx1 = Math.max(x0, x1) + (nx > 0 ? F : nx < 0 ? Bk : 0.2);
+    const bz0 = Math.min(z0, z1) + (nz < 0 ? -F : nz > 0 ? -Bk : -0.2), bz1 = Math.max(z0, z1) + (nz > 0 ? F : nz < 0 ? Bk : 0.2);
+    const why = blocked('stakes', bx0, 0, bz0, bx1, h, bz1, true);
+    if (why) { drop('stakes', (x0 + x1) / 2, (z0 + z1) / 2, why); return false; }
+    O.stakes.push({ x0, z0, x1, z1, nx, nz, h, seed: seedN++ * 104729, site }); addBox(bx0, 0, bz0, bx1, h, bz1); return true;
+  };
+  const sign = (site: string, x: number, z: number, yaw: number, cell: DecalCell, y = 0) => {
+    // collision only round the post(s); the board is above head-ish height of a crouch, below a jump — post boxes only
+    const c = Math.cos(yaw), s = Math.sin(yaw), hw = SIGN.w / 2 - 0.15;
+    const posts: [number, number][] = [[x - c * hw, z + s * hw], [x + c * hw, z - s * hw]];
+    const f = foot(x, z, SIGN.w / 2, 0.12, yaw);
+    const why = blocked('sign', f[0], y, f[1], f[2], y + SIGN.top, f[3], true);
+    if (why) { drop('sign ' + cell, x, z, why); return false; }
+    O.signs.push({ x, z, y, yaw, cell, site });
+    for (const [px, pz] of posts) addBox(px - 0.07, y, pz - 0.07, px + 0.07, y + SIGN.top, pz + 0.07);
+    return true;
+  };
+  const flag = (site: string, x: number, z: number, y: number, h: number, cell: DecalCell, yaw: number) => {
+    const why = blocked('flag', x - 0.08, y, z - 0.08, x + 0.08, y + h, z + 0.08, true);
+    if (why) { drop('flag', x, z, why); return false; }
+    O.flags.push({ x, z, y, h, cell, yaw, site }); addBox(x - 0.06, y, z - 0.06, x + 0.06, y + h, z + 0.06); return true;
+  };
+  const post = (site: string, x: number, z: number, yaw = 0, deck = 2.6, s = 1.1, y = 0) => {
+    const why = blocked('watch post', x - s, y, z - s, x + s, y + deck + 2.2, z + s, true);
+    if (why) { drop('watch post', x, z, why); return false; }
+    O.posts.push({ x, z, y, deck, s, yaw, site });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) addBox(x + sx * (s - 0.08) - 0.08, y, z + sz * (s - 0.08) - 0.08, x + sx * (s - 0.08) + 0.08, y + deck, z + sz * (s - 0.08) + 0.08);
+    addBox(x - s, y + deck - 0.12, z - s, x + s, y + deck + 1.05, z + s); // deck + half walls (out of reach: 2.6 m)
+    return true;
+  };
+  /** Wall paint. (x, z) on the wall face; normal (nx, nz) outward. */
+  const paint = (site: string, cell: DecalCell, x: number, z: number, nx: number, nz: number, y: number, w: number, h: number, tilt = 0) =>
+    O.decals.push({ cell, x, y, z, nx, nz, w, h, tilt, off: 0.034 + (O.decals.length % 3) * 0.004, site });
+  const floor = (site: string, cell: DecalCell, x: number, z: number, w: number, h: number, yaw = 0, y = 0.022) => O.floor.push({ cell, x, z, y: y + (O.floor.length % 4) * 0.002, w, h, yaw, site });
+  const keepWall = (x: number, z: number, nx: number, nz: number, w: number) => {
+    const ax = Math.abs(nz) > 0.5; // wall along x
+    O.wallKeep.push(ax ? [x - w / 2 - 0.4, z - 0.6, x + w / 2 + 0.4, z + 0.6] : [x - 0.6, z - w / 2 - 0.4, x + 0.6, z + w / 2 + 0.4]);
+  };
+  const sheet = (site: string, x: number, z: number, nx: number, nz: number, y0: number, y1: number, w: number, col: [number, number, number], tilt = 0) => {
+    const off = 0.16 + (O.sheets.filter((s) => Math.hypot(s.x - x, s.z - z) < 4).length % 4) * 0.022;
+    O.sheets.push({ x, z, nx, nz, y0, y1, w, tilt, off, col, site }); keepWall(x, z, nx, nz, w);
+  };
+  const board = (site: string, x: number, z: number, nx: number, nz: number, y0: number, y1: number, w: number, off = 0.2) => {
+    O.boards.push({ x, z, nx, nz, y0, y1, w, off, seed: seedN++ * 6151, site }); keepWall(x, z, nx, nz, w);
+  };
+
+  // =================================================================================== MEGA MARKET — the stronghold
+  // The Butcher's crew holds the main shop: reinforced door, boarded windows, scrap-metal patches, stake barricades
+  // and two sandbag guard nests out front, crew paint on every face, a lookout + flags on the roof, and a camp inside
+  // (beds by the west wall, a fire barrel, the crew's table, stolen supplies stacked by the east wall).
+  {
+    const S = 'mega', FZ = -28.1, WX = -24.05, EX = 23.6; // outside wall faces (south, west, east)
+    // windows on the south face: the outer four get planks (the middle two hide behind the MEGA MARKET sign)
+    for (const x of [-18, -12, 12, 18]) board(S, x, FZ, 0, -1, 4.32, 5.78, 3.36, 0.22);
+    // main door: heavy timbers round it, scrap sheets patched over the wall either side and above it
+    O.frames.push({ x0: -3.23, x1: 2.77, z: FZ, nx: 0, nz: -1, h: 2.6, off: 0.24, along: 'x', site: S });
+    sheet(S, -4.75, FZ, 0, -1, 0.05, 2.45, 1.9, [0.62, 0.92, 0.95], 0.03);
+    sheet(S, 4.35, FZ, 0, -1, 0.05, 2.25, 1.7, [1.08, 0.7, 0.5], -0.04);
+    sheet(S, -1.2, FZ, 0, -1, 2.95, 3.5, 2.6, [0.95, 0.93, 0.86], 0.02);
+    sheet(S, 1.4, FZ, 0, -1, 2.92, 3.48, 1.7, [0.75, 0.88, 0.62], -0.05);
+    sheet(S, -21.5, FZ, 0, -1, 0.05, 1.9, 2.1, [0.8, 0.82, 0.86], 0.05);
+    sheet(S, 21.2, FZ, 0, -1, 0.05, 2.2, 1.8, [0.62, 0.92, 0.95], -0.03);
+    // side doors: timbers + a sheet over the lintel
+    O.frames.push({ x0: -15.5, x1: -12.5, z: WX, nx: -1, nz: 0, h: 2.6, off: 0.24, along: 'z', site: S });
+    O.frames.push({ x0: -15.5, x1: -12.5, z: EX, nx: 1, nz: 0, h: 2.6, off: 0.24, along: 'z', site: S });
+    sheet(S, WX, -14, -1, 0, 2.95, 3.55, 3.4, [1.08, 0.7, 0.5], 0.03);
+    sheet(S, EX, -14, 1, 0, 2.95, 3.55, 3.4, [0.62, 0.92, 0.95], -0.02);
+    sheet(S, WX, -10.2, -1, 0, 0.05, 2.3, 2.0, [0.95, 0.93, 0.86], -0.04);
+    // crew paint (south face — under the windows, never on the sign or the door)
+    paint(S, 'g_butcherword', -15.2, FZ, 0, -1, 2.05, 4.2, 2.1, -0.05);
+    paint(S, 'f_butcher', -9.1, FZ, 0, -1, 2.55, 2.4, 1.2, 0.08);
+    paint(S, 'g_keepout', 9.6, FZ, 0, -1, 2.1, 4.4, 2.2, 0.04);
+    paint(S, 'g_tally', -6.9, FZ, 0, -1, 1.15, 1.5, 0.75, -0.03);
+    paint(S, 'g_holes', 5.9, FZ, 0, -1, 1.45, 1.8, 0.9, 0.1);
+    paint(S, 'g_ours', 16.2, FZ, 0, -1, 2.3, 3.8, 1.9, -0.07);
+    paint(S, 'g_scorch', 13.3, FZ, 0, -1, 1.0, 3.4, 1.7, 0);
+    paint(S, 'f_butcher', 20.6, FZ, 0, -1, 3.2, 2.0, 1.0, -0.1);
+    // west face (shop part + storage part) and east face south of the door (the roof route is further north)
+    paint(S, 'g_territory', WX, -21.6, -1, 0, 2.1, 4.4, 2.2, 0.03);
+    paint(S, 'f_butcher', WX, -25.8, -1, 0, 3.6, 2.0, 1.0, 0.05);
+    paint(S, 'g_nothuman', WX, -4.2, -1, 0, 2.2, 4.0, 2.0, -0.06);
+    paint(S, 'g_arrow', WX, 0.6, -1, 0, 1.3, 2.8, 1.4, 0.04);
+    paint(S, 'g_turnback', EX, -9.0, 1, 0, 2.2, 3.4, 1.7, 0.05);
+    paint(S, 'g_butcherword', EX, -3.0, 1, 0, 2.2, 4.0, 2.0, -0.04);
+    // out front: two sandbag guard nests beside the door lane, stake rows along the pavement, warning boards
+    bags(S, -7.0, -31.45, -4.55, -30.85); bags(S, -7.0, -30.85, -6.4, -29.75);
+    bags(S, 5.1, -31.45, 7.4, -30.85); bags(S, 6.8, -30.85, 7.4, -29.75);
+    stakes(S, -11.2, -31.1, -7.7, -31.1, 0, -1); stakes(S, 8.3, -31.1, 12.4, -31.1, 0, -1);
+    thing(S, 'drum', -7.6, -29.6); thing(S, 'tyres', 8.0, -29.5);
+    sign(S, -17.2, -31.6, 0, 'w_keepout'); sign(S, 18.2, -31.4, 0.18, 'w_turnback');
+    floor(S, 'g_scorch', 11.8, -33.6, 3.2, 1.8, 0.4); floor(S, 'g_scorch', -8.6, -34.2, 2.4, 1.4, -0.7);
+    // roof: lookout nest over the door + two crew flags at the front corners
+    const RY = 7.35;
+    bags(S, -2.6, -27.75, 2.2, -27.25, 0.9, RY); bags(S, -2.6, -27.25, -2.1, -26.05, 0.9, RY); bags(S, 1.7, -27.25, 2.2, -26.05, 0.9, RY);
+    flag(S, -22.6, -26.9, RY, 3.4, 'c_butcher', 0.2); flag(S, 12.6, -27.0, RY, 3.0, 'c_butcher', -0.25);
+    thing(S, 'drum', -1.6, -25.2, 0, RY); thing(S, 'sleepbag', 0.8, -24.8, 0.3, RY);
+    // inside: sleeping area along the west wall (south of the side door), the crew's table + fire barrel,
+    // stolen supplies stacked by the east wall
+    thing(S, 'mattress', -19.6, -21.8, Math.PI / 2); thing(S, 'mattress', -18.2, -22.0, Math.PI / 2 + 0.12); thing(S, 'sleepbag', -16.8, -23.0, Math.PI / 2 - 0.1);
+    thing(S, 'cot', -19.4, -19.6, Math.PI / 2); thing(S, 'rug', -14.6, -20.4, 0.1);
+    thing(S, 'firebarrel', -13.4, -16.8); thing(S, 'table', -10.6, -19.6, 0.05); thing(S, 'chair', -10.5, -18.6, 0.3); thing(S, 'chair', -11.8, -19.9, Math.PI / 2 + 0.4); thing(S, 'chair', -9.4, -20.3, -1.9);
+    thing(S, 'water', -16.4, -18.2, 0.4);
+    thing(S, 'supplies', 16.4, -20.7); thing(S, 'supplies', 16.5, -18.9, 0.05); thing(S, 'crate', 14.6, -20.8, 0.1);
+    thing(S, 'water', 14.6, -19.0, 1.2); thing(S, 'drum', 18.4, -18.4); thing(S, 'drum', 18.3, -21.0);
+    thing(S, 'bench', 15.0, -16.6, 0);
+  }
+  return O;
+}

@@ -5,7 +5,7 @@ import type { Quality } from '../gfx/envTextures';
 
 declare const BABYLON: any;
 
-export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick' | 'sand' | 'concrete' | 'hoard' | 'bark' | 'leaf';
+export type ToonTex = 'plaster' | 'wood' | 'roof' | 'ground' | 'planks' | 'brick' | 'sand' | 'concrete' | 'hoard' | 'bark' | 'leaf' | 'scrap';
 const cache = new Map<string, HTMLCanvasElement>();
 
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -212,11 +212,29 @@ function leaf(N: number) {
   return c;
 }
 
+/** Scrap corrugated sheet (v1.204.0 occupied territory): near-white painted ribs along u (vertex colour gives the
+ *  paint: teal, red, cream…), chipped paint, rust runs from bolt holes and the edges, a few dents. One tile = 2 m. */
+function scrap(N: number) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!, r = rng(77);
+  for (let x = 0; x < N; x++) { const k = 0.5 + 0.5 * Math.cos((x / N) * Math.PI * 2 * 10), t = 0.8 + k * 0.28; g.fillStyle = hex(236 * t, 232 * t, 222 * t); g.fillRect(x, 0, 1, N); }
+  // rust: blotches (mostly lower half), runs down from bolt rows, chipped paint spots
+  for (let i = 0; i < 16; i++) blot(g, N, r() * N, N * (0.45 + r() * 0.55), N * (0.05 + r() * 0.12), 'rgba(176,92,40,0.55)');
+  for (const by of [0.08, 0.92]) for (let i = 0; i < 6; i++) {
+    const bx = ((i + 0.5) / 6) * N, y = by * N;
+    g.fillStyle = hex(90, 80, 70); g.beginPath(); g.arc(bx, y, Math.max(2, N / 120), 0, Math.PI * 2); g.fill();
+    if (by < 0.5 || r() < 0.4) { const lg = g.createLinearGradient(0, y, 0, y + N * 0.25); lg.addColorStop(0, 'rgba(160,80,30,0.6)'); lg.addColorStop(1, 'rgba(160,80,30,0)'); g.fillStyle = lg; g.fillRect(bx - N / 90, y, N / 45, N * 0.25); }
+  }
+  for (let i = 0; i < 24; i++) { g.fillStyle = r() < 0.5 ? 'rgba(120,110,100,0.55)' : 'rgba(255,255,255,0.4)'; g.beginPath(); g.ellipse(r() * N, r() * N, N * (0.006 + r() * 0.02), N * (0.004 + r() * 0.012), r() * 3, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = 'rgba(60,50,40,0.35)'; g.lineWidth = Math.max(1, N / 300);
+  for (let k = 0; k < 3; k++) { const x = r() * N, y = r() * N; g.beginPath(); g.ellipse(x, y, N * 0.06, N * 0.03, r() * 3, 0, Math.PI * 1.2); g.stroke(); }
+  return c;
+}
+
 export function toonCanvas(name: ToonTex, q: Quality): HTMLCanvasElement {
   const N = q === 0 ? 256 : q === 1 ? 512 : 1024, key = name + N;
   let c = cache.get(key);
   if (!c) {
-    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : name === 'sand' ? sand(N) : name === 'concrete' ? concrete(N) : name === 'hoard' ? hoard(N) : name === 'bark' ? bark(N) : name === 'leaf' ? leaf(N) : ground(N);
+    c = name === 'plaster' ? plaster(N) : name === 'wood' ? planks(N, 6, 7, [196, 126, 72]) : name === 'planks' ? planks(N, 4, 31, [214, 152, 92]) : name === 'roof' ? roof(N) : name === 'brick' ? brick(N) : name === 'sand' ? sand(N) : name === 'concrete' ? concrete(N) : name === 'hoard' ? hoard(N) : name === 'bark' ? bark(N) : name === 'leaf' ? leaf(N) : name === 'scrap' ? scrap(N) : ground(N);
     cache.set(key, c);
   }
   return c;

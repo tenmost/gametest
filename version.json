@@ -1,6 +1,19 @@
 {
-  "current": "1.203.0",
+  "current": "1.204.0",
   "releases": [
+    {
+      "v": "1.204.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: the Mega Market is now a fortified stronghold",
+      "new": [
+        "🏚️ The Butcher's crew has taken over the Mega Market: boarded-up windows, scrap-metal patches, a reinforced front door and side doors.",
+        "🪵 Sharpened-stake barricades and two sandbag guard posts out front — use the sandbags as cover.",
+        "🎨 Crew graffiti and warning boards everywhere (KEEP OUT, OUR TERRITORY, THEY ARE NOT HUMAN), torn crew flags and a sandbag lookout on the roof.",
+        "🛏️ Inside you'll find where they live: beds and sleeping bags, the crew's table and a fire barrel, and stolen supplies stacked by the wall."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.203.0",
       "game": "extraction-raid",

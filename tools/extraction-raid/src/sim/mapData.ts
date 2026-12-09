@@ -9,6 +9,7 @@ import { buildPark } from './park';
 import { buildRecreation } from './recreation';
 import { buildVegetation, type Vegetation, PATHS } from './vegetation';
 import { buildClutter, type Clutter } from './clutter';
+import { buildOccupied, type Occupied } from './occupied';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
@@ -108,6 +109,8 @@ export interface MapData {
   vegetation: Vegetation;
   /** Abandoned-city dressing (v1.139.0): cover groups (solid), litter, overgrowth on the buildings (render/clutter). */
   clutter: Clutter;
+  /** v1.204.0: occupied-territory dressing (barricades, sandbags, scrap sheets, boarded windows, camps, crew paint) */
+  occupied?: Occupied;
   /** Hidden dungeon entrances on this map (v1.162.0): a silent trigger, only for a player carrying the clue. */
   entrances?: DungeonEntrance[];
   /** Set on a dungeon map (v1.162.0): no extraction zones — killing every guard + the boss extracts you. */
@@ -633,6 +636,26 @@ export function buildRaidMap(): MapData {
   }  // v1.185.0: the v1.154.0 boxes dotted round the open map are gone (they moved to the guarded areas + roofs)
   for (const h of vegetation.huts) { lootPoints.push({ pos: v3(h.ammo[0], 0, h.ammo[1]), tier: 'low' }); } // v1.154.0 wall huts
 
+  // ---- Occupied territory (v1.204.0): the enemy-held places dressed as fortified survivor camps (sim/occupied)
+  const WHZ = zones.warehouse;
+  const occupied = buildOccupied({
+    boxes,
+    keepRects: [
+      district.doorGap, [-4.2, -29.4, 3.8, -27.7], [-4.2, -27.7, 3.8, -23.5], // main door, outside + inside
+      [-27.5, -16.6, -23.7, -11.4], [-23.7, -16.6, -20.2, -11.4], [23.4, -16.6, 27.2, -11.4], [19.9, -16.6, 23.4, -11.4], // side doors
+      [-26.5, 3.0, -23.8, 14.5, 0, 8], [-24.2, 2.5, -19.5, 14.5, 6.5, 10], [23.5, -27.8, 26.8, -15.8, 0, 8], [19.5, -27.8, 23.6, -15.8, 6.5, 10], // roof routes (foot + landing on the roof)
+      ...extracts.map((e) => ar(e)), ...district.road.rects, ...district.road.entries,
+    ],
+    keepPts: [
+      ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.2, l.pos.y] as [number, number, number, number]),
+      ...containers.map((c) => [c.pos.x, c.pos.z, 1.4, c.pos.y] as [number, number, number, number]),
+      ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 1.6, a.pos.y] as [number, number, number, number]),
+      ...spawns.map((s) => [s.pos.x, s.pos.z, 6, 0] as [number, number, number, number]),
+    ],
+    inside: (x, z, y) => y < 7 && x > WHZ.min.x && x < WHZ.max.x && z > WHZ.min.z && z < WHZ.max.z,
+  });
+  boxes.push(...occupied.boxes);
+
   // ---- Abandoned-city clutter (v1.139.0): cover groups, litter, ivy + moss on every building
   const hq = military.hq as { x0: number; z0: number; x1: number; z1: number }, gh = garage.hall, go = garage.office, cs = crash.shop;
   const clutter = buildClutter({
@@ -653,7 +676,7 @@ export function buildRaidMap(): MapData {
     ],
     lamps: district.lamps.map((l) => [l.x, l.z] as [number, number]),
     trees: vegetation.trees.filter((t) => !t.nat && t.kind !== 'fallen' && t.kind !== 'stump').map((t) => [t.x, t.z, 2.4 * t.s] as [number, number, number]),
-    paths: PATHS, size: { w: W, d: D }, forestZ: 57,
+    paths: PATHS, size: { w: W, d: D }, forestZ: 57, wallKeep: occupied.wallKeep,
   });
   boxes.push(...clutter.boxes);
   vegetation.tufts.push(...clutter.tufts);
@@ -670,7 +693,7 @@ export function buildRaidMap(): MapData {
       // trigger is the floor right in front of it. The shop's boss doesn't have to be beaten first.
       { dungeon: 'freezer', min: v3(FREEZER_DOOR.x - 1.4, -0.3, FREEZER_DOOR.z - 2.4), max: v3(FREEZER_DOOR.x + 1.4, 2.2, FREEZER_DOOR.z), look: 'freezer' },
     ],
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, park, rec, depot, depot2, whProps,
+    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

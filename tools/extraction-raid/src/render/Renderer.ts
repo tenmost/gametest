@@ -19,6 +19,7 @@ import { DepotView } from './toon/DepotView';
 import { ConstructionView } from './construction/ConstructionView';
 import { TreeView } from './vegetation/TreeView';
 import { ClutterView } from './clutter/ClutterView';
+import { OccupiedView } from './occupied/OccupiedView';
 import { FactoryView } from './factory/FactoryView';
 import { SewerView } from './sewers/SewerView';
 import { ManholeView } from './sewers/Manhole';
@@ -149,6 +150,7 @@ export class Renderer {
   site!: ConstructionView;
   trees!: TreeView;
   clutter!: ClutterView;
+  occupied!: OccupiedView;
   /** Crates / barrels you smash open for weapons + armour (v1.122.0). */
   breaks!: BreakableView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
@@ -229,6 +231,7 @@ export class Renderer {
     this.site = new ConstructionView(this.scene, map, this.quality); // construction site (south-west corner)
     this.trees = new TreeView(this.scene, map, this.quality); // city trees (v1.125.0)
     this.clutter = new ClutterView(this.scene, map, this.quality); // abandoned-city clutter + overgrowth (v1.139.0)
+    this.occupied = new OccupiedView(this.scene, map, this.quality); // occupied territory: barricades, camps, crew paint (v1.204.0)
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);
@@ -458,7 +461,7 @@ export class Renderer {
       const sealed = this.camCell === 'storage' && this.camera.position.y < 2.8;
       if (sealed !== this.sealed) {
         this.sealed = sealed;
-        for (const v of [this.district, this.depot, this.site, this.trees, this.clutter]) for (const m of (v as any)?.meshes ?? []) m.setEnabled(!sealed);
+        for (const v of [this.district, this.depot, this.site, this.trees, this.clutter, this.occupied]) for (const m of (v as any)?.meshes ?? []) m.setEnabled(!sealed);
       }
       this.roomLight(dt);
       this.factory?.update(dt);

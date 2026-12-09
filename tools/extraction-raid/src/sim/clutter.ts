@@ -53,6 +53,8 @@ export interface ClutterCtx {
   lamps?: [number, number][];
   /** forest edge (z): north of it is the ancient forest — no rubbish in there, only along the trails' start */
   forestZ: number;
+  /** v1.204.0: wall strips covered by scrap sheets / boarded windows (sim/occupied) — no ivy there */
+  wallKeep?: R2[];
 }
 
 const inR = (q: R2, x: number, z: number, m = 0) => x > q[0] - m && x < q[2] + m && z > q[1] - m && z < q[3] + m;
@@ -253,6 +255,8 @@ export function buildClutter(ctx: ClutterCtx): Clutter {
         const hang = OR() < 0.35, w = 1.2 + OR() * 2.2, c = lo + 0.8 + OR() * (len - 1.6);
         const y0 = hang ? b.h - 1.2 - OR() * 2.2 : 0, y1 = hang ? b.h - 0.12 : Math.min(b.h - 0.3, 1.8 + OR() * (b.h - 1.5));
         if (usedI.some(([a, e]) => c + w / 2 > a - 1 && c - w / 2 < e + 1)) continue;
+        if (ctx.wallKeep?.some((q) => (side < 2 ? inR(q, side === 0 ? x0 : x1, Math.max(q[1], Math.min(q[3], c)), 0.5) && c + w / 2 > q[1] && c - w / 2 < q[3]
+          : inR(q, Math.max(q[0], Math.min(q[2], c)), side === 2 ? z0 : z1, 0.5) && c + w / 2 > q[0] && c - w / 2 < q[2]))) continue;
         const hit = wallRect(b, side, c - w / 2, c + w / 2, y0 + 0.05, y1 - 0.05);
         if (!hit) { C.dropped.push({ what: 'ivy', x: side < 2 ? x0 : c, z: side < 2 ? c : z0, why: 'no wall' }); continue; }
         const [x, z] = side < 2 ? [hit.f, c] : [c, hit.f];

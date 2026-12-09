@@ -92,6 +92,7 @@ export class WarehouseView {
     for (const b of map.boxes) if (this.mine(b)) { this.owned.add(b); if (b.kind !== 'floor') this.solids.push(b); }
     // cartoon props (racks, crates) are drawn by the toon kit, not as plain collision boxes
     for (const b of map.whProps?.boxes ?? []) if (this.owned.has(b)) this.toonOwned.add(b);
+    for (const b of map.occupied?.boxes ?? []) if (this.owned.has(b)) this.toonOwned.add(b); // v1.204.0: drawn by OccupiedView
     this.placeLamps();
     this.build();
     this.finish();

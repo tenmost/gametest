@@ -10,6 +10,7 @@ import { breakableGeo } from '../src/render/toon/BreakableView';
 import { buildConstructionGeo } from '../src/render/construction/ConstructionView';
 import { buildTreeGeo } from '../src/render/vegetation/TreeView';
 import { buildClutterGeo } from '../src/render/clutter/ClutterView';
+import { buildOccupiedGeo } from '../src/render/occupied/OccupiedView';
 import { buildFactoryGeo } from '../src/render/factory/FactoryView';
 import { factorySpec } from '../src/sim/factory';
 import { buildSewerGeo } from '../src/render/sewers/SewerView';
@@ -25,7 +26,7 @@ const whGeo = () => { // main warehouse racks + crates (same kit, plain light)
   return { bufs: k.bufs, faces: k.faces };
 };
 const SRC: [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>][] = [
-  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['trees + street furniture', (q) => buildTreeGeo(map.vegetation, q)], ['clutter + overgrowth', (q) => buildClutterGeo(map.clutter, q)], ['abandoned factory', (q) => buildFactoryGeo(factorySpec(), q)], ['abandoned sewers', (q) => buildSewerGeo(sewerSpec(), q)], ['abandoned freezer', (q) => buildFreezerGeo(freezerSpec(), q)], ['freezer door (shop)', () => buildFreezerDoorGeo()], ['mountain climb', (q) => buildMountainGeo(map.size.d / 2, q)], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
+  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['trees + street furniture', (q) => buildTreeGeo(map.vegetation, q)], ['clutter + overgrowth', (q) => buildClutterGeo(map.clutter, q)], ['occupied territory', (q) => buildOccupiedGeo(map.occupied!, q, [[map.zones.warehouse.min.x, map.zones.warehouse.min.z, map.zones.warehouse.max.x, map.zones.warehouse.max.z, 7]])], ['abandoned factory', (q) => buildFactoryGeo(factorySpec(), q)], ['abandoned sewers', (q) => buildSewerGeo(sewerSpec(), q)], ['abandoned freezer', (q) => buildFreezerGeo(freezerSpec(), q)], ['freezer door (shop)', () => buildFreezerDoorGeo()], ['mountain climb', (q) => buildMountainGeo(map.size.d / 2, q)], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
   ...(['crate', 'barrel'] as const).map((kind) => [`breakable ${kind}`, (q: 0 | 1 | 2) => { const k = breakableGeo({ kind, tone: 'red' }, q); return { bufs: k.bufs, faces: k.faces }; }] as [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>])];
 for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   console.log(`-- ${name}`);
