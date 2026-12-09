@@ -1,6 +1,14 @@
 {
-  "current": "1.239.4",
+  "current": "1.240.0",
   "releases": [
+    {
+      "v": "1.240.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: rifles replace the bows",
+      "new": ["The Arrow Thrower and the Stone Shooter are gone — the AKR-47, ARX-4 and SR-98 rifles take their place.", "Rifle rounds are rare: a few lie around here and there, and enemies carry some. No more free ammo at the start.", "Tower sentries at the military base now have scoped SR-98 sniper rifles.", "Scavengers and most bandits fight with axes now; elites and soldiers carry rifles.", "If you had a bow or stone shooter, it became an AKR-47 of the same rarity, and your arrows and stones became rifle rounds."],
+      "fixed": []
+    },
     {
       "v": "1.239.4",
       "game": "cherry-chase",
