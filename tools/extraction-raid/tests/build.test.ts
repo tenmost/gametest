@@ -203,5 +203,19 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   const car = tryKind('car'); ok(car.ok && car.got > 0 && car.got % 5 === 0, `hammer pulls metal off a car wreck (+${car.got}, ${car.left} left)`);
   const pal = tryKind('pallets'); ok(pal.ok && pal.got > 0 && pal.got % 6 === 0, `hammer pulls planks off pallets (+${pal.got})`);
 }
+
+// ---- v1.213.0: workbench repairs + makes
+{
+  p.status = 'alive'; p.hp = 100;
+  const bench = [...w.build.pieces.values()].find((q) => q.k === 'bench')!;
+  const c = w.build.storageTop(bench); p.pos = { x: c.x, y: BUILD.found, z: c.z - 1.3 };
+  w.addItem(p, 'planks', 20); w.addItem(p, 'metal_sheet', 20);
+  p.inv.equip.armor = { def: 'steel_armor', qty: 1, rarity: 'rare', dur: 5, stats: { durability: 100 } } as any;
+  ok(w.inventoryAction(1, { type: 'benchRepair', bench: bench.id, from: { kind: 'eq', slot: 'armor' } }) && p.inv.equip.armor!.dur === 100, 'workbench repairs worn armour to full');
+  const a0 = w.count(p, 'arrows');
+  ok(w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'arrows' }) && w.count(p, 'arrows') === a0 + 15, 'workbench makes 15 arrows');
+  p.pos = { x: c.x + 20, y: 0, z: c.z };
+  ok(!w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'arrows' }), 'only when standing at the bench');
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

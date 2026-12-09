@@ -67,7 +67,8 @@ export type Interactable =
   | { type: 'container'; id: number; label: string }
   | { type: 'door'; id: number; label: string }
   | { type: 'storage'; id: number; label: string }
-  | { type: 'bed'; id: number; label: string };
+  | { type: 'bed'; id: number; label: string }
+  | { type: 'bench'; id: number; label: string };
 export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
 export interface ArrowState {
   id: number; owner: number; pos: V3; vel: V3; age: number; stuck: boolean; dmg: number; fromEnemy: boolean;
@@ -422,6 +423,8 @@ export class World {
       case 'drop': ok = this.drop(p, a.from); break;
       case 'boxPut': ok = this.build.boxPut(p, a.box, a.from); break;
       case 'boxTake': ok = this.build.boxTake(p, a.box, a.i); break;
+      case 'benchRepair': ok = this.build.benchRepair(p, a.bench, a.from); break;
+      case 'benchMake': ok = this.build.benchMake(p, a.bench, a.recipe); break;
     }
     if (ok) this.fixActiveWeapon(p);
     return ok;
@@ -726,6 +729,7 @@ export class World {
     for (const l of this.loot) consider(l.pos, () => ({ type: 'loot', id: l.id, label: `${ITEMS[l.def].name}${l.qty > 1 ? ` ×${l.qty}` : ''}` }));
     for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
     for (const d of this.build.doors()) consider(this.build.doorPos(d), () => ({ type: 'door', id: d.id, label: d.open ? 'Close the door' : 'Open the door' }));
+    for (const b of this.build.benches()) consider(this.build.storageTop(b), () => ({ type: 'bench', id: b.id, label: 'Use the workbench (repair, make)' }));
     for (const b of this.build.beds()) consider(this.build.storageTop(b), () => ({ type: 'bed', id: b.id, label: b.own?.includes(p.id) ? 'Your sleeping mat (you wake up here)' : 'Sleep here (make it your respawn point)' }));
     for (const b of this.build.storages()) { const c = this.build.storageTop(b); consider(c, () => ({ type: 'storage', id: b.id, label: `Open the ${PIECE_NAME[b.k].toLowerCase()} (${b.items!.filter(Boolean).length}/${b.items!.length})` })); }
     for (const b of this.breakables) if (!b.broken) consider(v3(b.pos.x, b.box.max.y, b.pos.z), () => ({ type: 'breakable', id: b.id,
@@ -740,6 +744,7 @@ export class World {
     if (it.type === 'door') { this.build.toggleDoor(p, it.id); return; }
     if (it.type === 'storage') return; // the client opens the box window (StorageUI)
     if (it.type === 'bed') { this.build.claimBed(p, it.id); return; }
+    if (it.type === 'bench') return; // the client opens the bench window
     if (it.type === 'loot') {
       const i = this.loot.findIndex((l) => l.id === it.id);
       const l = this.loot[i];

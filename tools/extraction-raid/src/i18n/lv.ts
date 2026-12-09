@@ -1137,9 +1137,13 @@ export const LV: Dict = {
   'Tap an item in your backpack to put it in · tap one here to take it out': 'Pieskaries lietai somā, lai ieliktu · pieskaries lietai te, lai izņemtu',
   'Take down {}': 'Nojaukt: {}', '{} planks + {} metal sheets': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')}`,
   '{} planks + {} metal sheets back': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')} atpakaļ`,
+  // v1.213.0: workbench window
+  'Use the workbench (repair, make)': 'Izmantot darbgaldu (labot, taisīt)', 'Repair': 'Labot', 'Make': 'Taisīt', 'Nothing you carry is worn.': 'Nekas no tā, kas tev ir, nav nolietots.',
+  '15 arrows': '15 bultas', '15 stones': '15 akmeņi', 'Nothing to repair': 'Nav ko labot', 'Not enough materials': 'Nepietiek materiālu',
+  'Wood planks: {} · Metal sheets: {} · Bricks: {}': 'Koka dēļi: {} · Metāla loksnes: {} · Ķieģeļi: {}',
   // v1.212.0: salvage
   'Car wreck': 'Auto vraks', 'Truck wreck': 'Kravas auto vraks', 'Pallets': 'Paletes', 'Wooden crate': 'Koka kaste', 'Old drum': 'Veca muca',
-  'Pull apart: {}': 'Izjaukt: {}', '{} left': (n) => `atlicis ${n}`, 'hold click (noisy!)': 'turi klikšķi (skaļi!)', 'hold BUILD (noisy!)': 'turi BŪVĒT (skaļi!)',
+  'Pull apart: {}': 'Izjaukt: {}', 'hold click (noisy!)': 'turi klikšķi (skaļi!)', 'hold BUILD (noisy!)': 'turi BŪVĒT (skaļi!)',
   'Pulling apart… {}%': 'Izjauc… {}%', 'Nothing useful left on it': 'Tur vairs nav nekā noderīga',
   '+{} metal sheets ({})': (n, w) => `+${n} ${pl(n, 'metāla loksne', 'metāla loksnes')} (${w})`, '+{} planks ({})': (n, w) => `+${n} ${pl(n, 'dēlis', 'dēļi')} (${w})`,
   // v1.211.0: sleeping mat

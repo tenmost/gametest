@@ -61,6 +61,15 @@ export const SALVAGE: Record<string, { name: string; uses: number; give: [string
   crate: { name: 'Wooden crate', uses: 2, give: ['planks', 4], time: 2.2 },
   drum: { name: 'Old drum', uses: 1, give: ['metal_sheet', 2], time: 2 },
 };
+/** v1.213.0 WORKBENCH: what it makes (materials come from the backpack + nearby material boxes). */
+export const BENCH_MAKE: { id: string; name: string; give: [string, number]; cost: [string, number][] }[] = [
+  { id: 'arrows', name: '15 arrows', give: ['arrows', 15], cost: [['planks', 3]] },
+  { id: 'stones', name: '15 stones', give: ['stones', 15], cost: [['bricks', 2]] },
+  { id: 'bolas', name: 'Bolas', give: ['bolas', 1], cost: [['planks', 2], ['metal_sheet', 1]] },
+  { id: 'repair_kit', name: 'Repair kit', give: ['repair_kit', 1], cost: [['metal_sheet', 3], ['planks', 2]] },
+];
+/** Repairing worn gear at the workbench: back to full; metal sheets by rarity (common 2 … legendary 6) + 2 planks. */
+export const benchRepairCost = (tier: number): [string, number][] => [['metal_sheet', 2 + tier], ['planks', 2]];
 /** How far salvaging is heard (m). */
 export const SALVAGE_NOISE = 20;
 /** How long a dead player's things stay on the ground on the main map before they rot away (s). */

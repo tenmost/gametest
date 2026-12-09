@@ -1,6 +1,20 @@
 {
-  "current": "1.212.0",
+  "current": "1.213.0",
   "releases": [
+    {
+      "v": "1.213.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: use the workbench",
+      "new": [
+        "🛠️ Press E at your workbench: its window opens next to your backpack. REPAIR worn weapons and armour back to full (metal sheets by rarity + 2 planks), or MAKE 15 arrows (3 planks), 15 stones (2 bricks), a bolas or a repair kit.",
+        "📦 The workbench uses the materials in your backpack and in the material boxes nearby.",
+        "🎨 Planks, metal sheets and bricks have their own little pictures in the backpack now."
+      ],
+      "fixed": [
+        "A Latvian line in the spectator bar was replaced by mistake — it's back."
+      ]
+    },
     {
       "v": "1.212.0",
       "game": "extraction-raid",

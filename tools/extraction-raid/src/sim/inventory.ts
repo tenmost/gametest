@@ -35,7 +35,10 @@ export type InvAction =
   | { type: 'useQuick'; index: number }
   /** v1.210.0 base storage: put a backpack stack into a box / take slot i out of it */
   | { type: 'boxPut'; box: number; from: SlotRef }
-  | { type: 'boxTake'; box: number; i: number };
+  | { type: 'boxTake'; box: number; i: number }
+  /** v1.213.0 workbench: repair worn gear / make arrows, stones, bolas, repair kits */
+  | { type: 'benchRepair'; bench: number; from: SlotRef }
+  | { type: 'benchMake'; bench: number; recipe: string };
 
 /** `size` = open backpack slots (10–20, grows with story tasks); BACKPACK_SIZE is the most a backpack can have. */
 export const newInventory = (size = BACKPACK_SIZE): Inventory => ({

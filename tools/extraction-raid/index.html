@@ -97,6 +97,14 @@
   .box-grid { display: grid; grid-template-columns: repeat(4, var(--s)); gap: 6px; justify-content: start; }
   .box-card h3 .bxc { opacity: .8; font-weight: 700; } .bxh { margin: 8px 0 0; font: 600 12px system-ui, sans-serif; color: #e9dcc2; }
   #inv.boxmode .inv-grid .slot.nofit { opacity: .35; }
+  #inv .bench-card { display: none; } #inv.benchmode .bench-card { display: block; } #inv.benchmode .eq-card { display: none; }
+  .bench-card h4 { margin: 10px 0 6px; font: 900 13px system-ui, sans-serif; color: #e6b660; letter-spacing: .04em; text-transform: uppercase; }
+  .bnHave { font: 700 12px system-ui, sans-serif; color: #e9dcc2; }
+  .bnRow { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; background: rgba(0,0,0,.22); margin-bottom: 5px; }
+  .bnRow .ic { width: 34px; height: 34px; flex: none; } .bnRow .ic svg { width: 100%; height: 100%; }
+  .bnN { flex: 1; font: 800 13px system-ui, sans-serif; color: #fbf0d8; display: flex; flex-direction: column; } .bnN small { font: 600 11px system-ui, sans-serif; color: #d9c7a5; }
+  .bnRow .ib.off { opacity: .45; pointer-events: none; } .bnEmpty { font: 600 12px system-ui, sans-serif; color: #d9c7a5; margin: 0; }
+  .bench-card { max-height: 62vh; overflow: auto; }
   .inv-foot { display: flex; align-items: center; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
   .hpwrap { min-width: 150px; }
   .hplabel { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #9aa4ae; margin-bottom: 4px; }

@@ -43,6 +43,10 @@ export const ITEM_ICONS: Record<string, string> = {
   bolas: svg(`<path d="M24 22 Q19 15 14 10 M24 22 Q33 18 38 13 M24 22 Q25 31 23 39" fill="none" stroke="#d9b77c" stroke-width="2.2" stroke-linecap="round"/>
     <circle cx="24" cy="22" r="2.6" fill="#c9a46a"/>
     ${[[13, 9], [39, 12], [23, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#7b5536" stroke="#4a3020" stroke-width="1.2"/><rect x="${x - 5.5}" y="${y - 1.2}" width="11" height="2.4" fill="#c4462f"/>`).join('')}`),
+  // v1.213.0 building materials
+  planks: svg(`${[0, 1, 2].map((k) => `<rect x="6" y="${12 + k * 9}" width="36" height="7" rx="1.5" fill="${['#e0a25a', '#d49550', '#c98a4c'][k]}" stroke="#5a3a20" stroke-width="1.3"/><path d="M12 ${15.5 + k * 9} H20 M27 ${15.5 + k * 9} H36" stroke="#9a5f2a" stroke-width="1"/>`).join('')}`),
+  metal_sheet: svg(`${[0, 1].map((k) => `<path d="M${6 + k * 4} ${30 - k * 10} L${30 + k * 4} ${24 - k * 10} L${42 - k * 2} ${30 - k * 10} L${18 - k * 2} ${36 - k * 10} Z" fill="${k ? '#9fc7de' : '#7fa9c2'}" stroke="#2f4a5c" stroke-width="1.3"/>`).join('')}<path d="M16 21 L38 15 M14 25 L36 19" stroke="#e8f4fb" stroke-width="1"/>`),
+  bricks: svg(`${[[8, 26], [25, 26], [16, 15]].map(([x, y]) => `<rect x="${x}" y="${y}" width="16" height="9" rx="1.5" fill="#d0654a" stroke="#6a2a1a" stroke-width="1.3"/><path d="M${x + 2} ${y + 2} H${x + 13}" stroke="#ec9a7f" stroke-width="1.2"/>`).join('')}`),
   stones: svg(`<ellipse cx="17" cy="30" rx="8" ry="6" fill="#9a9a92"/><ellipse cx="31" cy="27" rx="7" ry="5.5" fill="#7f7f78"/>
     <ellipse cx="24" cy="19" rx="6.5" ry="5" fill="#a9a9a1"/>`),
   wood_helmet: svg(`<path d="M12 9 h24 l3 30 h-30 z" fill="#c08a4e" stroke="#7a5428" stroke-width="1.5"/>

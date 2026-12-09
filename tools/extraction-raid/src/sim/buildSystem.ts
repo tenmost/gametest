@@ -1,12 +1,13 @@
 // The World's building state (Dec 2026): placed pieces, their collision in the World's box grid, the hammer's target
 // (the same rule on the client = ghost preview and on the host = the real placement), damage, take-down + collapse,
 // doors. Pure simulation: no rendering.
-import { SALVAGE, SALVAGE_NOISE, PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
+import { BENCH_MAKE, benchRepairCost, SALVAGE, SALVAGE_NOISE, PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
   buildable, cellOf, cellX, cellZ, edgeCells, edgeLine, edgeOk, fromWire, hpOf, isEdge, levelY, pieceBoxes, pieceCentre, slotKey, supported, toWire } from './building';
 import type { Box } from './mapData';
 import { V3, forward, segBox, v3 } from './math';
 import type { World, PlayerState } from './World';
 import { ITEMS, type ItemStack } from './items';
+import { durabilityOf } from './armor';
 import * as Inv from './inventory';
 
 /** What the hammer is set to: piece index in PIECES, material 0 wood / 1 metal, extra rotation 0..3. */
@@ -376,7 +377,7 @@ export class BuildSystem {
     return n;
   }
   /** Take materials: backpack first, then the nearby material boxes. */
-  private pay(p: PlayerState, list: [string, number][]) {
+  pay(p: PlayerState, list: [string, number][]) {
     for (const [item, n] of list) if (this.matCount(p, item) < n) return false;
     let boxes = false;
     for (const [item, n] of list) {
@@ -436,6 +437,31 @@ export class BuildSystem {
     pc.open = !pc.open;
     this.setBoxes(pc); this.rev++;
     this.w.pushEvent({ type: 'doorToggled', player: p.id, piece: pc.id, open: !!pc.open });
+  }
+  /** Workbenches (E opens the bench window). */
+  benches() { return [...this.pieces.values()].filter((pc) => pc.k === 'bench'); }
+  /** Standing at this workbench? */
+  atBench(p: PlayerState, id: number) { const pc = this.pieces.get(id); if (!pc || pc.k !== 'bench') return null; const c = pieceCentre(pc); return Math.hypot(c.x - p.pos.x, c.z - p.pos.z) <= 3.2 && Math.abs(c.y - p.pos.y) < 3 ? pc : null; }
+  /** Rarity tier 0..4 of a gear stack (for the repair price). */
+  static tier(st: ItemStack) { return Math.max(0, ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(st.rarity ?? 'common')); }
+  benchRepair(p: PlayerState, id: number, from: Inv.SlotRef) {
+    if (!this.atBench(p, id)) return false;
+    const st = Inv.validRef(from, p.inv) ? Inv.get(p.inv, from) : null, du = st ? durabilityOf(st) : null;
+    if (!st || !du || du.cur >= du.max) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Nothing to repair' }); return false; }
+    const cost = benchRepairCost(BuildSystem.tier(st));
+    if (!this.pay(p, cost)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Not enough materials' }); return false; }
+    st.dur = du.max;
+    this.w.pushEvent({ type: 'repaired', player: p.id, def: st.def } as any);
+    return true;
+  }
+  benchMake(p: PlayerState, id: number, recipe: string) {
+    const r = BENCH_MAKE.find((x) => x.id === recipe);
+    if (!r || !this.atBench(p, id)) return false;
+    if (!this.pay(p, r.cost)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Not enough materials' }); return false; }
+    const got = this.w.addItem(p, r.give[0], r.give[1]);
+    if (got < r.give[1]) this.w.dropItemAt(r.give[0], r.give[1] - got, p.pos);
+    this.w.pushEvent({ type: 'pickup', player: p.id, def: r.give[0], qty: r.give[1] });
+    return true;
   }
   /** Sleeping mats. */
   beds() { return [...this.pieces.values()].filter((pc) => pc.k === 'bed'); }
