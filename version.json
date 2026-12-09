@@ -1,6 +1,17 @@
 {
-  "current": "1.215.0",
+  "current": "1.216.0",
   "releases": [
+    {
+      "v": "1.216.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: first base balance",
+      "new": [
+        "🌙 Raiders come a bit sooner: about 13 minutes for a bare base (so you meet them within a raid), still about 5 minutes when your material boxes are full.",
+        "🎒 Every raider carries building materials, twice as many as normal enemies — beating a wave pays for the repairs."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.215.0",
       "game": "extraction-raid",

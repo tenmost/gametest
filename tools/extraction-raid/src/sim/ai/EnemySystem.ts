@@ -1065,7 +1065,7 @@ export class EnemySystem {
     if (!this.w.map.dungeon) {
       const MD: Partial<Record<string, [string, number, number, number]>> = { scavenger: ['planks', 0.4, 3, 6], bandit: ['metal_sheet', 0.35, 2, 4], elite: ['bricks', 0.35, 3, 6] };
       const md = MD[e.kind];
-      if (md && this.rng.next() < md[1]) items.push({ def: md[0], qty: md[2] + Math.floor(this.rng.next() * (md[3] - md[2] + 1)) });
+      if (md && (e.raider || this.rng.next() < md[1])) items.push({ def: md[0], qty: (md[2] + Math.floor(this.rng.next() * (md[3] - md[2] + 1))) * (e.raider ? 2 : 1) }); // raiders always carry some (double)
     }
     e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
     this.w.noise(e.pos, 12, null);

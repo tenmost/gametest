@@ -9,7 +9,7 @@ import type { EnemyKind } from './ai/enemyConfig';
 
 export const PURGE = {
   /** meter points per second: base + per stored material + per built piece (meter is full at 100) */
-  base: 0.08, perMat: 0.0012, perPiece: 0.003, maxRate: 0.6,
+  base: 0.12, perMat: 0.0012, perPiece: 0.004, maxRate: 0.6,
   /** raiders per wave: base + 1 per `matStep` stored + 1 per `pieceStep` pieces, at most `max` */
   wave: 3, matStep: 80, pieceStep: 25, max: 8,
   /** spawn ring round the base (m) and how far from any player they must appear */
