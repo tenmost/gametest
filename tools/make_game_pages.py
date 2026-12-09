@@ -282,9 +282,41 @@ GAMES['hide-in-the-painting'] = dict(
        ('Why does it say test version?', 'The game is new and still being built. Paintings, points and the look can change.'),
        ('Does it work on phones?', 'Yes. Turn your phone sideways for the biggest painting.')])
 
-ORDER = ['hide-in-the-painting', 'needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+GAMES['moon-ladder-race'] = dict(
+  name='Moon Ladder Race', emoji='🌙',
+  title='Moon Ladder Race (test) — Maths Race to the Moon Online | joyjoy.gg',
+  desc='Moon Ladder Race is a maths race: answer each question to climb your ladder from the grass to the Moon. Right answer = one step up, wrong = one step down. Race a real player online or play solo. Test version.',
+  sub='MATHS RACE TO THE MOON · TEST VERSION',
+  genre=['Educational', 'Puzzle', 'Casual'], modes=['SinglePlayer', 'MultiPlayer'],
+  lead='Moon Ladder Race is a race up a very, very tall ladder — all the way to the <b>Moon</b>. Every maths question you get <b>right</b> moves your climber <b>one step up</b>; every wrong answer moves you <b>one step down</b> (never below the grass). On the way you climb past rooftops and treetops, city buildings and skyscrapers, mountains, through the clouds, above them, into space — and onto the Moon. Race a real player online — you both get exactly the same questions, but each of you answers at your own speed — or play solo and beat your best time. This is an early <b>test version</b>.',
+  rules=['Type the answer on the number pad and press <b>✓</b>. There are no choices to pick from — you work out every answer yourself.',
+         'Right answer = <b>one step up</b>. Wrong answer = <b>one step down</b>, and the right answer is shown for a moment. You can never go below the ground.',
+         'The questions get harder as the race goes on: small sums first, then bigger numbers, times tables, sharing (division with whole-number answers), and finally mixed questions.',
+         'It takes <b>30 steps</b> to reach the Moon. Online, the first player there wins. In Solo, try to get there as fast as you can.'],
+  keys='Tap the number pad, or use the number keys, Backspace and Enter on a keyboard.',
+  modes_cards=[('🌍 Find Online Player', 'A real player, 1 vs 1. Same questions, same order — the fastest climber wins.'),
+               ('🚀 Solo', 'Just you and the ladder. Beat your best time to the Moon.'),
+               ('🔗 Race a friend', 'While you look for a player, send the link to a friend to race them.'),
+               ('🧮 Your own answers', 'No multiple choice — type every answer on the big number pad.')],
+  extra_title='The way up',
+  extra_intro='The higher you climb, the more the world below you changes. Each climber has their own camera, so you really feel the height.',
+  extra_cards=[('🏡 Ground and rooftops', 'Grass, houses and trees — then you look down on the roofs and treetops.'),
+               ('🏙️ City and skyscrapers', 'Colourful city buildings, then tall glass towers with blinking antennas.'),
+               ('⛰️ Mountains and clouds', 'Snowy mountains far away, then you climb right through the clouds.'),
+               ('🌌 Above it all', 'Above the clouds, the deep blue upper atmosphere, the curve of the Earth, the stars of space — and the Moon.')],
+  tips=['A wrong answer costs a step, so take one extra second to check before you press ✓.',
+        'Times tables come after about 12 questions — practise them and you will fly up the middle of the ladder.',
+        'For sharing questions like 56 ÷ 7, think: what times 7 makes 56?',
+        'Keep an eye on the middle bar: it shows how high both climbers are.'],
+  faq=[('Is Moon Ladder Race free?', 'Yes, it is free in your browser with no download and no account.'),
+       ('Can the other player see my questions?', 'No. You both get the same questions in the same order, but you only see your own screen. You can see how high the other climber is.'),
+       ('Who checks the answers online?', 'Our server makes the questions and checks every answer, so nobody can cheat their way up the ladder.'),
+       ('Does it work on phones?', 'Yes — it is made for phones held upright, and works on tablets and computers too.'),
+       ('Why does it say test version?', 'The game is new and still being built. Questions, the look and the rules can still change.')])
+
+ORDER = ['moon-ladder-race', 'hide-in-the-painting', 'needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'hide-in-the-painting': 'Hide in a painting — 10 taps to find you. Test version.', 'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'moon-ladder-race': 'Answer maths questions, climb to the Moon. Test version.', 'hide-in-the-painting': 'Hide in a painting — 10 taps to find you. Test version.', 'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -298,11 +330,12 @@ AD_SLOTS = {'side': '', 'bottom': ''}
 LOGO = {'fallscar': '/fallscar/logo-s.webp?v=3'}  # game logos shown at the top of About (v1.177.2)
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'fallscar': '/fallscar/og-image.jpg?v=2',
       'hide-in-the-painting': '/hide-in-the-painting/og-image.jpg?v=2',
+      'moon-ladder-race': '/moon-ladder-race/og-image.jpg?v=1',
       **{g: f'/{g}/og-image.jpg?v=1' for g in ['needle-drop','four-in-a-row','sea-battle','dragon-blaze','stunt-bike']}}
 MINW = {'rps-rivals': 900}
-NOINDEX = {'fallscar', 'needle-drop', 'hide-in-the-painting'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'hide-in-the-painting': '🙈', 'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'hide-in-the-painting': 'Puzzle · hide and seek · online · test version', 'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
+NOINDEX = {'fallscar', 'needle-drop', 'hide-in-the-painting', 'moon-ladder-race'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
+ICON = {'moon-ladder-race': '🌙', 'hide-in-the-painting': '🙈', 'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'moon-ladder-race': 'Maths · race · online · test version', 'hide-in-the-painting': 'Puzzle · hide and seek · online · test version', 'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 

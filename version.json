@@ -1,6 +1,19 @@
 {
-  "current": "1.201.1",
+  "current": "1.202.0",
   "releases": [
+    {
+      "v": "1.202.0",
+      "game": "moon-ladder-race",
+      "date": "2026-12-09",
+      "title": "New game: Moon Ladder Race (test)",
+      "new": [
+        "🌙 Moon Ladder Race: answer maths questions to climb a ladder all the way to the Moon. Right answer = one step up, wrong answer = one step down.",
+        "🌍 Find Online Player: race a real player 1 vs 1 — you both get the same questions in the same order. Or race a friend with a link.",
+        "🚀 Solo: get to the Moon as fast as you can and beat your best time.",
+        "The world changes as you climb: houses, rooftops, city, skyscrapers, mountains, clouds, space — and the Moon."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.201.1",
       "game": "extraction-raid",
