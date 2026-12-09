@@ -73,7 +73,7 @@ export type SimEvent =
   | { type: 'buildHit'; piece: number; hp: number; max: number; by: number; fix?: boolean }
   | { type: 'knock'; player: number; x: number; y: number; z: number }
   | { type: 'bedSet'; player: number; piece: number }
-  | { type: 'purge'; count: number; x: number; z: number; wave: number }
+  | { type: 'purge'; count: number; x: number; z: number; wave: number; level: number }
   | { type: 'salvaged'; player: number; kind: string; item: string; qty: number; left: number }
   | { type: 'lockOpened'; player: number; place: string }
   | { type: 'purgeHeld' }

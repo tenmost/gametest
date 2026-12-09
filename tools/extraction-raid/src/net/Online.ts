@@ -441,6 +441,7 @@ function cleanCmd(c: any): InputCmd | null {
 }
 
 export class HostSession implements Session {
+  away = false;
   readonly world: World;
   readonly localId = 1;
   readonly names = new Map<number, string>();
@@ -448,7 +449,7 @@ export class HostSession implements Session {
   private acc = 0;
   private local: SimEvent[] = [];
   private out: SimEvent[] = [];
-  private cmds = new Map<number, { c: InputCmd; at: number; n: number }>();
+  private cmds = new Map<number, { c: InputCmd; at: number; n: number; aw: boolean }>();
   private keys = new Map<string, number>(); // presence key -> player id
   private sentInv = new Map<number, string>();
   private sentLoot = new Map<number, string>(); private sentCont = ''; private sentBrk = ''; private sentBuild = -1; private sentLocks = '';
@@ -525,7 +526,7 @@ export class HostSession implements Session {
     this.gone.delete(id);
     if (m.t === 'in') {
       const c = cleanCmd(m.c), n = Math.round(+m.n || 0), old = this.cmds.get(id);
-      if (c && (!old || n > old.n || n < old.n - 100000)) this.cmds.set(id, { c, at: performance.now(), n }); // newest only (unordered channel)
+      if (c && (!old || n > old.n || n < old.n - 100000)) this.cmds.set(id, { c, at: performance.now(), n, aw: !!m.aw }); // newest only (unordered channel)
     } else if (m.t === 'inv' && m.a && typeof m.a === 'object') {
       const n = (this.invN.get(id) ?? 0) + 1; this.invN.set(id, n);
       if (n <= 15) this.world.inventoryAction(id, m.a as InvAction); // max 15 bag actions a second
@@ -539,8 +540,16 @@ export class HostSession implements Session {
     }
   }
 
+  /** v1.243.0: is anybody really playing on this map? (me, or a connected friend who isn't paused / in a hidden tab) */
+  someoneHere(now = performance.now()) {
+    if (!this.away) return true;
+    for (const [id, x] of this.cmds) if (!x.aw && now - x.at < 3000 && !this.gone.has(id) && this.world.players.get(id)?.status === 'alive') return true;
+    return false;
+  }
+
   update(dt: number, sample: () => InputCmd, consumed: () => void) {
-    this.acc += Math.min(dt, 0.1);
+    const here = this.someoneHere();
+    if (here) this.acc += Math.min(dt, 0.1); // nobody here: the world stands still (messages + snapshots go on)
     let steps = 0;
     const now = performance.now();
     if ((this.invT += dt) >= 1) { this.invT = 0; this.invN.clear(); }
@@ -642,7 +651,7 @@ export class HostSession implements Session {
 function snapEnemy(e: any): ESnap {
   const a = e.attack, ai = a ? e.attacks.indexOf(a.def) : -1;
   return {
-    ...(e.raider ? { rk: e.kind } : {}), ...(e.scaled ? { mh: e.maxHp } : {}), id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
+    ...(e.raider ? { rk: e.kind } : {}), ...(e.scaled || e.raider ? { mh: e.maxHp } : {}), id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
     en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, ...((e.tangleT ?? 0) > 0 ? { tl: r2(e.tangleT!) } : {}), at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
   };
 }
@@ -671,6 +680,7 @@ function sampleAt(a: Smp[] | undefined, t: number): Smp | null {
 }
 
 export class GuestSession implements Session {
+  away = false;
   readonly world: World;
   readonly localId: number;
   readonly names = new Map<number, string>();
@@ -759,7 +769,7 @@ export class GuestSession implements Session {
       if (this.pressedSince) { this.tapHold |= this.pressedSince; this.pressedSince = 0; this.tapLeft = 3; }
       const c = { ...this.lastCmd, buttons: this.lastCmd.buttons | this.tapHold, own: { p: vv(me.pos), v: vv(me.vel), c: me.crouch ? 1 : 0, g: me.grounded ? 1 : 0 } as InputCmd['own'] };
       if (this.tapLeft > 0 && --this.tapLeft === 0) this.tapHold = 0;
-      this.toHost({ t: 'in', id: this.localId, n: ++this.inN, c }, true);
+      this.toHost({ t: 'in', id: this.localId, n: ++this.inN, c, ...(this.away ? { aw: 1 } : {}) }, true);
     }
     if (!this.joined && !this.deferJoin && (this.joinT += dt) > 1.5) { this.joinT = 0; this.sendJoin(); }
     // Everyone else: drawn between the two snapshots around (newest host time − a small delay).

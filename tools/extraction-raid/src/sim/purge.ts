@@ -9,9 +9,21 @@ import type { EnemyKind } from './ai/enemyConfig';
 
 export const PURGE = {
   /** meter points per second: base + per stored material + per built piece (meter is full at 100) */
-  base: 0.12, perMat: 0.0012, perPiece: 0.004, maxRate: 0.6,
-  /** raiders per wave: base + 1 per `matStep` stored + 1 per `pieceStep` pieces, at most `max` */
-  wave: 3, matStep: 80, pieceStep: 25, max: 8,
+  base: 0.12, perMat: 0.0012, perPiece: 0.004, /** v1.243.0: never sooner than ~5 min (big bases get HARDER raids instead) */ maxRate: 0.33,
+  /** raiders in the smallest raid */
+  wave: 3,
+  /** v1.243.0 RAID LEVELS (Dainis: "the bigger the base, the bigger the purge — make levels"): base size = built pieces +
+   *  stored materials / `matPer`; the level is the last row whose `size` is reached. n = raiders, bandits / elites among
+   *  them (the rest are scavengers), hp = health multiplier. */
+  matPer: 10,
+  levels: [
+    { size: 0, n: 3, bandits: 1, elites: 0, hp: 1 },
+    { size: 20, n: 4, bandits: 2, elites: 0, hp: 1 },
+    { size: 45, n: 5, bandits: 2, elites: 1, hp: 1.1 },
+    { size: 80, n: 6, bandits: 3, elites: 1, hp: 1.2 },
+    { size: 125, n: 8, bandits: 4, elites: 2, hp: 1.35 },
+    { size: 180, n: 10, bandits: 5, elites: 3, hp: 1.5 },
+  ],
   /** spawn ring round the base (m) and how far from any player they must appear */
   ringMin: 30, ringMax: 44, clearOfPlayers: 22,
   /** no new meter while a wave is still alive (they must be beaten first) */
@@ -57,6 +69,12 @@ export class PurgeSystem {
     const P = PURGE;
     return Math.min(P.maxRate, P.base + this.stored() * P.perMat + this.w.build.pieces.size * P.perPiece);
   }
+  /** Base size that decides the raid level. */
+  size() { return this.base() ? this.w.build.pieces.size + this.stored() / PURGE.matPer : 0; }
+  /** Raid level 1..levels.length (also right on online guests: it only needs the built pieces). */
+  level() { const s = this.size(); let l = 1; PURGE.levels.forEach((x, i) => { if (s >= x.size) l = i + 1; }); return l; }
+  /** Raiders still alive (online guests have no `raiders` set: counted from the enemies). */
+  alive() { let n = 0; for (const e of this.w.ai.enemies) if (e.raider && e.state !== 'dead') n++; return n; }
   /** Seconds until the next wave at the current rate (null = no base / wave still on). */
   eta() { const r = this.rate(); return r > 0 && !this.raiders.size ? (100 - this.meter) / r : null; }
 
@@ -67,6 +85,7 @@ export class PurgeSystem {
     if (had && !this.raiders.size && [...this.w.players.values()].some((p) => p.status === 'alive')) this.w.pushEvent({ type: 'purgeHeld' }); // v1.219.0
     if (this.raiders.size) this.unstick(dt);
     if (PURGE.holdWhileAlive && this.raiders.size) return;
+    if (![...this.w.players.values()].some((p) => p.status === 'alive')) return; // v1.243.0: nobody on the map (all in a dungeon / gone) = no raid
     const r = this.rate();
     if (r <= 0) return;
     this.meter = Math.min(100, this.meter + r * dt);
@@ -110,10 +129,10 @@ export class PurgeSystem {
     const b = this.base();
     if (!b) return;
     this.meter = 0; this.waves++;
-    const P = PURGE, pieces = this.w.build.pieces.size;
-    const n = Math.min(P.max, P.wave + Math.floor(this.stored() / P.matStep) + Math.floor(pieces / P.pieceStep) + Math.floor(this.waves / 3));
+    const P = PURGE, level = this.level(), L = P.levels[level - 1];
     const kinds: EnemyKind[] = [];
-    for (let i = 0; i < n; i++) kinds.push(i === n - 1 && n >= 6 ? 'elite' : i % 3 === 2 ? 'bandit' : 'scavenger');
+    for (let i = 0; i < L.n; i++) kinds.push(i < L.elites ? 'elite' : i < L.elites + L.bandits ? 'bandit' : 'scavenger');
+    const send = (k: number, at: V3) => { const e = this.w.ai.spawnRaider(kinds[k], at); e.hp = e.maxHp = Math.round(e.maxHp * L.hp); this.raiders.add(e.id); made++; };
     const alive = [...this.w.players.values()].filter((p) => p.status === 'alive');
     const nav = this.w.ai.nav;
     let made = 0;
@@ -127,8 +146,7 @@ export class PurgeSystem {
           if (Math.abs(at.x) > hw || Math.abs(at.z) > hd) continue;
           if (!nav.walkableAt(at.x, at.z) || !nav.connected(at, goal)) continue;
           if (alive.some((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < clear)) continue;
-          const e = this.w.ai.spawnRaider(kinds[k], at);
-          this.raiders.add(e.id); made++;
+          send(k, at);
           break;
         }
       }
@@ -143,13 +161,12 @@ export class PurgeSystem {
         if (!at || !nav.connected(at, goal)) continue;
         if (alive.some((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < 25)) continue;
         for (let k = made; k < kinds.length && made < kinds.length; k++) {
-          const e = this.w.ai.spawnRaider(kinds[k], v3(at.x + (k % 3) * 1.2, 0, at.z + Math.floor(k / 3) * 1.2));
-          this.raiders.add(e.id); made++;
+          send(k, v3(at.x + (k % 3) * 1.2, 0, at.z + Math.floor(k / 3) * 1.2));
         }
       }
     }
     if (!made) { console.warn('[purge] no spot for raiders round', b); this.meter = 85; this.waves--; return; } // v1.221.2: nowhere to send them from right now: try again soon, no false alarm
-    this.w.pushEvent({ type: 'purge', count: made, x: b.x, z: b.z, wave: this.waves });
+    this.w.pushEvent({ type: 'purge', count: made, x: b.x, z: b.z, wave: this.waves, level });
   }
 }
 void BUILD;

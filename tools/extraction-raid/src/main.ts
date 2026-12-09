@@ -455,6 +455,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const tickParked = (dt: number) => {
     const ps = parked?.session;
     if (!ps || ps instanceof LocalSession) return; // offline: the district simply waits for you
+    ps.away = true; // v1.243.0: I'm in the dungeon; if nobody is left up here the district waits
     ps.update(dt, () => input.buildCmd(), () => {});
     ps.drainEvents();
   };
@@ -976,6 +977,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     campWhy.textContent = why ? tr(why.replace("can't leave", "can't save")) : '';
     if (!why) { exitEntry = entry; start.style.display = 'none'; playing = true; }
   });
+  /** v1.243.0 (Dainis: "make sure no one is raided offline"): on the Paused screen or in a hidden tab I'm not playing. Before,
+   *  the raid meter and the raiders went on behind 'Paused' and in a co-op world's hidden tab. Dungeons are timed: never paused. */
+  const isAway = () => !!world && !world.map.dungeon && !raidOver && me?.status === 'alive' && (!playing || document.visibilityState === 'hidden');
   const pause = () => {
     if (raidOver) return;
     playing = false; input.reset();
@@ -1089,8 +1093,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     wk.onmessage = () => {
       const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now;
       if (document.visibilityState !== 'hidden') return;
-      if (phase === 'play' && session instanceof HostSession) session.update(dt, () => input.buildCmd(), () => input.consumed());
-      else if (bgHost) tickBg(dt);
+      if (phase === 'play' && session instanceof HostSession) { session.away = isAway(); session.update(dt, () => input.buildCmd(), () => input.consumed()); } else if (bgHost) tickBg(dt);
       if (bgDg) tickBgDg(dt);
       if (parked) tickParked(dt);
     };
@@ -1337,6 +1340,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   /** The host's old raid for friends still inside it (lobby open): simulate + send snapshots, nothing drawn or heard. */
   const tickBg = (dt: number) => {
     const h = bgHost!;
+    h.away = true; // v1.243.0: only friends who are really there keep it going
     h.update(dt, () => input.buildCmd(), () => {}); // the host isn't in that raid any more: its input is ignored, taps aren't used up
     h.drainEvents();
     if (h.guestsInRaid() === 0) { h.dispose(); bgHost = null; if (!bgDg) { room.setBusy(false); if (room.connected) room.leave(); } }
@@ -1375,6 +1379,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     // Keep the requested weapon slot in step with the server (e.g. after dropping the weapon in hand).
     if (input.weapon === 3 && (world.map.dungeon || !alive)) input.toggleHammer(); // no building in dungeons
     if (input.weapon !== 3 && !world.weaponIn(me, input.weapon)) input.weapon = me.active === 3 ? 2 : me.active;
+    session!.away = isAway();
     const alpha = session!.update(dt, () => input.buildCmd(), () => input.consumed());
 
     for (const e of session!.drainEvents()) {
@@ -1459,7 +1464,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'containerOpened') hud.message(e.count ? `Found ${e.count} item${e.count > 1 ? 's' : ''}` : 'Empty', 1.0);
       else if (e.type === 'spawned' && world.map.dungeon) { /* the dungeon's own message is shown after loading */ }
       else if (e.type === 'spawned') hud.message('Gather materials, build a base, survive. Esc → Save & exit keeps everything for next time', 5);
-      else if (e.type === 'purge') hud.message(`🌙 RAIDERS ARE COMING! ${e.count} of them, from all sides — defend your base!`, 5);
+      else if (e.type === 'purge') hud.message(`🌙 LEVEL ${e.level} RAID! ${e.count} raiders are coming from all sides — defend your base!`, 5);
       else if (e.type === 'buildHit' && !e.fix && world.ai.byId(e.by) && performance.now() - baseWarn > 8000) { baseWarn = performance.now(); hud.message('⚠️ Enemies are smashing your base!', 2.5); }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
       else if (e.type === 'respawned' && e.player === session!.localId) { newLife(); }
@@ -1591,9 +1596,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         pb.classList.toggle('on', on);
         if (on) {
           const eta = (100 - world.purge.meter) / r, mm = Math.floor(eta / 60), ss = Math.floor(eta % 60);
-          const busy = world.purge.raiders.size > 0;
-          (pb.querySelector('.pgT') as HTMLElement).textContent = busy ? 'Raiders attacking!' : `Raiders in ~${mm}:${String(ss).padStart(2, '0')}`;
-          (pb.querySelector('.pgB i') as HTMLElement).style.width = `${Math.min(100, world.purge.meter)}%`;
+          const left = world.purge.alive(), busy = left > 0;
+          const put = (q: string, t: string) => { const el = pb.querySelector(q) as HTMLElement; if (el.dataset.v !== t) { el.dataset.v = t; el.textContent = t; } };
+          put('.pgL', `Raid Lv ${world.purge.level()}`);
+          put('.pgT', busy ? `⚔️ ${left}` : `${mm}:${String(ss).padStart(2, '0')}`);
           pb.classList.toggle('hot', busy || world.purge.meter > 85);
         }
       }
@@ -1635,7 +1641,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.update(dt);
     // Task objectives reached in this raid (provisional until extraction).
     if (tracker && alive) {
-      tracker.facts.hp = Math.round(me.hp); tracker.tick(dt);
+      tracker.facts.hp = Math.round(me.hp); if (!session!.away) tracker.tick(dt);
       // v1.224.0: "bring it to your base" = standing near one of your foundations
       if (!world.map.dungeon && (homeT -= dt) <= 0) {
         homeT = 1;

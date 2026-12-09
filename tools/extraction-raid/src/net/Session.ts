@@ -8,6 +8,9 @@ import type { InvAction, Inventory } from '../sim/inventory';
 import { World } from '../sim/World';
 
 export interface Session {
+  /** v1.243.0: this player is not playing right now (Paused screen / hidden tab / in a dungeon / left). When EVERYBODY is
+   *  away the main map stands still, so no base is raided while nobody plays. Set by main.ts before update(). */
+  away: boolean;
   readonly world: World;
   readonly localId: number;
   /** Advance time; pulls the latest local input for each fixed tick. Returns interpolation alpha. */
@@ -28,6 +31,7 @@ export interface Session {
 export class LocalSession implements Session {
   readonly world: World;
   readonly localId = 1;
+  away = false;
   private acc = 0;
 
   /** Offline raid: random free spawn, optional gear carried over from the last raid. */
@@ -37,6 +41,7 @@ export class LocalSession implements Session {
   }
 
   update(dt: number, sample: () => InputCmd, consumed: () => void) {
+    if (this.away) return this.acc / SIM_DT;
     this.acc += Math.min(dt, 0.1);
     let steps = 0;
     while (this.acc >= SIM_DT && steps < 6) {

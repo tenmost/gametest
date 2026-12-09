@@ -1,6 +1,20 @@
 {
-  "current": "1.242.2",
+  "current": "1.243.0",
   "releases": [
+    {
+      "v": "1.243.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: raid levels",
+      "new": [
+        "Raids now have levels 1 to 6: the bigger your base and the more you store, the more raiders come and the tougher they are.",
+        "The raid timer is now a small box next to your health, with the raid level. During a raid it shows how many raiders are left.",
+        "Big bases get harder raids, but never more often than about every 5 minutes."
+      ],
+      "fixed": [
+        "Your base can't be raided while nobody is playing: the world stands still on the Paused screen and when the game is in a hidden tab. If a friend is still playing in your world, it keeps going."
+      ]
+    },
     {
       "v": "1.242.2",
       "game": "cherry-chase",
