@@ -1,6 +1,21 @@
 {
-  "current": "1.219.0",
+  "current": "1.220.0",
   "releases": [
+    {
+      "v": "1.220.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "No more stash: backpacks you find",
+      "new": [
+        "The stash is gone and the camp is simpler: pick Solo or Online, see what you carry, and start the raid.",
+        "What you carry out stays in your backpack for the next raid. If you die you start over with an axe, a small bag and two bandages.",
+        "Backpacks you find decide how much you carry: the starter bag has 6 slots, a hiking backpack 12 and a military rucksack 20. Put one on from your bag in a raid.",
+        "The district is now full of building materials instead of weapons. Weapons and armour come from the hidden dungeons and the bosses, and the dungeons hide the biggest backpacks.",
+        "Finished tasks pay out by themselves — no Claim buttons. Reward crates and items wait in your Supplies in the camp: tap one to take it into your bag.",
+        "Old stash items are in your Supplies too, so nothing is lost."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.219.0",
       "game": "extraction-raid",

@@ -42,6 +42,8 @@ export interface ItemDef {
   use?: 'bandage' | 'bolas' | 'repair';
   quick?: boolean; // can be assigned to the hotbar
   fixed?: boolean; // cannot be moved or dropped (starter backpack until backpack upgrades exist)
+  /** v1.220.0 backpacks: how many backpack slots this bag gives. */
+  bag?: number;
   // Kept for a possible later grid inventory with multi-cell items; Stage B uses 1 slot per item.
   w: number; h: number;
   rarity: Rarity;
@@ -127,7 +129,14 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Old valuable from an earlier version. It has no use and is not kept after a raid.' }),
   backpack_basic: def({ id: 'backpack_basic', name: 'Basic backpack', short: 'BAG', category: 'backpack', maxStack: 1, color: '#6b7a4a', shape: 'box',
     equip: ['backpack'], fixed: true, w: 3, h: 3,
-    description: 'Starter backpack with 20 slots. Bigger backpacks will come later.' }),
+    bag: 6, description: 'A small starter bag: 6 slots. Find bigger backpacks in raids — the biggest ones in the dungeons.' }),
+  // v1.220.0 bigger backpacks you find (never fixed: swap them like any gear; a dropped one lies on the floor)
+  backpack_hiking: def({ id: 'backpack_hiking', name: 'Hiking backpack', short: 'HIK', category: 'backpack', maxStack: 1, color: '#3f8fb5', shape: 'box',
+    equip: ['backpack'], w: 3, h: 3, rarity: 'rare', bag: 12,
+    description: 'A sturdy hiking pack: 12 slots. Found in crates around the district and in the dungeons.' }),
+  backpack_military: def({ id: 'backpack_military', name: 'Military rucksack', short: 'RUC', category: 'backpack', maxStack: 1, color: '#5d6b3a', shape: 'box',
+    equip: ['backpack'], w: 3, h: 3, rarity: 'epic', bag: 20,
+    description: 'A big army rucksack: 20 slots. Only the dungeons hide these.' }),
   // ---- Armour (light / medium / heavy). Protection = share of damage absorbed while durability lasts.
   hardhat: def({ id: 'hardhat', name: 'Hard hat', short: 'HAT', category: 'helmet', maxStack: 1, color: '#f2b705', shape: 'box',
     equip: ['helmet'], w: 2, h: 2, armor: { zone: 'head', protection: 0.2, durability: 40, cls: 'light' },

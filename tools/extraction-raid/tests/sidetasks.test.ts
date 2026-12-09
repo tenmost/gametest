@@ -1,3 +1,4 @@
+import { ECON } from '../src/meta/economy'; ECON.noStash = false; // the old stash path (v1.220.0 switched it off in the game)
 // v1.196.0: task lines, side objectives, streaks, courier items, loot mix, repair kits.
 import { claimTask, lobbyAction, newProfile, settleRaid, startRaid, type Profile } from '../src/meta/economy';
 import { LINES, SIDE, TASKS, QUEST_ITEMS, activeIn, activeTasks, applyRaid, applyLobby, failRaid, killMatches, levelInfo, newTaskState, questSpawns, type RaidFacts } from '../src/meta/tasks';

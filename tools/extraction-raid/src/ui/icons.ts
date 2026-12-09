@@ -145,6 +145,16 @@ export const ITEM_ICONS: Record<string, string> = {
   backpack_basic: svg(`<rect x="11" y="12" width="26" height="31" rx="7" fill="#6b7a4a" stroke="#4a5533" stroke-width="1.5"/>
     <path d="M18 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="#4a5533" stroke-width="2.5"/>
     <rect x="15" y="27" width="18" height="11" rx="3" fill="#57653b"/>`),
+  // v1.220.0 bigger backpacks you find
+  backpack_hiking: svg(`<rect x="9" y="9" width="30" height="35" rx="8" fill="#3f8fb5" stroke="#21516a" stroke-width="1.5"/>
+    <path d="M17 9 V6 a7 5 0 0 1 14 0 V9" fill="none" stroke="#21516a" stroke-width="2.5"/>
+    <rect x="13" y="25" width="22" height="13" rx="3" fill="#2f6f8f"/><path d="M9 20 H39" stroke="#e9dcc2" stroke-width="2"/>`),
+  backpack_military: svg(`<rect x="6" y="8" width="36" height="37" rx="7" fill="#5d6b3a" stroke="#38421f" stroke-width="1.5"/>
+    <path d="M16 8 V5 a8 5 0 0 1 16 0 V8" fill="none" stroke="#38421f" stroke-width="2.5"/>
+    <rect x="9" y="26" width="13" height="14" rx="3" fill="#4b582d"/><rect x="26" y="26" width="13" height="14" rx="3" fill="#4b582d"/><rect x="12" y="13" width="24" height="9" rx="2" fill="#4b582d"/>`),
+  // v1.219.0 permanent tools (not items, shown in the camp's tool slots)
+  crowbar: svg(`<path d="M12 40 L34 10 Q38 6 40 10 L38 12" fill="none" stroke="#2a1c10" stroke-width="7" stroke-linecap="round"/><path d="M12 40 L34 10 Q38 6 40 10 L38 12" fill="none" stroke="#5aa7c8" stroke-width="4" stroke-linecap="round"/><path d="M10 38 L7 44" stroke="#2a1c10" stroke-width="5" stroke-linecap="round"/>`),
+  metal_cutter: svg(`<path d="M10 42 L22 22 M38 42 L26 22" stroke="#2a1c10" stroke-width="7" stroke-linecap="round"/><path d="M10 42 L22 22 M38 42 L26 22" stroke="#d9783a" stroke-width="4" stroke-linecap="round"/><path d="M22 22 L19 6 L25 18 M26 22 L29 6 L23 18" fill="#b9c6d2" stroke="#2a1c10" stroke-width="1.5"/><circle cx="24" cy="21" r="3" fill="#8fa3b5" stroke="#2a1c10" stroke-width="1.5"/>`),
 };
 
 /** Reward crate icon: painted wooden crate with a coloured band + star. */

@@ -1,3 +1,4 @@
+import { ECON } from '../src/meta/economy'; ECON.noStash = false; // the old stash path (v1.220.0 switched it off in the game)
 import { newProfile, startRaid, settleRaid, lobbyAction, ownedUnits, addInstanceToStash, stripCurrency, stashOver, isCommonGear, scrapCount, type Profile } from '../src/meta/economy';
 import { newStack } from '../src/sim/items';
 import { ECONOMY } from '../src/sim/config';

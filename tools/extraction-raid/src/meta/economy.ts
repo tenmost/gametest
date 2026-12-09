@@ -3,7 +3,9 @@
 // later a server runs the same functions and the client only sends requests (server-authoritative).
 import { ECONOMY } from '../sim/config';
 import type { HudLayout } from '../ui/hudLayout';
-import { EQUIP_SLOTS, type Inventory, newInventory } from '../sim/inventory';
+import { EQUIP_SLOTS, type Inventory, newInventory, bagOf, bagSize } from '../sim/inventory';
+/** v1.220.0 (Dainis): no stash any more — what you carry out stays in your backpack; the lobby is just Solo / Co-op. */
+export const ECON = { noStash: true };
 import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
 import { rollItem } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
@@ -76,7 +78,7 @@ export function fitProfile(p: Profile): Profile {
   if (!p.tasks) p.tasks = newTaskState();
   p.tasks.stashBonus = stashSizeOf(p.tasks) - STASH_START;
   if (Array.isArray(p.stash)) p.stash = fitSlots(p.stash, stashSizeOf(p.tasks));
-  if (p.loadout && Array.isArray(p.loadout.backpack)) p.loadout.backpack = fitSlots(p.loadout.backpack, packSizeOf(p.tasks));
+  if (p.loadout && Array.isArray(p.loadout.backpack)) p.loadout.backpack = fitSlots(p.loadout.backpack, bagSize(p.loadout)); // v1.220.0: the bag you wear
   return p;
 }
 
@@ -102,7 +104,7 @@ export function stripCurrency(p: any): Profile {
 const fail = (p: Profile, error: string) => ({ ok: false as const, profile: p, error });
 
 export function newProfile(): Profile {
-  const loadout = newInventory(PACK_START);
+  const loadout = newInventory(bagOf('backpack_basic'));
   loadout.equip.melee = rollItem('axe', 'common'); // starter axe with its own Common stats
   loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
   const p: Profile = {
@@ -111,7 +113,7 @@ export function newProfile(): Profile {
     settings: { sensitivity: 1, showFps: true, graphics: 'auto' }, activeRaid: null, settled: [], gifts: ['bandage1'],
   };
   p.loadout.quick[0] = 'bandage';
-  for (const [def, qty] of ECONOMY.starterStash) addToStash(p.stash, def, qty);
+  for (const [def, qty] of ECONOMY.starterStash) { if (ECON.noStash) addStack(p.loadout, { def, qty }); else addToStash(p.stash, def, qty); }
   return p;
 }
 
@@ -192,7 +194,9 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     for (const s of EQUIP_SLOTS) inv.equip[s] = keep(inv.equip[s]);
     // 2. Equipment stays equipped; backpack contents go to the stash (what doesn't fit stays in the backpack).
     for (const s of EQUIP_SLOTS) { const st = inv.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.kept.push({ ...st }); }
-    inv.backpack = inv.backpack.map((st) => {
+    // v1.220.0 NO STASH: what you carry out stays in your backpack for the next raid
+    if (ECON.noStash) for (const st of inv.backpack) if (st) receipt.kept.push({ ...st });
+    if (!ECON.noStash) inv.backpack = inv.backpack.map((st) => {
       if (!st) return null;
       // v1.193.0: a storage box that takes this kind of item gets it first, the rest goes to free stash slots
       const inBox = putInBoxes(p.stash, st);
@@ -213,9 +217,10 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     for (const s of EQUIP_SLOTS) { const st = lost.equip[s]; if (st && !ITEMS[st.def].fixed) receipt.lost.push({ ...st }); }
     for (const st of lost.backpack) if (st) receipt.lost.push({ ...st });
     const quick = p.loadout.quick;
-    p.loadout = newInventory(packSizeOf(p.tasks ?? newTaskState()));
+    p.loadout = newInventory(bagOf('backpack_basic'));
     p.loadout.equip.backpack = { def: 'backpack_basic', qty: 1 };
     p.loadout.quick = quick; // hotbar assignments are preferences, not items
+    if (ECON.noStash) { addStack(p.loadout, { def: 'bandage', qty: 2 }); p.loadout.equip.melee = rollItem(ECONOMY.freeMelee, 'common'); } // v1.220.0: you start over with the axe, the starter bag and 2 bandages
     if (r.outcome === 'dead') p.stats.died++; else p.stats.mia++;
     p.tasks = failRaid(p.tasks ?? newTaskState()); // the extraction streak starts again
   }
@@ -481,9 +486,61 @@ export function claimTask(prev: Profile, id: string) {
   for (const r of t.reward.recipes ?? []) if (!(p.unlocks ??= []).includes(`recipe:${r}`)) p.unlocks.push(`recipe:${r}`); // v1.219.0
   fitProfile(p); // new stash / backpack slots open first
   for (const c of t.reward.crates ?? []) {
-    if (!addToStash(p.stash, c, 1)) return fail(prev, `Make room in your stash first: the ${ITEMS[c].name} needs a free slot`);
+    if (!addToStash(p.stash, c, 1)) {
+      if (!ECON.noStash) return fail(prev, `Make room in your stash first: the ${ITEMS[c].name} needs a free slot`);
+      p.stash.push(newStack(c, 1)); // v1.220.0: the supplies list just grows
+    }
   }
   return { ok: true as const, profile: p };
+}
+/** v1.220.0: no Claim buttons any more — every finished task pays out by itself (recipes, crates → supplies). */
+export function autoClaim(prev: Profile): Profile {
+  if (prev.activeRaid) return prev;
+  let p = prev;
+  for (let guard = 0; guard < 50; guard++) {
+    const c = claimable(p.tasks ?? newTaskState())[0];
+    if (!c) break;
+    const r = claimTask(p, c.id);
+    if (!r.ok) break;
+    p = r.profile;
+  }
+  return p;
+}
+/** v1.220.0 SUPPLIES (what used to be the stash): take one thing into your backpack. A reward crate opens straight
+ *  into the backpack; refused (kept) when it doesn't fit. */
+export function takeSupply(prev: Profile, i: number, rng?: { next(): number }) {
+  if (prev.activeRaid) return fail(prev, 'Your gear is in a raid');
+  const st = prev.stash[i];
+  if (!Number.isInteger(i) || !st) return fail(prev, 'Nothing there');
+  const p = clone(prev);
+  const free = () => p.loadout.backpack.filter((x) => !x).length;
+  if (isCrate(st.def)) {
+    const n = crateSize(st.def);
+    if (free() < n) return fail(prev, `Make room in your backpack first: this crate holds ${n} item${n > 1 ? 's' : ''}`);
+    const c = p.stash[i]!; c.qty -= 1; if (!c.qty) p.stash[i] = null;
+    const items = rollCrate(st.def, rng);
+    for (const it of items) addStack(p.loadout, it);
+    return { ok: true as const, profile: p, items };
+  }
+  if (isBox(st.def)) { // old storage box: tip its contents out
+    const inside = (st.box ?? []).filter(Boolean) as ItemStack[];
+    if (free() < inside.length) return fail(prev, `Make room in your backpack first (${inside.length} items inside)`);
+    for (const it of inside) addStack(p.loadout, it);
+    p.stash[i] = null;
+    return { ok: true as const, profile: p, items: inside };
+  }
+  // a bigger bag than the one you wear goes straight on (your things re-pack into it)
+  if (ITEMS[st.def].category === 'backpack' && bagOf(st.def) > bagSize(p.loadout)) {
+    const old = p.loadout.equip.backpack;
+    p.loadout.equip.backpack = { ...st, qty: 1 };
+    p.loadout.backpack = fitSlots(p.loadout.backpack, bagSize(p.loadout));
+    if (old && !ITEMS[old.def].fixed) p.stash[i] = old; else p.stash[i] = null;
+    return { ok: true as const, profile: p, items: [st] };
+  }
+  const moved = st.uid ? (free() ? addStack(p.loadout, st) : 0) : addStack(p.loadout, { ...st });
+  if (!moved) return fail(prev, 'Your backpack is full');
+  if (moved >= st.qty) p.stash[i] = null; else p.stash[i] = { ...st, qty: st.qty - moved };
+  return { ok: true as const, profile: p, items: [st] };
 }
 
 /** Open one reward crate from a stash slot. Refused (crate kept) if the items would not fit. */

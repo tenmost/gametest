@@ -123,4 +123,10 @@ export const LOOT_MIX = {
   /** v1.199.0 (Dainis: "repair kits must be hard to find"): every boss + mini-boss carries exactly one, a dungeon hides
    *  one in one crate, and the main map hides `mapRepair` (min–max) in random crates. Nowhere else. */
   bossRepair: 1, dungeonRepair: 1, mapRepair: [1, 2] as [number, number],
+  /** v1.220.0 (Dainis): the main map is for MATERIALS — weapons + armour only in the dungeons (and on bosses /
+   *  mini-bosses). Crates + loose spots on the main map hold planks / scrap (bricks in Warehouse 1, metal in the
+   *  garage), regular enemies no longer drop gear. */
+  mapMaterialsOnly: true,
+  /** bigger backpacks: hiking pack in main-map red crates; dungeon crates hide hiking packs + military rucksacks */
+  mapHiking: 0.1, dungeonHiking: 0.22, dungeonMilitary: 0.14, dungeonBossMilitary: 0.5,
 };

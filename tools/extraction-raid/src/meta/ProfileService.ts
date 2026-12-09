@@ -2,7 +2,7 @@
 // A ServerProfileService would send the same requests to the backend, which runs economy.ts itself
 // and returns the new profile; the client never decides items on its own.
 import { rollItem } from '../sim/itemGen';
-import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency } from './economy';
+import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, autoClaim, claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency, takeSupply } from './economy';
 import { ITEMS, type ItemStack, newStack } from '../sim/items';
 import { isBox } from './boxes';
 import { applyLive, newTaskState } from './tasks';
@@ -14,6 +14,7 @@ export interface ProfileService {
   lobby(a: LobbyAction): { ok: boolean; error?: string };
   claimTask(id: string): { ok: boolean; error?: string };
   openCrate(i: number): { ok: boolean; error?: string; items?: ItemStack[] };
+  takeSupply(i: number): { ok: boolean; error?: string; items?: ItemStack[] };
   saveSettings(s: Profile['settings']): void;
   reset(): void;
 }
@@ -69,6 +70,7 @@ export class LocalProfileService implements ProfileService {
       const r = settleRaid(p, { raidId: p.activeRaid.id, outcome: 'abandoned', inventory: p.loadout, time: 0, extract: null });
       if (r.ok) { p = r.profile; this.abandoned = r.receipt; }
     }
+    p = autoClaim(p); // v1.220.0
     this.persist(p, true);
     return p;
   }
@@ -108,7 +110,7 @@ export class LocalProfileService implements ProfileService {
   settleRaid(report: RaidReport) {
     const r = settleRaid(this.p, report);
     if (!r.ok) return { ok: false, error: r.error };
-    this.persist(r.profile, true);
+    this.persist(autoClaim(r.profile), true); // v1.220.0: finished tasks pay out by themselves
     return { ok: true, receipt: r.receipt };
   }
   lobby(a: LobbyAction) {
@@ -123,6 +125,13 @@ export class LocalProfileService implements ProfileService {
   }
   openCrate(i: number) {
     const r = openCrate(this.p, i);
+    if (!r.ok) return { ok: false, error: r.error };
+    this.persist(r.profile, true);
+    return { ok: true, items: r.items };
+  }
+  /** v1.220.0: take one supply (old stash item / reward crate) into the backpack. */
+  takeSupply(i: number) {
+    const r = takeSupply(this.p, i);
     if (!r.ok) return { ok: false, error: r.error };
     this.persist(r.profile, true);
     return { ok: true, items: r.items };

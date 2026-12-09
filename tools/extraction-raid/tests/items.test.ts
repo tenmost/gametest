@@ -1,3 +1,4 @@
+import { LOOT_MIX } from '../src/sim/lootConfig'; LOOT_MIX.mapMaterialsOnly = false; // the old gear-everywhere loot (v1.220.0: materials only)
 // Randomised equipment: rarity odds, stat rolls, uniqueness, balance and loot sources.
 import { rollItem, rollRarity, rollFromSource, rollQualityOf, stat, compareStats } from '../src/sim/itemGen';
 import { BASE_RARITY_WEIGHTS, LOOT_SOURCES, RARITIES, STAT_RANGES, BONUS_COUNT } from '../src/sim/lootConfig';
@@ -110,7 +111,7 @@ const N = 200000;
   }
   const banned = ['watch', 'ring', 'gold_bar', 'gpu', 'circuit', 'water', 'food'];
   ok(!banned.some((d) => seen.has(d)) && seen.has('bandage'), `no old valuables generated, bandages are (items seen (items seen: ${[...seen].join(', ')})`);
-  ok([...seen].every((d) => ITEMS[d].equipment || ITEMS[d].category === 'ammo' || d === 'bunker_key' || d === 'bandage' || d === 'bolas' || d === 'factory_note' || d === 'sewer_note' || d === 'freezer_note' || d === 'scrap' || d === 'repair_kit'), 'raid loot = equipment, ammo, keys, bandages, bolas and the dungeon notes');
+  ok([...seen].every((d) => ITEMS[d].equipment || ITEMS[d].category === 'ammo' || d === 'bunker_key' || d === 'bandage' || d === 'bolas' || d === 'factory_note' || d === 'sewer_note' || d === 'freezer_note' || d === 'scrap' || d === 'repair_kit' || ITEMS[d].category === 'building' || ITEMS[d].category === 'backpack'), 'raid loot = equipment, ammo, keys, bandages, bolas, building materials, bags and the dungeon notes');
   ok(gear > 0 && legendary / gear < 0.03, `legendary share of generated gear: ${legendary}/${gear}`);
   const w = new World(map, 77);
   const all = [...w.loot.flatMap((l) => (l.item ? [l.item] : [])), ...w.containers.flatMap((c) => c.items), ...w.ai.enemies.flatMap((e) => e.loot)].filter((x) => x.uid);

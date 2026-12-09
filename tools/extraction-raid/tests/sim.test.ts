@@ -1,3 +1,4 @@
+import { LOOT_MIX } from '../src/sim/lootConfig'; LOOT_MIX.mapMaterialsOnly = false; // the old gear-everywhere loot (v1.220.0: materials only)
 import { buildRaidMap } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
 import { SIM_DT, EXTRACT_TYPES, RAID } from '../src/sim/config';

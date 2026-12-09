@@ -12,9 +12,11 @@ import { CATEGORY_LABEL, type EquipSlot, ITEMS } from '../sim/items';
 import { itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 import { mountPreview } from '../render/Preview';
 import { NAV_ICON, SHIELD, SLOT_ICON } from './lobbyArt';
-import { CHAPTERS, DIFF_LABEL, LINES, PACK_MAX, STASH_MAX, TASKS, type LineId, type TaskDef, activeIn, activeTask, claimable, levelInfo, lineTasks, objTarget, progressOf, rewardText, stashSizeOf, taskXp } from '../meta/tasks';
+import { RECIPE_NAME, CHAPTERS, DIFF_LABEL, LINES, PACK_MAX, STASH_MAX, TASKS, type LineId, type TaskDef, activeIn, activeTask, claimable, levelInfo, lineTasks, objTarget, progressOf, rewardText, stashSizeOf, taskXp } from '../meta/tasks';
 import type { Friend, Friends } from '../meta/friends';
 import { isCrate } from '../meta/crates';
+import { ECON } from '../meta/economy';
+import { TOOLS } from '../sim/locks';
 import { BOXES, boxAccepts, boxSlots, boxUsed, isBox } from '../meta/boxes';
 import { RARITY_LABEL, type ItemStack, rarityOf } from '../sim/items';
 import { summary } from '../sim/itemGen';
@@ -182,7 +184,7 @@ export class Lobby {
           <div class="lb-tr">${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
-          <nav class="lb-nav">${nav('play', 'Camp')}${nav('tasks', 'Tasks')}${nav('stash', 'Stash')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
+          <nav class="lb-nav">${nav('play', 'Camp')}${nav('tasks', 'Tasks')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
           <main class="lb-main lb-s-${this.section}">${this.renderSection(p)}</main>
         </div>
         <div class="lb-toast"></div>
@@ -209,22 +211,33 @@ export class Lobby {
     const bp = p.loadout.backpack.filter(Boolean);
     const tiles = (['helmet', 'armor', 'backpack', 'primary', 'secondary', 'melee'] as EquipSlot[]).map((s) => {
       const st = e[s];
-      return `<button class="lb-gt${st ? ' has' : ''}" data-sec="stash" title="${st ? esc(ITEMS[st.def].name) : SLOT_LABEL[s] + ': empty'}"${st ? ` style="--rc:${rarityColor(st)}"` : ''}><i>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${s === 'backpack' && st ? `Bag ${bp.length}/${p.loadout.backpack.length}` : st ? esc(ITEMS[st.def].name) : SHORT[s]}</span></button>`;
+      return `<button class="lb-gt${st ? ' has' : ''}" title=""${st ? esc(ITEMS[st.def].name) : SLOT_LABEL[s] + ': empty'}"${st ? ` style="--rc:${rarityColor(st)}"` : ''}><i>${st ? itemIcon(st.def) : SLOT_ICON[s]}</i><span>${s === 'backpack' && st ? `Bag ${bp.length}/${p.loadout.backpack.length}` : st ? esc(ITEMS[st.def].name) : SHORT[s]}</span></button>`;
     }).join('');
-    // v1.175.0: the permanent utility slot (Ice Pick) — no stash/backpack space, never lost once unlocked
-    const pick = (p.unlocks ?? []).includes('ice_pick');
-    const util = `<div class="lb-util${pick ? ' has' : ''}" title="${pick ? 'Ice Pick: permanent tool. Lets you use the Mountain climb exit at the north cliff.' : 'Permanent tool slot: recover the Ice Pick from The Butcher in the Abandoned Freezer and extract with it.'}"><i>${pick ? itemIcon('ice_pick') : '🔒'}</i><span><b>${pick ? 'Ice Pick' : 'Tool slot'}</b><small>${pick ? 'Permanent · Mountain climb exit unlocked' : 'Locked · found in the Abandoned Freezer'}</small></span></div>`;
+    // v1.175.0 / v1.219.0: permanent tools (never lost): Ice Pick, crowbar, metal cutter
+    const un = p.unlocks ?? [];
+    const toolRow = (id: string, name: string, have: string, lock: string, wear?: [number, number]) => {
+      const on = un.includes(id);
+      return `<div class="lb-util${on ? ' has' : ''}"><i>${on ? itemIcon(id) : '🔒'}</i><span><b>${on ? name : name}</b><small>${on ? (wear ? `Permanent · ${wear[0]}/${wear[1]} · ${have}` : `Permanent · ${have}`) : lock}</small></span></div>`;
+    };
+    const util = [
+      toolRow('crowbar', 'Crowbar', 'opens Warehouse 1, builds bricks', 'Learn it in the story, make it at a workbench', un.includes('crowbar') ? [Math.round(p.toolDur?.crowbar ?? TOOLS.crowbar.dur), TOOLS.crowbar.dur] : undefined),
+      toolRow('metal_cutter', 'Metal Cutter', 'opens the garage, builds metal', 'Learn it in the story, make it at a workbench', un.includes('metal_cutter') ? [Math.round(p.toolDur?.metal_cutter ?? TOOLS.metal_cutter.dur), TOOLS.metal_cutter.dur] : undefined),
+      toolRow('ice_pick', 'Ice Pick', 'Mountain climb exit unlocked', 'Locked · found in the Abandoned Freezer'),
+    ].join('');
+    // v1.220.0: what you carry + SUPPLIES (old stash items and reward crates — tap one to take it into your bag)
+    const carry = p.loadout.backpack.map((x) => `<i class="lb-bpi${x ? ' has' : ''}"${x ? ` title="${esc(ITEMS[x.def].name)}${x.qty > 1 ? ' ×' + x.qty : ''}" style="--rc:${rarityColor(x)}"` : ''}>${x ? itemIcon(x.def) + (x.qty > 1 ? `<em>${x.qty}</em>` : '') : ''}</i>`).join('');
+    const sup = p.stash.map((x, i) => [x, i] as const).filter(([x]) => !!x) as [ItemStack, number][];
+    const supplies = sup.length ? `<div class="lb-sup"><h4>🎁 Supplies <small>tap to take into your backpack</small></h4><div class="lb-supl">${sup.slice(0, 24).map(([x, i]) => `<button class="lb-bpi has" data-act="supply" data-i="${i}" title="${esc(ITEMS[x.def].name)}${x.qty > 1 ? ' ×' + x.qty : ''}" style="--rc:${rarityColor(x)}">${itemIcon(x.def)}${x.qty > 1 ? `<em>${x.qty}</em>` : ''}</button>`).join('')}${sup.length > 24 ? `<span class="lb-more">+${sup.length - 24}</span>` : ''}</div></div>` : '';
     const noWeapon = !e.primary && !e.secondary && !e.melee;
     const st = EXTRACT_TYPES.standard, bu = EXTRACT_TYPES.bunker;
     const info = (ic: string, t: string, cls = '') => `<li class="${cls}"><b>${ic}</b><span>${t}</span></li>`;
     return `
       <section class="lb-play">
         <div class="lb-char">${this.campNotes(p)}<i class="lb-glow"></i><i class="lb-shade"></i>${figure(p)}<i class="lb-mist"></i><i class="lb-motes"></i></div>
-        <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div>${util}
+        <div class="lb-lo lb-panel"><h3>Your gear</h3><div class="lb-gear">${tiles}</div><h4 class="lb-bph">Backpack</h4><div class="lb-bp">${carry}</div>${supplies}${util}
           <ul class="lb-info">
             ${noWeapon ? info('🪓', `No weapon: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
           </ul>
-          <button class="ib lb-tostash" data-sec="stash">Open stash</button>
           <details class="lb-rules"><summary>ⓘ Raid rules</summary><ul class="lb-info">
             ${info('⏱', `${Math.round(RAID.duration / 60)} min raid · spawn north or south, extract on the opposite side.`)}
             ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · the tunnel exit opens at once with an extraction key (${bu.countdown} s).`)}
@@ -411,12 +424,13 @@ export class Lobby {
   private renderTasks(p: Profile) {
     if (this.isGuest()) return `<section class="lb-tasks tk-guest"><div class="card tk-active">
       <div class="tk-ch">${esc(CHAPTERS[0].title)}</div><h3>Log in to play the story</h3>
-      <p class="tk-story">Tasks, crates and stash upgrades are saved to your joyjoy.gg account, so you need to log in first. It's free.</p>
+      <p class="tk-story">Tasks, recipes and rewards are saved to your joyjoy.gg account, so you need to log in first. It's free.</p>
       <button class="ib on tk-login" data-act="login">Log in / create account</button>
-      <p class="lb-note">${TASKS.length} tasks are waiting, with reward crates, storage boxes and extra stash slots.</p></div></section>`;
+      <p class="lb-note">${TASKS.length} tasks are waiting, with recipes for tools and defences, bigger backpacks and reward crates.</p></div></section>`;
     const s = p.tasks, act = activeTask(s), claim = claimable(s);
-    const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash ? [`<span class="tk-chip sp"><i class="tk-ri">▦</i><span><b>+${t.reward.stash}</b> stash slots</span></span>`] : [])
-      .concat(t.reward.pack ? [`<span class="tk-chip sp"><i class="tk-ri">🎒</i><span><b>+${t.reward.pack}</b> backpack slots</span></span>`] : [])
+    const chips = (t: TaskDef) => `<div class="tk-rw">${(t.reward.stash && !ECON.noStash ? [`<span class="tk-chip sp"><i class="tk-ri">▦</i><span><b>+${t.reward.stash}</b> stash slots</span></span>`] : [])
+      .concat(t.reward.recipes?.length ? t.reward.recipes.map((r) => `<span class="tk-chip sp"><i class="tk-ri">📜</i><span>Recipe: <b>${esc(RECIPE_NAME[r] ?? r)}</b></span></span>`) : [])
+      .concat(t.reward.pack && !ECON.noStash ? [`<span class="tk-chip sp"><i class="tk-ri">🎒</i><span><b>+${t.reward.pack}</b> backpack slots</span></span>`] : [])
       .concat([...new Set(t.reward.crates ?? [])].map((c) => [c, (t.reward.crates ?? []).filter((x) => x === c).length] as const).map(([c, k]) => `<span class="tk-chip crate"><i>${itemIcon(c)}</i><span>${k > 1 ? `${k}× ` : ''}${ITEMS[c].name}</span></span>`)).join('')}</div>`;
     const claims = claim.filter((t) => t.line === this.tkLine).map((t) => `<div class="tk-claim"><div class="tk-cl-t"><b>★ ${esc(t.title)}</b><span>Task complete — your reward:</span>${chips(t)}</div><button class="ib ok" data-act="claim" data-task="${t.id}">Claim reward</button></div>`).join('');
     const objs = (t: TaskDef) => t.objectives.map((o) => {
@@ -436,7 +450,7 @@ export class Lobby {
         <h3>${esc(cur.title)}</h3><p class="tk-story">${esc(cur.story || L.blurb)}</p>
         <div class="tk-rh">To do</div><ul class="tk-obj">${objs(cur)}</ul>
         <div class="tk-rh">Reward</div>${chips(cur)}
-        <p class="tk-rule">Progress only counts when you <b>extract alive</b>.${cur.line === 'courier' ? ' Task items only appear in raids while this task is active.' : ''}</p>
+        <p class="tk-rule">${cur.objectives.every((o) => o.kind === 'live') ? 'Building steps count the moment you finish them.' : 'Progress only counts when you <b>extract alive</b>.'}${ECON.noStash ? ' Rewards are given out by themselves.' : ''}${cur.line === 'courier' ? ' Task items only appear in raids while this task is active.' : ''}</p>
       </article>`
       : line === 'story' ? '<article class="tk-paper"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></article>'
       : `<article class="tk-paper"><div class="tk-ch">${esc(L.title)}</div><h3>Line complete!</h3><p class="tk-story">You have finished every ${esc(L.title)} task. More are coming.</p></article>`;
@@ -454,7 +468,7 @@ export class Lobby {
         <div class="tk-cp"><div class="tk-cph"><span>Tasks done</span><b>${nd} / ${list.length}</b></div><div class="tk-dots">${dots}</div></div>
         ${next ? `<div class="tk-sh">Next up</div>${next}` : ''}
         <div class="tk-sh">Your level</div>${bar(`Level ${Lv.level}`, Lv.into, Lv.need)}
-        <div class="tk-sh">Your space</div>${bar('Stash', p.stash.length, STASH_MAX)}${bar('Backpack', p.loadout.backpack.length, PACK_MAX)}
+        ${ECON.noStash ? '' : `<div class="tk-sh">Your space</div>${bar('Stash', p.stash.length, STASH_MAX)}${bar('Backpack', p.loadout.backpack.length, PACK_MAX)}`}
         <p class="tk-foot">Every line runs at the same time: one raid can move many tasks.</p></div>
     </section>`;
   }
@@ -617,6 +631,14 @@ export class Lobby {
     if (act === 'tkline') { this.tkLine = (t.closest('[data-line]') as HTMLElement).dataset.line as LineId; this.render(); return; }
     if (act === 'closebox') { this.openBox = null; this.selected = null; this.render(); return; }
     if (act === 'reset') { this.confirmReset = true; this.render(); return; }
+    if (act === 'supply') {
+      const i = +((t.closest('[data-i]') as HTMLElement).dataset.i ?? -1), def = this.p().stash[i]?.def;
+      const r = this.svc.takeSupply(i);
+      if (!r.ok) { this.toast(r.error ?? 'Could not take it', 3500); return; }
+      this.render();
+      if (def && isCrate(def) && r.items) this.reveal(def, r.items); else if (def) this.toast(`${ITEMS[def].name} → backpack`, 2000);
+      return;
+    }
     if (act === 'reset-no') { this.confirmReset = false; this.render(); return; }
     if (act === 'reset-yes') { this.svc.reset(); this.confirmReset = false; this.render(); this.toast('Profile reset'); return; }
     const sel = this.selected;

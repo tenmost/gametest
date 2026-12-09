@@ -153,7 +153,7 @@ const STORY: StoryDef[] = [
     objectives: [
       { id: 'planks', kind: 'live', event: 'pickup:planks', text: 'Pick up wood planks' },
       { id: 'found', kind: 'live', event: 'built:found', text: 'Build a foundation (B for the hammer, hold click)' },
-    ], reward: { stash: 5, pack: 5 } },
+    ], reward: { stash: 5 } },
   { id: 'h_walls', chapter: 1, title: 'Four Walls',
     story: 'A floor is a start. Put walls around it, leave yourself a way in, and hang a door you can close behind you.',
     objectives: [
@@ -172,7 +172,7 @@ const STORY: StoryDef[] = [
     objectives: [
       { id: 'bed', kind: 'live', event: 'built:bed', text: 'Build a sleeping mat' },
       { id: 'extract', kind: 'extract', text: 'Extract alive' },
-    ], reward: { pack: 5 } },
+    ], reward: { crates: ['backpack_hiking'] } },
   { id: 'h_breakin', chapter: 1, title: 'Break In',
     story: 'The Scrap Kings boarded up the petrol station shop and sit on a pile of planks in there. The barricade is only wood — hammer it down and take what they hoard. Their king will not like it.',
     objectives: [
@@ -480,12 +480,14 @@ export const packSizeOf = (s: { claimed: string[] }) => Math.min(PACK_MAX, PACK_
 export const RECIPE_NAME: Record<string, string> = { crowbar: 'Crowbar', metal_cutter: 'Metal Cutter', sentry: 'Sentry' };
 export const objTarget = (o: Objective) => ('n' in o && typeof o.n === 'number' ? o.n : 1);
 export const rewardText = (r: Reward) => [
-  ...(r.stash ? [`+${r.stash} stash slots`] : []),
-  ...(r.pack ? [`+${r.pack} backpack slots`] : []),
+  ...(r.stash && !REWARD_VIEW.noStash ? [`+${r.stash} stash slots`] : []),
+  ...(r.pack && !REWARD_VIEW.noStash ? [`+${r.pack} backpack slots`] : []),
   ...(r.recipes ?? []).map((x) => `Recipe: ${RECIPE_NAME[x] ?? x}`),
   ...[...new Set(r.crates ?? [])].map((c) => { const k = (r.crates ?? []).filter((x) => x === c).length; return k > 1 ? `${k}× ${ITEMS[c].name}` : ITEMS[c].name; }),
 ].join(' · ');
 export const taskXp = (t: TaskDef) => DIFF_XP[t.diff];
+/** v1.220.0: set by the game (no stash) so reward texts leave out stash / backpack slots. */
+export const REWARD_VIEW = { noStash: false };
 
 // ---- Saved state ---------------------------------------------------------------------------
 export interface TaskState {

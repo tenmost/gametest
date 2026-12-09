@@ -41,6 +41,16 @@ export type InvAction =
   | { type: 'benchMake'; bench: number; recipe: string }
   | { type: 'benchTool'; bench: number; tool: string };
 
+/** v1.220.0: backpack slots come from the bag you wear (starter bag 6, hiking 12, military 20; no bag = 4). */
+export const NO_BAG = 4;
+export const bagOf = (def: string | null | undefined) => (def ? ITEMS[def]?.bag ?? NO_BAG : NO_BAG);
+export const bagSize = (inv: Inventory) => bagOf(inv.equip.backpack?.def);
+/** Re-pack the backpack into `n` slots (items keep their order). Returns null when they don't fit. */
+export function repack(list: (ItemStack | null)[], n: number): (ItemStack | null)[] | null {
+  const items = list.filter(Boolean) as ItemStack[];
+  if (items.length > n) return null;
+  return [...items, ...Array(n - items.length).fill(null)];
+}
 /** `size` = open backpack slots (10–20, grows with story tasks); BACKPACK_SIZE is the most a backpack can have. */
 export const newInventory = (size = BACKPACK_SIZE): Inventory => ({
   backpack: Array(size).fill(null),

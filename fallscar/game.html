@@ -371,6 +371,17 @@
   .cn-last small { display: block; font: 600 13px system-ui, sans-serif; color: #e9dcc2; }
   /* Camp page gear tiles (v1.170.4) */
   .lb-gear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* v1.220.0 backpack row + supplies in the camp */
+  .lb-bph, .lb-sup h4 { margin: 10px 0 4px; font: 700 13px/1.2 system-ui, sans-serif; color: #d9c7a5; letter-spacing: .04em; text-transform: uppercase; }
+  .lb-sup h4 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: #e9dcc2; margin-left: 6px; }
+  .lb-bp, .lb-supl { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+  .lb-bpi { position: relative; aspect-ratio: 1; border-radius: 8px; border: 2px dashed #6b5435; background: rgba(20,13,7,.55); display: grid; place-items: center; padding: 3px; font-style: normal; }
+  .lb-bpi.has { border: 2px solid var(--rc, #b98c4c); background: #3a2a1b; }
+  button.lb-bpi { cursor: pointer; } button.lb-bpi:hover { filter: brightness(1.2); }
+  .lb-bpi svg { width: 100%; height: 100%; display: block; }
+  .lb-bpi em { position: absolute; right: 2px; bottom: 0; font: 700 11px/1 system-ui, sans-serif; color: #fbf0d8; text-shadow: 0 1px 2px #000; font-style: normal; }
+  @media (max-height: 520px), (max-width: 900px) { .lb-bp, .lb-supl { grid-template-columns: repeat(6, 1fr); gap: 3px; } .lb-bpi { border-radius: 6px; padding: 2px; } .lb-bph, .lb-sup h4 { margin: 6px 0 3px; font-size: 11px; } }
+  .lb-more { align-self: center; color: #e9dcc2; font: 700 13px system-ui, sans-serif; }
   .lb-util { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 8px; border-radius: 10px; border: 2px dashed #6b5435; background: rgba(20,13,7,.55); color: #d9c7a5; }
   .lb-util.has { border: 2px solid #8fd8ff; background: linear-gradient(180deg, rgba(40,70,95,.75), rgba(20,32,46,.8)); color: #fbf0d8; box-shadow: 0 0 10px rgba(143,216,255,.25); }
   .lb-util i { width: 34px; height: 34px; flex: none; display: grid; place-items: center; font-style: normal; font-size: 20px; }
@@ -880,7 +891,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.219.0"></script>
+<script src="game.js?v=1.220.0"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.

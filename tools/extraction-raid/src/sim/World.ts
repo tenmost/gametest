@@ -150,6 +150,30 @@ export class World {
       if (r.next() < M.crateScrap) b.items.push({ def: 'scrap', qty: r.int(1, 3) });
       if (r.next() < M.crateAmmo) b.items.push(r.next() < 0.5 ? { def: 'arrows', qty: r.int(6, 12) } : { def: 'stones', qty: r.int(8, 14) });
     }
+    // v1.220.0 MATERIALS ONLY on the main map: gear in crates + loose spots → building materials; bigger bags
+    const dg = !!this.map.dungeon;
+    if (!dg && M.mapMaterialsOnly) {
+      const matFor = (x: number, z: number): ItemStack => {
+        const a = areaAt(this.map, x, z);
+        if (a === 'depot1') return { def: 'bricks', qty: r.int(6, 12) };
+        if (a === 'garage') return { def: 'metal_sheet', qty: r.int(3, 6) };
+        return r.next() < 0.65 ? { def: 'planks', qty: r.int(5, 12) } : { def: 'scrap', qty: r.int(1, 3) };
+      };
+      for (const b of this.breakables) {
+        b.items = b.items.map((st) => (st.uid && !ITEMS[st.def].exclusive ? matFor(b.pos.x, b.pos.z) : st));
+        if (b.tone === 'red' && r.next() < M.mapHiking) b.items.push({ def: 'backpack_hiking', qty: 1 });
+      }
+      for (const l of this.loot) if (l.item?.uid) { const m = matFor(l.pos.x, l.pos.z); l.def = m.def; l.qty = m.qty; l.item = m; }
+      for (const e of this.ai.enemies) if (!e.type.boss && e.kind !== 'miniboss') {
+        e.loot = e.loot.filter((st) => !st.uid); e.wornDrop = 0;
+        if (e.kind === 'scavenger' && r.next() < 0.5) e.loot.push({ def: 'planks', qty: r.int(2, 5) });
+      }
+    }
+    if (dg) for (const b of this.breakables) {
+      if (r.next() < M.dungeonHiking) b.items.push({ def: 'backpack_hiking', qty: 1 });
+      else if (b.tone === 'red' && r.next() < M.dungeonMilitary) b.items.push({ def: 'backpack_military', qty: 1 });
+    }
+    if (dg) for (const e of this.ai.enemies) if (e.kind === 'miniboss' && r.next() < M.dungeonBossMilitary) e.loot.push({ def: 'backpack_military', qty: 1 });
     // Repair kits (v1.199.0): rare on purpose — one per boss, one per dungeon, 1–2 on the whole main map.
     const kitCrates = r.shuffle(this.breakables.filter((c) => !c.broken));
     const nMap = this.map.dungeon ? M.dungeonRepair : r.int(M.mapRepair[0], M.mapRepair[1]);
@@ -350,7 +374,7 @@ export class World {
       id, slot, pos: copy(sp.pos), prevPos: copy(sp.pos), vel: v3(), yaw: sp.yaw, pitch: 0,
       crouch: false, grounded: false, hp: PLAYER.maxHp,
       drawing: false, draw: 0, cooldown: 0, prevButtons: 0, lastSeq: 0,
-      inv: Inv.newInventory(), active: 2, useT: -1, swingT: -1, meleeCd: 0,
+      inv: Inv.newInventory(Inv.bagOf('backpack_basic')), active: 2, useT: -1, swingT: -1, meleeCd: 0,
       status: 'alive', extracting: null, portal: null, inZone: null, extractedAt: null, endedAt: 0, deathCause: null, killedBy: null, stepAcc: 0,
       tangled: false, cutT: -1, throwCd: 0,
     };
@@ -362,6 +386,7 @@ export class World {
       if (kit.quests?.length) this.spawnQuests(id, kit.quests); // v1.196.0
       delete p.inv.quests;
       if (!p.inv.equip.backpack) p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
+      { const n = Inv.bagSize(p.inv); if (p.inv.backpack.length !== n) p.inv.backpack = Inv.repack(p.inv.backpack, Math.max(n, p.inv.backpack.filter(Boolean).length))!; } // v1.220.0 the bag sets the size
       p.active = [0, 1, 2].find((i) => this.weaponIn(p, i)) ?? 2;
       if (this.count(p, 'bolas')) this.autoQuick(p, 'bolas');
     } else {
@@ -406,10 +431,15 @@ export class World {
     if (!p || p.status !== 'alive') return false;
     let ok = false;
     switch (a.type) {
-      case 'move': ok = Inv.move(p.inv, a.from, a.to); break;
+      case 'move':
+        // v1.220.0: the bag slot sets the backpack size — wearing a new bag goes through swapBag, taking one off is refused
+        if (a.to.kind === 'eq' && a.to.slot === 'backpack' && a.from.kind === 'bp') { ok = this.swapBag(p, a.from.i); break; }
+        if (a.from.kind === 'eq' && a.from.slot === 'backpack') { this.events.push({ type: 'invFail', player: id, reason: 'Put on another backpack to swap it' }); return false; }
+        ok = Inv.move(p.inv, a.from, a.to); break;
       case 'equip': ok = this.equip(p, a.from); break;
       case 'unequip': {
         if (a.from.kind !== 'eq') break;
+        if (a.from.slot === 'backpack') { this.events.push({ type: 'invFail', player: id, reason: 'Put on another backpack to swap it' }); return false; }
         const i = Inv.firstEmpty(p.inv);
         if (i < 0) { this.events.push({ type: 'invFail', player: id, reason: 'Backpack is full' }); return false; }
         ok = Inv.move(p.inv, a.from, { kind: 'bp', i });
@@ -432,7 +462,7 @@ export class World {
         ok = this.useItem(p, { kind: 'bp', i });
         break;
       }
-      case 'drop': ok = this.drop(p, a.from); break;
+      case 'drop': if (a.from.kind === 'eq' && a.from.slot === 'backpack') { this.events.push({ type: 'invFail', player: id, reason: 'Put on another backpack to swap it' }); return false; } ok = this.drop(p, a.from); break;
       case 'boxPut': ok = this.build.boxPut(p, a.box, a.from); break;
       case 'boxTake': ok = this.build.boxTake(p, a.box, a.i); break;
       case 'benchRepair': ok = this.build.benchRepair(p, a.bench, a.from); break;
@@ -451,7 +481,21 @@ export class World {
     // Prefer an empty slot, otherwise replace the weapon currently in hand.
     const activeSlot = Inv.WEAPON_SLOTS[p.active];
     const target = slots.find((sl) => !p.inv.equip[sl]) ?? (slots.includes(activeSlot) ? activeSlot : slots[0]);
+    if (target === 'backpack') return this.swapBag(p, from.i);
     return Inv.move(p.inv, from, { kind: 'eq', slot: target });
+  }
+  /** v1.220.0: put on a backpack from your bag: the backpack re-packs to the new size; the old bag (unless it's the
+   *  starter bag) drops at your feet. Refused if your things don't fit in a smaller bag. */
+  private swapBag(p: PlayerState, i: number): boolean {
+    const bag = p.inv.backpack[i];
+    if (!bag) return false;
+    const rest = p.inv.backpack.map((s, k) => (k === i ? null : s));
+    const old = p.inv.equip.backpack, n = Inv.bagOf(bag.def), packed = Inv.repack(rest, n);
+    if (!packed) { this.events.push({ type: 'invFail', player: p.id, reason: `Your things don't fit in a ${n}-slot bag` }); return false; }
+    p.inv.backpack = packed; p.inv.equip.backpack = bag;
+    if (old && !ITEMS[old.def].fixed) this.dropStackAt(old, p.pos);
+    this.events.push({ type: 'pickup', player: p.id, def: bag.def, qty: 1 });
+    return true;
   }
 
   private useItem(p: PlayerState, from: SlotRef): boolean {
@@ -674,14 +718,14 @@ export class World {
     if (!bed) return false;
     const stacks: ItemStack[] = [];
     for (const st of p.inv.backpack) if (st) stacks.push(st);
-    for (const st of Object.values(p.inv.equip)) if (st && !(st.def === 'backpack_basic' || ITEMS[st.def]?.category === 'backpack')) stacks.push(st);
+    for (const st of Object.values(p.inv.equip)) if (st && !ITEMS[st.def]?.fixed) stacks.push(st);
     const exp = this.elapsed + CORPSE_TIME, at = copy(p.pos);
     stacks.forEach((st, k) => {
       const a = k * 2.4, r = 0.35 + 0.12 * k;
       this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: v3(at.x + Math.cos(a) * r, this.groundAt(at.x + Math.cos(a) * r, at.y + 0.5, at.z + Math.sin(a) * r), at.z + Math.sin(a) * r), dur: st.dur, item: st, exp });
     });
     if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: 'You died' }); p.portal = null; }
-    p.inv = Inv.newInventory(p.inv.backpack.length);
+    p.inv = Inv.newInventory(Inv.bagOf('backpack_basic'));
     p.inv.equip.melee = { def: 'axe', qty: 1 }; p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
     const top = this.build.storageTop(bed);
     p.pos = v3(top.x, top.y + 0.1, top.z); p.prevPos = copy(p.pos); p.vel = v3();

@@ -38,7 +38,9 @@ import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
-import { RaidTracker, areaAt, levelInfo, questSpawns, type WeaponClass } from './meta/tasks';
+import { RaidTracker, REWARD_VIEW, areaAt, levelInfo, questSpawns, type WeaponClass } from './meta/tasks';
+import { ECON } from './meta/economy';
+REWARD_VIEW.noStash = ECON.noStash; // v1.220.0
 import { spotsAt } from './sim/areas';
 import { TaskToast, TaskTracker } from './ui/TaskToast';
 import { LOCK_PLACES, TOOL_NAME, TOOLS, MAT_TOOL, type LockPlace, type ToolId } from './sim/locks';
@@ -631,12 +633,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       loading.set(0.15, 'Saving your loot…');
       teardown(); // the raid is gone the moment the return screen covers it
       await wait(500);
-      loading.set(0.55, tracker || profiles.owner ? 'Confirming task progress…' : 'Putting your gear in the stash…');
+      loading.set(0.55, tracker || profiles.owner ? 'Confirming task progress…' : 'Saving your gear…');
       const [, , dg] = await Promise.all([acct.cloud?.waitIdle(5000), wait(900), runP ? Promise.race([runP, wait(5000).then(() => null)]) : null]);
       if (receipt && dg) (receipt as any).dgRun = { ...dg, name: dgName };
       loading.set(1, 'Done');
       await loading.minTime(1800);
-      lobby.open('stash'); lobby.show();
+      lobby.open('play'); lobby.show();
       loading.hide();
     } else {
       await wait(1300); // short pause so the moment registers (the frozen raid stays on screen, silent)
@@ -808,9 +810,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const resumeIn = async (h: NonNullable<typeof profiles.resume>) => {
     lobby.toast('Getting back into your raid…', 4000);
     const err = h.go?.seats?.[room.key] ? await room.join(h.code, false) : 'gone';
-    if (err || phase !== 'lobby') { profiles.abandonOpen(); lobby.show('Could not get back into the raid: it counts as lost. Your stash is safe.'); return; }
+    if (err || phase !== 'lobby') { profiles.abandonOpen(); lobby.show('Could not get back into the raid: it counts as lost. Your tools and supplies are safe.'); return; }
     const ok = await enterRaid({ guest: h.go, resume: true });
-    if (!ok && profiles.get().activeRaid) { profiles.abandonOpen(); lobby.show('Could not get back into the raid: it counts as lost. Your stash is safe.'); }
+    if (!ok && profiles.get().activeRaid) { profiles.abandonOpen(); lobby.show('Could not get back into the raid: it counts as lost. Your tools and supplies are safe.'); }
   };
   if (profiles.resume) { const go = () => (started ? resumeRaid() : setTimeout(go, 200)); setTimeout(go, 300); } // after TAP TO PLAY
   let wake: any = null;
@@ -822,7 +824,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     } catch { wake = null; }
   }, 2000);
   start.style.display = 'none';
-  lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
+  lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your tools and supplies are safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
 
   // Newer version online? Reload from the lobby (at start and every 3 minutes while the lobby is open).

@@ -14,6 +14,8 @@ const bp = (i: number): Inv.SlotRef => ({ kind: 'bp', i });
 const eq = (slot: any): Inv.SlotRef => ({ kind: 'eq', slot });
 const worldUnits = () => w.loot.reduce((a, l) => a + l.qty, 0);
 w.loot.length = 0; w.containers.length = 0; run(20);
+// v1.220.0: the bag sets the size — these checks use the biggest bag (20 slots)
+p.inv.equip.backpack = { def: 'backpack_military', qty: 1 }; p.inv.backpack = Array(20).fill(null);
 const pickupAt = (def: string, qty: number) => {
   for (const l of w.loot) if (Math.hypot(l.pos.x - p.pos.x, l.pos.z - p.pos.z) < 3) l.pos.x += 8; // move earlier leftovers aside
   w.loot.push({ id: 90000 + seq, def, qty, pos: { x: p.pos.x + 0.3, y: p.pos.y, z: p.pos.z } });
@@ -99,3 +101,17 @@ ok(p.hp === 60, 'attacking cancels bandage');
 w.devDamage(1, 0); p.hp = 90; act({ type: 'quickHeal' }); run(200);
 ok(p.hp === 100, 'healing capped at 100');
 ok(Inv.count(p.inv, 'bandage') === b0 - 2, 'hotbar quantity source (backpack count) drops as bandages are used');
+
+// ---- v1.220.0 backpacks: the bag you wear sets the slots
+{
+  const w2 = new World(buildRaidMap(), 9), q = w2.addPlayer(1);
+  ok(q.inv.backpack.length === Inv.bagOf('backpack_basic') && Inv.bagOf('backpack_basic') === 6, 'a new player has the 6-slot starter bag');
+  const i = q.inv.backpack.indexOf(null); q.inv.backpack[i] = { def: 'backpack_hiking', qty: 1 };
+  ok(w2.inventoryAction(1, { type: 'equip', from: { kind: 'bp', i } }) && q.inv.equip.backpack?.def === 'backpack_hiking' && q.inv.backpack.length === 12, 'putting on a hiking backpack → 12 slots');
+  ok(!w2.inventoryAction(1, { type: 'unequip', from: { kind: 'eq', slot: 'backpack' } as any }), 'a worn bag cannot be taken off (swap it instead)');
+  for (let k = 0; k < 12; k++) if (!q.inv.backpack[k]) q.inv.backpack[k] = { def: 'bandage', qty: 1 };
+  q.inv.backpack[11] = { def: 'backpack_basic', qty: 1 } as any;
+  ok(!w2.inventoryAction(1, { type: 'equip', from: { kind: 'bp', i: 11 } }) && q.inv.equip.backpack?.def === 'backpack_hiking', 'a smaller bag is refused while your things would not fit');
+  q.inv.backpack = q.inv.backpack.map((x, k) => (k < 3 || k === 11 ? x : null)); const n0 = w2.loot.length;
+  ok(w2.inventoryAction(1, { type: 'equip', from: { kind: 'bp', i: 11 } }) && q.inv.backpack.length === 6 && q.inv.backpack.filter(Boolean).length === 3 && w2.loot.length === n0 + 1 && w2.loot.some((l) => l.def === 'backpack_hiking'), 'back to a small bag: items re-packed, the hiking pack drops at your feet');
+}

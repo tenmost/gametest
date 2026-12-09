@@ -6,7 +6,7 @@ const RAID_GOALS: string[] = ['bench', 'matbox', 'weapbox', 'armcab', 'ammobox']
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
-import { ENEMY_DROPS, FOREMAN_DROPS, DRAIN_DROPS, FROST_DROPS, LOOT_SOURCES } from '../lootConfig';
+import { LOOT_MIX, ENEMY_DROPS, FOREMAN_DROPS, DRAIN_DROPS, FROST_DROPS, LOOT_SOURCES } from '../lootConfig';
 import type { DamageKind } from '../armor';
 import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
@@ -394,6 +394,7 @@ export class EnemySystem {
   spawnRaider(kind: EnemyKind, pos: V3, id = 7000 + this.enemies.length): Enemy {
     const e = this.add(id, kind, pos, 'purge', [pos], null);
     e.raider = true; e.name = 'Raider'; e.awareness = 1.2;
+    if (!this.w.map.dungeon && LOOT_MIX.mapMaterialsOnly) { e.loot = e.loot.filter((st) => !st.uid); e.wornDrop = 0; } // v1.220.0 no gear on the main map
     return e;
   }
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */

@@ -1,3 +1,4 @@
+import { ECON } from '../src/meta/economy'; ECON.noStash = false; // the old stash path (v1.220.0 switched it off in the game)
 // Task system + reward crates (v1.158.0).
 import { claimTask, lobbyAction, newProfile, openCrate, ownedUnits, settleRaid, startRaid, stripCurrency, type Profile } from '../src/meta/economy';
 import { xpOf, levelOf, levelInfo, xpForLevel, taskXp, STASH_MAX, PACK_MAX, applyLive } from '../src/meta/tasks';
@@ -28,7 +29,7 @@ const claim = (p: Profile, tid: string) => { const r = claimTask(p, tid); ok(r.o
 
 // ---- new player (v1.219.0: Chapter One = building your home + the three break-ins)
 let p = newProfile();
-ok(p.stash.length === 20 && STASH_START === 20 && p.loadout.backpack.length === 10, 'level 1: 20-slot stash, 10-slot backpack');
+ok(p.stash.length === 20 && STASH_START === 20 && p.loadout.backpack.length === 6, 'level 1: 20-slot stash, 6-slot starter bag');
 ok(activeTask(p.tasks)?.id === 'h_foundation' && TASKS.filter((t) => t.chapter === 1 && t.line === 'story').length === 8, 'chapter one: 8 home tasks, Ground to Build On is active');
 ok(TASKS.filter((t) => t.line === 'story').every((t) => t.chapter >= 1 && t.chapter <= 3) && TASKS.every((t) => t.objectives.length > 0), 'every task has objectives');
 const live = (ev: string, n = 1) => { p = { ...p, tasks: applyLive(p.tasks, ev, n).state }; };
@@ -44,7 +45,7 @@ ok(!p.tasks.done.includes('h_foundation'), 'a foundation alone is not enough (pl
 live('pickup:planks');
 ok(p.tasks.done.includes('h_foundation') && activeTask(p.tasks)?.id === 'h_walls', 'planks + foundation → done, Four Walls is next');
 p = claim(p, 'h_foundation');
-ok(p.stash.length === 25 && p.loadout.backpack.length === 15, 'claim: +5 stash slots, +5 backpack slots');
+ok(p.stash.length === 25 && p.loadout.backpack.length === 6, 'claim: +5 stash slots (the bag stays 6 — bigger bags are found)');
 ok(!claimTask(p, 'h_foundation').ok, 'a reward cannot be claimed twice');
 live('built:wall', 2); live('built:doorway'); live('built:door');
 ok(!p.tasks.done.includes('h_walls'), '2 of 3 walls: not done');
@@ -158,7 +159,7 @@ const sb = p.stash.length;
 p = claim(p, 'c1_truth');
 ok(p.stash.length === Math.min(50, sb + 5) && p.stash.some((s) => s?.def === 'crate_legendary'), 'last reward: Legendary crate (+5 slots up to the 50 cap)');
 ok(p.stash.length === 50 && STASH_MAX === STASH_START + TASKS.reduce((a, t) => a + (t.reward.stash ?? 0), 0), 'Chapters One + Two stash rewards: 20 → 50 slots (the cap)');
-ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'backpack rewards: 10 → 20 slots (never more)');
+ok(p.stash.some((x) => x?.def === 'backpack_hiking'), 'Somewhere to Sleep gives a hiking backpack');
 
 // ---- Task #11 Factory Clue (v1.162.0): everything counts only when you extract
 {
@@ -263,7 +264,7 @@ ok(p.loadout.backpack.length === 20 && PACK_MAX === 20, 'backpack rewards: 10 �
 const old: any = clone(newProfile()); delete old.tasks; old.stash = Array(60).fill(null); old.loadout.backpack = Array(20).fill(null);
 old.stash[55] = rollItem('axe', 'rare', makeRng(7)); old.loadout.backpack[18] = { def: 'bandage', qty: 2 };
 const m = stripCurrency(old);
-ok(m.stash.length === 20 && m.loadout.backpack.length === 10 && activeTask(m.tasks)?.id === 'h_foundation', 'old 60-slot save → 20 stash / 10 backpack');
+ok(m.stash.length === 20 && m.loadout.backpack.length === 6 && activeTask(m.tasks)?.id === 'h_foundation', 'old 60-slot save → 20 stash / 6-slot bag');
 ok(m.stash.some((x) => x?.def === 'axe') && m.loadout.backpack.some((x) => x?.def === 'bandage'), 'items from removed slots moved into open slots');
 const big: any = clone(newProfile()); delete big.tasks; big.stash = Array(60).fill(null).map((_, i) => i < 34 ? rollItem('axe', 'common', makeRng(200 + i)) : null);
 const mb = stripCurrency(big);
@@ -302,7 +303,7 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
 
 // ---- v1.159.0: levels (XP from tasks only) + PvP kill info
 {
-  const q = newProfile();
+  let q = newProfile();
   ok(levelInfo(q.tasks).level === 1 && xpOf(q.tasks) === 0, 'new player is level 1 with 0 XP');
   ok(levelOf(0).level === 1 && levelOf(99).level === 1 && levelOf(100).level === 2 && levelOf(225).level === 3 && levelOf(224).level === 2, 'level curve: 100, then +125, +150 … XP');
   ok(levelOf(100).need === 125 && levelOf(100).into === 0 && levelOf(260).into === 35, 'level bar: XP into the level / XP the level needs');

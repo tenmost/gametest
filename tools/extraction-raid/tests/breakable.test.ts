@@ -1,3 +1,4 @@
+import { LOOT_MIX } from '../src/sim/lootConfig'; LOOT_MIX.mapMaterialsOnly = false; // the old gear-everywhere loot (v1.220.0: materials only)
 // Breakable crates + barrels (v1.122.0, Dainis): weapons + armour are only inside them. Yellow = 2 hits, red = 3.
 // Axe, fists (no weapon) and the player's arrows / stones all count as one hit; the last hit removes the collision and
 // drops everything around it. Every breakable must stand free and be reachable on foot.

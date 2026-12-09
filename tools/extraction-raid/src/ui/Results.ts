@@ -40,14 +40,14 @@ export class ResultsScreen {
         <div class="rs-sub">Extracted equipment (${r.kept.length})</div>
         <div class="rs-list">${kept}</div>
         ${(r.unlocked ?? []).map((u) => `<div class="rs-unlock${u.already ? ' old' : ''}"><span class="rs-ic">${itemIcon(u.def)}</span><span>${u.already ? `${esc(ITEMS[u.def].name)}: already unlocked (nothing changes)` : `<b>${esc(ITEMS[u.def].name)} unlocked!</b> It's yours for good: it takes no space and comes along in every raid. The Mountain climb exit at the north cliff is now open to you.`}</span></div>`).join('')}
-        <p class="rs-note">Equipped gear stays on you; everything in your backpack moved to the stash with its exact stats and durability. Ammo is not kept.</p>
-        ${r.tasks && (r.tasks.lines.length || r.tasks.completed.length) ? `<div class="rs-sub">📜 Task progress saved</div><div class="rs-tasks">${r.tasks.lines.map((l) => `<div>${esc(l)}</div>`).join('')}${r.tasks.completed.map((t) => `<div class="done">★ Task complete: ${esc(t)} — claim the reward in the lobby (Tasks)</div>`).join('')}</div>` : ''}
+        <p class="rs-note">What you carried out stays with you — gear in your bag, equipment on you — for the next raid. Ammo and building materials are not kept.</p>
+        ${r.tasks && (r.tasks.lines.length || r.tasks.completed.length) ? `<div class="rs-sub">📜 Task progress saved</div><div class="rs-tasks">${r.tasks.lines.map((l) => `<div>${esc(l)}</div>`).join('')}${r.tasks.completed.map((t) => `<div class="done">★ Task complete: ${esc(t)} — reward given</div>`).join('')}</div>` : ''}
         ${r.overflow.length ? `<p class="rs-warn">Stash full: ${r.overflow.map((s) => ITEMS[s.def].name).join(', ')} stayed in your backpack.</p>` : ''}`;
     } else {
       const lost = r.lost.length ? r.lost.map((s) => gear(s, 'Lost', 'lost')).join('') : '<div class="rs-empty">You carried nothing of value</div>';
       body = `
         <div class="rs-list">${lost}</div>
-        <p class="rs-note">${r.outcome === 'abandoned' ? 'The game closed or you left during the raid, so the gear you brought was lost. ' : ''}Everything you carried is gone. Items in your stash are safe.</p>
+        <p class="rs-note">${r.outcome === 'abandoned' ? 'The game closed or you left during the raid, so the gear you brought was lost. ' : ''}Everything you carried is gone — you start again with an axe, the starter bag and two bandages. Your tools, recipes and supplies are safe.</p>
         <p class="rs-note">Task progress from this raid was not saved: progress only counts when you extract. Earlier progress is kept.</p>`;
     }
     const k = (r as any).killer as { name: string; lv: number; acc: boolean } | null;
