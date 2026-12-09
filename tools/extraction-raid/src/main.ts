@@ -243,6 +243,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let netName = acct.account?.name ?? '';
   if (!netName) { try { netName = localStorage.getItem('ext_net_name') || ''; if (!netName) { netName = `Guest-${Math.floor(1000 + Math.random() * 9000)}`; localStorage.setItem('ext_net_name', netName); } } catch { netName = 'Guest'; } }
   const room = new OnlineRoom(netName);
+  (window as any).__room = room;
   const syncRoom = () => { room.level = profiles.owner ? levelInfo(profiles.get().tasks).level : 1; room.acc = !!profiles.owner; };
   syncRoom();
   const mmUi = new MatchUI();
@@ -295,7 +296,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     try {
       if (room.connected) await room.leave();
       mmUi.partyWait = 'Opening the raid…'; mmPaint();
-      const err = await room.join(newCode(), true);
+      const code = newCode();
+      // v1.225.0: a friend already plays this world → go into THAT game instead of opening a second copy
+      if (cur && worlds) { try { const lv = await worlds.live(cur.id, code); if (!lv.ok && lv.live) { done(); joinLive(lv.live); return; } } catch { /* offline: just host */ } }
+      const err = await room.join(code, true);
       if (err) { done(err); return; }
       const others = party.others(), t0 = Date.now();
       while (Date.now() - t0 < 15000) {
@@ -653,6 +657,58 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     : /^(localhost|127\.)/.test(location.hostname) && qs.get('mockworlds') === '1' ? new MemWorlds() : null;
   /** the world being played (null = not saved: a guest, or the server is unreachable) */
   let cur: { id: string; name: string } | null = null;
+  // ---- v1.225.0 ONE LIVE GAME PER WORLD (Dainis: "if I've played for an hour and my friend presses PLAY on our world, he
+  // must come into MY game, not a copy"). The player running a world tells the server its room code every 15 s; a friend
+  // who opens the same world joins that room and gets a seat in the running game (HostSession.addSeat).
+  let liveWid: string | null = null;
+  /** the host game of the live world (playing, parked while in a dungeon, or running on for friends after we left) */
+  const liveHost = (): HostSession | null => (session instanceof HostSession ? session : null) ?? (parked?.session instanceof HostSession ? parked.session : null) ?? bgHost;
+  const liveBeat = async () => {
+    const h = liveHost();
+    if (liveWid && worlds && h && room.connected && room.host) {
+      const wid = liveWid;
+      try { await worlds.live(wid, room.code); } catch { /* try again next time */ }
+      // we left, friends still play in our game: keep their building saved
+      if (h === bgHost && !h.world.map.dungeon) { try { await worlds.saveBase(wid, saveWire(h.world, h.localId), Math.round(h.world.purge.meter * 10) / 10); } catch { /* next time */ } }
+    } else if (liveWid && phase === 'lobby' && !h) { const wid = liveWid; liveWid = null; worlds?.live(wid, null).catch(() => {}); }
+  };
+  setInterval(liveBeat, 15000);
+  window.addEventListener('pagehide', () => { if (liveWid) worlds?.live(liveWid, null).catch(() => {}); });
+  // Host: a friend came into our room while we play → a seat in this game
+  setInterval(() => {
+    const h = liveHost();
+    if (!h || !room.connected || !room.host) return;
+    for (const m of room.members) {
+      if (m.key === room.key || h.hasSeat(m.key)) continue;
+      if (h.addSeat(m.key)) { if (h === session) hud.message(`${m.name} joined the game`, 3.5); }
+    }
+  }, 1000);
+  /** Join a friend's running game of this world. */
+  let liveJoinT = 0;
+  const joinLive = async (lv: { code: string; by: string }) => {
+    if (phase !== 'lobby') return;
+    if (party.inParty && !party.isLeader) party.leave();
+    menu.note(`${lv.by} is playing this world right now — joining their game…`, 20000);
+    const err = await room.join(lv.code, false);
+    if (err) { menu.show('play'); menu.note(err, 6000); return; }
+    clearTimeout(liveJoinT);
+    liveJoinT = window.setTimeout(() => {
+      if (phase === 'lobby' && room.connected && !room.host) { room.leave(); menu.show('play'); menu.note(`Could not get into ${lv.by}'s game. Try again.`, 6000); }
+    }, 20000);
+  };
+  /** Play a world alone, but open to friends who are members (they can drop in). */
+  const hostAlone = async () => {
+    if (phase !== 'lobby' || !stopBgHost(true)) return;
+    if (party.inParty && party.others().length) { menu.hide(); startPartyRaid(); return; }
+    if (room.connected) await room.leave();
+    const code = newCode();
+    if (cur && worlds) { try { const lv = await worlds.live(cur.id, code); if (!lv.ok && lv.live) { joinLive(lv.live); return; } } catch { /* just host */ } }
+    const err = await room.join(code, true);
+    if (qs.has('livetest')) console.log('[live] host room', code, err);
+    if (err) { if (phase === 'lobby') { menu.show('play'); menu.note(err, 6000); } return; }
+    menu.hide();
+    startHost([room.key], true);
+  };
   /** what the server had when the world was opened (applied once the map is built) */
   let curData: { data: WorldData; me: WorldMe | null } | null = null;
   let homeT = 0, baseSaveT = 0, saving: Promise<void> | null = null, lastSaveErr = '';
@@ -663,6 +719,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   };
   function r2(v: number) { return Math.round(v * 100) / 100; }
   /** Save the world now. `entry` = my place (undefined = take it from the game, null = I have none: start fresh). */
+  /** the built world for saving (beds: my own = [1], everyone else's are not kept) */
+  const saveWire = (w: World, me1: number) => w.build.wire().map((x: any[]) => { if (x.length > 14 && Array.isArray(x[14])) { x = [...x]; x[14] = (x[14] as number[]).includes(me1) ? [1] : []; } return x; });
   const saveWorld = (entry?: WorldMe | null): Promise<void> => {
     if (!worlds || !cur || !session) return Promise.resolve();
     const w = cur, e = entry === undefined ? myEntry() : entry;
@@ -670,9 +728,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     let job: Promise<unknown>;
     if (session instanceof GuestSession) job = worlds.saveMe(w.id, e);
     else if (!world.map.dungeon) {
-      const me1 = session.localId;
-      const wire = world.build.wire().map((x: any[]) => { if (x.length > 14 && Array.isArray(x[14])) { x = [...x]; x[14] = (x[14] as number[]).includes(me1) ? [1] : []; } return x; });
-      job = worlds.save(w.id, wire, Math.round(world.purge.meter * 10) / 10, e);
+      job = worlds.save(w.id, saveWire(world, session.localId), Math.round(world.purge.meter * 10) / 10, e);
     } else return Promise.resolve();
     const p = (saving ?? Promise.resolve()).then(() => job).then(() => { lastSaveErr = ''; }, (err) => { lastSaveErr = err instanceof Error ? err.message : 'Could not save'; console.warn('world save failed', err); });
     saving = p.finally(() => { if (saving === p) saving = null; }) as Promise<void>;
@@ -895,16 +951,18 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // all spawning on the same side.
   /** v1.203.0: the leader starts the party raid. Everyone gets one side of the map (the side's 3 spawn points + a
    *  4th seat that spawns next to the leader but uses the same exits), host = player 1. */
-  function startHost(taken: string[]) {
+  function startHost(taken: string[], alone = false) {
     if (phase !== 'lobby' || bgHost) return;
     const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, MAX_ONLINE);
-    if (ms.length < 2) { room.leave(); mmUi.error = 'Your friends left. Try again.'; mmPaint(); return; }
+    if (!ms.some((m) => m.key === room.key)) ms.unshift({ key: room.key, name: room.name, host: true, busy: false });
+    if (ms.length < (alone ? 1 : 2)) { room.leave(); mmUi.error = 'Your friends left. Try again.'; mmPaint(); return; }
     const map = buildRaidMap(), side: 'north' | 'south' = Math.random() < 0.5 ? 'north' : 'south';
     const keys = [room.key, ...ms.map((m) => m.key).filter((k) => k !== room.key)];
     const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);
     const seats: GoMsg['seats'] = {}, pl: Record<string, string> = {};
     keys.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i], sd: side }; pl[k] = room.key; });
     const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats, pl, ...(cur ? { wid: cur.id } : {}) };
+    liveWid = cur?.id ?? null; // (the room code was already claimed on the server)
     enterRaid({ host: go });
   }
   function clickToPlay() {
@@ -915,6 +973,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // Guest: the host started → join in (a click is needed for mouse lock / full screen).
   room.onGo = (go) => {
     if (phase !== 'lobby' || bgHost) return; // already in a raid
+    clearTimeout(liveJoinT); menu.hide();
     enterRaid({ guest: go });
   };
 
@@ -1040,9 +1099,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   start.style.display = 'none';
   // ---- v1.222.0 MAIN MENU → v1.223.0 the ONLY screen outside the game (the old camp page is never shown) ----
   /** open a saved world on the server, ready for enterRaid */
+  let curLive: { code: string; by: string } | null = null, curMembers = 1;
   const openWorld = async (id: string) => {
     if (!worlds) return 'Log in on joyjoy.gg to play saved worlds.';
-    try { const g = await worlds.get(id); cur = { id: g.id, name: g.name }; curData = { data: g.data ?? {}, me: g.me ?? null }; return null; }
+    try { const g = await worlds.get(id); cur = { id: g.id, name: g.name }; curData = { data: g.data ?? {}, me: g.me ?? null }; curLive = g.live ?? null; curMembers = g.members ?? 1; return null; }
     catch (err) { return err instanceof Error ? err.message : 'Could not open the world'; }
   };
   /** the old one-base save (before saved worlds) becomes your first world */
@@ -1072,7 +1132,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     playWorld: async (id, friends) => {
       const err = await openWorld(id);
       if (err) { menu.show('play'); menu.note(err); return; }
+      if (qs.has('livetest')) console.log('[live] open', JSON.stringify({ curLive, curMembers }));
+      if (curLive) { menu.hide(); joinLive(curLive); return; } // v1.225.0: a friend plays it right now → into their game
       if (friends) { partyMode(`${cur!.name}: invite your friends (party code), then press ▶ START at the bottom.`); return; }
+      if (curMembers > 1 || (worlds instanceof MemWorlds && qs.has('livetest'))) { hostAlone(); return; } // co-op world: friends can drop in
       playSolo();
     },
     deleteWorld: async (id) => { try { await worlds?.remove(id); if (cur?.id === id) cur = null; return null; } catch (err) { return err instanceof Error ? err.message : 'Could not delete it'; } },

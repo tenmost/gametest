@@ -1,6 +1,21 @@
 {
-  "current": "1.224.0",
+  "current": "1.225.0",
   "releases": [
+    {
+      "v": "1.225.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Play the same world together",
+      "new": [
+        "A co-op world now runs as ONE game: if a friend is already playing it, pressing PLAY on that world takes you straight into their game — you see the base as it is right now.",
+        "Saved worlds show who is playing them right now (🟢).",
+        "Playing a co-op world alone? Friends from that world can drop in at any time.",
+        "If you leave while friends keep playing in your game, what they build is still saved."
+      ],
+      "fixed": [
+        "Two friends could open separate copies of the same world, and the last one to save won."
+      ]
+    },
     {
       "v": "1.224.0",
       "game": "extraction-raid",

@@ -1391,4 +1391,14 @@ export const LV: Dict = {
   'New world for your party: invite friends, then press START RAID.': 'Jauna pasaule tavai komandai: uzaicini draugus, tad spied SĀKT REIDU.',
   'You are already in a party. Leave it first to join another.': 'Tu jau esi komandā. Vispirms izej no tās, lai pievienotos citai.',
   'Type your friend\'s party code (or open their invite link) to join their world.': 'Ieraksti drauga komandas kodu (vai atver viņa ielūguma saiti), lai pievienotos viņa pasaulei.',
+  // v1.225.0 one live game per world
+  '{} joined the game': '{} pievienojās spēlei',
+  '{} is playing this world right now — joining their game…': '{} šobrīd spēlē šo pasauli — pievienojamies viņa spēlei…',
+  'Could not get into {}\'s game. Try again.': 'Neizdevās iekļūt spēlētāja {} spēlē. Mēģini vēlreiz.',
+  '{} is playing now': '{} spēlē tagad',
+  'When one of you plays it, the others who press PLAY join that same game.': 'Kad viens no jums to spēlē, pārējie, kas spiež SPĒLĒT, nonāk tajā pašā spēlē.',
+  'Now': 'Tagad',
+  'is playing': 'spēlē',
+  'PLAY takes you into their game.': 'SPĒLĒT aizvedīs tevi viņa spēlē.',
+  'JOIN THE GAME': 'PIEVIENOTIES SPĒLEI',
 };

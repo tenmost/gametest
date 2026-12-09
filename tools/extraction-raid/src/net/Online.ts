@@ -446,6 +446,27 @@ export class HostSession implements Session {
     for (const k of this.keys.keys()) room.connectPeer(k); // direct links to every friend (WebRTC)
   }
 
+  /** v1.225.0 DROP-IN: a friend opened the same saved world while we are playing it — give it a seat in THIS game.
+   *  Returns false when the game is full. The friend gets the (updated) start message and joins like everyone else. */
+  addSeat(key: string): boolean {
+    if (this.keys.has(key)) return true;
+    const used = Object.values(this.go.seats);
+    if (used.length >= MAX_ONLINE) return false;
+    const id = Math.max(...used.map((x) => x.id)) + 1;
+    const host = this.go.seats[this.room.key], spawns = this.world.map.spawns;
+    const taken = new Set(used.map((x) => x.slot));
+    const free = [...spawns.filter((x) => x.side === host?.sd), ...spawns.filter((x) => x.side !== host?.sd)].find((x) => !taken.has(x.slot));
+    if (!free) return false;
+    this.go.seats[key] = { id, slot: free.slot, sd: host?.sd };
+    if (this.go.pl) this.go.pl[key] = this.room.key;
+    this.keys.set(key, id);
+    this.goAge = 0; this.goT = 99; // repeat the start message until it arrives
+    this.room.connectPeer(key);
+    return true;
+  }
+  /** Players with a seat in this game (presence keys). */
+  hasSeat(key: string) { return this.keys.has(key); }
+
   private recv(m: any) {
     // Who sent it: the direct link says so for sure (_k); over Supabase the guest tags it (k).
     const k = typeof m._k === 'string' ? m._k : typeof m.k === 'string' ? m.k : '';

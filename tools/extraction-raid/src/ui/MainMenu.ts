@@ -196,18 +196,19 @@ export class MainMenu {
       const L = this.list;
       const rows = !L ? '' : L.worlds.map((w) => {
         const who = w.members.length > 1 ? `Co-op · ${w.members.map(escH).join(', ')}` : 'Solo';
-        return `<button class="mm-b mm-w${this.pick === w.id ? ' on' : ''}" data-mm="wpick" data-id="${w.id}"><i>${w.members.length > 1 ? '👥' : '🏕'}</i><span class="t"><span data-noi18n>${escH(w.name)}</span><small>${who} · ${w.pieces === 1 ? '1 piece' : `${w.pieces} pieces`}</small></span></button>`;
+        return `<button class="mm-b mm-w${this.pick === w.id ? ' on' : ''}" data-mm="wpick" data-id="${w.id}"><i>${w.members.length > 1 ? '👥' : '🏕'}</i><span class="t"><span data-noi18n>${escH(w.name)}</span><small>${w.live ? `🟢 ${escH(w.live.by)} is playing now` : `${who} · ${w.pieces === 1 ? '1 piece' : `${w.pieces} pieces`}`}</small></span></button>`;
       }).join('');
       const col = `<div class="mm-col"><div class="mm-h">SAVED WORLDS</div>${L === undefined ? '<div class="mm-note">Loading…</div>' : rows || '<div class="mm-note">No saved worlds yet.</div>'}${b('backplay', '◀', 'BACK')}</div>`;
       const w = L?.worlds.find((x) => x.id === this.pick);
       const dl = w ? daysLeft(w.expires_at) : 0;
       const side = w ? `<div class="mm-side"><button class="ib mm-x" data-mm="wback">◀ Worlds</button><div class="lb-spane">
           <h3 data-noi18n>${escH(w.name)}</h3>
-          <div class="lb-set"><span>Players</span><b data-noi18n>${w.members.map(escH).join(', ')}</b><span class="lb-note">${w.mine ? 'You made this world.' : 'A friend\'s world you played in together.'} Whoever opens it hosts it, and everyone sees the newest save.</span></div>
+          <div class="lb-set"><span>Players</span><b data-noi18n>${w.members.map(escH).join(', ')}</b><span class="lb-note">${w.mine ? 'You made this world.' : 'A friend\'s world you played in together.'} When one of you plays it, the others who press PLAY join that same game.</span></div>
+          ${w.live ? `<div class="lb-set"><span>Now</span><b>🟢 <span data-noi18n>${escH(w.live.by)}</span> is playing</b><span class="lb-note">PLAY takes you into their game.</span></div>` : ''}
           <div class="lb-set"><span>Base</span><b>${w.pieces === 1 ? '1 piece' : `${w.pieces} pieces`}</b></div>
           <div class="lb-set"><span>Last saved</span><b>${ago(w.updated_at)}</b><span class="lb-note">${dl === 1 ? 'Deleted in 1 day if nobody plays it.' : `Deleted in ${dl} days if nobody plays it.`}</span></div>
-          <button class="mm-b main" data-mm="wplay" data-id="${w.id}"><i>▶</i><span class="t">PLAY</span></button>
-          <button class="mm-b ok" data-mm="wplayf" data-id="${w.id}"><i>👥</i><span class="t">PLAY WITH FRIENDS<small>you host it, they join with your party code</small></span></button>
+          <button class="mm-b main" data-mm="wplay" data-id="${w.id}"><i>▶</i><span class="t">${w.live ? 'JOIN THE GAME' : 'PLAY'}</span></button>
+          ${w.live ? '' : `<button class="mm-b ok" data-mm="wplayf" data-id="${w.id}"><i>👥</i><span class="t">PLAY WITH FRIENDS<small>you host it, they join with your party code</small></span></button>`}
           <button class="ib warn mm-del" data-mm="wdel" data-id="${w.id}">${this.sure ? (w.mine ? '⚠ Press again: delete this world for good' : '⚠ Press again: leave this world') : w.mine ? '🗑 Delete world' : '🚪 Leave world'}</button>
         </div></div>` : '<div class="mm-hint">Pick a world on the left.</div>';
       this.el.innerHTML = `<div class="mm-bg"></div><div class="mm-in set${w ? ' open' : ''}">${col}${side}</div><div class="mm-bar"></div>`;
