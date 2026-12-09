@@ -64,6 +64,24 @@
   .big.g{background:linear-gradient(180deg,#6fd36a,#2f9a3a);box-shadow:0 6px 0 #1d5e24,0 12px 22px rgba(0,0,0,.35)}
   .big:active{transform:translateY(4px)}
   .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  /* online */
+  .onl{width:min(624px,92vw);border-radius:18px;padding:12px 16px;background:linear-gradient(180deg,#7a4dff,#4a2bc9);color:#fff;box-shadow:0 6px 0 #2c1785,0 12px 22px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;gap:12px;font:400 24px/1 "Lilita One",sans-serif;letter-spacing:.03em}
+  .onl small{font:700 12.5px/1.3 Inter,sans-serif;text-align:left;opacity:.92;letter-spacing:0} .onl:active{transform:translateY(4px)}
+  .olCard{width:min(560px,94vw);background:rgba(10,20,12,.62);border-radius:20px;padding:14px 16px;color:#fff;display:flex;flex-direction:column;gap:10px;font:700 14px/1.35 Inter,sans-serif}
+  .olMe{display:flex;align-items:center;justify-content:center;gap:8px} .olMe b{color:#ffd23c}
+  .olDice{background:rgba(255,255,255,.2);border-radius:10px;padding:5px 8px;font-size:16px}
+  .olPref{display:flex;gap:6px;justify-content:center;flex-wrap:wrap} .olPref button{padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:800 13.5px/1 Inter,sans-serif}
+  .olPref button.on{background:#fff;color:#1b3a12}
+  .olBox{background:rgba(255,255,255,.1);border-radius:14px;padding:12px;min-height:20px} .olBox:empty{display:none}
+  .olMem{display:flex;flex-direction:column;gap:5px;margin-top:8px;text-align:left} .olMem div{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.25);border-radius:10px;padding:6px 10px}
+  .olMem i{font-style:normal;margin-left:auto;font-size:12px;opacity:.8} .olBot{opacity:.6}
+  .olSpin{display:inline-block;width:14px;height:14px;border:3px solid rgba(255,255,255,.35);border-top-color:#ffd23c;border-radius:50%;animation:olsp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes olsp{to{transform:rotate(360deg)}}
+  .olUrl{display:flex;gap:6px;margin:8px 0} .olUrl input{flex:1;min-width:0;border-radius:10px;border:0;padding:8px 10px;font:700 13px Inter,sans-serif}
+  .sm{padding:9px 14px;border-radius:12px;background:#ffd23c;color:#2a1606;font:800 13.5px/1 Inter,sans-serif} .sm.w{background:rgba(255,255,255,.2);color:#fff} .sm.g{background:#4fc45a;color:#fff}
+  .olBig{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  @media (max-height:520px){ .onl{padding:8px 12px;font-size:19px} .olCard{padding:9px 12px;gap:7px} }
   .res{font:400 clamp(44px,8vw,72px)/1 "Lilita One",sans-serif;color:#ffd23c;text-shadow:0 5px 0 #8a5a0c}
   .stats{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font:700 14px/1.3 Inter,sans-serif;color:#fff}
   .stats b{display:block;font:400 26px/1 "Lilita One",sans-serif}
@@ -173,8 +191,20 @@
       <button class="side h" id="pickH"><div class="ic">🧑‍🌾</div><h3>HUMANS</h3><ul><li>2 gardeners, 4 hearts that heal</li><li>Search everywhere — even in boxes</li><li>Hear where the tiny bees come from</li><li>Swat bees, spray them, shake trees</li></ul><span class="go">▶ PLAY AS HUMAN</span></button>
       <button class="side b" id="pickB"><div class="ic">🐝</div><h3>BEES</h3><ul><li>4 tiny, fast bees — see from your own eyes</li><li>Smell where the cherries are</li><li>Dash-sting the humans</li><li>One swat = out. Bring them to the hive</li></ul><span class="go">▶ PLAY AS BEE</span></button>
     </div>
+    <button class="onl" id="pickOn">🌐 PLAY ONLINE <small>Real players, humans vs bees.<br>Computer players fill the empty places.</small></button>
     <div class="diff">COMPUTER: <button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button><button id="joySw" title="Which thumb holds the joystick"></button></div>
     <div class="note" id="ctrlNote"></div>
+  </div>
+  <div class="ov" id="online">
+    <div class="logo" style="font-size:clamp(34px,6vw,56px)">🌐 PLAY <span>ONLINE</span></div>
+    <div class="olCard">
+      <div class="olMe" id="olMe"></div>
+      <div><div style="margin-bottom:6px">Which side do you want?</div><div class="olPref" id="olPref"><button data-p="H">🧑‍🌾 HUMANS</button><button data-p="B">🐝 BEES</button><button data-p="A">🎲 ANY</button></div></div>
+      <div class="olBig" id="olBtns"><button class="big g" id="olFind">🔎 FIND A GAME</button><button class="big y" id="olFriend">🔗 WITH FRIENDS</button></div>
+      <div class="olBox" id="olBox"></div>
+      <div style="font-size:12px;opacity:.85">Up to 6 players: 2 humans + 4 bees. If not enough people come, computer players fill the empty places.</div>
+    </div>
+    <div class="btns"><button class="big" id="olBack">⌂ MENU</button></div>
   </div>
   <div class="ov" id="pause">
     <div class="logo" style="font-size:clamp(36px,6vw,60px)">PAUSED</div>
@@ -746,28 +776,35 @@ function mkEnt(team, i) {
 }
 for (let i = 0; i < 2; i++) ents.push(mkEnt('H', i));
 for (let i = 0; i < 4; i++) ents.push(mkEnt('B', i));
+ents.forEach((e, k) => { e.k = k; e.hn = 0; e.rs = 0; });
 const humans = ents.filter(e => e.team === 'H'), bees = ents.filter(e => e.team === 'B');
 let player = null;
 
 /* ---------------- game state ---------------- */
 const G = { phase: 'menu', time: 0, round: 0, score: { H: 0, B: 0 }, timer: SP.round, t: 0, side: 'H', paused: false, lastSec: 0, hintT: 0, PLAYER_AI: false };
 const KNOW = { visited: new Set() };
+const NET = { on: false, host: false, guest: false, ev: [], inp: {} };   // online state (block ONLINE at the end)
 
 function respawnPos(e) {
   if (e.team === 'H') return new V3(BASE.H.x + (e.i ? 1.6 : -1.6), 0, BASE.H.z - 1.4);
   const a = (e.i - 1.5) * .7; return new V3(HIVE.x + Math.sin(a) * 2.8, 2.4, HIVE.z + Math.cos(a) * 2.8);
 }
 function place(e) {
+  e.rs++; e.vp = null;
   e.pos.copy(respawnPos(e)); e.vel.set(0, 0, 0); e.kx = e.kz = 0; e.vy = 0; e.onG = true; e.down = false; e.hp = SP.hHp; e.inv = 0; e.carry = null; e.dash = 0; e.home = null;
   e.yaw = e.team === 'H' ? 0 : Math.PI; e.ai.path = null; e.ai.goal = null; e.ai.mode = ''; e.ai.target = -1; e.ai.ch = null;
   e.m.g.rotation.set(0, e.yaw, 0); e.m.stars.visible = false;
 }
+function makeTags() {
+  ents.forEach(e => { if (e.tag) e.m.g.remove(e.tag); e.tag = e.isPlayer ? null : tagSprite((e.real ? '👤 ' : '') + e.name, e.team === player.team ? '#8dff7a' : '#ff8a8a'); if (e.tag) { e.tag.position.y = e.team === 'H' ? 2.55 : .32; if (e.team === 'B') e.tag.scale.set(.85, .21, 1); e.m.g.add(e.tag); } });
+}
 function setupTeams(side) {
+  ents.forEach(e => { e.real = false; e.rk = null; e.net = false; });
   ents.forEach(e => { e.isPlayer = false; e.name = NAMES[e.team][e.i][0]; e.stats = { ko: 0, home: 0, out: 0 }; });
   player = side === 'H' ? humans[0] : bees[0];
   player.isPlayer = true; player.name = 'You';
   const sk = SKILL[SAVE.diff]; ents.forEach(e => { e.skill = e.team === side ? .75 : sk; e.spd = e.isPlayer ? 1 : e.team === side ? .95 : [.84, .95, 1][SAVE.diff]; });
-  ents.forEach(e => { if (e.tag) e.m.g.remove(e.tag); e.tag = e.isPlayer ? null : tagSprite(e.name, e.team === side ? '#8dff7a' : '#ff8a8a'); if (e.tag) { e.tag.position.y = e.team === 'H' ? 2.55 : .32; if (e.team === 'B') e.tag.scale.set(.85, .21, 1); e.m.g.add(e.tag); } });
+  makeTags();
 }
 function placeCherries() {
   // three spots far apart: one a bit nearer the bees, one a bit nearer the humans, one anywhere — nobody is told where
@@ -789,7 +826,9 @@ function newRound() {
 }
 function startMatch(side) {
   G.side = side; SAVE.side = side; store(); G.score = { H: 0, B: 0 }; G.round = 0;
-  setupTeams(side); newRound();
+  setupTeams(side); newRound(); beginPlay();
+}
+function beginPlay() {
   showOv(null); $('hud').classList.add('on'); $('touch').classList.toggle('on', TOUCH); setTouchButtons(); joyHome();
   camS.yaw = player.team === 'H' ? 0 : player.yaw; camS.pitch = player.team === 'H' ? .28 : .12;
   cam.near = player.team === 'B' ? .03 : .1; cam.updateProjectionMatrix();
@@ -802,6 +841,7 @@ function endMatch() {
   $('ovS').textContent = '🍒 ' + me + ' – ' + them;
   const s = player.stats; $('ovStats').innerHTML = `<div><b>${s.home}</b>Cherries home</div><div><b>${s.ko}</b>${G.side === 'H' ? 'Bees swatted' : 'Humans stung out'}</div><div><b>${s.out}</b>Times knocked out</div>`;
   const k = 'w' + G.side + SAVE.diff; if (won) { SAVE[k] = (SAVE[k] || 0) + 1; store(); }
+  $('bAgain').textContent = NET.on ? '🔎 FIND A NEW GAME' : '▶ PLAY AGAIN'; $('bSwitch').style.display = NET.on ? 'none' : '';
   (won ? SFX.win : SFX.lose)(); showOv('over'); if (document.pointerLockElement) document.exitPointerLock();
   /* v1.230.0 share pop-up: only when your team wins */
   if (won && window.jjShare) { const sc = $('ovS').textContent, bee = G.side === 'B';
@@ -818,21 +858,49 @@ function bigText(t, sub = '', dur = 1.6) { const b = $('bigt'); b.innerHTML = t 
 const nameOf = e => e.isPlayer ? 'You' : e.name;
 const near = (e, d = 26) => !player || hyp(e.pos.x - player.pos.x, e.pos.y - player.pos.y, e.pos.z - player.pos.z) < d;
 
+/* ---------------- events: what everybody sees and hears (online the host sends them to the other players) ---------------- */
+function ev(t, a = -1, b = -1, c = 0) { if (NET.host) NET.ev.push([t, a, b, c]); showEv(t, a, b, c); }
+function showEv(t, a, b, c) {
+  const e = ents[a], o = ents[b], ai = G.PLAYER_AI;
+  if (t === 'ko') { const v = e, by = o;
+    const msg = v.team === 'B' ? `🏸 ${nameOf(by || v)} swatted ${v.isPlayer ? 'you' : v.name}!` : `🐝 ${nameOf(by || v)} stung ${v.isPlayer ? 'you' : v.name} out!`;
+    if (v.isPlayer || (by && by.isPlayer) || c || (v.team === player.team && near(v, 14))) feed(msg, v.team === 'B' ? 'h' : 'b');
+    if (near(v)) { SFX.boing(); puff(v.pos.x, v.pos.y + (v.team === 'H' ? 1.4 : 0), v.pos.z, 0xfff27a, 10, 3, .35, .6, 0, true); }
+    if (v.isPlayer && NET.guest) { v.down = true; v.dash = 0; v.home = null; } }
+  else if (t === 'drop') { feed(`🍒 ${nameOf(e)} dropped a cherry!`); if (near(e)) SFX.drop(); }
+  else if (t === 'swing') { if (NET.guest) e.swing = .3; if (near(e, 20)) SFX.swing(); }
+  else if (t === 'swat') { if (near(e, 26)) SFX.swat(); }
+  else if (t === 'shake') { feed(`🌳 ${nameOf(e)} shook a cherry out of the tree!`, 'h'); if (near(e)) SFX.shake(); treeShake = { t: .6, g: treeObjs[b] }; }
+  else if (t === 'spray') { spray(e); if (near(e, 22)) SFX.spray(); }
+  else if (t === 'dash') { if (near(e, 18)) SFX.dash(); }
+  else if (t === 'sting') { const h = o; if (near(h, 24)) { SFX.sting(); puff(h.pos.x, h.pos.y + 1.3, h.pos.z, 0xffe04a, 6, 2.5, .3, .4, 0, true); }
+    if (h.isPlayer) { SFX.ouch(); flashHurt(); if (c > 0) feed(`🐝 Ouch! ${e.name} stung you — ${c} ❤️ left`, 'b'); } }
+  else if (t === 'heal') { if (e.isPlayer) feed('💚 You got your breath back — +1 ❤️', 'h'); }
+  else if (t === 'back') { if (e.isPlayer) feed(e.team === 'H' ? '💪 Back in the game!' : '🐝 Buzzing again!'); }
+  else if (t === 'pick') { feed(`🍒 ${e.isPlayer ? 'You' : e.name} found a cherry!`, e.team === 'H' ? 'h' : 'b');
+    if (e.isPlayer || near(e, 30)) SFX.pick(); if (e.isPlayer) bigText('🍒 GOT ONE!', e.team === 'H' ? 'Run to the 🧺 basket!' : 'Fly to the 🍯 hive! (Too heavy to fly high)', 1.6); }
+  else if (t === 'home') { bigText(e.team === 'H' ? '🧑 HUMANS +1 🍒' : '🐝 BEES +1 🍒', b ? (e.isPlayer ? 'You' : e.name) + ' brought it home!' : '🍒 ' + c + ' still hidden!', 2.2);
+    if (!ai) (e.team === player.team ? SFX.win : SFX.lose)();
+    const p = BASE[e.team]; for (let k = 0; k < 4; k++) puff(p.x, (p.y || 0) + 1, p.z, [0xff3b5c, 0xffd23c, 0x7fd0ff, 0x8dff7a][k], 10, 6, .35, 1.2, 6, false); }
+  else if (t === 'cnt') { bigText(String(a), player.team === 'H' ? '3 cherries are hidden — look everywhere, even in boxes!' : 'Smell the 3 hidden cherries — bring them to the 🍯 hive!', 1); if (!ai) SFX.count(); }
+  else if (t === 'go') { bigText('GO!', '', .8); if (!ai) SFX.go(); }
+  else if (t === 'tup') bigText("⏰ TIME'S UP!", G.score.H === G.score.B ? 'Same number of cherries…' : (G.score.H > G.score.B ? '🧑 Humans have more cherries!' : '🐝 Bees have more cherries!'), 2);
+  else if (t === 'left') feed(`🤖 ${e.name} left — a computer player takes over`);
+}
+
 /* ---------------- actions ---------------- */
 function knockOut(v, by) {
   if (v.down) return;
   v.down = true; v.downT = v.team === 'B' ? SP.respB : SP.respH; v.fallVy = 0; v.dash = 0; v.stats.out++;
   if (by) by.stats.ko++;
   const had = v.carry; if (v.carry) dropCherries(v);
-  const msg = v.team === 'B' ? `🏸 ${nameOf(by || v)} swatted ${v.isPlayer ? 'you' : v.name}!` : `🐝 ${nameOf(by || v)} stung ${v.isPlayer ? 'you' : v.name} out!`;
-  if (v.isPlayer || (by && by.isPlayer) || had || (v.team === player.team && near(v, 14))) feed(msg, v.team === 'B' ? 'h' : 'b');
-  if (near(v)) { SFX.boing(); puff(v.pos.x, v.pos.y + (v.team === 'H' ? 1.4 : 0), v.pos.z, 0xfff27a, 10, 3, .35, .6, 0, true); }
+  ev('ko', v.k, by ? by.k : -1, had ? 1 : 0);
 }
 function dropCherries(e) {
   const c = e.carry; e.carry = null; if (!c) return;
   c.state = 'falling'; c.carrier = null; c.vy = 1.5; c.land = null; c.dropT = 5;
   c.pos.set(e.pos.x, e.pos.y + (e.team === 'H' ? 1.9 : .1), e.pos.z);
-  feed(`🍒 ${nameOf(e)} dropped a cherry!`); if (near(e)) SFX.drop();
+  ev('drop', e.k);
 }
 // AIM: which bee the player is pointing at (crosshair near it on screen + within swatting reach)
 const AIM = { b: null, t: 0 };
@@ -866,7 +934,7 @@ function updateLock(W, H) {
   }
   LOCK.h = best;
 }
-function doSwing(e) { if (e.isPlayer && AIM.b) AIM.t = .25; e.swing = .3; e.swingHit = .11; e.atkCd = SP.swingCd; if (near(e, 20)) SFX.swing(); }
+function doSwing(e) { if (e.isPlayer && AIM.b) AIM.t = .25; e.swing = .3; e.swingHit = .11; e.atkCd = SP.swingCd; ev('swing', e.k); }
 function swingHit(e) {
   if (window.__dbg) window.__dbg.swing++;
   const f = fwd(e.yaw); let hit = false;
@@ -878,23 +946,22 @@ function swingHit(e) {
     if (h < 1 || dot > .42) { knockOut(b, e); hit = true; if (window.__dbg) window.__dbg.koSwing++; }
   }
   // the player's aimed bee (yellow ring): a hit as long as it is still within reach
-  const ab = e.isPlayer && AIM.b && AIM.t > 0 ? AIM.b : null;
+  const ab = e.isPlayer && AIM.b && AIM.t > 0 ? AIM.b : e.aimB || null; e.aimB = null;
   if (ab && !ab.down && inReach(e, ab, .5)) { knockOut(ab, e); hit = true; }
-  if (hit && near(e, 26)) SFX.swat();
+  if (hit) ev('swat', e.k);
   // shake a tree that holds a cherry
   for (const c of CHS) {
     if (c.state !== 'spot' || c.spot.kind !== 'tree') continue;
     const t = TREES[c.spot.tree]; const d = hyp(t.x - e.pos.x, t.z - e.pos.z);
     if (d < 2.1) {
       c.state = 'falling'; c.vy = 0; const a = Math.atan2(e.pos.z - t.z, e.pos.x - t.x); c.land = { x: t.x + Math.cos(a) * 1.4, z: t.z + Math.sin(a) * 1.4 };
-      feed(`🌳 ${nameOf(e)} shook a cherry out of the tree!`, 'h'); if (near(e)) SFX.shake();
-      treeShake = { t: .6, g: treeObjs[c.spot.tree] };
+      ev('shake', e.k, c.spot.tree);
     }
   }
 }
 let treeShake = null;
 function doSpray(e) {
-  e.sprayCd = SP.sprayCd; spray(e); if (near(e, 22)) SFX.spray();
+  e.sprayCd = SP.sprayCd; ev('spray', e.k); if (NET.guest) return;
   const f = fwd(e.yaw);
   for (const b of bees) {
     if (b.down) continue;
@@ -906,16 +973,14 @@ function doSpray(e) {
 function startDash(e, dir) {
   if (window.__dbg) window.__dbg.dash++;
   e.dash = SP.dashT; e.atkCd = SP.stingCd; e.dashDir.copy(dir).normalize(); e.yaw = yawTo(e.dashDir.x, e.dashDir.z); e.home = null;
-  if (near(e, 18)) SFX.dash();
+  ev('dash', e.k);
 }
 function sting(b, h) {
   if (window.__dbg) window.__dbg.sting++;
   b.dash = 0; b.home = null; b.vel.copy(b.dashDir).multiplyScalar(-6); b.vel.y = 2;
-  h.hp--; h.healT = 0; h.inv = SP.hInv; h.stun = SP.stun; h.swingHit = 0; h.kx = b.dashDir.x * 7; h.kz = b.dashDir.z * 7;
-  if (near(h, 24)) { SFX.sting(); puff(h.pos.x, h.pos.y + 1.3, h.pos.z, 0xffe04a, 6, 2.5, .3, .4, 0, true); }
-  if (h.isPlayer) { SFX.ouch(); flashHurt(); }
+  h.hp--; h.healT = 0; h.inv = SP.hInv; h.stun = SP.stun; h.swingHit = 0; h.kx = b.dashDir.x * 7; h.kz = b.dashDir.z * 7; h.hn++; b.hn++;
+  ev('sting', b.k, h.k, h.hp);
   if (h.hp <= 0) knockOut(h, b);
-  else if (h.isPlayer) feed(`🐝 Ouch! ${b.name} stung you — ${h.hp} ❤️ left`, 'b');
 }
 let hurtT = 0; function flashHurt() { hurtT = .35; }
 
@@ -947,9 +1012,12 @@ function moveBee(e, dx, dz, dy, dt) {
   if (e.pos.y > maxY) e.pos.y = Math.max(maxY, e.pos.y - 5 * dt);
   if (e.pos.y < .1) e.pos.y = .1;
   collideBee(e.pos);
+  if (!NET.guest) dashHits(e);
+}
+function dashHits(e) {
   if (e.dash > 0) for (const h of humans) {
     if (h.down || h.inv > 0) continue;
-    if (hyp(h.pos.x - e.pos.x, h.pos.y + 1.05 - e.pos.y, h.pos.z - e.pos.z) < 1.25) { sting(e, h); if (e.isPlayer || h.team !== player.team) {} break; }
+    if (hyp(h.pos.x - e.pos.x, h.pos.y + 1.05 - e.pos.y, h.pos.z - e.pos.z) < 1.25) { sting(e, h); break; }
   }
 }
 
@@ -1226,8 +1294,8 @@ function playerControl(e, dt) {
   let dx = mfx * I.f + rx * I.s, dz = mfz * I.f + rz * I.s; const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
   if (e.team === 'H') {
     e.yaw = y; moveHuman(e, dx, dz, I.jump, dt);
-    if (I.atk && e.atkCd <= 0 && !(e.stun > 0)) doSwing(e);
-    if (I.spray && e.sprayCd <= 0 && !(e.stun > 0)) doSpray(e);
+    if (I.atk && e.atkCd <= 0 && !(e.stun > 0)) { doSwing(e); netAct({ a: 'sw', b: AIM.b ? AIM.b.k : -1 }); }
+    if (I.spray && e.sprayCd <= 0 && !(e.stun > 0)) { doSpray(e); netAct({ a: 'sp', y: e.yaw }); }
   } else {
     if (e.dash <= 0) e.yaw = y;
     if (I.atk && e.atkCd <= 0 && e.dash <= 0) {
@@ -1237,6 +1305,7 @@ function playerControl(e, dt) {
       for (const h of humans) { if (h.down) continue; const v = new V3(h.pos.x - e.pos.x, h.pos.y + 1.05 - e.pos.y, h.pos.z - e.pos.z), d = v.length(); if (d > 8) continue; const a = v.normalize().dot(aim.clone().normalize()); if (a > Math.cos(.6) && a > bs) { bs = a; best = v.clone(); } }
       if (LOCK.h) { const h = LOCK.h; startDash(e, new V3(h.pos.x - e.pos.x, h.pos.y + 1.05 - e.pos.y, h.pos.z - e.pos.z)); e.home = h; e.dash = SP.lockT; }
       else startDash(e, best || aim);
+      netAct({ a: 'da', d: [e.dashDir.x, e.dashDir.y, e.dashDir.z], h: e.home ? e.home.k : -1 });
     }
     // seen from the bee's own eyes: flying forward goes where you look (up or down too)
     // dodging sideways (A/D, joystick left/right) is faster than flying forward
@@ -1248,29 +1317,30 @@ function playerControl(e, dt) {
 /* ---------------- one simulation step ---------------- */
 function step(dt) {
   G.time += dt;
-  for (const e of ents) { if (e.team === 'H' && !e.down && e.hp < SP.hHp && (e.healT = (e.healT || 0) + dt) > SP.heal) { e.hp++; e.healT = 0; if (e.isPlayer) feed('💚 You got your breath back — +1 ❤️', 'h'); }
+  for (const e of ents) { if (e.team === 'H' && !e.down && e.hp < SP.hHp && (e.healT = (e.healT || 0) + dt) > SP.heal) { e.hp++; e.healT = 0; ev('heal', e.k); }
     e.atkCd -= dt; e.sprayCd -= dt; e.inv -= dt; e.stun -= dt; if (e.isPlayer) AIM.t -= dt; if (e.swing > 0) e.swing -= dt;
     if (e.swingHit > 0) { e.swingHit -= dt; if (e.swingHit <= 0 && !e.down && G.phase === 'play') swingHit(e); } }
   if (G.phase === 'count') {
     G.t -= dt; const s = Math.ceil(G.t);
-    if (s !== G.lastSec && s > 0) { G.lastSec = s; bigText(String(s), player.team === 'H' ? '3 cherries are hidden — look everywhere, even in boxes!' : 'Smell the 3 hidden cherries — bring them to the 🍯 hive!', 1); if (!G.PLAYER_AI) SFX.count(); }
-    if (G.t <= 0) { G.phase = 'play'; bigText('GO!', '', .8); if (!G.PLAYER_AI) SFX.go(); }
+    if (s !== G.lastSec && s > 0) { G.lastSec = s; ev('cnt', s); }
+    if (G.t <= 0) { G.phase = 'play'; ev('go'); }
     for (const e of ents) if (e.team === 'B') e.pos.y = respawnPos(e).y + Math.sin(G.time * 3 + e.i) * .1;
     return;
   }
   if (G.phase === 'ending') { G.t -= dt; if (G.t <= 0) endMatch(); return; }
   if (G.phase !== 'play') return;
   G.timer -= dt;
-  if (G.timer <= 0) { G.phase = 'ending'; G.t = 2; bigText("⏰ TIME'S UP!", G.score.H === G.score.B ? 'Same number of cherries…' : (G.score.H > G.score.B ? '🧑 Humans have more cherries!' : '🐝 Bees have more cherries!'), 2); CHS.forEach(c => { if (c.state === 'carried') { c.carrier.carry = null; c.state = 'ground'; c.carrier = null; } }); return; }
+  if (G.timer <= 0) { G.phase = 'ending'; G.t = 2; ev('tup'); CHS.forEach(c => { if (c.state === 'carried') { c.carrier.carry = null; c.state = 'ground'; c.carrier = null; } }); return; }
   updateKnow();
   for (const e of ents) {
     if (e.down) {
       e.downT -= dt;
       if (e.team === 'B' && e.pos.y > .1) { e.fallVy -= SP.grav * .6 * dt; e.pos.y = Math.max(.1, e.pos.y + e.fallVy * dt); }
-      if (e.downT <= 0) { place(e); if (e.isPlayer) feed(e.team === 'H' ? '💪 Back in the game!' : '🐝 Buzzing again!'); }
+      if (e.downT <= 0) { place(e); ev('back', e.k); }
       continue;
     }
-    if (e.isPlayer && !G.PLAYER_AI) playerControl(e, dt);
+    if (e.rk) remoteStep(e, dt);
+    else if (e.isPlayer && !G.PLAYER_AI) playerControl(e, dt);
     else { e.ai.think -= dt; if (e.ai.think <= 0) { e.ai.think = .22 + (1 - e.skill) * .2; botThink(e); } if (e.team === 'H') botHuman(e, dt); else botBee(e, dt); }
   }
   // cherries
@@ -1290,8 +1360,7 @@ function step(dt) {
         if (e.team === 'H') ok = hyp(c.pos.x - e.pos.x, c.pos.z - e.pos.z) < 1.25 && c.pos.y - e.pos.y < 1.6;
         else ok = hyp(c.pos.x - e.pos.x, c.pos.y - e.pos.y, c.pos.z - e.pos.z) < SP.bGrab;
         if (ok) { c.state = 'carried'; c.carrier = e; e.carry = c;
-          feed(`🍒 ${e.isPlayer ? 'You' : e.name} found a cherry${c.spot && c.state !== 'ground' ? '' : ''}!`, e.team === 'H' ? 'h' : 'b');
-          if (e.isPlayer || near(e, 30)) SFX.pick(); if (e.isPlayer) bigText('🍒 GOT ONE!', e.team === 'H' ? 'Run to the 🧺 basket!' : 'Fly to the 🍯 hive! (Too heavy to fly high)', 1.6);
+          ev('pick', e.k);
           break; }
       }
     }
@@ -1300,10 +1369,8 @@ function step(dt) {
       const ok = e.team === 'H' ? hyp(e.pos.x - b.x, e.pos.z - b.z) < 2.0 : hyp(e.pos.x - b.x, e.pos.z - b.z) < 2.4 && e.pos.y < 3.4;
       if (ok) {
         G.score[e.team]++; e.stats.home++; e.carry = null; c.state = 'home'; c.carrier = null; updScore(); updLeft();
-        const mine = e.team === player.team, done = G.score.H >= SP.need || G.score.B >= SP.need || leftN() === 0;
-        bigText(e.team === 'H' ? '🧑 HUMANS +1 🍒' : '🐝 BEES +1 🍒', done ? (e.isPlayer ? 'You' : e.name) + ' brought it home!' : '🍒 ' + leftN() + ' still hidden!', 2.2);
-        if (!G.PLAYER_AI) (mine ? SFX.win : SFX.lose)();
-        const p = BASE[e.team]; for (let k = 0; k < 4; k++) puff(p.x, (p.y || 0) + 1, p.z, [0xff3b5c, 0xffd23c, 0x7fd0ff, 0x8dff7a][k], 10, 6, .35, 1.2, 6, false);
+        const done = G.score.H >= SP.need || G.score.B >= SP.need || leftN() === 0;
+        ev('home', e.k, done ? 1 : 0, leftN());
         if (done) { G.phase = 'ending'; G.t = 2.6; }
       }
     }
@@ -1315,7 +1382,7 @@ const tmpV = new V3();
 function syncModels(dt) {
   for (const e of ents) {
     const m = e.m, g = m.g;
-    g.position.copy(e.pos);
+    if (e.rk) { if (!e.vp) e.vp = e.pos.clone(); e.vp.lerp(e.pos, Math.min(1, dt * 18)); g.position.copy(e.vp); } else g.position.copy(e.pos);
     if (e.team === 'H') {
       // smooth look: the body turns, sways, bobs and leans instead of snapping
       if (e.vyaw === undefined) e.vyaw = e.yaw;
@@ -1431,7 +1498,7 @@ function updHud(dt) {
   $('tmr').style.color = tm <= 30 ? '#ff8a8a' : '#fff';
   const isH = player.team === 'H';
   $('hearts').textContent = isH ? '❤️'.repeat(Math.max(0, player.hp)) + '🤍'.repeat(SP.hHp - Math.max(0, player.hp)) : '🐝';
-  $('who').textContent = isH ? 'HUMAN · ' + (SAVE.diff === 0 ? 'easy' : SAVE.diff === 1 ? 'normal' : 'hard') : 'BEE · one swat = out';
+  $('who').textContent = (isH ? 'HUMAN · ' : 'BEE · ') + (NET.on ? 'online' : isH ? (SAVE.diff === 0 ? 'easy' : SAVE.diff === 1 ? 'normal' : 'hard') : 'one swat = out');
   // carrying banner
   const cb = $('carry'), mineC = player.carry, foeC = carriersOf(isH ? 'B' : 'H'), mateC = carriersOf(player.team).filter(e => e !== player);
   if (mineC) { cb.style.display = 'block'; cb.textContent = isH ? '🍒 You have a cherry! Run to the 🧺 basket!' : '🍒 You have a cherry! Fly to the 🍯 hive!'; cb.style.background = 'rgba(200,20,50,.85)'; }
@@ -1553,19 +1620,19 @@ function drawSense() {
 }
 
 /* ---------------- overlays + buttons ---------------- */
-function showOv(id) { ['menu', 'pause', 'over'].forEach(k => $(k).classList.toggle('on', k === id)); }
+function showOv(id) { ['menu', 'pause', 'over', 'online'].forEach(k => $(k).classList.toggle('on', k === id)); }
 function togglePause(force) {
   if (G.phase === 'menu' || G.phase === 'over') return;
-  G.paused = force === true ? true : !G.paused;
+  G.paused = force === true ? true : !G.paused;   // online the game keeps running (others are playing) — this only shows the menu
   showOv(G.paused ? 'pause' : null); buzzSet(false);
   if (G.paused && document.pointerLockElement) document.exitPointerLock();
 }
-function toMenu() { G.phase = 'menu'; G.paused = false; showOv('menu'); $('hud').classList.remove('on'); $('touch').classList.remove('on'); buzzSet(false); cam.near = .1; cam.updateProjectionMatrix(); placeCherries(); if (document.pointerLockElement) document.exitPointerLock(); }
+function toMenu() { leaveOnline(); G.phase = 'menu'; G.paused = false; showOv('menu'); $('hud').classList.remove('on'); $('touch').classList.remove('on'); buzzSet(false); cam.near = .1; cam.updateProjectionMatrix(); placeCherries(); if (document.pointerLockElement) document.exitPointerLock(); }
 $('pickH').onclick = () => { ac(); startMatch('H'); if (!TOUCH) cv.requestPointerLock?.(); };
 $('pickB').onclick = () => { ac(); startMatch('B'); if (!TOUCH) cv.requestPointerLock?.(); };
 $('bResume').onclick = () => { togglePause(); if (!TOUCH) cv.requestPointerLock?.(); };
 $('bMenu1').onclick = $('bMenu2').onclick = toMenu;
-$('bAgain').onclick = () => { startMatch(G.side); if (!TOUCH) cv.requestPointerLock?.(); };
+$('bAgain').onclick = () => { if (NET.on) { leaveOnline(); openOnline(true); return; } startMatch(G.side); if (!TOUCH) cv.requestPointerLock?.(); };
 $('bSwitch').onclick = () => { startMatch(G.side === 'H' ? 'B' : 'H'); if (!TOUCH) cv.requestPointerLock?.(); };
 $('bPause').onclick = () => togglePause();
 const sndBtn = $('bSnd'); const paintSnd = () => sndBtn.textContent = SAVE.snd ? '🔊' : '🔇'; paintSnd();
@@ -1575,7 +1642,7 @@ function setCtrlNote() { const CTRL = TOUCH ? (joyLeft() ? 'Left' : 'Right') + '
   : 'WASD move · mouse look · click = swat / sting. Humans: Space jump, right-click or E spray. Bees fly where they look, Space up, Shift down. Esc = pause.';
   $('ctrlNote').textContent = CTRL; $('ctrlNote2').textContent = CTRL; }
 setCtrlNote(); joySwPaint(); joyHome();
-document.addEventListener('visibilitychange', () => { if (document.hidden && (G.phase === 'play' || G.phase === 'count') && !G.paused) togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !NET.on && (G.phase === 'play' || G.phase === 'count') && !G.paused) togglePause(true); });
 
 /* ---------------- main loop ---------------- */
 function resize() { const r = app.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); sense.width = Math.round(r.width); sense.height = Math.round(r.height); cam.aspect = r.width / Math.max(1, r.height); cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); }
@@ -1585,7 +1652,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   if (G.phase === 'menu') { menuT += dt; G.time += dt; syncModels(dt); if (!window.__cc.freeCam) menuCam(menuT); updParts(dt); renderer.render(scene, cam); return; }
-  if (!G.paused && G.phase !== 'over') { const n = dt > .03 ? 2 : 1; for (let k = 0; k < n; k++) step(dt / n); }
+  if (NET.guest) guestTick(dt);
+  else if ((!G.paused || NET.on) && G.phase !== 'over') { const n = dt > .03 ? 2 : 1; for (let k = 0; k < n; k++) step(dt / n); }
+  if (NET.host) hostSnap(now);
   syncModels(dt); updParts(dt); if (!window.__cc.freeCam) camUpdate(dt, false); updHud(dt);
   // buzzing: a bee player hears itself; a human hears the nearest bee from its side (louder when closer)
   let bz = false, bf = false, bv = 1, bp = 0;
@@ -1602,8 +1671,302 @@ ents.forEach(place);
 placeCherries();
 requestAnimationFrame(frame);
 
+/* ================= ONLINE (v1.241.0, Dainis: "make it online, and if there aren't enough players add bots") =================
+   Supabase Realtime only (broadcast + presence, no tables, no login).
+   Lobby "cc-lobby": FIND A GAME joins the oldest open room, or makes one (the oldest searcher hosts). A room waits WAIT_S
+   seconds for players (3 s once it is full), then starts — computer players fill every empty place. WITH FRIENDS = a room
+   that only a link joins, started by the host with START.
+   Room channel "cc-g-<CODE>": the HOST runs the whole game (bots, cherries, hits, score) and sends a snapshot SNAP_HZ
+   times a second + events. Each guest moves its OWN gardener / bee itself (no lag) and sends its position on its own
+   channel "cc-u-<CODE>-<key>" (only the host listens, so the room channel isn't flooded); swats, sprays and stings go
+   there too and the host decides what they hit. */
+const SB_URL = 'https://mrrqfrmgblbgrvkbrwvt.supabase.co', SB_KEY = 'sb_publishable_DBNsVK-qmr0ojTpgZEP9ZQ_0bYg_Omw';   // public by design
+const WAIT_S = 25, MAX_P = 6, SNAP_HZ = 12, UP_HZ = 15;
+let sbc = null;
+async function sb() {
+  if (sbc) return sbc;
+  const m = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  sbc = m.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, realtime: { params: { eventsPerSecond: 25 } } });
+  return sbc;
+}
+const MYID = Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+let DEV = ''; try { DEV = localStorage.getItem('cc_dev') || ''; if (!DEV) { DEV = Math.random().toString(36).slice(2, 12); localStorage.setItem('cc_dev', DEV); } } catch (e) { DEV = MYID; }
+const isMe = d => !!d && d === DEV;
+const NICK_A = ['Brave', 'Swift', 'Lucky', 'Happy', 'Mighty', 'Clever', 'Sunny', 'Buzzy', 'Turbo', 'Super', 'Fuzzy', 'Golden', 'Rapid', 'Jolly', 'Sweet', 'Cherry', 'Speedy', 'Ninja'];
+const NICK_B = ['Tiger', 'Panda', 'Fox', 'Gardener', 'Rocket', 'Hornet', 'Otter', 'Falcon', 'Wasp', 'Koala', 'Beetle', 'Farmer', 'Bunny', 'Robot', 'Star', 'Penguin', 'Lion', 'Owl'];
+const newNick = () => `${NICK_A[Math.floor(rnd() * NICK_A.length)]} ${NICK_B[Math.floor(rnd() * NICK_B.length)]} ${10 + Math.floor(rnd() * 90)}`;
+if (!/^[A-Za-z]+ [A-Za-z]+ \d{2}$/.test(SAVE.nick || '')) { SAVE.nick = newNick(); store(); }
+if (!'HBA'.includes(SAVE.pref || '-')) SAVE.pref = 'A';
+const esc = t => String(t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+const code5 = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(rnd() * 32)]).join('');
+const linkFor = c => location.origin + location.pathname.replace(/game\.html$/, '') + '?join=' + c;
+const LB = { ch: null, users: {}, st: 'idle', t0: Date.now(), search: false, room: null, cnt: 0, open: 0 };
+Object.assign(NET, { code: '', ch: null, up: {}, mem: [], seq: 0, rseq: -1, started: false, startMsg: null, end: 0, listed: false, lastSnap: 0, lastUp: 0, upCh: null, n: 0 });
+const olBox = h => { $('olBox').innerHTML = h; };
+
+function paintOnline() {
+  $('olMe').innerHTML = `You are <b>${esc(SAVE.nick)}</b> <button class="olDice" id="olDice" title="New name">🎲</button>`;
+  $('olDice').onclick = () => { SAVE.nick = newNick(); store(); paintOnline(); lbTrack(); };
+  document.querySelectorAll('#olPref button').forEach(b => { b.classList.toggle('on', b.dataset.p === SAVE.pref); b.onclick = () => { SAVE.pref = b.dataset.p; store(); paintOnline(); if (NET.ch) roomTrack(); }; });
+  $('olBtns').style.display = NET.ch || LB.search ? 'none' : '';
+}
+function openOnline(search) { ac(); showOv('online'); paintOnline(); olBox(''); lobbyJoin().then(() => { if (search) startSearch(); }); }
+async function lobbyJoin() {
+  if (LB.ch) return;
+  olBox('<span class="olSpin"></span>Connecting…');
+  try {
+    const c = await sb(), ch = c.channel('cc-lobby', { config: { presence: { key: MYID }, broadcast: { self: false } } });
+    LB.ch = ch;
+    await new Promise(res => {
+      ch.on('presence', { event: 'sync' }, () => { LB.users = ch.presenceState(); if (LB.search) searchTick(); })
+        .subscribe(s => { if (s === 'SUBSCRIBED') { lbTrack(true); if (!LB.search && !NET.ch) olBox(''); res(); }
+          if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') { olBox("⚠️ Can't connect right now. Check your internet and try again."); res(); } });
+      setTimeout(res, 6000);
+    });
+  } catch (e) { olBox("⚠️ Can't connect right now. Check your internet and try again."); }
+}
+function lbTrack(now) { if (!LB.ch) return; clearTimeout(LB.tt); LB.tt = setTimeout(() => { try { LB.ch.track({ n: SAVE.nick, st: LB.st, t: LB.t0, d: DEV, room: LB.room, cnt: LB.cnt, open: LB.open }); } catch (e) {} }, now ? 0 : 300); }
+function lbUsers() { return Object.entries(LB.users).map(([id, a]) => Object.assign({ id }, a[a.length - 1] || {})).filter(u => u.id !== MYID && u.n && !isMe(u.d)); }
+
+/* ---------- find a game ---------- */
+function startSearch() {
+  if (LB.search || NET.ch) return;
+  LB.search = true; LB.t0 = Date.now(); LB.st = 'search'; LB.room = null; lbTrack(true); paintOnline();
+  olBox('<span class="olSpin"></span>Looking for a game… <button class="sm w" id="olStop">✕ Stop</button>');
+  $('olStop').onclick = () => { stopSearch(); olBox(''); };
+  clearInterval(LB.si); LB.si = setInterval(searchTick, 1000); setTimeout(searchTick, 1200);
+}
+function stopSearch() { if (!LB.search) return; LB.search = false; clearInterval(LB.si); LB.st = 'idle'; lbTrack(true); paintOnline(); }
+function searchTick() {
+  if (!LB.search || NET.ch) return;
+  const us = lbUsers();
+  const rooms = us.filter(u => u.st === 'host' && u.open && u.room && u.cnt < MAX_P).sort((a, b) => a.t - b.t);
+  if (rooms.length) { stopSearch(); joinRoom(rooms[0].room, false); return; }
+  // nobody has a room yet: the player who has been searching longest makes one (the others will join it)
+  const older = us.filter(u => u.st === 'search' && (u.t < LB.t0 || (u.t === LB.t0 && u.id < MYID)));
+  if (!older.length && Date.now() - LB.t0 > 900) { stopSearch(); joinRoom(code5(), true, true); }
+}
+
+/* ---------- room ---------- */
+async function joinRoom(code, host, listed) {
+  leaveRoom();
+  Object.assign(NET, { code, host, listed: !!listed, mem: [], started: false, startMsg: null, seq: 0, rseq: -1, hostKey: host ? MYID : null, inp: {} });
+  paintOnline();
+  olBox('<span class="olSpin"></span>' + (host ? 'Opening a game…' : 'Joining the game…'));
+  try {
+    const c = await sb(), ch = c.channel('cc-g-' + code, { config: { presence: { key: MYID }, broadcast: { self: false } } });
+    NET.ch = ch; NET.joinT = Date.now();
+    ch.on('presence', { event: 'sync' }, () => roomSync())
+      .on('presence', { event: 'leave' }, ({ key }) => setTimeout(() => { if (NET.ch === ch && !ch.presenceState()[key]) memberGone(key); }, 3000))
+      .on('broadcast', { event: 'room' }, ({ payload: m }) => { if (!NET.host) { NET.left = m.left; NET.friends = m.f; roomPaint(); } })
+      .on('broadcast', { event: 'start' }, ({ payload: m }) => { if (!NET.host) onStart(m); })
+      .on('broadcast', { event: 'snap' }, ({ payload: m }) => { if (NET.guest) onSnap(m); })
+      .subscribe(s => { if (s === 'SUBSCRIBED') roomTrack(); if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') olBox("⚠️ Can't connect right now. Try again."); });
+    if (host) { NET.end = Date.now() + WAIT_S * 1000; LB.st = 'host'; LB.room = code; LB.open = listed ? 1 : 0; LB.cnt = 1; lbTrack(true);
+      clearInterval(NET.ri); NET.ri = setInterval(roomTick, 1000); }
+    else { LB.st = 'room'; LB.room = null; lbTrack(true);
+      setTimeout(() => { if (NET.ch === ch && !NET.started && !NET.mem.some(m => m.h)) { leaveRoom(); olBox('😕 That game was not found (or it already started). Try FIND A GAME.'); } }, 9000); }
+  } catch (e) { olBox("⚠️ Can't connect right now. Try again."); }
+}
+function roomTrack() { if (NET.ch) try { NET.ch.track({ n: SAVE.nick, p: SAVE.pref, d: DEV, t: NET.joinT, h: NET.host ? 1 : 0 }); } catch (e) {} }
+function roomSync() {
+  if (!NET.ch) return;
+  const ps = NET.ch.presenceState();
+  NET.mem = Object.entries(ps).map(([id, a]) => Object.assign({ id }, a[a.length - 1] || {})).filter(m => m.n).sort((a, b) => (b.h || 0) - (a.h || 0) || a.t - b.t);
+  if (!NET.host && !NET.started) {
+    const h = NET.mem.find(m => m.h); if (h) NET.hostKey = h.id;
+    if (h && isMe(h.d)) { leaveRoom(); olBox("🙅 You can't join your own game in a second tab. Send the link to a friend!"); return; }
+  }
+  if (NET.host && !NET.started) { LB.cnt = realMem().length; lbTrack(); }
+  roomPaint();
+}
+const realMem = () => NET.mem.filter(m => m.id === MYID || !isMe(m.d)).slice(0, MAX_P);
+function roomPaint() {
+  if (!NET.ch || NET.started || !$('online').classList.contains('on')) return;
+  const mem = realMem(), left = NET.host ? Math.max(0, Math.ceil((NET.end - Date.now()) / 1000)) : NET.left;
+  const prefT = p => p === 'H' ? '🧑‍🌾 wants humans' : p === 'B' ? '🐝 wants bees' : '🎲 any side';
+  const rows = mem.map(m => `<div>👤 <b>${esc(m.n)}</b>${m.id === MYID ? ' (you)' : ''}${m.h ? ' 👑' : ''}<i>${prefT(m.p)}</i></div>`).join('')
+    + Array.from({ length: MAX_P - mem.length }, () => '<div class="olBot">🤖 computer player (if nobody comes)</div>').join('');
+  let top;
+  if (!NET.listed && (NET.host ? true : NET.friends)) {
+    top = NET.host ? `<b>Send this link to your friends:</b><div class="olUrl"><input readonly id="olUrl" value="${linkFor(NET.code)}"><button class="sm" id="olCopy">📋 Copy</button>${navigator.share ? '<button class="sm w" id="olShare">📤</button>' : ''}</div>
+      <div class="olBig"><button class="sm g" id="olGo">▶ START NOW</button><button class="sm w" id="olLeave">✕ Leave</button></div>` : `<span class="olSpin"></span>Waiting for the host to start… <button class="sm w" id="olLeave">✕ Leave</button>`;
+  } else top = `<span class="olSpin"></span>Game starts in <b>${left ?? '…'} s</b> — more players can still join. ${NET.host ? '<button class="sm g" id="olGo">▶ START NOW</button>' : ''} <button class="sm w" id="olLeave">✕ Leave</button>`;
+  olBox(top + `<div class="olMem">${rows}</div>`);
+  if ($('olCopy')) $('olCopy').onclick = async () => { try { await navigator.clipboard.writeText(linkFor(NET.code)); } catch (e) { $('olUrl').select(); document.execCommand && document.execCommand('copy'); } $('olCopy').textContent = '✓ Copied'; };
+  if ($('olShare')) $('olShare').onclick = () => navigator.share({ title: 'Cherry Chase', text: 'Play Cherry Chase with me — humans vs bees!', url: linkFor(NET.code) }).catch(() => {});
+  if ($('olGo')) $('olGo').onclick = () => hostStart();
+  $('olLeave').onclick = () => { leaveRoom(); olBox(''); };
+}
+function roomTick() {
+  if (!NET.host || NET.started) return;
+  const n = realMem().length;
+  if (NET.listed && n >= MAX_P) NET.end = Math.min(NET.end, Date.now() + 3000);
+  if (NET.listed && Date.now() >= NET.end) { hostStart(); return; }
+  NET.ch.send({ type: 'broadcast', event: 'room', payload: { left: Math.max(0, Math.ceil((NET.end - Date.now()) / 1000)), f: NET.listed ? 0 : 1 } });
+  roomPaint();
+}
+function seatsFor(mem) {   // 2 human places (0,1), 4 bee places (2-5); wishes first, the rest where there is most room
+  const H = [0, 1], B = [2, 3, 4, 5], seats = [], rest = [];
+  for (const m of mem) { const a = m.p === 'H' ? H : m.p === 'B' ? B : null; if (a && a.length) seats.push([a.shift(), m.id, m.n]); else rest.push(m); }
+  for (const m of rest) { const a = H.length && H.length / 2 >= B.length / 4 ? H : B.length ? B : H; seats.push([a.shift(), m.id, m.n]); }
+  return seats;
+}
+function hostStart() {
+  if (!NET.host || NET.started) return;
+  clearInterval(NET.ri);
+  NET.startMsg = { k: Date.now(), seats: seatsFor(realMem()) };
+  NET.ch.send({ type: 'broadcast', event: 'start', payload: NET.startMsg });
+  let n = 0; clearInterval(NET.si2); NET.si2 = setInterval(() => { if (!NET.ch || ++n > 6) return clearInterval(NET.si2); NET.ch.send({ type: 'broadcast', event: 'start', payload: NET.startMsg }); }, 1500);
+  onStart(NET.startMsg);
+}
+function onStart(m) {
+  if (NET.started) return;
+  const mine = m.seats.find(s => s[1] === MYID);
+  if (!mine) { leaveRoom(); olBox('🚫 That game is already full. Try FIND A GAME again.'); return; }
+  NET.started = true; NET.on = true; NET.guest = !NET.host; NET.ev = []; NET.rseq = -1;
+  LB.st = 'game'; LB.room = null; LB.open = 0; lbTrack(true);
+  // set up the teams: real players in their places, computer players everywhere else (same skill on both sides)
+  G.score = { H: 0, B: 0 }; G.round = 0; G.PLAYER_AI = false;
+  ents.forEach(e => { e.isPlayer = false; e.real = false; e.rk = null; e.net = NET.guest; e.name = NAMES[e.team][e.i][0]; e.stats = { ko: 0, home: 0, out: 0 }; e.skill = .75; e.spd = .95; e.nb = []; e.vp = null; });
+  for (const [k, key, nick] of m.seats) { const e = ents[k]; e.real = true; e.name = nick; e.spd = 1; if (key === MYID) { player = e; e.isPlayer = true; e.net = false; } else if (NET.host) e.rk = key; }
+  player.name = 'You'; G.side = player.team;
+  makeTags();
+  if (NET.host) {
+    newRound();
+    for (const [k, key] of m.seats) if (key !== MYID) upListen(key);
+  } else {
+    ents.forEach(place); placeCherries(); G.phase = 'count'; G.t = 3.2; G.lastSec = 4; G.hintT = 14; updLeft();
+    sb().then(c => { const u = c.channel('cc-u-' + NET.code + '-' + MYID, { config: { broadcast: { self: false } } }); u.subscribe(() => {}); NET.upCh = u; });
+  }
+  beginPlay();
+  if (!NET.host) G.phase = 'count';
+  feed(`🌐 Online game: ${m.seats.length} player${m.seats.length > 1 ? 's' : ''} + ${6 - m.seats.length} computer`);
+}
+function memberGone(key) {
+  if (key === MYID) return;
+  if (!NET.started) { roomSync(); return; }
+  if (NET.host) { const e = ents.find(o => o.rk === key); if (e) { e.rk = null; e.real = false; e.spd = .95; ev('left', e.k); if (NET.up[key]) { sbc.removeChannel(NET.up[key]); delete NET.up[key]; } } }
+  else if (key === NET.hostKey && G.phase !== 'over') { leaveOnline(); toMenu(); openOnline(); olBox('😕 The host left the game — it ended. Try FIND A GAME again.'); }
+}
+function leaveRoom() {
+  clearInterval(NET.ri); clearInterval(NET.si2);
+  if (NET.ch && sbc) sbc.removeChannel(NET.ch);
+  if (NET.upCh && sbc) sbc.removeChannel(NET.upCh);
+  for (const k in NET.up) if (sbc) sbc.removeChannel(NET.up[k]);
+  Object.assign(NET, { ch: null, upCh: null, up: {}, mem: [], started: false, code: '' });
+  if (LB.st !== 'search') { LB.st = 'idle'; LB.room = null; LB.open = 0; lbTrack(true); }
+  paintOnline();
+}
+function leaveOnline() { stopSearch(); leaveRoom(); NET.on = NET.host = NET.guest = false; if (player) ents.forEach(e => { e.rk = null; e.net = false; }); }
+
+/* ---------- host: listen to each guest, run their player, send the picture ---------- */
+function upListen(key) {
+  sb().then(c => {
+    const u = c.channel('cc-u-' + NET.code + '-' + key, { config: { broadcast: { self: false } } });
+    u.on('broadcast', { event: 'u' }, ({ payload: m }) => { NET.inp[key] = m; })
+     .on('broadcast', { event: 'a' }, ({ payload: m }) => guestAct(key, m)).subscribe(() => {});
+    NET.up[key] = u;
+  });
+}
+function remoteStep(e, dt) {
+  const u = NET.inp[e.rk];
+  if (u && u.r === e.rs && u.n !== e.un) { const p = u.p; e.un = u.n;
+    e.pos.set(p[0], p[1], p[2]); e.yaw = p[3]; e.vel.set(p[4], e.team === 'B' ? p[5] : 0, p[6]); e.vy = e.team === 'H' ? p[5] : 0; e.onG = !!p[7]; }
+  else if (G.phase === 'play') {   // between messages: keep it moving the same way
+    e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+    if (e.team === 'B') { e.pos.y = clamp(e.pos.y + e.vel.y * dt, .1, SP.bMaxY); collideBee(e.pos); } else collideHuman(e.pos);
+  }
+  e.walk += hyp(e.vel.x, e.vel.z) * dt * 2.1;
+  if (e.team === 'B' && e.dash > 0) { e.dash -= dt; dashHits(e); if (e.dash <= 0) e.home = null; }
+}
+function guestAct(key, m) {
+  const e = ents.find(o => o.rk === key); if (!e || e.down || G.phase !== 'play') return;
+  if (m.a === 'sw' && e.team === 'H' && e.atkCd <= .05 && !(e.stun > 0)) { e.aimB = m.b >= 0 ? ents[m.b] : null; doSwing(e); }
+  else if (m.a === 'sp' && e.team === 'H' && e.sprayCd <= .05 && !(e.stun > 0)) { if (Number.isFinite(m.y)) e.yaw = m.y; doSpray(e); }
+  else if (m.a === 'da' && e.team === 'B' && e.atkCd <= .05 && Array.isArray(m.d)) {
+    startDash(e, new V3(m.d[0], m.d[1], m.d[2]));
+    const h = ents[m.h]; if (h && h.team === 'H' && !h.down) { e.home = h; e.dash = SP.lockT; }
+  }
+}
+const R2 = v => Math.round(v * 100), R1 = v => Math.round(v * 10);
+function hostSnap(now) {
+  if (!NET.started || !NET.ch || now - NET.lastSnap < 1000 / SNAP_HZ) return;
+  if (G.phase === 'over') { if ((NET.overN = (NET.overN || 0) + 1) > 40) return; } else NET.overN = 0;
+  NET.lastSnap = now;
+  const m = { s: ++NET.seq, ph: G.phase, t: R1(G.t), tm: R1(G.timer), sc: [G.score.H, G.score.B],
+    e: ents.map(e => [R2(e.pos.x), R2(e.pos.y), R2(e.pos.z), R2(e.yaw), R1(e.vel.x), R1(e.team === 'H' ? e.vy : e.vel.y), R1(e.vel.z),
+      (e.down ? 1 : 0) | (e.onG ? 2 : 0) | (e.dash > 0 ? 4 : 0), e.hp, e.hn, e.rs, R1(e.kx), R1(e.kz), R1(Math.max(0, e.stun)), R1(Math.max(0, e.inv)), e.swing > 0 ? 1 : 0]),
+    c: CHS.map(c => [['spot', 'falling', 'ground', 'carried', 'home', 'none'].indexOf(c.state), R2(c.pos.x), R2(c.pos.y), R2(c.pos.z), c.carrier ? c.carrier.k : -1, c.spot && c.spot.tree !== undefined ? c.spot.tree : -1]),
+    st: ents.map(e => [e.stats.ko, e.stats.home, e.stats.out]), ev: NET.ev };
+  NET.ev = [];
+  NET.ch.send({ type: 'broadcast', event: 'snap', payload: m });
+}
+
+/* ---------- guest: draw the host's picture, move your own player ---------- */
+function netAct(m) { if (NET.guest && NET.upCh) NET.upCh.send({ type: 'broadcast', event: 'a', payload: m }); }
+const CST = ['spot', 'falling', 'ground', 'carried', 'home', 'none'];
+function onSnap(m) {
+  if (!m || m.s <= NET.rseq) return;
+  NET.rseq = m.s; NET.gotSnap = performance.now();
+  const now = performance.now();
+  if (m.ph !== G.phase) { if (m.ph === 'over') { G.score = { H: m.sc[0], B: m.sc[1] }; ents.forEach((e, k) => { const s = m.st[k]; e.stats = { ko: s[0], home: s[1], out: s[2] }; }); endMatch(); return; } G.phase = m.ph; }
+  G.t = m.t / 10; G.timer = m.tm / 10;
+  if (m.sc[0] !== G.score.H || m.sc[1] !== G.score.B) { G.score = { H: m.sc[0], B: m.sc[1] }; updScore(); }
+  ents.forEach((e, k) => {
+    const a = m.e[k], wasDown = e.down;
+    e.hp = a[8]; e.down = !!(a[7] & 1); e.inv = a[14] / 10;
+    if (e.down && !wasDown && e.m) e.m.g.rotation.z = 0;
+    const own = e === player;
+    if (own) {
+      if (a[10] !== e.rs) { e.rs = a[10]; e.pos.set(a[0] / 100, a[1] / 100, a[2] / 100); e.vel.set(0, 0, 0); e.vy = 0; e.onG = true; e.dash = 0; e.home = null; e.kx = e.kz = 0; e.nb = []; }
+      if (a[9] !== e.hn) { e.hn = a[9];
+        if (e.team === 'H') { e.kx = a[11] / 10; e.kz = a[12] / 10; e.stun = a[13] / 10; }
+        else { e.dash = 0; e.home = null; e.vel.set(a[4] / 10, a[5] / 10, a[6] / 10); } }
+      if (!e.down && G.phase === 'play') return;
+    } else { e.onG = !!(a[7] & 2); e.dash = a[7] & 4 ? .1 : 0; e.vel.set(a[4] / 10, e.team === 'B' ? a[5] / 10 : 0, a[6] / 10); e.vy = e.team === 'H' ? a[5] / 10 : 0; if (a[15] && !(e.swing > 0)) e.swing = .3; }
+    (e.nb || (e.nb = [])).push({ t: now, x: a[0] / 100, y: a[1] / 100, z: a[2] / 100, yaw: a[3] / 100 });
+    if (e.nb.length > 12) e.nb.shift();
+  });
+  ents.forEach(e => e.carry = null);
+  CHS.forEach((c, i) => { const a = m.c[i]; c.state = CST[a[0]]; c.pos.set(a[1] / 100, a[2] / 100, a[3] / 100); c.carrier = a[4] >= 0 ? ents[a[4]] : null; if (c.carrier) c.carrier.carry = c;
+    if (a[5] >= 0) c.spot = { ...(c.spot || {}), tree: a[5], kind: 'tree' }; });
+  updLeft();
+  for (const v of m.ev) { const [t, a, b, c] = v; if ((t === 'swing' || t === 'spray' || t === 'dash') && a === player.k) continue; showEv(t, a, b, c); }
+}
+function sampleNet(e, rt) {
+  const b = e.nb; if (!b || !b.length) return;
+  let i = b.length - 1; while (i > 0 && b[i - 1].t > rt) i--;
+  const p = b[i], q = i > 0 ? b[i - 1] : null;
+  if (!q || p.t <= rt) { e.pos.set(p.x, p.y, p.z); e.yaw = p.yaw; return; }
+  const k = clamp((rt - q.t) / Math.max(1, p.t - q.t), 0, 1);
+  e.pos.set(lerp(q.x, p.x, k), lerp(q.y, p.y, k), lerp(q.z, p.z, k)); e.yaw = q.yaw + angDiff(q.yaw, p.yaw) * k;
+}
+function guestTick(dt) {
+  G.time += dt;
+  const e = player, now = performance.now(), rt = now - 1000 / SNAP_HZ * 1.6;
+  e.atkCd -= dt; e.sprayCd -= dt; e.stun -= dt; AIM.t -= dt;
+  for (const o of ents) { if (o.swing > 0) o.swing -= dt; if (o !== e) { sampleNet(o, rt); o.walk += hyp(o.vel.x, o.vel.z) * dt * 2.1; } }
+  if (G.phase === 'play' && !e.down) playerControl(e, dt); else { sampleNet(e, rt); joyCam(dt); }
+  for (const c of CHS) if (c.state === 'carried' && c.carrier) { const o = c.carrier; if (o.team === 'H') c.pos.set(o.pos.x, o.pos.y + 2.3, o.pos.z); else { const f = fwd(o.yaw); c.pos.set(o.pos.x - f.x * .07, o.pos.y + .045, o.pos.z - f.z * .07); } }
+  if (G.phase === 'count') { const s = Math.ceil(G.t); if (s !== G.lastSec && s > 0) { G.lastSec = s; } }
+  if (NET.upCh && now - NET.lastUp > 1000 / UP_HZ) { NET.lastUp = now;
+    NET.upCh.send({ type: 'broadcast', event: 'u', payload: { n: ++NET.n, r: e.rs, p: [+e.pos.x.toFixed(2), +e.pos.y.toFixed(2), +e.pos.z.toFixed(2), +e.yaw.toFixed(3), +e.vel.x.toFixed(2), +(e.team === 'H' ? e.vy : e.vel.y).toFixed(2), +e.vel.z.toFixed(2), e.onG ? 1 : 0] } }); }
+  if (NET.gotSnap && now - NET.gotSnap > 12000 && G.phase !== 'over') { NET.gotSnap = 0; leaveOnline(); toMenu(); openOnline(); olBox('😕 Lost the connection to the game. Try FIND A GAME again.'); }
+}
+// a host whose tab is hidden must keep the game running for the others (browsers stop drawing hidden tabs)
+let hidT = 0;
+setInterval(() => { const now = performance.now(), el = hidT ? Math.min(1.5, (now - hidT) / 1000) : 0; hidT = now;
+  if (NET.host && NET.started && document.hidden && G.phase !== 'over') { for (let t = el; t > 0; t -= .04) step(Math.min(.04, t)); NET.lastSnap = 0; hostSnap(now); } }, 100);
+
+$('pickOn').onclick = () => openOnline();
+$('olFind').onclick = () => startSearch();
+$('olFriend').onclick = () => joinRoom(code5(), true, false);
+$('olBack').onclick = () => { leaveOnline(); showOv('menu'); };
+{ const j = new URLSearchParams(location.search).get('join'); if (j && /^[A-Z2-9]{5}$/.test(j)) { openOnline(); lobbyJoin().then(() => joinRoom(j, false)); } }
+
 /* test hook: __cc.sim(seconds) runs the game without drawing; __cc.auto = the player plays itself */
-window.__cc = { AIM, LOCK, doSwing, G, CHS, ents, SPOTS, SPOT_OK, SP, KNOW, step, startMatch, place, placeCherries, get player() { return player; },
+window.__cc = { NET, LB, AIM, LOCK, doSwing, G, CHS, ents, SPOTS, SPOT_OK, SP, KNOW, step, startMatch, place, placeCherries, get player() { return player; },
   autoMatch(side, diff = 1, maxT = 900) { SAVE.diff = diff; G.PLAYER_AI = true; startMatch(side); let t = 0; while (G.phase !== 'over' && t < maxT) { step(1 / 30); t += 1 / 30; } return { t: Math.round(t), score: { ...G.score } }; },
   cam, camS, renderer, scene };
 </script>

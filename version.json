@@ -1,6 +1,19 @@
 {
-  "current": "1.240.4",
+  "current": "1.241.0",
   "releases": [
+    {
+      "v": "1.241.0",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Play online!",
+      "new": [
+        "PLAY ONLINE: real players, humans against bees — up to 6 in one game.",
+        "FIND A GAME puts you with other players. If not enough people come in 25 seconds, computer players fill the empty places.",
+        "WITH FRIENDS: send a link and start when your friends are in.",
+        "Pick the side you want: humans, bees or any."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.240.4",
       "game": "cherry-chase",
