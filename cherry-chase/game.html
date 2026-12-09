@@ -923,22 +923,23 @@ let hurtT = 0; function flashHurt() { hurtT = .35; }
 function moveHuman(e, mx, mz, jump, dt) {
   const sp = SP.hRun * (e.carry ? SP.carryH : 1) * (inBush(e.pos) ? SP.bush : 1) * (e.stun > 0 ? .45 : 1) * (e.spd || 1);
   // in the air: keep the jump's push forward, steer only a little
-  const big = e.isPlayer && !G.PLAYER_AI, air = !e.onG && big, k = Math.min(1, dt * (air ? 2.5 : 12)), as = air ? SP.airFwd : 1;
+  const big = e.isPlayer && !G.PLAYER_AI, air = !e.onG && big, k = Math.min(1, dt * (air ? 2.5 : (mx || mz) ? 9 : 10)), as = air ? SP.airFwd : 1;
   e.vel.x = lerp(e.vel.x, mx * sp * as, k); e.vel.z = lerp(e.vel.z, mz * sp * as, k);
   if (jump && e.onG) { e.vy = SP.hJump; e.onG = false; if (big && (mx || mz)) { e.vel.x = mx * sp * SP.airFwd; e.vel.z = mz * sp * SP.airFwd; } }
-  e.vy -= SP.hGrav * dt; e.pos.y += e.vy * dt; if (e.pos.y <= 0) { e.pos.y = 0; e.vy = 0; e.onG = true; }
+  e.vy -= SP.hGrav * dt; e.pos.y += e.vy * dt; if (e.pos.y <= 0) { if (!e.onG && e.vy < -6) e.landT = .18; e.pos.y = 0; e.vy = 0; e.onG = true; }
   e.kx *= Math.max(0, 1 - dt * 6); e.kz *= Math.max(0, 1 - dt * 6);
   e.pos.x += (e.vel.x + e.kx) * dt; e.pos.z += (e.vel.z + e.kz) * dt; collideHuman(e.pos);
   e.walk += hyp(e.vel.x, e.vel.z) * dt * 2.1;
 }
+const tmpD = new V3();
 function moveBee(e, dx, dz, dy, dt) {
   if (e.dash > 0 && e.home) {   // locked sting: chase the human, turning only so fast (a quick sidestep / jump can still dodge)
     const h = e.home; if (h.down) { e.home = null; e.dash = 0; }
     else { const t = new V3(h.pos.x - e.pos.x, h.pos.y + 1.05 - e.pos.y, h.pos.z - e.pos.z).normalize();
       e.dashDir.lerp(t, Math.min(1, dt * SP.lockTurn)).normalize(); e.yaw = yawTo(e.dashDir.x, e.dashDir.z);
-      e.vel.copy(e.dashDir).multiplyScalar(SP.lockSp); e.dash -= dt; if (e.dash <= 0) e.home = null; }
+      e.vel.lerp(tmpD.copy(e.dashDir).multiplyScalar(SP.lockSp), Math.min(1, e.isPlayer && !G.PLAYER_AI ? dt * 22 : 1)); e.dash -= dt; if (e.dash <= 0) e.home = null; }
   }
-  else if (e.dash > 0) { e.vel.copy(e.dashDir).multiplyScalar(SP.dash); e.dash -= dt; }
+  else if (e.dash > 0) { e.vel.lerp(tmpD.copy(e.dashDir).multiplyScalar(SP.dash), Math.min(1, e.isPlayer && !G.PLAYER_AI ? dt * 22 : 1)); e.dash -= dt; }
   else { const sp = SP.bFly * (e.carry ? SP.carryB : 1) * (e.spd || 1), k = Math.min(1, dt * 6);
     e.vel.x = lerp(e.vel.x, dx * sp, k); e.vel.z = lerp(e.vel.z, dz * sp, k); e.vel.y = lerp(e.vel.y, dy * SP.bVert, k); }
   e.pos.addScaledVector(e.vel, dt);
@@ -1316,22 +1317,32 @@ function syncModels(dt) {
     const m = e.m, g = m.g;
     g.position.copy(e.pos);
     if (e.team === 'H') {
-      g.rotation.y = e.yaw;
-      const sp = hyp(e.vel.x, e.vel.z), sw = Math.sin(e.walk * 2.2) * clamp(sp / 4, 0, 1) * .7;
+      // smooth look: the body turns, sways, bobs and leans instead of snapping
+      if (e.vyaw === undefined) e.vyaw = e.yaw;
+      e.vyaw += angDiff(e.vyaw, e.yaw) * Math.min(1, dt * 16); g.rotation.y = e.vyaw;
+      const sp = hyp(e.vel.x, e.vel.z); e.amp = lerp(e.amp || 0, clamp(sp / 5, 0, 1), Math.min(1, dt * 8));
+      const ph = e.walk * 2.2, air = !e.onG && !e.down, sw = air ? 0 : Math.sin(ph) * e.amp * .75;
       if (e.down) { g.rotation.x = lerp(g.rotation.x, -Math.PI / 2 + .1, dt * 8); g.position.y = .3; }
-      else { g.rotation.x = lerp(g.rotation.x, 0, dt * 10); }
-      m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw;
-      m.arms[0].rotation.x = -sw * .8;
+      else { g.rotation.x = lerp(g.rotation.x, e.amp * .09, dt * 8); g.position.y += Math.abs(Math.cos(ph)) * .07 * e.amp; }
+      e.lean = lerp(e.lean || 0, clamp(-angDiff(e.vyaw, e.yaw) * .6, -.18, .18), Math.min(1, dt * 8)); g.rotation.z = e.down ? 0 : e.lean;
+      if (e.landT > 0) e.landT -= dt; const sq = e.landT > 0 ? Math.sin(e.landT / .18 * Math.PI) * .12 : 0;
+      g.scale.set(1 + sq * .5, 1 - sq, 1 + sq * .5);
+      const tuck = air ? clamp(.9 - e.vy * .05, .3, 1.1) : 0;
+      m.legs[0].rotation.x = lerp(m.legs[0].rotation.x, air ? -tuck : sw, Math.min(1, dt * 18)); m.legs[1].rotation.x = lerp(m.legs[1].rotation.x, air ? -tuck * .4 : -sw, Math.min(1, dt * 18));
+      m.arms[0].rotation.x = lerp(m.arms[0].rotation.x, air ? -1.2 : -sw * .8, Math.min(1, dt * 16));
       if (e.swing > 0) { const k = 1 - e.swing / .3; m.arms[1].rotation.x = lerp(-2.6, .9, k); m.arms[1].rotation.z = 0; }
       else m.arms[1].rotation.x = lerp(m.arms[1].rotation.x, e.carry ? -2.6 : -.35 + sw * .4, dt * 10);
       m.arms[0].rotation.x = e.carry ? -2.8 : m.arms[0].rotation.x;
       g.visible = !(e.inv > 0 && !e.down && Math.floor(G.time * 14) % 2);
     } else {
       const sp = e.vel.length();
-      g.rotation.y = e.yaw;
+      if (e.vyaw === undefined) e.vyaw = e.yaw;
+      const dy = angDiff(e.vyaw, e.yaw); e.vyaw += dy * Math.min(1, dt * 12); g.rotation.y = e.vyaw;
+      const side = e.vel.x * Math.cos(e.vyaw) - e.vel.z * Math.sin(e.vyaw);   // + = drifting to its right
+      e.bank = lerp(e.bank || 0, clamp(-side * .045 - dy * .8, -.6, .6), Math.min(1, dt * 7));
       if (e.isPlayer && !G.PLAYER_AI && !window.__cc.freeCam) { g.visible = false; continue; }   // you are the bee: seen from its eyes
       if (e.down) { g.rotation.z += dt * 6; g.rotation.x = lerp(g.rotation.x, .6, dt * 4); }
-      else { g.rotation.z = lerp(g.rotation.z, 0, dt * 5); g.rotation.x = lerp(g.rotation.x, e.dash > 0 ? .25 : clamp(sp / 30, 0, .25), dt * 6); g.position.y += Math.sin(G.time * 4 + e.i * 2) * .025; }
+      else { g.rotation.z = lerp(g.rotation.z, e.bank, Math.min(1, dt * 8)); g.rotation.x = lerp(g.rotation.x, e.dash > 0 ? .3 : clamp(sp / 30 - e.vel.y * .05, -.35, .35), Math.min(1, dt * 6)); g.position.y += Math.sin(G.time * 4 + e.i * 2) * .04; }
       const fl = e.down ? Math.sin(G.time * 10) * .3 : Math.sin(G.time * 55 + e.i) * .7;
       m.wings[0].rotation.z = fl; m.wings[1].rotation.z = -fl;
       m.sack.visible = !!e.carry; m.tail.rotation.x = .2 + Math.sin(G.time * 18 + e.i) * .25;
@@ -1359,7 +1370,7 @@ function syncModels(dt) {
   flagH.rotation.y = Math.sin(G.time * 2) * .2; flagB.rotation.y = Math.sin(G.time * 2 + 1) * .2;
   ringH.material.opacity = .45 + Math.sin(G.time * 3) * .25; ringB.material.opacity = .45 + Math.sin(G.time * 3 + 1) * .25;
 }
-const camPos = new V3(), camTgt = new V3();
+const camPos = new V3(), camTgt = new V3(); let camRoll = 0;
 function camUpdate(dt, snap) {
   const p = player || ents[0];
   const isB = p.team === 'B';
@@ -1369,6 +1380,8 @@ function camUpdate(dt, snap) {
     const ey = Math.max(.08, p.pos.y + .03);
     if (snap) camPos.set(p.pos.x, ey, p.pos.z); else camPos.lerp(tmpV.set(p.pos.x, ey, p.pos.z), Math.min(1, dt * 30));
     cam.position.copy(camPos); cam.lookAt(camPos.x + dir.x, camPos.y + dir.y, camPos.z + dir.z);
+    const side = p.vel.x * Math.cos(y) - p.vel.z * Math.sin(y); camRoll = lerp(camRoll, clamp(-side * .012, -.13, .13), Math.min(1, dt * 6));
+    cam.rotateZ(camRoll); cam.position.y += Math.sin(G.time * 3.1) * .012;
     if (p.down) cam.rotation.z += Math.sin(G.time * 6) * .4;
     return;
   }
