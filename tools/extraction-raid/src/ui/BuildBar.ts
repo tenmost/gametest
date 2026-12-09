@@ -19,6 +19,7 @@ const ICON: Record<string, string> = {
   weapbox: SVG(`<rect x="2" y="12" width="28" height="11" rx="2" fill="#6f8a52" ${OL}/><path d="M9 12 V23 M23 12 V23" stroke="#c9d2b0" stroke-width="2"/><path d="M12 17.5 H20" stroke="#2a1c10" stroke-width="2"/>`),
   armcab: SVG(`<rect x="8" y="3" width="16" height="26" rx="2" fill="#5f88b8" ${OL}/><path d="M16 3 V29" stroke="#2a1c10" stroke-width="1.6"/><circle cx="14" cy="16" r="1.3" fill="#ffd36a"/><circle cx="18" cy="16" r="1.3" fill="#ffd36a"/>`),
   ammobox: SVG(`<rect x="6" y="12" width="20" height="14" rx="2" fill="#7c8a4a" ${OL}/><path d="M12 12 V8 H20 V12" fill="none" stroke="#2a1c10" stroke-width="2"/><rect x="6" y="17" width="20" height="3" fill="#e9dcc2"/>`),
+  bed: SVG(`<rect x="2" y="18" width="28" height="6" rx="2" fill="#8fd6a6" ${OL}/><rect x="22" y="14" width="7" height="5" rx="2" fill="#fff3d6" ${OL}/><rect x="4" y="15" width="15" height="4" rx="1.5" fill="#9d97ff" ${OL}/>`),
   remove: SVG(`<path d="M8 8 L24 24 M24 8 L8 24" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M8 8 L24 24 M24 8 L8 24" stroke="#e0473a" stroke-width="3" stroke-linecap="round"/>`),
 };
 export const HAMMER_ICON = SVG(`<rect x="14" y="11" width="4.5" height="19" rx="2" fill="#d98a3c" ${OL}/><path d="M6 5 H22 L26 8 L22 11 H6 Z" fill="#9fb2c4" ${OL}/><rect x="5" y="4" width="5" height="8" rx="1" fill="#6d7f90" ${OL}/>`);

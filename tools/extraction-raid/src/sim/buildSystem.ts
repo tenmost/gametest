@@ -79,7 +79,7 @@ export class BuildSystem {
       const old = this.pieces.get(p.id);
       if (old && old.k === p.k && slotKey(old) === slotKey(p) && old.r === p.r) {
         const doorChanged = old.open !== p.open;
-        old.hp = p.hp; old.max = p.max; old.open = p.open; old.m = p.m; if (isFurn(old.k)) old.items = p.items;
+        old.hp = p.hp; old.max = p.max; old.open = p.open; old.m = p.m; if (isFurn(old.k)) { old.items = p.items; old.own = p.own; }
         if (doorChanged) this.setBoxes(old);
       } else { if (old) this.drop(old); const clash = this.slots.get(slotKey(p)); if (clash) this.drop(clash); this.addPiece(p); }
     }
@@ -258,6 +258,7 @@ export class BuildSystem {
     if (!t.ok || !t.piece) { if (t.reason) this.w.pushEvent({ type: 'invFail', player: p.id, reason: t.reason }); return; }
     if (!this.pay(p, costOf(t.piece.k, t.piece.m))) return;
     const pc: Piece = { ...t.piece, id: this.nextId++ };
+    if (pc.k === 'bed') { for (const b of this.beds()) b.own = (b.own ?? []).filter((x) => x !== p.id); pc.own = [p.id]; } // your newest mat is your bed
     this.addPiece(pc); this.rev++;
     this.w.pushEvent({ type: 'built', player: p.id, piece: pc.id, kind: pc.k, mat: pc.m });
     this.w.noise(pieceCentre(pc), 14, p.id);
@@ -394,6 +395,19 @@ export class BuildSystem {
     pc.open = !pc.open;
     this.setBoxes(pc); this.rev++;
     this.w.pushEvent({ type: 'doorToggled', player: p.id, piece: pc.id, open: !!pc.open });
+  }
+  /** Sleeping mats. */
+  beds() { return [...this.pieces.values()].filter((pc) => pc.k === 'bed'); }
+  /** This player's mat (respawn point), if any. */
+  bedOf(pid: number) { return this.beds().find((b) => b.own?.includes(pid)) ?? null; }
+  /** E on a mat: it becomes your bed (only one at a time). Everyone named on a mat may sleep there. */
+  claimBed(p: PlayerState, id: number) {
+    const pc = this.pieces.get(id);
+    if (!pc || pc.k !== 'bed') return;
+    if (pc.own?.includes(p.id)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'This is already your bed' }); return; }
+    for (const b of this.beds()) b.own = (b.own ?? []).filter((x) => x !== p.id);
+    pc.own = [...(pc.own ?? []), p.id]; this.rev++;
+    this.w.pushEvent({ type: 'bedSet', player: p.id, piece: pc.id });
   }
   /** Storage furniture (E opens it). */
   storages() { return [...this.pieces.values()].filter((pc) => !!pc.items && isFurn(pc.k) && FURN[pc.k].slots > 0); }

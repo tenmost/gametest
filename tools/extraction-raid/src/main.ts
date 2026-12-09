@@ -914,6 +914,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
       }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
+      else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); hud.message(`You died (${e.cause}) — you woke up on your sleeping mat. Your things are lying where you fell for 10 minutes.`, 5); input.weapon = 2; }
+      else if (e.type === 'bedSet' && e.player === session!.localId) hud.message('This is your sleeping mat now: you wake up here if you die', 2.5);
       else if (e.type === 'built') hud.message(`Built: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind} (${e.mat})`, 0.9);
       else if (e.type === 'buildGone' && Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 30) {
         renderer!.fx.stone(e.x, e.y, e.z, { x: 0, y: 2, z: 0 }, 1.4);
@@ -1012,11 +1014,11 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const it = alive ? world.findInteractable(me) : null;
     const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;
     if (cutHint !== undefined) hud.setPrompt(cutHint ? `${isTouch() ? 'USE' : '[E]'} ${cutHint}` : null);
-    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' || it.type === 'storage' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' || it.type === 'storage' || it.type === 'bed' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
     if (cutHint !== undefined) touch.setUse(cutHint);
-    else touch.setUse(it && it.type !== 'breakable' ? it.type === 'door' || it.type === 'storage' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else touch.setUse(it && it.type !== 'breakable' ? it.type === 'door' || it.type === 'storage' || it.type === 'bed' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
     hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage · B build`]);
     hudBar.update(me, count);

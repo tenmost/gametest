@@ -1137,6 +1137,11 @@ export const LV: Dict = {
   'Tap an item in your backpack to put it in · tap one here to take it out': 'Pieskaries lietai somā, lai ieliktu · pieskaries lietai te, lai izņemtu',
   'Take down {}': 'Nojaukt: {}', '{} planks + {} metal sheets': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')}`,
   '{} planks + {} metal sheets back': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')} atpakaļ`,
+  // v1.211.0: sleeping mat
+  'Sleeping mat': 'Guļammatracis', 'Your sleeping mat (you wake up here)': 'Tavs guļammatracis (tu pamodīsies šeit)',
+  'Sleep here (make it your respawn point)': 'Gulēt šeit (padarīt par atdzimšanas vietu)', 'This is already your bed': 'Šī jau ir tava gulta',
+  'This is your sleeping mat now: you wake up here if you die': 'Tagad šis ir tavs guļammatracis: ja nomirsi, pamodīsies šeit',
+  'You died ({}) — you woke up on your sleeping mat. Your things are lying where you fell for 10 minutes.': 'Tu nomiri ({}) — pamodies uz sava guļammatrača. Tavas mantas 10 minūtes paliks tur, kur nokriti.',
   // v1.209.0: hold to build, repair, bricks, fighting lock
   'Hold click: build · Wheel: piece · F: wood / metal / brick · R: turn the ramp · B: put the hammer away': 'Turi klikšķi: būvēt · Ritenītis: detaļa · F: koks / metāls / ķieģeļi · R: pagriezt uzbrauktuvi · B: nolikt āmuru',
   'hold click': 'turi klikšķi', 'hold BUILD': 'turi BŪVĒT', 'hold click ({} s)': 'turi klikšķi ({} s)', 'hold BUILD ({} s)': 'turi BŪVĒT ({} s)',

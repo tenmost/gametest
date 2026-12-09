@@ -197,6 +197,13 @@ export class Minimap {
       }
       g.stroke();
     }
+    // v1.211.0: your sleeping mat (purple bed) + where your things lie after a death (purple ✖)
+    {
+      const bed = w.build.bedOf(me.id), d = f.dpr;
+      if (bed) { const c = w.build.storageTop(bed), x = f.toX(c.x), y = f.toY(c.z); g.fillStyle = '#b48cff'; g.strokeStyle = '#1c1030'; g.lineWidth = 1.5 * d; g.fillRect(x - 5 * d, y - 3 * d, 10 * d, 6 * d); g.strokeRect(x - 5 * d, y - 3 * d, 10 * d, 6 * d); g.fillStyle = '#fff'; g.fillRect(x + 1.5 * d, y - 2 * d, 2.5 * d, 4 * d); }
+      const ds = w.deathSpots.get(me.id);
+      if (ds && ds.exp > w.elapsed) { const x = f.toX(ds.x), y = f.toY(ds.z), r = 5 * d; g.strokeStyle = '#1c1030'; g.lineWidth = 4 * d; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); g.strokeStyle = '#c9a2ff'; g.lineWidth = 2.2 * d; g.stroke(); }
+    }
     // building-material piles still lying on the map (v1.208.1): small plank / sheet markers
     for (const l of w.loot) if (l.def === 'planks' || l.def === 'metal_sheet' || l.def === 'bricks') {
       const x = f.toX(l.pos.x), y = f.toY(l.pos.z), r = 3.2 * f.dpr;

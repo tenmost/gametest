@@ -30,7 +30,7 @@ export const BUILD = {
 
 export type PieceKind = 'found' | 'wall' | 'doorway' | 'window' | 'floor' | 'ramp' | 'door' | FurnKind;
 /** v1.210.0 base furniture: stands on one of the four 2×2 m spots of a foundation / floor (q = 0..3), boxes stack (s). */
-export type FurnKind = 'bench' | 'matbox' | 'weapbox' | 'armcab' | 'ammobox';
+export type FurnKind = 'bench' | 'matbox' | 'weapbox' | 'armcab' | 'ammobox' | 'bed';
 export interface FurnSpec {
   name: string; /** size: along the local x (w), across (d), height (h) */ w: number; d: number; h: number;
   /** stackable on top of the same kind, up to `stack` high */ stack: number;
@@ -46,10 +46,14 @@ export const FURN: Record<FurnKind, FurnSpec> = {
     desc: 'A long crate for weapons.' },
   armcab: { name: 'Armour cabinet', w: 1.1, d: 0.6, h: 1.9, stack: 1, slots: 6, holds: ['armor', 'helmet'], recipe: [['planks', 8], ['metal_sheet', 2]], hp: 500, bench: true,
     desc: 'A tall cabinet for armour and helmets.' },
+  bed: { name: 'Sleeping mat', w: 1.95, d: 0.85, h: 0.14, stack: 1, slots: 0, holds: [], recipe: [['planks', 4]], hp: 300, bench: false,
+    desc: 'Your respawn point: die on the main map and you wake up here (your things stay where you fell). E on a mat makes it yours.' },
   ammobox: { name: 'Ammo box', w: 0.75, d: 0.45, h: 0.45, stack: 3, slots: 6, holds: ['ammo', 'throwable'], recipe: [['planks', 2], ['metal_sheet', 3]], hp: 450, bench: true,
     desc: 'A small metal can for arrows, stones and bolas.' },
 };
 export const isFurn = (k: PieceKind | string): k is FurnKind => k in FURN;
+/** How long a dead player's things stay on the ground on the main map before they rot away (s). */
+export const CORPSE_TIME = 600;
 /** How close a workbench has to be for a storage box (m). Also how far the hammer reaches into material boxes. */
 export const BENCH_RANGE = 16;
 export type BuildMat = 'wood' | 'metal' | 'brick';
@@ -60,6 +64,8 @@ export interface Piece {
   d?: EdgeDir; r?: number; hp: number; max: number; open?: boolean;
   /** furniture: spot on the cell (0..3), stack level, what is stored inside */
   q?: number; s?: number; items?: (ItemStack | null)[];
+  /** sleeping mat: the players who sleep here (respawn) */
+  own?: number[];
 }
 /** What the build hammer can do (the bar order). */
 export const PIECES: { k: PieceKind | 'remove'; name: string; icon: string }[] = [
@@ -75,6 +81,7 @@ export const PIECES: { k: PieceKind | 'remove'; name: string; icon: string }[] =
   { k: 'weapbox', name: 'Weapon box', icon: '🏹' },
   { k: 'armcab', name: 'Armour cabinet', icon: '🛡' },
   { k: 'ammobox', name: 'Ammo box', icon: '🎯' },
+  { k: 'bed', name: 'Sleeping mat', icon: '🛏' },
   { k: 'remove', name: 'Take down', icon: '✖' },
 ];
 export const MATS: { m: BuildMat; item: string; name: string }[] = [
@@ -84,7 +91,7 @@ export const MATS: { m: BuildMat; item: string; name: string }[] = [
 ];
 /** v1.209.0: building takes time — hold the hammer on the spot (seconds, by material; foundations ×1.5, doors ×0.6). */
 export const BUILD_TIME: Record<BuildMat, number> = { wood: 2.0, metal: 2.6, brick: 3.4 };
-export const buildTime = (k: PieceKind, m: BuildMat) => (isFurn(k) ? (k === 'bench' ? 3 : 2) : BUILD_TIME[m] * (k === 'found' ? 1.5 : k === 'door' ? 0.6 : 1));
+export const buildTime = (k: PieceKind, m: BuildMat) => (isFurn(k) ? (k === 'bench' ? 3 : k === 'bed' ? 1.5 : 2) : BUILD_TIME[m] * (k === 'found' ? 1.5 : k === 'door' ? 0.6 : 1));
 /** Taking a piece down with the hammer (hold). */
 export const TAKE_DOWN_TIME = 1.5;
 /** Repairing: hold the hammer on a hurt piece — every REPAIR.time s it gets REPAIR.share of its health back for REPAIR.cost of its full price. */
@@ -92,14 +99,14 @@ export const REPAIR = { time: 1.8, share: 0.25, cost: 0.25 };
 /** Hurt, or an enemy hunting you nearby = no NEW pieces for this many seconds (repairs still work). */
 export const COMBAT_LOCK = { hurt: 10, range: 30 };
 export const repairCost = (k: PieceKind) => Math.max(1, Math.ceil(COST[k] * REPAIR.cost));
-export const COST: Record<PieceKind, number> = { found: 8, wall: 4, doorway: 3, window: 3, floor: 4, ramp: 4, door: 3, bench: 14, matbox: 6, weapbox: 8, armcab: 10, ammobox: 5 };
+export const COST: Record<PieceKind, number> = { found: 8, wall: 4, doorway: 3, window: 3, floor: 4, ramp: 4, door: 3, bench: 14, matbox: 6, weapbox: 8, armcab: 10, ammobox: 5, bed: 4 };
 /** What a piece costs: [item, count] (structure pieces = the chosen material, furniture = its recipe). */
 export const costOf = (k: PieceKind, m: BuildMat): [string, number][] => (isFurn(k) ? FURN[k].recipe : [[MATS.find((x) => x.m === m)!.item, COST[k]]]);
 const HP_WOOD: Record<Exclude<PieceKind, FurnKind>, number> = { found: 1000, wall: 500, doorway: 400, window: 400, floor: 400, ramp: 400, door: 300 };
 export const hpOf = (k: PieceKind, m: BuildMat) => (isFurn(k) ? FURN[k].hp : Math.round(HP_WOOD[k] * (m === 'metal' ? 2.5 : m === 'brick' ? 4 : 1)));
 /** Share of the materials you get back when you take a piece down with the hammer. */
 export const REFUND = 0.5;
-export const PIECE_NAME: Record<PieceKind, string> = { found: 'Foundation', wall: 'Wall', doorway: 'Doorway', window: 'Window wall', floor: 'Floor', ramp: 'Ramp', door: 'Door', bench: 'Workbench', matbox: 'Material box', weapbox: 'Weapon box', armcab: 'Armour cabinet', ammobox: 'Ammo box' };
+export const PIECE_NAME: Record<PieceKind, string> = { found: 'Foundation', wall: 'Wall', doorway: 'Doorway', window: 'Window wall', floor: 'Floor', ramp: 'Ramp', door: 'Door', bench: 'Workbench', matbox: 'Material box', weapbox: 'Weapon box', armcab: 'Armour cabinet', ammobox: 'Ammo box', bed: 'Sleeping mat' };
 
 /** The build area: every cell except the corner north of Warehouse 2's fence (x < -6, z < 68). */
 export const buildable = (i: number, j: number) => i >= 0 && j >= 0 && i < BUILD.nx && j < BUILD.nz && !(i < 8 && j < 3);
@@ -234,10 +241,10 @@ export function supported(pieces: Iterable<Piece>): Set<number> {
 }
 
 /** Wire format for online (host → guests): [id, kind, mat, i, j, l, dir, rot, hp, max, open]. */
-export type PieceWire = (number | (ItemStack | null)[])[];
+export type PieceWire = (number | number[] | (ItemStack | null)[])[];
 const MATK: BuildMat[] = ['wood', 'metal', 'brick'];
-const KINDS: PieceKind[] = ['found', 'wall', 'doorway', 'window', 'floor', 'ramp', 'door', 'bench', 'matbox', 'weapbox', 'armcab', 'ammobox'];
-export const toWire = (p: Piece): PieceWire => [p.id, KINDS.indexOf(p.k), MATK.indexOf(p.m), p.i, p.j, p.l, p.d === 'z' ? 1 : 0, p.r ?? 0, Math.round(p.hp), p.max, p.open ? 1 : 0, ...(isFurn(p.k) ? [p.q ?? 0, p.s ?? 0, p.items ?? []] : [])];
+const KINDS: PieceKind[] = ['found', 'wall', 'doorway', 'window', 'floor', 'ramp', 'door', 'bench', 'matbox', 'weapbox', 'armcab', 'ammobox', 'bed'];
+export const toWire = (p: Piece): PieceWire => [p.id, KINDS.indexOf(p.k), MATK.indexOf(p.m), p.i, p.j, p.l, p.d === 'z' ? 1 : 0, p.r ?? 0, Math.round(p.hp), p.max, p.open ? 1 : 0, ...(isFurn(p.k) ? [p.q ?? 0, p.s ?? 0, p.items ?? [], p.own ?? []] : [])];
 export function fromWire(wv: PieceWire): Piece | null {
   const w = wv as any[];
   const k = KINDS[w[1]];
@@ -247,6 +254,6 @@ export function fromWire(wv: PieceWire): Piece | null {
   if (isEdge(k)) p.d = w[6] ? 'z' : 'x';
   if (k === 'ramp') p.r = (w[7] | 0) & 3;
   if (k === 'door') p.open = !!w[10];
-  if (isFurn(k)) { p.r = (w[7] | 0) & 3; p.q = (w[11] | 0) & 3; p.s = Math.max(0, w[12] | 0); p.items = Array.isArray(w[13]) ? w[13] : []; }
+  if (isFurn(k)) { p.r = (w[7] | 0) & 3; p.q = (w[11] | 0) & 3; p.s = Math.max(0, w[12] | 0); p.items = Array.isArray(w[13]) ? w[13] : []; p.own = Array.isArray(w[14]) ? w[14].filter(Number.isFinite) : []; }
   return p;
 }

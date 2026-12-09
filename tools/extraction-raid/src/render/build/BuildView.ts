@@ -216,7 +216,7 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
       const [ax, az] = rot(x0, z0), [bx2, bz2] = rot(x1, z1);
       bbox(m, fb.cx + Math.min(ax, bx2), y + y0, fb.cz + Math.min(az, bz2), fb.cx + Math.max(ax, bx2), y + y1, fb.cz + Math.max(az, bz2), tint(col, p), bev, false);
     };
-    const f = { bench: [1.7, 0.8], matbox: [1.3, 0.85], weapbox: [1.6, 0.6], armcab: [1.1, 0.6], ammobox: [0.75, 0.45] }[p.k as 'bench']!, hw = f[0] / 2, hd = f[1] / 2, h = fb.h;
+    const f = { bench: [1.7, 0.8], matbox: [1.3, 0.85], weapbox: [1.6, 0.6], armcab: [1.1, 0.6], ammobox: [0.75, 0.45], bed: [1.95, 0.85] }[p.k as 'bench']!, hw = f[0] / 2, hd = f[1] / 2, h = fb.h;
     const TEAL: V = [0.45, 0.95, 1.0], OLIVE: V = [0.62, 0.76, 0.46], OLIVE_D: V = [0.45, 0.56, 0.34], CREAM: V = [1.15, 1.08, 0.92], BRASS: V = [1.3, 1.05, 0.45], BLUE: V = [0.55, 0.8, 1.2], BLUE_D: V = [0.4, 0.58, 0.9];
     if (p.k === 'bench') {
       L('planks', -hw, h - 0.08, -hd, hw, h, hd, WOOD);                                   // top
@@ -253,6 +253,12 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
       L('flat', 0.015, 0.16, -hd - 0.02, hw - 0.06, h - 0.16, -hd + 0.01, [0.62, 0.88, 1.25], 0.01);   // right door
       for (const x of [-0.07, 0.04]) L('flat', x, h * 0.48, -hd - 0.05, x + 0.03, h * 0.55, -hd - 0.02, BRASS, 0.006); // knobs
       for (let k = 0; k < 3; k++) L('flat', -hw + 0.12, h - 0.42 + k * 0.06, -hd - 0.035, -0.08, h - 0.39 + k * 0.06, -hd - 0.02, BLUE_D, 0.004); // vent slats
+    } else if (p.k === 'bed') { // sleeping mat: foam pad on a low pallet, pillow, folded blanket
+      L('planks', -hw, 0, -hd, hw, 0.06, hd, WOOD, 0.01);
+      L('flat', -hw + 0.04, 0.06, -hd + 0.04, hw - 0.04, 0.11, hd - 0.04, [0.6, 1.05, 0.75], 0.02);
+      L('flat', hw - 0.42, 0.11, -hd + 0.12, hw - 0.08, 0.19, hd - 0.12, CREAM, 0.035);
+      L('flat', -hw + 0.12, 0.11, -hd + 0.06, 0.28, 0.16, hd - 0.06, [0.62, 0.6, 1.2], 0.02);
+      L('flat', 0.18, 0.16, -hd + 0.07, 0.28, 0.165, hd - 0.07, [0.85, 0.82, 1.3], 0.004);
     } else { // ammobox
       L('flat', -hw, 0, -hd, hw, h - 0.05, hd, OLIVE, 0.025);
       L('flat', -hw - 0.015, h - 0.08, -hd - 0.015, hw + 0.015, h, hd + 0.015, OLIVE_D, 0.015); // lid

@@ -1,6 +1,19 @@
 {
-  "current": "1.210.0",
+  "current": "1.211.0",
   "releases": [
+    {
+      "v": "1.211.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: sleeping mat — wake up at your base",
+      "new": [
+        "🛏️ New on the build hammer: the SLEEPING MAT (4 planks). The mat you build is your bed, or press E on someone's mat to sleep there too — only one bed at a time.",
+        "💀 Die on the main map with a sleeping mat and you wake up on it with a fresh axe. Everything you carried stays where you fell for 10 minutes — anyone can pick it up, so hurry back.",
+        "🗺️ The minimap shows your mat and the spot where your things lie.",
+        "⚠️ No mat (or it was smashed), or dying in a dungeon = you lose everything, as before."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.210.0",
       "game": "extraction-raid",

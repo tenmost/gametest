@@ -18,7 +18,7 @@ import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
 import { FIRE } from './crashSite';
 import { DUNGEONS } from './dungeons';
 import { areaAt } from './areas';
-import { PIECE_NAME } from './building';
+import { CORPSE_TIME, PIECE_NAME } from './building';
 import { BuildSystem } from './buildSystem';
 import { PIECES } from './building';
 
@@ -54,7 +54,7 @@ export interface PlayerState {
   tangled: boolean; cutT: number; throwCd: number;
 }
 /** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
-export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack }
+export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack; /** raid time it rots away (a dead player's things) */ exp?: number }
 export interface ContainerState { id: number; pos: V3; items: ItemStack[]; opened: boolean; kind: 'box' | 'body'; label: string }
 /** Breakable crate / barrel (v1.122.0). pos = base centre; it breaks after `max` hits and drops `items`. */
 export interface BreakableState {
@@ -66,7 +66,8 @@ export type Interactable =
   | { type: 'breakable'; id: number; label: string }
   | { type: 'container'; id: number; label: string }
   | { type: 'door'; id: number; label: string }
-  | { type: 'storage'; id: number; label: string };
+  | { type: 'storage'; id: number; label: string }
+  | { type: 'bed'; id: number; label: string };
 export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
 export interface ArrowState {
   id: number; owner: number; pos: V3; vel: V3; age: number; stuck: boolean; dmg: number; fromEnemy: boolean;
@@ -94,6 +95,8 @@ export class World {
   targets: TargetState[] = [];
   arrows: ArrowState[] = [];
   loot: LootState[] = [];
+  /** v1.211.0: where each player last died (their things lie there until `exp`) — for the minimap */
+  deathSpots = new Map<number, { x: number; z: number; exp: number }>();
   containers: ContainerState[] = [];
   breakables: BreakableState[] = [];
   events: SimEvent[] = [];
@@ -641,10 +644,37 @@ export class World {
 
   private endRaid(p: PlayerState, outcome: 'extracted' | 'dead' | 'mia') {
     if (p.status !== 'alive') return;
+    if (outcome === 'dead' && !this.map.dungeon && this.respawn(p)) return; // v1.211.0: a sleeping mat = wake up there
     if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: outcome === 'dead' ? 'You died' : 'Raid over' }); p.portal = null; }
     p.status = outcome; p.extracting = null; p.useT = -1; p.tangled = false; p.cutT = -1; p.drawing = false; p.draw = 0; p.vel = v3();
     p.endedAt = this.elapsed;
     this.events.push({ type: 'raidEnded', player: p.id, outcome });
+  }
+
+  /** v1.211.0: died on the main map with a sleeping mat: everything you carried drops where you fell (anyone can take it,
+   *  it rots away after CORPSE_TIME), you wake up on your mat with a fresh axe and an empty backpack. */
+  private respawn(p: PlayerState): boolean {
+    const bed = this.build.bedOf(p.id);
+    if (!bed) return false;
+    const stacks: ItemStack[] = [];
+    for (const st of p.inv.backpack) if (st) stacks.push(st);
+    for (const st of Object.values(p.inv.equip)) if (st && !(st.def === 'backpack_basic' || ITEMS[st.def]?.category === 'backpack')) stacks.push(st);
+    const exp = this.elapsed + CORPSE_TIME, at = copy(p.pos);
+    stacks.forEach((st, k) => {
+      const a = k * 2.4, r = 0.35 + 0.12 * k;
+      this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: v3(at.x + Math.cos(a) * r, this.groundAt(at.x + Math.cos(a) * r, at.y + 0.5, at.z + Math.sin(a) * r), at.z + Math.sin(a) * r), dur: st.dur, item: st, exp });
+    });
+    if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: 'You died' }); p.portal = null; }
+    p.inv = Inv.newInventory(p.inv.backpack.length);
+    p.inv.equip.melee = { def: 'axe', qty: 1 }; p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
+    const top = this.build.storageTop(bed);
+    p.pos = v3(top.x, top.y + 0.1, top.z); p.prevPos = copy(p.pos); p.vel = v3();
+    p.hp = PLAYER.maxHp; p.active = 2; p.extracting = null; p.useT = -1; p.tangled = false; p.cutT = -1; p.drawing = false; p.draw = 0;
+    p.buildT = 0; p.buildKey = ''; p.hurtAt = this.elapsed;
+    const cause = p.deathCause ?? 'Killed'; p.deathCause = null;
+    if (stacks.length) this.deathSpots.set(p.id, { x: at.x, z: at.z, exp });
+    this.events.push({ type: 'respawned', player: p.id, x: at.x, y: at.y, z: at.z, cause });
+    return true;
   }
 
   /** Player chose to leave the raid (counts as a failed raid: gear lost). */
@@ -696,6 +726,7 @@ export class World {
     for (const l of this.loot) consider(l.pos, () => ({ type: 'loot', id: l.id, label: `${ITEMS[l.def].name}${l.qty > 1 ? ` ×${l.qty}` : ''}` }));
     for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
     for (const d of this.build.doors()) consider(this.build.doorPos(d), () => ({ type: 'door', id: d.id, label: d.open ? 'Close the door' : 'Open the door' }));
+    for (const b of this.build.beds()) consider(this.build.storageTop(b), () => ({ type: 'bed', id: b.id, label: b.own?.includes(p.id) ? 'Your sleeping mat (you wake up here)' : 'Sleep here (make it your respawn point)' }));
     for (const b of this.build.storages()) { const c = this.build.storageTop(b); consider(c, () => ({ type: 'storage', id: b.id, label: `Open the ${PIECE_NAME[b.k].toLowerCase()} (${b.items!.filter(Boolean).length}/${b.items!.length})` })); }
     for (const b of this.breakables) if (!b.broken) consider(v3(b.pos.x, b.box.max.y, b.pos.z), () => ({ type: 'breakable', id: b.id,
       label: `${b.tone === 'red' ? 'Red' : 'Yellow'} ${b.kind} · ${b.max - b.hits} hit${b.max - b.hits > 1 ? 's' : ''} to break` }));
@@ -708,6 +739,7 @@ export class World {
     if (it.type === 'breakable') { this.events.push({ type: 'invFail', player: p.id, reason: 'Hit it to break it open' }); return; }
     if (it.type === 'door') { this.build.toggleDoor(p, it.id); return; }
     if (it.type === 'storage') return; // the client opens the box window (StorageUI)
+    if (it.type === 'bed') { this.build.claimBed(p, it.id); return; }
     if (it.type === 'loot') {
       const i = this.loot.findIndex((l) => l.id === it.id);
       const l = this.loot[i];
@@ -735,6 +767,7 @@ export class World {
 
   step(dt: number, inputs: Map<number, InputCmd>) {
     this.tick++;
+    if (this.tick % 60 === 0 && this.loot.some((l) => l.exp !== undefined && l.exp < this.elapsed)) this.loot = this.loot.filter((l) => l.exp === undefined || l.exp >= this.elapsed); // dead players' things rot away
     if (!this.clear) this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt); // a cleared dungeon stops the clock
     if (this.raidTimeLeft === 0) {
       // Raid over: anyone still inside is missing in action and loses everything they carry.

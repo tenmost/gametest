@@ -37,7 +37,7 @@ const samplePieces = () => {
   P('bench', 'wood', 28, 5, 0, { q: 0, s: 0, r: 0 }); P('matbox', 'wood', 28, 5, 0, { q: 1, s: 0, r: 1 }); P('matbox', 'wood', 28, 5, 0, { q: 1, s: 1, r: 1 });
   P('weapbox', 'wood', 28, 5, 0, { q: 2, s: 0, r: 2 }); P('weapbox', 'wood', 28, 5, 0, { q: 2, s: 1, r: 2 }); P('armcab', 'wood', 28, 5, 0, { q: 3, s: 0, r: 3 });
   P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 0, r: 0 }); P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 1, r: 0 }); P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 2, r: 0 });
-  P('bench', 'wood', 29, 5, 0, { q: 3, s: 0, r: 1 });
+  P('bench', 'wood', 29, 5, 0, { q: 3, s: 0, r: 1 }); P('bed', 'wood', 29, 5, 0, { q: 1, s: 0, r: 1 }); P('bed', 'wood', 29, 5, 0, { q: 2, s: 0, r: 0 });
   return out;
 };
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };

@@ -158,5 +158,31 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   const wire = w.build.wire(), w3 = new World(map, 1234); w3.build.applyWire(wire);
   ok([...w3.build.pieces.values()].some((q) => q.k === 'bench') && [...w3.build.pieces.values()].some((q) => q.k === 'weapbox' && q.items?.length === 6), 'guests get furniture + box slots');
 }
+
+// ---- v1.211.0: sleeping mat = respawn point, your things stay where you fell
+{
+  p.hurtAt = -99;
+  const ci4 = 24, cj4 = 6, X = cellX(ci4), Z = cellZ(cj4), F = BUILD.found;
+  w.addItem(p, 'planks', 40);
+  let r4 = placeAt(X + 2, 0, Z - 3, X + 2, 0, Z + 2, 'found'); ok(r4.added === 1, `foundation for the mat ${r4.why}`);
+  r4 = placeAt(X + 2, F, Z + 3.4, X + 1, F, Z + 1, 'bed'); ok(r4.added === 1, `sleeping mat built ${r4.why}`);
+  const bed = w.build.bedOf(p.id); ok(!!bed && bed.own?.includes(p.id), 'the builder sleeps on it');
+  w.addItem(p, 'stone_shooter', 1); w.addItem(p, 'bandage', 2);
+  p.pos = { x: X - 20, y: 0, z: Z - 10 };
+  const loot0 = w.loot.length;
+  w.damagePlayer(p, 9999, 'head', -1, 'Test');
+  ok(p.status === 'alive' && p.hp === 100, `woke up alive on the mat (status ${p.status})`);
+  ok(Math.hypot(p.pos.x - w.build.storageTop(bed!).x, p.pos.z - w.build.storageTop(bed!).z) < 0.5, 'standing on the mat');
+  ok(p.inv.equip.melee?.def === 'axe' && !p.inv.backpack.some(Boolean), 'fresh axe, empty backpack');
+  const dropped = w.loot.slice(loot0);
+  ok(dropped.length >= 3 && dropped.every((l) => Math.hypot(l.pos.x - (X - 20), l.pos.z - (Z - 10)) < 3 && l.exp !== undefined), `things lie where you fell (${dropped.length})`);
+  const one = dropped[0]; one.exp = w.elapsed - 1;
+  for (let i = 0; i < 61; i++) w.step(1 / 60, new Map());
+  ok(!w.loot.includes(one), 'they rot away after a while');
+  // the mat gone = a normal death
+  w.build.damage(bed!.id, 9999, 0);
+  w.damagePlayer(p, 9999, 'head', -1, 'Test');
+  ok(p.status === 'dead', 'without a mat you are dead');
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);
