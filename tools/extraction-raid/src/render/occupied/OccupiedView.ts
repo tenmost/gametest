@@ -59,6 +59,7 @@ export function buildOccupiedGeo(O: Occupied, q: Quality, halls: Hall[] = []) {
     // uv: u along the sheet's width (ribs run up), 2 m per tile, own offset per sheet
     const o = (sh.x * 0.37 + sh.z * 0.53) % 1, uvq: [number, number][] = [[o, 0], [o + sh.w / 2, 0], [o + sh.w / 2, (2 * hh) / 2], [o, (2 * hh) / 2]];
     poly('scrap', [P(-1, -1, 0), P(1, -1, 0), P(1, 1, 0), P(-1, 1, 0)], sh.col, null, n, { uv: uvq });
+    if (sh.both) poly('scrap', [P(-1, -1, 1), P(-1, 1, 1), P(1, 1, 1), P(1, -1, 1)], mul(sh.col, 0.82), null, mul(n, -1), { uv: [uvq[0], uvq[3], uvq[2], uvq[1]] });
     const E: V = mul(sh.col, 0.62);
     for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]] as [number, number][][]) {
       const mid = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.5), out = nrm(add(mul(t, (a[0] + b[0]) / 2), mul(u, (a[1] + b[1]) / 2)));
@@ -125,6 +126,36 @@ export function buildOccupiedGeo(O: Occupied, q: Quality, halls: Hall[] = []) {
     }
   }
 
+  // ------------------------------------------------------------------------------------------------ junk barricades
+  const PAINT: V[] = [[0.42, 0.78, 0.86], [1.05, 0.62, 0.36], [0.95, 0.92, 0.84], [0.5, 0.62, 1.0], [0.62, 0.84, 0.5]];
+  for (const j of O.junk) {
+    const R = rng(j.seed), L = Math.hypot(j.x1 - j.x0, j.z1 - j.z0), d: V = [(j.x1 - j.x0) / L, 0, (j.z1 - j.z0) / L], n: V = [j.nx, 0, j.nz];
+    // tyres lying in a row (two high here and there) along the back
+    for (let a = 0.35; a < L - 0.2; a += 0.82) {
+      const P = add([j.x0, 0, j.z0], add(mul(d, a), mul(n, -0.25))), hi = R() < 0.5 ? 2 : 1;
+      for (let k = 0; k < hi; k++) { const y = k * 0.24; band('flat', P[0], P[2], y, 0.38, y + 0.24, 0.38, seg, [0.25, 0.25, 0.27]); band('flat', P[0], P[2], y + 0.24, 0.38, y + 0.24, 0.19, seg, [0.31, 0.31, 0.33]); band('flat', P[0], P[2], y, 0.19, y + 0.24, 0.19, seg, [0.18, 0.18, 0.2], true); }
+    }
+    // leaned panels: car doors (window + handle) and bonnets, each its own paint, lean and turn
+    let a = 0.05, i = 0;
+    while (a < L - 0.3) {
+      const door = i % 3 !== 1, w = door ? 0.95 : 1.3, h = door ? 1.25 : 1.1, lean = (door ? 0.3 : 0.42) + R() * 0.12, tw = (R() - 0.5) * 0.25;
+      const mid = Math.min(a + w / 2, L - w / 2), col = mul(PAINT[Math.floor(R() * PAINT.length)], 0.9 + R() * 0.15);
+      const t = nrm(add(d, mul(n, tw))), up = nrm(add([0, Math.cos(lean), 0], mul(n, -Math.sin(lean))));
+      const base = add(add([j.x0, 0.02, j.z0], mul(d, mid)), mul(n, 0.12 + i % 2 * 0.07)), face = nrm(crs(t, up)), out = dot(face, n) > 0 ? face : mul(face, -1);
+      const C = add(base, mul(up, h / 2)), th = 0.06;
+      const P = (sx: number, sy: number, sz: number): V => add(add(add(C, mul(t, sx * w / 2)), mul(up, sy * h / 2)), mul(out, sz * th / 2));
+      const q4 = (a1: V, b1: V, c1: V, d1: V, c: V, nn: V) => poly('flat', [a1, b1, c1, d1], c, null, nn);
+      q4(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), col, out); q4(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), mul(col, 0.7), mul(out, -1));
+      q4(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), mul(col, 0.85), up); q4(P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1), mul(col, 0.8), mul(t, -1)); q4(P(1, -1, -1), P(1, -1, 1), P(1, 1, 1), P(1, 1, -1), mul(col, 0.8), t);
+      const W2 = (sx: number, sy: number): V => add(P(sx, sy, 1), mul(out, 0.012));
+      if (door) { q4(W2(-0.78, 0.15), W2(0.7, 0.15), W2(0.55, 0.82), W2(-0.78, 0.82), [0.2, 0.26, 0.32], out); q4(W2(0.45, -0.05), W2(0.7, -0.05), W2(0.7, 0.02), W2(0.45, 0.02), [0.75, 0.76, 0.8], out); }
+      else { q4(W2(-0.9, 0.55), W2(0.9, 0.55), W2(0.9, 0.62), W2(-0.9, 0.62), mul(col, 0.7), out); for (const rx of [-0.35, 0.35]) q4(W2(rx - 0.18, -0.6), W2(rx + 0.18, -0.6), W2(rx + 0.12, -0.15), W2(rx - 0.12, -0.15), [0.72, 0.42, 0.26], out); }
+      a += w * (0.72 + R() * 0.2); i++;
+    }
+    // a plank nailed across the front
+    beam('planks', add([j.x0, 0.78, j.z0], add(mul(d, -0.1), mul(n, 0.34))), add([j.x1, 0.62, j.z1], add(mul(d, 0.1), mul(n, 0.3))), 0.045, 0.2, [0.95, 0.84, 0.7], n);
+  }
+
   // ------------------------------------------------------------------------------------------------ sandbags
   const BAG: V[] = [[0.7, 0.6, 0.4], [0.62, 0.55, 0.38], [0.76, 0.64, 0.44], [0.6, 0.58, 0.42]];
   for (const b of O.bags) {
@@ -179,7 +210,7 @@ export function buildOccupiedGeo(O: Occupied, q: Quality, halls: Hall[] = []) {
     // X braces on two sides (in front of the legs)
     for (const sz of [-1, 1]) beam('wood', [p.x - s + 0.1, y + 0.2, p.z + sz * (s + 0.02)], [p.x + s - 0.1, y + D - 0.25, p.z + sz * (s + 0.02)], 0.06, 0.12, mul(wood, 0.82), [0, 0, sz]);
     for (const sx of [-1, 1]) beam('wood', [p.x + sx * (s + 0.02), y + 0.2, p.z + s - 0.1], [p.x + sx * (s + 0.02), y + D - 0.25, p.z - s + 0.1], 0.06, 0.12, mul(wood, 0.82), [sx, 0, 0]);
-    bbox('planks', p.x - s, y + D - 0.12, p.z - s, p.x + s, y + D, p.z + s, [1, 0.92, 0.82], 0.02, false);
+    bbox('planks', p.x - s - 0.05, y + D - 0.12, p.z - s - 0.05, p.x + s + 0.05, y + D, p.z + s + 0.05, [1, 0.92, 0.82], 0.02, false); // deck overhangs the legs (no shared planes)
     // half walls: planks on three sides, a scrap sheet on the front
     for (const [sx, sz] of [[-1, 0], [1, 0], [0, 1]] as [number, number][]) {
       const a0: V = sx ? [p.x + sx * (s + 0.09), y + D, p.z - s] : [p.x - s, y + D, p.z + sz * (s + 0.09)];
@@ -274,7 +305,7 @@ export function buildOccupiedGeo(O: Occupied, q: Quality, halls: Hall[] = []) {
         break;
       }
       case 'campfire': {
-        for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, [x, z] = L(Math.cos(a) * 0.52, Math.sin(a) * 0.52), r = 0.09 + R() * 0.04, g = 0.6 + R() * 0.2; bbox('flat', x - r, y, z - r, x + r, y + r * 1.4, z + r, [g, g, g * 1.02], 0.04, false); }
+        for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, [x, z] = L(Math.cos(a) * 0.52, Math.sin(a) * 0.52), r = 0.09 + R() * 0.04, g = 0.46 + R() * 0.16; bbox('flat', x - r, y, z - r, x + r, y + r * 1.4, z + r, [g, g, g * 1.02], 0.04, false); }
         tbox(-0.36, -0.36, 0.36, 0.36, y + 0.004, y + 0.03, [0.36, 0.33, 0.32]); // ash
         for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.4, [x0, z0] = L(Math.cos(a) * 0.38, Math.sin(a) * 0.38), [x1, z1] = L(-Math.cos(a) * 0.12, -Math.sin(a) * 0.12); beam('wood', [x0, y + 0.06, z0], [x1, y + 0.2, z1], 0.09, 0.09, [0.36, 0.26, 0.22], [-(z1 - z0), 0, x1 - x0]); }
         // cooking tripod + pot

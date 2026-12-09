@@ -645,6 +645,9 @@ export function buildRaidMap(): MapData {
       [-27.5, -16.6, -23.7, -11.4], [-23.7, -16.6, -20.2, -11.4], [23.4, -16.6, 27.2, -11.4], [19.9, -16.6, 23.4, -11.4], // side doors
       [-26.5, 3.0, -23.8, 14.5, 0, 8], [-24.2, 2.5, -19.5, 14.5, 6.5, 10], [23.5, -27.8, 26.8, -15.8, 0, 8], [19.5, -27.8, 23.6, -15.8, 6.5, 10], // roof routes (foot + landing on the roof)
       ...extracts.map((e) => ar(e)), ...district.road.rects, ...district.road.entries,
+      // repair garage: bay mouths (inside + out), side door, back door, office doors, west + south gates
+      [56.4, -19.6, 62.0, -10.0], [66.0, -19.6, 71.6, -15.5], [54.0, -28.0, 58.5, -24.6], [62.7, -35.5, 66.3, -31.5], [73.8, -19.5, 76.8, -15.0], [70.5, -24.0, 73.6, -20.8],
+      [47.0, -30.2, 52.0, -24.8], [60.6, -52.0, 66.4, -46.0], [63.6, -16.0, 69.4, -5.5],
     ],
     keepPts: [
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.2, l.pos.y] as [number, number, number, number]),

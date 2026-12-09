@@ -1,6 +1,18 @@
 {
-  "current": "1.204.0",
+  "current": "1.205.0",
   "releases": [
+    {
+      "v": "1.205.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: the Repair Garage is a bandit hideout",
+      "new": [
+        "🔧 The Grease Rats gang lives in the Repair Garage: scrap sheets wired to the front fence, a barricade of car doors and tyres, a wooden lookout post and gang flags.",
+        "🛡️ A sandbag post guards the west gate, and timbers reinforce the back door.",
+        "🛏️ Inside: their beds, a table with a fire barrel and stolen supplies — and a campfire with a cooking pot behind the hall."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.204.0",
       "game": "extraction-raid",
