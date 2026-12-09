@@ -317,7 +317,7 @@ export class MainMenu {
       body = head + `<div class="mm-about"><p><b>Fallscar</b> is a survival game set in an abandoned district after the invasion.</p>`
         + `<p>Gather planks, bricks and metal, <b>build a base</b> and hold it when the raiders come. Break into locked places to learn new tools, and find hidden notes that lead to <b>dungeons</b> full of the best weapons and armour.</p>`
         + `<p>There are no exits and no clock. Press Esc → Save &amp; exit when you are out of a fight: your base, where you stand and everything you carry wait for you in your saved world (logged-in players, 5 worlds each, kept 7 days after the last play).</p>`
-        + `<p>Play alone or with up to 3 friends. Made by two brothers in Latvia for joyjoy.gg — this is a test version and things will change.</p></div>`
+        + `<p>Play alone or with up to 3 friends. Made by two brothers in Latvia for joyjoy.gg — new things are added all the time.</p></div>`
         + b('back', '◀', 'BACK');
     }
     this.el.innerHTML = `<div class="mm-bg"></div>${langs}<div class="mm-in">${body}</div><div class="mm-fr"></div><div class="mm-pop"></div><div class="mm-bar"></div>`;

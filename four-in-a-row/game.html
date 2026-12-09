@@ -362,6 +362,7 @@
   @media (max-width:440px){ .ssLogo b{font-size:23px} .ssNav a{padding:7px 6px;font-size:12px} #siteHdr{gap:8px} }
   @media (max-height:520px){ :root{--hdrH:0px} #siteHdr{display:none} }
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -866,7 +867,11 @@ function endGame(winner,line){
   chEnd(winner);
   try{ fiarLog(winner); }catch(e){}
   if(mode==="ai"||mode==="online"){ const me=mode==="online"?NET.me:1; myRecord(!winner?"d":winner===me?"w":"l", mode, aiLevel); }
-  const my=gid; setTimeout(()=>{ if(my!==gid||!S.over) return; $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on"); }, 1300);
+  const my=gid; setTimeout(()=>{ if(my!==gid||!S.over) return; $("popTitle").textContent=title; $("popSub").textContent=sub; $("pop").classList.add("on");
+    /* v1.230.0 share pop-up: only when YOU beat the computer or a friend online */
+    const meW=mode==="online"?NET.me:1;
+    if(winner&&winner===meW&&(mode==="ai"||mode==="online")&&window.jjShare) jjShare.pop({icon:'🏆',title:'Victory!',desc:mode==="ai"?`You beat the ${['','Easy','Normal','Hard'][aiLevel]||''} computer`:`You beat ${NET.oppName||'your friend'} online`,stat:mode==="ai"?`Beat the ${['','Easy','Normal','Hard'][aiLevel]||''} computer`:'Won online',text:mode==="ai"?`I just beat the ${(['','Easy','Normal','Hard'][aiLevel]||'').toLowerCase()} computer in Four in a Row! Can you?`:`I won Four in a Row online! Think you can beat me?`});
+  }, 1300);
 }
 
 function canUndo(){

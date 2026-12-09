@@ -1552,4 +1552,5 @@ export const LV: Dict = {
   'Another mission completed in Fallscar: “{}”. The fight for survival continues!': 'Vēl viens uzdevums Fallscar izpildīts: „{}”. Cīņa par izdzīvošanu turpinās!',
   'My friends and I just took down a boss together in Fallscar. Join our crew!': 'Mēs ar draugiem tikko Fallscar kopā uzvarējām bosu. Pievienojies mūsu komandai!',
   '{} bosses down with my crew in Fallscar. Want in?': 'Fallscar ar savu komandu esam uzvarējuši {} bosus. Gribi pievienoties?',
+  'Play alone or with up to 3 friends. Made by two brothers in Latvia for joyjoy.gg — new things are added all the time.': 'Spēlē viens vai kopā ar līdz 3 draugiem. Spēli joyjoy.gg veido divi brāļi no Latvijas — visu laiku nāk klāt kaut kas jauns.',
 };

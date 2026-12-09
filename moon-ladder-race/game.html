@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8"><meta name="google-adsense-account" content="ca-pub-1739201069289779"><!-- Google tag (GTM-WRR5P88G). Consent Mode: EEA/UK/CH start "denied" until the AdSense/Google consent message is answered; ad personalisation is always off (kids play here). --><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500,region:["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","GB","CH"]});gtag('js',new Date());</script><script src="/consent.js?v=1"></script><script>if(!document.documentElement.classList.contains("inFrame")){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id=GTM-WRR5P88G";document.head.appendChild(s)}</script><script>(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;/* kids play here: non-personalised ads only (see /privacy/) */</script><script>if(!document.documentElement.classList.contains("inFrame")){var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1739201069289779";document.head.appendChild(s)}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Moon Ladder Race (test) — Math Race to the Moon | joyjoy.gg</title>
-<meta name="description" content="Moon Ladder Race: answer maths questions to climb your ladder to the Moon. Right answer = one step up, wrong = one step down. Race a real player online or play solo. Test version.">
+<title>Moon Ladder Race — Math Race to the Moon | joyjoy.gg</title>
+<meta name="description" content="Moon Ladder Race: answer maths questions to climb your ladder to the Moon. Right answer = one step up, wrong = one step down. Race a real player online or play solo.">
 <link rel="canonical" href="https://www.joyjoy.gg/moon-ladder-race/"><meta name="robots" content="noindex,follow">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0c10">
@@ -114,6 +114,7 @@
   .row .big{width:auto;flex:1;min-width:140px;font-size:19px}
   .tpill{display:inline-block;padding:3px 8px;border-radius:999px;background:#ff6b8b;color:#fff;font:800 11px/1 Inter,sans-serif;letter-spacing:.06em;vertical-align:middle}
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -142,7 +143,6 @@
 
   <div class="ov on" id="menu">
     <div class="logo">🌙 MOON LADDER<i>RACE</i></div>
-    <div><span class="tpill">TEST</span></div>
     <div class="sub">Answer maths questions to climb your ladder. Right answer = one step <b>up</b>, wrong answer = one step <b>down</b>. First to the Moon wins!</div>
     <button class="big b1" id="bOnline">🌍 Find Online Player<small>race a real player 1 vs 1</small></button>
     <button class="big b2" id="bSolo">🚀 Solo<small>reach the Moon as fast as you can</small></button>
@@ -179,7 +179,7 @@
 </div>
 
 <script>
-/* ================= MOON LADDER RACE (v1.202.0, Dainis, 9 Dec 2026 — TEST VERSION) =================
+/* ================= MOON LADDER RACE (v1.202.0, Dainis, 9 Dec 2026) =================
    One file, plain JS + one <canvas>. Solo runs in the browser. Online = 1v1: Supabase Realtime lobby for matchmaking
    (+ a broadcast channel for instant position updates), and the SERVER (supabase/mlr_server.sql, RPCs mlr_*) makes
    the questions from a secret seed, checks every answer, moves both players and decides the winner + start time. */
@@ -301,6 +301,18 @@ function setStep(P, s, showFx = true) {
   P.from = P.h; P.to = s; P.t0 = now(); P.dur = .3 + Math.min(.5, Math.abs(s - P.h) * .12); P.kind = up ? 'up' : 'down';
   if (showFx && s !== P.step) P.fx.push({ t: now(), txt: up ? '+' + (s - P.step) : '−' + (P.step - s), c: up ? '#3be37a' : '#ff5a5a' });
   P.step = s;
+  if (typeof G !== 'undefined' && P === G.me && up && (G.mode === 'solo' || G.mode === 'online')) heightShare(s);
+}
+/* share pop-ups (v1.230.0, Dainis): a small, closable pop-up the FIRST time a climber reaches a big height on this device — not every race */
+const HEIGHTS = [[8, '🏢', 'Skyscraper height!', 'I climbed higher than the skyscrapers in Moon Ladder Race — just by answering maths questions!'],
+  [18.8, '☁️', 'Above the clouds!', 'I climbed above the clouds in Moon Ladder Race! Can you get higher?']];
+function heightShare(s) {
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('mlr_share') || '[]'); } catch (e) {}
+  for (const [at, icon, title, text] of HEIGHTS) if (s >= at && !seen.includes(at)) {
+    seen.push(at); try { localStorage.setItem('mlr_share', JSON.stringify(seen)); } catch (e) {}
+    if (window.jjShare) jjShare.pop({ icon, title, desc: `Step ${s} of ${G.goal || GOAL} — keep climbing!`, text, ms: 5000 });
+    break;
+  }
 }
 function updP(P, dt) {
   const u = clamp((now() - P.t0) / 1000 / P.dur, 0, 1);
@@ -798,6 +810,7 @@ function results(v) {
     $('rSub').textContent = nb ? '🏅 New best time!' : `Best time: ${fmt(best)}`;
     tb.innerHTML = `<tr><th></th><th>You</th></tr><tr><td>⏱ Time</td><td class="me">${fmt(t)}</td></tr><tr><td>✅ Correct</td><td>${me.correct}</td></tr><tr><td>❌ Incorrect</td><td>${me.wrong}</td></tr><tr><td>🎯 Accuracy</td><td>${acc(me.correct, me.wrong)}</td></tr>`;
     $('bAgain').textContent = '↻ Play Again';
+    if (window.jjShare) setTimeout(() => jjShare.pop({ icon: '🌕', title: 'You reached the Moon!', desc: `${fmt(t)} · ${acc(me.correct, me.wrong)} right${nb ? ' · new best!' : ''}`, stat: `⏱ ${fmt(t)} to the Moon`, text: `I climbed all the way to the Moon in ${fmt(t)} in Moon Ladder Race! Can you beat my time?` }), 700);
   } else {
     const won = v.winner === N.side, st = v.start_at;
     const tm = (p) => p && p.done_at ? fmt(p.done_at - st) : '—';   // only a climber who reached the Moon has a completion time
@@ -813,6 +826,7 @@ function results(v) {
       + `<tr><td>❌ Incorrect</td><td>${v.me.wrong}</td><td>${o.wrong}</td></tr>`
       + `<tr><td>🎯 Accuracy</td><td>${acc(v.me.correct, v.me.wrong)}</td><td>${acc(o.correct, o.wrong)}</td></tr>`;
     $('bAgain').textContent = v.reason === 'left' ? '🌍 Find New Player' : '↻ Play Again';
+    if (won && v.reason !== 'left' && window.jjShare) setTimeout(() => jjShare.pop({ icon: '🏆', title: 'You won the race!', desc: `First to the Moon in ${tm(v.me)}`, stat: `🏆 ${tm(v.me)} to the Moon`, text: `I won a maths race to the Moon in Moon Ladder Race (${tm(v.me)})! Race me?` }), 700);
   }
   ov('res');
 }

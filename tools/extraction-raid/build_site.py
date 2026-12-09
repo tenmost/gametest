@@ -18,7 +18,7 @@ s = open('index.html').read()
 s = s.replace('<html lang="en">', '<html lang="en">' + frame, 1)
 s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + head + '\n<link rel="canonical" href="https://www.joyjoy.gg/fallscar/"><meta name="robots" content="noindex,follow">'
               '\n<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg">', 1)
-s = s.replace('<title>Fallscar</title>', '<title>Fallscar (test) — Play Online Free | joyjoy.gg</title>', 1)
+s = s.replace('<title>Fallscar</title>', '<title>Fallscar — Play Online Free | joyjoy.gg</title>', 1)
 s = s.replace('<script src="game.js"></script>', f'<script src="game.js?v={VER}"></script>', 1)
 # Same PHONE SIDEWAYS = FULL SCREEN block as the other joyjoy.gg games (first tap on a sideways phone = full screen).
 full = open(os.path.join(REPO, 'stunt-bike/game.html')).read()

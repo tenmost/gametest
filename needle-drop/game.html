@@ -113,6 +113,7 @@
   #gbar b{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:15px;line-height:1;filter:grayscale(1) brightness(.7)}
   #gbar b.on{filter:none}
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -541,6 +542,8 @@ function gameOver(){
   $("ovStats").innerHTML = `<div><b>${G.hits}/${G.thrown}</b>hits</div><div><b>${G.perfects}</b>perfect</div><div><b>${G.bestStreak}</b>best combo</div><div><b>${(save[key]||0).toLocaleString("en")}</b>best</div>`;
   $("over").classList.add("on"); $("combo").classList.remove("on");
   snd("over");
+  /* v1.230.0 share pop-up: only for a new best score */
+  if(nb && G.score > 0 && window.jjShare) jjShare.pop({icon:'🪡', title:'New best score!', desc:`${G.score.toLocaleString("en")} points · ${G.perfects} perfect`, stat:`⭐ ${G.score.toLocaleString("en")} points`, text:`I scored ${G.score.toLocaleString("en")} points in Needle Drop! Can you beat it?`});
 }
 function toMenu(){
   G.play = false; G.mode = null; G.streak = 0; G.wind = 0;
@@ -618,6 +621,8 @@ function levelEnd(){
   $("ecRetry").onclick = () => start("level", n);
   $("endCard").classList.add("on"); $("combo").classList.remove("on"); $("hud").classList.remove("on");
   snd(pass ? "perfect" : "over");
+  /* v1.230.0 share pop-up: only a perfect (3-star) level or a boss level beaten — not every level */
+  if(pass && (k===3 || n%10===0) && window.jjShare) setTimeout(() => jjShare.pop({icon: k===3 ? '⭐' : '👑', title: k===3 ? `Level ${n}: 3 stars!` : `Boss level ${n} beaten!`, desc:`${G.score.toLocaleString("en")} points`, stat:`${'⭐'.repeat(k)} Level ${n}`, text: k===3 ? `I got 3 stars on level ${n} of Needle Drop! Can you?` : `I beat boss level ${n} in Needle Drop! Can you get this far?`}), 1600);
 }
 $("mBack").onclick = toMenu; $("lcX").onclick = () => $("lvCard").classList.remove("on"); $("ecMap").onclick = openMap;
 

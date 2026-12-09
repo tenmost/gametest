@@ -129,6 +129,7 @@
   /* upright phones: the score bar takes the middle, so the buttons go under the map and the tip sits left of the big buttons */
   @media (max-width:560px){ #topBtns{top:136px;right:10px} #top{font-size:19px;gap:6px;padding:5px 9px;left:10px;transform:none} #stat{top:58px;max-width:55%} #smell{top:106px} #feed{top:150px} #hint{left:10px;right:10px;transform:none;max-width:none;top:auto;bottom:calc(30% + 76px);font-size:12px} }
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -703,6 +704,9 @@ function endMatch() {
   const s = player.stats; $('ovStats').innerHTML = `<div><b>${s.home}</b>Cherries home</div><div><b>${s.ko}</b>${G.side === 'H' ? 'Bees swatted' : 'Humans stung out'}</div><div><b>${s.out}</b>Times knocked out</div>`;
   const k = 'w' + G.side + SAVE.diff; if (won) { SAVE[k] = (SAVE[k] || 0) + 1; store(); }
   (won ? SFX.win : SFX.lose)(); showOv('over'); if (document.pointerLockElement) document.exitPointerLock();
+  /* v1.230.0 share pop-up: only when your team wins */
+  if (won && window.jjShare) { const sc = $('ovS').textContent, bee = G.side === 'B';
+    jjShare.pop({ icon: bee ? '🐝' : '🍒', title: bee ? 'The bees win!' : 'The humans win!', desc: `Your team won ${sc}`, stat: `🍒 ${sc}`, text: bee ? `My bee team won the cherries ${sc} in Cherry Chase! Buzz in and play!` : `My team beat the bees ${sc} in Cherry Chase! Think you can?` }); }
 }
 function updScore() { $('scH').textContent = G.score.H; $('scB').textContent = G.score.B; }
 

@@ -188,6 +188,7 @@
   @media (max-width:440px){ .ssLogo b{font-size:23px} .ssNav a{padding:7px 6px;font-size:12px} #siteHdr{gap:8px} }
   @media (max-height:520px){ :root{--hdrH:0px} #siteHdr{display:none} }
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -951,6 +952,11 @@ function showOver(){
   if(won) confetti(["#ff6b5b","#ffe27a","#ff9e3a","#ffffff"]);
   try{ localStorage.setItem("blaze_games", (+localStorage.getItem("blaze_games")||0)+1); }catch(e){}
   myRecord(w===ME?"w":w>=0?"l":"d", mode==="online"?"online":"ai", mode==="ffa"?4:aiLevel);
+  /* v1.230.0 share pop-up: only when YOUR dragon wins the match */
+  if(won && window.jjShare){
+    const vs = mode==="online" ? `${G.dr[1-ME]?.name||'a friend'} online` : mode==="ffa" ? "3 dragons at once" : `the ${(['','Easy','Normal','Hard'][aiLevel]||'').toLowerCase()} computer`;
+    jjShare.pop({icon:'🐉', title:'Champion dragon!', desc:`You beat ${vs}`, stat:`👑 ${G.wins[ME]} – ${Math.max(...G.wins.filter((_,i)=>i!==ME))}`, text: mode==="ffa" ? 'My dragon beat 3 others in a 4-dragon battle in Dragon Blaze! Can yours?' : `My dragon beat ${vs} in Dragon Blaze! Think yours can win?`});
+  }
 }
 
 /* ================= sizing ================= */

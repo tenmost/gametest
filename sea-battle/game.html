@@ -478,6 +478,7 @@
   }
 
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -1210,7 +1211,11 @@ function endGame(winner){
   try{ seaLog(winner); }catch(e){}
   if(mode==="ai"||mode==="online"){ const me=mode==="online"?NET.me:1; myRecord(winner===me?"w":"l", mode, aiLevel); }
   const my = gid;
-  setTimeout(()=>{ if(my!==gid || !S.over) return; $("popTitle").textContent = title; $("popSub").textContent = sub; $("pop").classList.add("on"); }, 1700);
+  setTimeout(()=>{ if(my!==gid || !S.over) return; $("popTitle").textContent = title; $("popSub").textContent = sub; $("pop").classList.add("on");
+    /* v1.230.0 share pop-up: only when YOU win */
+    const meW = mode==="online"?NET.me:1;
+    if(winner===meW && (mode==="ai"||mode==="online") && window.jjShare) jjShare.pop({icon:'🚢',title:'Victory at sea!',desc:`Sunk the whole fleet in ${S.shots[winner]} shots`,stat:`🎯 ${S.shots[winner]} shots`,text:mode==="ai"?`I sank the ${(['','Easy','Normal','Hard'][aiLevel]||'').toLowerCase()} computer's whole fleet in ${S.shots[winner]} shots in Sea Battle! Can you do better?`:`I won a Sea Battle online in ${S.shots[winner]} shots! Challenge me?`});
+  }, 1700);
 }
 
 /* ================= effects ================= */

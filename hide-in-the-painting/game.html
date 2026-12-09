@@ -35,6 +35,7 @@
   @media (max-width:440px){ .ssLogo b{font-size:23px} .ssNav a{padding:7px 6px;font-size:12px} #siteHdr{gap:8px} }
   @media (max-height:520px){ :root{--hdrH:0px} #siteHdr{display:none} }
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -676,6 +677,8 @@ function matchOver(){
   $("ovP").textContent = a>b ? "Master of hiding and seeking!" : a<b ? "So close — try again!" : "Perfectly matched!";
   $("bAgain").textContent = "▶ Play again"; $("bAgain").disabled = false;
   $("over").classList.add("on"); if(a>b) SND.found();
+  /* v1.230.0 share pop-up: only when YOU win the match */
+  if(a>b && window.jjShare) jjShare.pop({icon:'🙈', title:'Master of hiding!', desc:`You won ${a} – ${b}${G.mode==="cpu"?" against the computer":" online"}`, stat:`🏆 ${a} – ${b}`, text:`I won ${a}–${b} in Hide in the Painting! Can you find where I hide?`});
 }
 
 /* ---- the loop: timers, blinks, little "decoy" bobs ---- */

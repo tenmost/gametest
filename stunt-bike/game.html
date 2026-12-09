@@ -100,6 +100,7 @@
   .keys kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:6px;background:#2a3348;border:1px solid #46526e;font:700 12px Inter,sans-serif}
   @media (max-height:520px){.logo{font-size:52px}.big{min-height:48px;font-size:22px}.panel{padding:12px}.lv{min-height:88px;padding:8px 6px}.lv b{font-size:24px}}
 </style>
+<script src="/share.js?v=1" defer></script>
 </head>
 <body>
 <header id="siteHdr">
@@ -472,6 +473,7 @@ if (typeof module !== 'undefined') module.exports = SB;
     mode = 'done'; engine(false, 0, false); hudOn(false); $('hint').classList.remove('on');
     const t = SB.time(S), st = SB.stars(li, t), old = save.best[li];
     if (!old || t < old) save.best[li] = +t.toFixed(2);
+    const oldSt = save.stars[li] || 0;
     save.stars[li] = Math.max(save.stars[li] || 0, st); save.unlocked = Math.max(save.unlocked, Math.min(SB.LEVELS.length, li + 2)); store();
     beep([523, 659, 784, 1046, 1318], .1, 'triangle', .08);
     $('dTitle').textContent = li + 1 === SB.LEVELS.length ? 'You beat the last level!' : 'Level ' + (li + 1) + ' complete!';
@@ -483,6 +485,9 @@ if (typeof module !== 'undefined') module.exports = SB;
     for (let k = 0; k < st; k++) setTimeout(() => { is[k].classList.add('on'); beep([784 + k * 200], .09, 'triangle'); }, 350 + k * 320);
     const nb = SB.BIKES.findIndex(B => B.stars > 0 && totalStars() >= B.stars && !(save.seenBike || []).includes(B.k));
     if (nb >= 0) { save.seenBike = (save.seenBike || []).concat(SB.BIKES[nb].k); store(); setTimeout(() => toast('NEW BIKE!', SB.BIKES[nb].name + ' unlocked'), 1400); }
+    /* v1.230.0 share pop-up: only the first 3-star ride on a level, or beating the last level */
+    const last = li + 1 === SB.LEVELS.length;
+    if (window.jjShare && ((st === 3 && oldSt < 3) || (last && !oldSt))) setTimeout(() => jjShare.pop({ icon: st === 3 ? '⭐' : '🏁', title: st === 3 ? 'Level ' + (li + 1) + ': 3 stars!' : 'All levels beaten!', desc: t.toFixed(2) + ' s' + (S.flips ? ' · ' + S.flips + ' flip' + (S.flips > 1 ? 's' : '') : ''), stat: '⏱ ' + t.toFixed(2) + ' s · ' + '★'.repeat(st), text: st === 3 ? 'I got 3 stars on level ' + (li + 1) + ' of Stunt Bike in ' + t.toFixed(2) + ' seconds! Can you ride it faster?' : 'I beat every level of Stunt Bike! Can you?' }), 1500);
   }
   function demoInput(R) {
     const air = R.ground[0] <= 0 && R.ground[1] <= 0, g = SB.groundY(R.T, R.p[0].x);

@@ -1,6 +1,18 @@
 {
-  "current": "1.229.0",
+  "current": "1.230.0",
   "releases": [
+    {
+      "v": "1.230.0",
+      "game": "site",
+      "date": "2026-12-09",
+      "title": "Share your wins in every game",
+      "new": [
+        "Every game now has a share button: when you win (or set a new best), a small pop-up lets you share a picture of it with your friends — or just close it.",
+        "Moon Ladder Race: the first time you climb above the skyscrapers or the clouds, and when you reach the Moon or win a race, you can share how high you got.",
+        "Moon Ladder Race and Fallscar are no longer test versions."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.229.0",
       "game": "extraction-raid",
