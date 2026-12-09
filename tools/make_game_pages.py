@@ -366,7 +366,7 @@ LOGO = {'fallscar': '/fallscar/logo-s.webp?v=3'}  # game logos shown at the top 
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'fallscar': '/fallscar/og-image.jpg?v=2',
       'hide-in-the-painting': '/hide-in-the-painting/og-image.jpg?v=2',
       'moon-ladder-race': '/moon-ladder-race/og-image.jpg?v=1',
-      'cherry-chase': '/cherry-chase/og-image.jpg?v=1',
+      'cherry-chase': '/cherry-chase/og-image.jpg?v=2',
       'needle-drop': '/needle-drop/og-image.jpg?v=2',
       **{g: f'/{g}/og-image.jpg?v=1' for g in ['four-in-a-row','sea-battle','dragon-blaze']},
       'stunt-bike': '/stunt-bike/og-image.jpg?v=2'}

@@ -1,13 +1,30 @@
 {
-  "current": "1.242.0",
+  "current": "1.242.1",
   "releases": [
+    {
+      "v": "1.242.1",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "New main picture",
+      "new": [
+        "Cherry Chase has a new main picture: gardeners against the bees, racing for the cherries!"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.242.0",
       "game": "extraction-raid",
       "date": "2026-12-09",
       "title": "Fallscar: dungeons with your friends",
-      "new": ["Hidden dungeons are now for the whole party: everyone stands at the entrance, then you all go in together.", "Whoever found the note sees who is still missing; friends get told where the entrance is.", "Inside it is one shared dungeon — fight the guards and the boss side by side. The boss grows tougher for every friend.", "Leave whenever you like after the clear: the dungeon keeps running for friends still looting, and everyone comes back out at the entrance."],
-      "fixed": ["In a dungeon, loose spots hold rifle rounds and bandages instead of building planks."]
+      "new": [
+        "Hidden dungeons are now for the whole party: everyone stands at the entrance, then you all go in together.",
+        "Whoever found the note sees who is still missing; friends get told where the entrance is.",
+        "Inside it is one shared dungeon — fight the guards and the boss side by side. The boss grows tougher for every friend.",
+        "Leave whenever you like after the clear: the dungeon keeps running for friends still looting, and everyone comes back out at the entrance."
+      ],
+      "fixed": [
+        "In a dungeon, loose spots hold rifle rounds and bandages instead of building planks."
+      ]
     },
     {
       "v": "1.241.0",
