@@ -391,7 +391,7 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
-const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
+const NET_EVENTS = new Set(['buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
   'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
@@ -402,7 +402,8 @@ const fin = (n: any, lo: number, hi: number, d = 0) => { const v = +n; return Nu
 /** Cleans a guest's input: numbers in range, no NaN, own body position only as a hint the host checks. */
 function cleanCmd(c: any): InputCmd | null {
   if (!c || typeof c !== 'object') return null;
-  const out: InputCmd = { seq: Math.round(fin(c.seq, 0, 1e9)), moveX: fin(c.moveX, -1, 1), moveZ: fin(c.moveZ, -1, 1), yaw: fin(c.yaw, -1e4, 1e4), pitch: fin(c.pitch, -1.6, 1.6), buttons: Math.round(fin(c.buttons, 0, 255)), weapon: Math.round(fin(c.weapon, 0, 2)) };
+  const out: InputCmd = { seq: Math.round(fin(c.seq, 0, 1e9)), moveX: fin(c.moveX, -1, 1), moveZ: fin(c.moveZ, -1, 1), yaw: fin(c.yaw, -1e4, 1e4), pitch: fin(c.pitch, -1.6, 1.6), buttons: Math.round(fin(c.buttons, 0, 255)), weapon: Math.round(fin(c.weapon, 0, 3)) };
+  if (Array.isArray(c.bs) && c.bs.length === 3) out.bs = [Math.round(fin(c.bs[0], 0, 20)), c.bs[1] ? 1 : 0, Math.round(fin(c.bs[2], 0, 3))]; // build hammer setting
   const o = c.own;
   if (o && Array.isArray(o.p) && Array.isArray(o.v)) out.own = { p: [fin(o.p[0], -1e3, 1e3), fin(o.p[1], -50, 200), fin(o.p[2], -1e3, 1e3)], v: [fin(o.v[0], -40, 40), fin(o.v[1], -60, 60), fin(o.v[2], -40, 40)], c: o.c ? 1 : 0, g: o.g ? 1 : 0 };
   return out;
@@ -419,7 +420,7 @@ export class HostSession implements Session {
   private cmds = new Map<number, { c: InputCmd; at: number; n: number }>();
   private keys = new Map<string, number>(); // presence key -> player id
   private sentInv = new Map<number, string>();
-  private sentLoot = new Map<number, string>(); private sentCont = ''; private sentBrk = '';
+  private sentLoot = new Map<number, string>(); private sentCont = ''; private sentBrk = ''; private sentBuild = -1;
   private snapT = 0; private fullT = 0; private goT = 0; private goAge = 0; private q = 0;
   /** Guests whose connection dropped (id → since when). */
   private gone = new Map<number, number>();
@@ -524,6 +525,7 @@ export class HostSession implements Session {
     if (full || ck !== this.sentCont) { r.co = w.containers; this.sentCont = ck; }
     const bk = w.breakables.map((b) => `${b.id}:${b.hits}`).join(',');
     if (full || bk !== this.sentBrk) { r.br = w.breakables.map((b) => [b.id, b.hits, b.broken ? 1 : 0]); this.sentBrk = bk; }
+    if (full || w.build.rev !== this.sentBuild) { r.bd = w.build.wire(); this.sentBuild = w.build.rev; } // what players built (Dec 2026)
     if (this.out.length) { r.ev = this.out; this.out = []; }
     const hasR = Object.keys(r).length > 1;
     const pl = [...w.players.values()].map((p) => { const x = snapPlayer(p, this.names.get(p.id) ?? 'Player', this.info.get(p.id)); if (q % 15 && !full) { delete (x as any).n; delete x.lv; delete x.ac; } return x; }); // names + levels once a second
@@ -783,6 +785,7 @@ export class GuestSession implements Session {
       b.hits = hits;
       if (broken) w.breakOpen(b);
     }
+    if (Array.isArray(m.bd)) w.build.applyWire(m.bd);
     if (m.ev) for (const e of m.ev as SimEvent[]) this.events.push(e);
   }
 

@@ -773,6 +773,44 @@
   @media (max-aspect-ratio: 1/1) and (max-width: 520px) { .rl-txt { padding: 6px 7px 8px; } .rl-txt h2 { font-size: 19px; } .rl-txt h2 i { font-size: .75em; } .rl-txt p { font-size: 11.5px; line-height: 1.25; } .rl-soon { font-size: 12px; margin-top: 5px; } .rl-title { font-size: 34px; } }
   @media (max-aspect-ratio: 1/1) and (max-height: 720px) { .rl-txt p { display: none; } .rl-title { font-size: 28px; white-space: nowrap; } .rl-wrap { gap: 8px; } .rl-pic { aspect-ratio: 16 / 10; } }
   @media (prefers-reduced-motion: reduce) { .rl-card, .rl-go, .rl-bar em { animation: none; } }
+
+  /* BUILD BAR (Dec 2026): the build hammer's pieces, material and status above the hotbar */
+  #buildBar { display: none; position: fixed; z-index: 13; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
+    flex-direction: column; align-items: center; gap: 5px; pointer-events: auto; font-family: system-ui, sans-serif; }
+  body.building #buildBar { display: flex; }
+  body.touch #buildBar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + clamp(52px, 11vmin, 72px)); }
+  body.building #ammo { display: none; }
+  .bbStat { font: 800 14px system-ui, sans-serif; color: #eaffd6; background: rgba(28,60,30,.82); border: 2px solid #6fd06a; border-radius: 999px; padding: 4px 14px; text-shadow: 0 1px 0 #0006; max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bbStat.bad { color: #fff0ea; background: rgba(110,30,22,.85); border-color: #ff7a5c; }
+  .bbStat:empty { display: none; }
+  .bbRow { display: flex; gap: 4px; align-items: stretch; background: rgba(34,24,14,.82); border: 2px solid #c98a3e; border-radius: 14px; padding: 5px; box-shadow: 0 4px 14px #0007; }
+  .bbP { position: relative; width: 58px; height: 60px; border-radius: 10px; border: 2px solid #5a3e22; background: linear-gradient(#5b4128, #3d2a17); cursor: pointer; padding: 0; color: #fff; touch-action: none; }
+  .bbP svg { width: 30px; height: 30px; display: block; margin: 5px auto 0; }
+  .bbP .bbN { display: block; font: 700 9.5px system-ui, sans-serif; color: #f3e2c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  .bbP .bbC { position: absolute; right: 4px; top: 2px; font: 900 11px system-ui, sans-serif; color: #ffd166; text-shadow: 0 1px 0 #000; }
+  .bbP.on { border-color: #ffd166; background: linear-gradient(#a8692e, #6d431d); box-shadow: 0 0 0 2px #ffd16655, 0 0 12px #ffb44a88; }
+  .bbP.poor .bbC { color: #ff8a70; }
+  .bbSep { width: 2px; background: #6b4a2a; margin: 4px 2px; border-radius: 2px; }
+  .bbM { min-width: 84px; height: 60px; border-radius: 10px; border: 2px solid #5a3e22; cursor: pointer; color: #fff; padding: 2px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+  .bbM.wood { background: linear-gradient(#d9934a, #9a5a24); }
+  .bbM.metal { background: linear-gradient(#7fb6d6, #3f6f8e); }
+  .bbM b { font: 900 13px system-ui, sans-serif; } .bbM i { font: 900 17px system-ui, sans-serif; font-style: normal; color: #fff6c8; } .bbM small { font: 700 9px system-ui, sans-serif; opacity: .85; }
+  .bbT { width: 44px; height: 60px; border-radius: 10px; border: 2px solid #5a3e22; background: linear-gradient(#5b4128, #3d2a17); color: #ffd166; font: 900 24px system-ui, sans-serif; cursor: pointer; touch-action: none; }
+  .bbKeys { font: 700 11px system-ui, sans-serif; color: #f3e2c6; text-shadow: 0 1px 2px #000; opacity: .9; }
+  body.touch .bbKeys { display: none; }
+  body.touch .bbP { width: clamp(40px, 9vmin, 56px); height: clamp(46px, 10vmin, 60px); }
+  body.touch .bbP svg { width: 62%; height: auto; }
+  body.touch .bbP .bbN { display: none; }
+  body.touch .bbM { min-width: 64px; height: clamp(46px, 10vmin, 60px); } body.touch .bbT { height: clamp(46px, 10vmin, 60px); width: 38px; }
+  #buildBtn { position: fixed; z-index: 13; bottom: max(10px, env(safe-area-inset-bottom)); left: 12px; height: 50px; padding: 0 12px 0 8px; border-radius: 12px; border: 2px solid #c98a3e;
+    background: linear-gradient(#6a4a2a, #3f2b17); color: #ffe7b8; font: 900 13px system-ui, sans-serif; display: flex; align-items: center; gap: 6px; cursor: pointer; touch-action: none; pointer-events: auto; box-shadow: 0 3px 10px #0006; }
+  #buildBtn svg { width: 30px; height: 30px; }
+  #buildBtn kbd { font: 800 10px system-ui, sans-serif; background: #00000055; border-radius: 4px; padding: 1px 4px; color: #ffd166; }
+  #buildBtn.on { background: linear-gradient(#e09a44, #9a5a24); border-color: #ffd166; color: #fff; }
+  body.touch #buildBtn kbd { display: none; }
+  body.touch #buildBtn { display: none !important; }
+  #sysBtns #buildRound.on { background: rgba(224,154,68,.85); border-color: #ffd166; }
+  body.in-lobby #buildBar, body.in-lobby #buildBtn { display: none !important; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
@@ -797,7 +835,7 @@
   </div>
   <div class="tb-mid"><div id="raidtimer">10:00</div><div class="tb-sub">Raid time</div></div>
   <div class="tb-right">
-    <div id="sysBtns"><button id="fsBtn" aria-label="Full screen" title="Full screen"></button><button id="padBtn" aria-label="Change button layout" title="Change button layout"></button><button id="chatBtn" class="hide" aria-label="Party chat" title="Party chat" style="font-size:20px;padding:0">💬</button></div>
+    <div id="sysBtns"><button id="fsBtn" aria-label="Full screen" title="Full screen"></button><button id="padBtn" aria-label="Change button layout" title="Change button layout"></button><button id="buildRound" aria-label="Build hammer" title="Build hammer"></button><button id="chatBtn" class="hide" aria-label="Party chat" title="Party chat" style="font-size:20px;padding:0">💬</button></div>
     <button id="bagBtn" aria-label="Inventory"><svg viewBox="0 0 48 48"><rect x="11" y="12" width="26" height="31" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="currentColor" stroke-width="3"/><rect x="16" y="27" width="16" height="10" rx="3" fill="currentColor" opacity=".5"/></svg><kbd>TAB</kbd></button>
     <div class="tb-right-col"><div id="minimap" aria-hidden="true"></div></div>
   </div>

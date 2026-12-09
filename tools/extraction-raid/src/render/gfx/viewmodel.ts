@@ -7,7 +7,7 @@
 //    turns one notch and the next arrow appears on the rail when it is ready to fire again.
 import { Geo } from './geo';
 import { T, atlasMaterial } from './atlas';
-import { buildWeapon, PIVOTS, type WeaponId } from './weapons';
+import { buildWeapon, buildHammerGeo, PIVOTS, type WeaponId } from './weapons';
 import { gearOf } from './character';
 import { RARITY_ACCENT, tierOf } from './outfits';
 import type { ItemStack } from '../../sim/items';
@@ -54,7 +54,7 @@ function armGeo(armor: ItemStack | null, left: boolean): Geo {
 
 export interface FPState {
   weapon: ItemStack | null; armor: ItemStack | null;
-  kind: 'axe' | 'bow' | 'shooter' | null;
+  kind: 'axe' | 'bow' | 'shooter' | 'build' | null;
   draw: number; swing: number; // swing 0..1 (1 = idle)
   cooldown: number; hasAmmo: boolean; aim: number; bobY: number; dt: number;
 }
@@ -88,6 +88,15 @@ export class FirstPerson {
   private rebuild(s: FPState) {
     this.clear();
     const BB = BABYLON, sc = this.scene;
+    if (s.kind === 'build') { // the build hammer (Dec 2026): right hand on the grip, swings when you place a piece
+      const base = atlasMaterial(sc);
+      this.w = new BB.TransformNode('fpBuild', sc); this.w.parent = this.root;
+      const body = this.add(buildHammerGeo().toMesh('fpBuildH', sc, base)); body.parent = this.w;
+      const n = new BB.TransformNode('fpArmR', sc);
+      const m = this.add(armGeo(s.armor, false).toMesh('fpArmRm', sc, base)); m.parent = n; n.parent = this.w;
+      this.armR = n; this.place(this.armR, [0, -0.03, 0], [0.25, -0.6, -0.75]);
+      return;
+    }
     if (!s.kind || !s.weapon) { // no weapon in hand (v1.122.0): two fists, the right one punches
       const base = atlasMaterial(sc);
       this.w = new BB.TransformNode('fpFists', sc); this.w.parent = this.root;
@@ -144,7 +153,7 @@ export class FirstPerson {
 
   /** Call every frame. Returns true while something is shown. */
   update(s: FPState) {
-    const key = s.kind && s.weapon ? `${s.kind}|${s.weapon.uid ?? s.weapon.def}|${s.weapon.rarity}|${s.armor?.def ?? '-'}|${s.armor?.rarity ?? ''}` : `fist|${s.armor?.def ?? '-'}`;
+    const key = s.kind === 'build' ? `build|${s.armor?.def ?? '-'}|${s.armor?.rarity ?? ''}` : s.kind && s.weapon ? `${s.kind}|${s.weapon.uid ?? s.weapon.def}|${s.weapon.rarity}|${s.armor?.def ?? '-'}|${s.armor?.rarity ?? ''}` : `fist|${s.armor?.def ?? '-'}`;
     if (key !== this.key) { this.key = key; this.rebuild(s); }
     if (!this.w) return false;
     const w = this.w, dt = s.dt, bob = s.bobY * 0.5;
@@ -153,6 +162,13 @@ export class FirstPerson {
       w.position.set(0, bob, 0); w.rotation.set(0, 0, 0); w.scaling.setAll(1);
       this.place(this.armR, [0.22 - 0.12 * p, -0.27 + 0.1 * p, 0.42 + 0.3 * p], [0.3 - 0.22 * p, -0.8 + 0.5 * p, -0.5 - 0.4 * p]);
       this.place(this.armL, [-0.23, -0.29 - 0.03 * p, 0.4 - 0.04 * p], [-0.3, -0.8, -0.5]);
+      return true;
+    }
+    if (s.kind === 'build') { // tap: a quick knock forward and down, then back
+      const t = s.swing, k = t >= 1 ? 0 : Math.sin(Math.min(1, t) * Math.PI);
+      w.position.set(0.3 - 0.05 * k, -0.36 + bob - 0.04 * k, 0.5 + 0.05 * k);
+      w.rotation.set(0.35 + 0.9 * k, -0.35, 0.3);
+      w.scaling.setAll(0.6);
       return true;
     }
     if (s.kind === 'axe' && this.hammer) {

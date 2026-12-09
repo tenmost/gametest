@@ -11,7 +11,15 @@ export class InputState {
   lookScale = 1;
   /** Player's sensitivity setting. */
   sens = 1;
-  weapon = 2; // selected weapon: 0 primary, 1 secondary, 2 melee
+  weapon = 2; // selected weapon: 0 primary, 1 secondary, 2 melee, 3 = build hammer
+  /** Build hammer setting: [piece index (sim/building PIECES), material 0 wood / 1 metal, extra rotation 0..3]. */
+  build: [number, number, number] = [1, 0, 0];
+  /** weapon to go back to when the hammer is put away */
+  private lastWeapon = 2;
+  /** B: take the build hammer out / put it away */
+  toggleHammer() { if (this.weapon === 3) this.weapon = this.lastWeapon; else { this.lastWeapon = this.weapon; this.weapon = 3; } }
+  /** Set by the game: mouse wheel while the hammer is out (pick the piece). */
+  wheel: (dir: number) => void = (dir) => this.toggleWeapon(dir);
   /** Set by the game: step to the next weapon slot that holds a weapon. */
   cycleWeapon: (dir: number) => void = () => {};
   /** Set by the game: use hotbar consumable slot (0-based). */
@@ -40,7 +48,7 @@ export class InputState {
     if (this.useLatch) b |= Btn.Interact;
     if (this.aim) b |= Btn.Aim;
     if (this.reloadLatch) b |= Btn.Reload;
-    return { seq: ++this.seq, moveX: this.moveX, moveZ: this.moveZ, yaw: this.yaw, pitch: this.pitch, buttons: b, weapon: this.weapon };
+    return { seq: ++this.seq, moveX: this.moveX, moveZ: this.moveZ, yaw: this.yaw, pitch: this.pitch, buttons: b, weapon: this.weapon, ...(this.weapon === 3 ? { bs: [this.build[0], this.build[1], this.build[2]] as [number, number, number] } : {}) };
   }
   /** Called after a tick used the command, so a tap shorter than one tick still jumps. */
   consumed() { this.jumpLatch = false; this.useLatch = false; this.reloadLatch = false; }

@@ -180,6 +180,11 @@ export class AudioDirector {
 
   /** Local events for this player only (main.ts loop): your own axe / fist hits. */
   event(e: SimEvent, me: number, w: World) {
+    // building (Dec 2026): a hammer knock when you place a piece, a crash when one breaks / falls / is taken down
+    if (e.type === 'built') { this.sink.play('woodKnock', { at: null, vol: 1 }); return; }
+    if (e.type === 'buildHit') { if (e.by === me) this.sink.play('woodKnock', { at: null, vol: 0.7 }); return; }
+    if (e.type === 'buildGone') { this.sink.play('woodBreak', { at: { x: e.x, y: e.y, z: e.z }, vol: 1 }); return; }
+    if (e.type === 'doorToggled') { this.sink.play('woodKnock', { at: null, vol: 0.5 }); return; }
     if (e.type !== 'hit' || e.owner !== me) return;
     if (e.weapon !== 'axe') return; // only axe / fist hits make a hit sound (shots don't)
     const en = w.ai.byId(e.victim), at = en ? { x: en.pos.x, y: en.pos.y + 1.2, z: en.pos.z } : null;

@@ -9,11 +9,11 @@ export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' |
  *  - weapon / armor / helmet / backpack / ammo / medical: kept in permanent equipment storage.
  *  - provisions: food & water (kept; hunger/thirst not implemented yet).
  */
-export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable' | 'storage' | 'quest';
+export type ItemCategory = 'weapon' | 'armor' | 'helmet' | 'backpack' | 'ammo' | 'medical' | 'provisions' | 'valuable' | 'key' | 'crate' | 'material' | 'tool' | 'throwable' | 'storage' | 'quest' | 'building';
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon: 'Weapon', armor: 'Armour', helmet: 'Helmet', backpack: 'Backpack', ammo: 'Ammunition',
-  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable', storage: 'Storage box', quest: 'Task item',
+  medical: 'Medical', provisions: 'Provisions', valuable: 'Valuable', key: 'Key', crate: 'Reward crate', material: 'Material', tool: 'Permanent tool', throwable: 'Throwable', storage: 'Storage box', quest: 'Task item', building: 'Building material',
 };
 
 export interface ItemDef {
@@ -196,6 +196,11 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Takes one stash slot and holds 10 stacks of bandages. Open it in your stash.' }),
   box_scrap: def({ id: 'box_scrap', name: 'Scrap Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#8a8f96', shape: 'crate', rarity: 'uncommon',
     description: 'Takes one stash slot and holds 10 stacks of scrap parts. The workbench uses the parts inside too.' }),
+  // Dec 2026: building materials (the build hammer uses them). Only good in the raid they were found in.
+  planks: def({ id: 'planks', name: 'Wood planks', short: 'PLK', category: 'building', maxStack: 60, color: '#c8915a', shape: 'box',
+    description: 'Rough planks. Take out the build hammer (B) to make foundations, walls, floors, ramps and doors from them.' }),
+  metal_sheet: def({ id: 'metal_sheet', name: 'Metal sheets', short: 'MTL', category: 'building', maxStack: 60, color: '#8fb3c9', shape: 'box',
+    description: 'Bent sheets of scrap metal. Metal pieces cost the same as wood but are about two and a half times as strong.' }),
   // v1.172.0: what you get when you scrap gear in the stash; spent at the camp workbench.
   scrap: def({ id: 'scrap', name: 'Scrap parts', short: 'SCR', category: 'material', maxStack: 99, color: '#b9b2a6', shape: 'box',
     description: 'Screws, plates and straps from scrapped gear. Spend them at the workbench in your stash for bandages, arrows and stones.' }),

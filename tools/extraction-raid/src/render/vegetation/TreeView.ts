@@ -465,7 +465,7 @@ export function buildTreeGeo(V: Pick<Vegetation, 'trees'> & Partial<Vegetation>,
     return out;
   }
   function path(p: Path, pi: number) {
-    const c = smooth(p.pts), R = rng(pi * 4111 + 5), L: P3[] = [], Rr: P3[] = [], y = GY + pi * 0.004; // each path its own height: no two lie in one plane at a crossing
+    const c = smooth(p.pts), R = rng(pi * 4111 + 5), L: P3[] = [], Rr: P3[] = [], y = GY + (pi === 0 ? 4 : pi + 8) * 0.004; // (Dec 2026: the forest trails are gone; the heights stay as before) each path its own height: no two lie in one plane at a crossing
     for (let i = 0; i < c.length; i++) {
       const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
       const nx = -dz / l, nz = dx / l, hw = p.w / 2;

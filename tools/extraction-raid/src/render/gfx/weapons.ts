@@ -277,3 +277,18 @@ export function weaponSolid(id: WeaponId, tier: number): Geo {
   return g;
 }
 function offset(g: Geo, o: V3) { for (let i = 0; i < g.pos.length; i += 3) { g.pos[i] += o[0]; g.pos[i + 1] += o[1]; g.pos[i + 2] += o[2]; } }
+
+/** BUILD HAMMER (Dec 2026): a cheerful claw hammer — orange-painted wooden handle with a teal grip wrap, a chunky
+ *  steel head (round striking face on one side, split claw on the other). Grip at the origin, +Y up the handle. */
+export function buildHammerGeo() {
+  const g = new Geo(), steel = '#c3cfda', dark = '#56616c';
+  g.box(0.045, 0.62, 0.036, { p: [0, 0.24, 0] }, { c: '#e08a3a', t: T.WOOD, uv: [1, 3] }, { bev: 0.014, top: [0.9, 0.9] });
+  g.box(0.055, 0.2, 0.046, { p: [0, 0.0, 0] }, { c: '#2fa7a0', t: T.WRAP, uv: [1, 2] }, { bev: 0.014 });
+  g.box(0.06, 0.03, 0.05, { p: [0, -0.115, 0] }, { c: '#1f6f6a', t: T.LEATHER }, { bev: 0.01 });
+  // head: one chunky block across the top of the handle, a round striking face at +Z, a wedge claw at -Z
+  g.box(0.085, 0.085, 0.2, { p: [0, 0.6, 0.02] }, { c: steel, t: T.METAL }, { bev: 0.02 });
+  g.cyl(0.05, 0.05, 0.05, { p: [0, 0.6, 0.145], r: [Math.PI / 2, 0, 0] }, { c: '#e8eef4', t: T.METAL }, { sides: 12 });
+  g.box(0.07, 0.05, 0.13, { p: [0, 0.585, -0.13], r: [-0.35, 0, 0] }, { c: dark, t: T.METAL }, { bev: 0.012 });
+  g.box(0.075, 0.03, 0.06, { p: [0, 0.545, 0.02] }, { c: '#e08a3a', t: T.WOOD }, { bev: 0.008 }); // wedge of the handle showing under the head
+  return g;
+}

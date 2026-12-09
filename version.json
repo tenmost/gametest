@@ -1,6 +1,20 @@
 {
-  "current": "1.207.0",
+  "current": "1.208.0",
   "releases": [
+    {
+      "v": "1.208.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: build your own base (test)",
+      "new": [
+        "🔨 New: the BUILD HAMMER. Press B (or the hammer button), pick a piece with the mouse wheel or a tap, and click to build: foundations, walls, doorways, windows, doors, floors and ramps.",
+        "🪵 Build in wood or in metal (F switches). Metal costs the same but is much stronger. Every piece has its own health — hit it and it breaks.",
+        "🏚️ Everything must stand on a foundation: knock out a wall and whatever stood on it comes down too. Doors open and close with E.",
+        "🌲 The ancient forest in the north is cleared — that is the BUILD AREA now (marked on the minimap). You start next to it, with wood planks and metal sheets ready to pick up; more lie on the road by Warehouse 2.",
+        "📦 Weapons and armour are now only found in the big Mega Mart and on the enemies you defeat. The rest of the district is picked clean."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.207.0",
       "game": "extraction-raid",

@@ -13,6 +13,7 @@ import { buildOccupied, type Occupied } from './occupied';
 import { buildGarage, type Garage } from './garage';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
+import { BUILD_RECTS } from './building';
 /** Warehouse 2 = Warehouse 1 moved by this (yard x -37..-7.5, z 33..65). */
 /** Wall-mounted unit on brackets (v1.185.0 roof routes): AC unit, fan box, cable box or meter cabinet. `dir` = which way is out from the wall. */
 export interface WallUnit { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; kind: 'ac' | 'vent' | 'box' | 'cab'; wall: number; dir: number }
@@ -28,6 +29,8 @@ export type BoxKind =
   /** see-through cordon tape (v1.180.0): blocks walking + jumping, NOT shots or sight */
   | 'tape'
   | 'stairs' | 'platform' | 'scaffold' | 'hidden' // hidden = collision only (inside the exit ramp), never drawn
+  /** a piece a player built (sim/building): solid, shots + melee damage it */
+  | 'build'
   | 'prop'; // outdoor district props (vehicles, lamp posts, bins, trolleys, barriers): collision only, drawn by render/district
 export type LootTier = 'low' | 'mid' | 'high';
 export type Side = 'north' | 'south';
@@ -121,6 +124,8 @@ export interface MapData {
   sewers?: import('./sewers').Sewers;
   /** The Abandoned Freezer's layout (v1.175.0; drawn by render/freezer). */
   freezer?: import('./freezer').Freezer;
+  /** Building materials lying ready at the start of a raid (Dec 2026: next to the spawns + on the road by Warehouse 2). */
+  materials?: { pos: V3; def: string; qty: number }[];
   /** Rectangles the AI never walks into (v1.165.0: the sewer water channels). */
   aiBlock?: Rect[];
 }
@@ -492,24 +497,19 @@ export function buildRaidMap(): MapData {
 
 
 
-  // ---- Spawns: three north, three south, separated by berms and shielded --------------------
+  // ---- Spawns (Dec 2026, Dainis: survival / base building): the old six spawns and their shield walls are gone. Three
+  // spots along the south edge of the BUILD AREA (where the ancient forest was), two places each (a 4-player party
+  // still gets one place per player). Everyone faces north into the build area. All on one side ('south'), so every
+  // player may use the same exits (E, and B with an extraction key).
   const spawns: SpawnPoint[] = [];
-  const sp: [string, Side, number, number][] = [['N1', 'north', 35, 32], ['N2', 'north', 180, 32], ['N3', 'north', 325, 32],
-    ['S1', 'south', 35, 418], ['S2', 'south', 180, 418], ['S3', 'south', 325, 418]];
   const spawnWalls: Box[] = [];
-  sp.forEach(([name, side, u, v], slot) => {
-    const pos = v3(X(u), 0, Z(v));
-    spawns.push({ slot, name, side, pos, yaw: side === 'north' ? Math.PI : 0 });
-    const dz = side === 'north' ? -7 : 7; // shield wall in front of each spawn
-    spawnWalls.push(box(pos.x - 4, 0, pos.z + dz - 0.5, pos.x + 4, 2.8, pos.z + dz + 0.5, 'hidden'));
+  ([['A', -24, 71], ['B', 14, 58.6], ['C', 52, 58.6]] as [string, number, number][]).forEach(([n, x, z]) => {
+    for (const [k, dx] of [[1, -1.4], [2, 1.4]] as [number, number][]) spawns.push({ slot: spawns.length, name: `${n}${k}`, side: 'south', pos: v3(x + dx, 0, z), yaw: 0 });
   });
-  // v1.131.0 (Dainis): the grey concrete spawn walls are gone from view — the same collision stays (kind 'hidden') and
-  // sim/vegetation dresses it: each shield becomes a wall of giant boulders, each divider a giant fallen trunk
-  for (const u of [120, 240]) {
-    spawnWalls.push(sbox(u - 1, 12, u + 1, 50, 3.3, 'hidden')); // north spawn dividers
-    spawnWalls.push(sbox(u - 1, 400, u + 1, 438, 3.3, 'hidden')); // south spawn dividers
-  }
-  boxes.push(...spawnWalls);
+  // building materials ready at each spot (planks + metal sheets), and more on the road by Warehouse 2
+  const materials: { pos: V3; def: string; qty: number }[] = [];
+  for (const [x, z] of [[-24, 71], [14, 58.6], [52, 58.6]] as [number, number][]) materials.push({ pos: v3(x - 1.2, 0, z + 2.6), def: 'planks', qty: 40 }, { pos: v3(x + 1.2, 0, z + 2.6), def: 'metal_sheet', qty: 24 });
+  for (const [x, def, qty] of [[-4, 'planks', 40], [0, 'metal_sheet', 30], [4, 'planks', 40], [8, 'metal_sheet', 30]] as [number, string, number][]) materials.push({ pos: v3(x, 0, 49.6), def, qty });
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
@@ -590,7 +590,8 @@ export function buildRaidMap(): MapData {
   const vegetation = buildVegetation({
     boxes, park, rec, spawnWalls,
     clear: [...district.road.rects, ...district.road.entries, ...district.walks, district.lot, district.road.crossing, ar(crash.area), ar(garage.area), ar(military.area), ar(heli.area),
-      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e): [number, number, number, number] => [e.min.x - 6, e.min.z - 6, e.max.x + 6, e.max.z + 6]), ar(zones.exitDrop)],
+      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e): [number, number, number, number] => [e.min.x - 6, e.min.z - 6, e.max.x + 6, e.max.z + 6]), ar(zones.exitDrop),
+      ...BUILD_RECTS.map(([a, b, c, d]): [number, number, number, number] => [a - 1.5, b - 1.5, c + 1.5, d + 1.5])], // the build area (Dec 2026): bare ground
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 6] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number])],
   });
@@ -668,8 +669,8 @@ export function buildRaidMap(): MapData {
   const clutter = buildClutter({
     boxes, walks: district.walks, roads: district.road.rects, entries: district.road.entries, lot: district.lot,
     noCover: [...district.road.rects, ...district.road.entries, district.road.crossing, district.doorGap, [district.doorGap[0] - 0.5, district.road.crossing[1] - 1, district.doorGap[2] + 0.5, zones.warehouse.min.z], ar(crash.area), ar(garage.area), ar(military.area), ar(heli.area),
-      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop), ar(zones.warehouse)],
-    noLitter: [...extracts.map((e) => ar(e))],
+      depot.yard, depot2.yard, ...construction.yard, ...extracts.map((e) => ar(e)), ar(zones.exitDrop), ar(zones.warehouse), ...BUILD_RECTS],
+    noLitter: [...extracts.map((e) => ar(e)), ...BUILD_RECTS],
     keep: [...spawns.map((s) => [s.pos.x, s.pos.z, 8] as [number, number, number]), ...aiAnchors.map((a) => [a.pos.x, a.pos.z, 2.5] as [number, number, number]),
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.5] as [number, number, number]), ...containers.map((c) => [c.pos.x, c.pos.z, 1.6] as [number, number, number]),
       ...district.lamps.map((l) => [l.x, l.z, 0.8] as [number, number, number])],
@@ -686,6 +687,15 @@ export function buildRaidMap(): MapData {
     paths: PATHS, size: { w: W, d: D }, forestZ: 57, wallKeep: occupied.wallKeep,
   });
   boxes.push(...clutter.boxes);
+  // Dec 2026 (Dainis: "remove all the other loot on the main map — weapons only in the main shop and on NPCs"): every
+  // loot spot and breakable crate outside the Mega Mart (building + its roof) is gone, with its collision.
+  {
+    const W = zones.warehouse, inMart = (p: V3) => p.x >= W.min.x - 0.5 && p.x <= W.max.x + 0.5 && p.z >= W.min.z - 0.5 && p.z <= W.max.z + 0.5;
+    const gone = new Set(containers.filter((c) => !inMart(c.pos)).map((c) => c.box));
+    for (let i = boxes.length - 1; i >= 0; i--) if (gone.has(boxes[i])) boxes.splice(i, 1);
+    const keepC = containers.filter((c) => inMart(c.pos)); containers.length = 0; containers.push(...keepC);
+    const keepL = lootPoints.filter((l) => inMart(l.pos)); lootPoints.length = 0; lootPoints.push(...keepL);
+  }
   vegetation.tufts.push(...clutter.tufts);
   // v1.149.0: weeds growing through the cracks + along the fence of the scrap yard
   garage.scrap.weeds.forEach(([x, z], i) => { if (isFree(v3(x, 0.05, z), 0.12, 0.3, boxes)) vegetation.tufts.push({ x, z, kind: i % 3 ? 'weeds' : 'grass', seed: 7000 + i * 13, s: 0.6 + (i % 5) * 0.08, nat: true, y: 0.025, fx: i % 2 === 1 }); });
@@ -700,7 +710,7 @@ export function buildRaidMap(): MapData {
       // trigger is the floor right in front of it. The shop's boss doesn't have to be beaten first.
       { dungeon: 'freezer', min: v3(FREEZER_DOOR.x - 1.4, -0.3, FREEZER_DOOR.z - 2.4), max: v3(FREEZER_DOOR.x + 1.4, 2.2, FREEZER_DOOR.z), look: 'freezer' },
     ],
-    aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
+    materials, aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

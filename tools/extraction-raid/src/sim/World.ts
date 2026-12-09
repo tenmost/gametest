@@ -18,6 +18,8 @@ import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
 import { FIRE } from './crashSite';
 import { DUNGEONS } from './dungeons';
 import { areaAt } from './areas';
+import { BuildSystem } from './buildSystem';
+import { PIECES } from './building';
 
 export interface PlayerState {
   id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
@@ -59,7 +61,8 @@ export interface BreakableState {
 export type Interactable =
   | { type: 'loot'; id: number; label: string }
   | { type: 'breakable'; id: number; label: string }
-  | { type: 'container'; id: number; label: string };
+  | { type: 'container'; id: number; label: string }
+  | { type: 'door'; id: number; label: string };
 export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
 export interface ArrowState {
   id: number; owner: number; pos: V3; vel: V3; age: number; stuck: boolean; dmg: number; fromEnemy: boolean;
@@ -94,6 +97,8 @@ export class World {
   /** Players can hurt each other (off in co-op, v1.203.0). */
   friendlyFire = FRIENDLY_FIRE;
   readonly grid: BoxGrid;
+  /** Pieces players built (Dec 2026, sim/buildSystem). */
+  readonly build: BuildSystem;
   ai!: EnemySystem;
   private nextId = 1000;
   private rng: Rng;
@@ -102,6 +107,7 @@ export class World {
     this.rng = makeRng(seed);
     this.duration = this.raidTimeLeft = duration;
     this.grid = new BoxGrid(map.boxes);
+    this.build = new BuildSystem(this);
     const t = map.targetSpawn;
     if (RAID.practiceTarget) this.targets.push({ id: this.nextId++, pos: copy(t.pos), yaw: t.yaw, hp: TARGET.maxHp, dead: false, respawnIn: 0 });
     this.spawnLoot();
@@ -111,6 +117,8 @@ export class World {
     this.spawnBolas();
     this.spawnClues();
     this.rebalanceLoot();
+    // building materials lying ready next to the spawns and on the road by Warehouse 2 (Dec 2026)
+    for (const m of this.map.materials ?? []) this.loot.push({ id: this.nextId++, def: m.def, qty: m.qty, pos: copy(m.pos), item: { def: m.def, qty: m.qty } });
   }
 
   /** v1.196.0: less armour, more scrap / ammo / repair kits (LOOT_MIX). Own random stream: the raid layout stays the same. */
@@ -534,7 +542,7 @@ export class World {
 
   /** If the weapon in hand was removed, switch to the other weapon slot. */
   private fixActiveWeapon(p: PlayerState) {
-    if (!this.weaponIn(p, p.active)) {
+    if (p.active !== 3 && !this.weaponIn(p, p.active)) {
       const next = [0, 1, 2].find((i) => this.weaponIn(p, i));
       if (next !== undefined) { p.active = next; p.drawing = false; p.draw = 0; }
     }
@@ -671,6 +679,7 @@ export class World {
     };
     for (const l of this.loot) consider(l.pos, () => ({ type: 'loot', id: l.id, label: `${ITEMS[l.def].name}${l.qty > 1 ? ` ×${l.qty}` : ''}` }));
     for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
+    for (const d of this.build.doors()) consider(this.build.doorPos(d), () => ({ type: 'door', id: d.id, label: d.open ? 'Close the door' : 'Open the door' }));
     for (const b of this.breakables) if (!b.broken) consider(v3(b.pos.x, b.box.max.y, b.pos.z), () => ({ type: 'breakable', id: b.id,
       label: `${b.tone === 'red' ? 'Red' : 'Yellow'} ${b.kind} · ${b.max - b.hits} hit${b.max - b.hits > 1 ? 's' : ''} to break` }));
     return best;
@@ -680,6 +689,7 @@ export class World {
     const it = this.findInteractable(p);
     if (!it) return;
     if (it.type === 'breakable') { this.events.push({ type: 'invFail', player: p.id, reason: 'Hit it to break it open' }); return; }
+    if (it.type === 'door') { this.build.toggleDoor(p, it.id); return; }
     if (it.type === 'loot') {
       const i = this.loot.findIndex((l) => l.id === it.id);
       const l = this.loot[i];
@@ -849,8 +859,8 @@ export class World {
     } else this.movePlayer(p, held, pressed, cmd, dt);
 
     // Weapon selection (only slots that hold a weapon).
-    const want = cmd.weapon === 1 || cmd.weapon === 2 ? cmd.weapon : 0;
-    if (want !== p.active && this.weaponIn(p, want) && p.swingT < 0) {
+    const want = cmd.weapon === 1 || cmd.weapon === 2 || cmd.weapon === 3 ? cmd.weapon : 0;
+    if (want !== p.active && (want === 3 || this.weaponIn(p, want)) && p.swingT < 0) {
       p.active = want; p.drawing = false; p.draw = 0;
     }
     p.throwCd = Math.max(0, p.throwCd - dt);
@@ -862,20 +872,22 @@ export class World {
     } else if (pressed & Btn.Interact) this.interact(p);
     if (pressed & Btn.Reload) this.reload(p);
 
+    // BUILD HAMMER (weapon 3): fire = place the piece you aimed at (or take one down); nothing else
+    if (p.active === 3) {
+      p.cooldown = Math.max(0, p.cooldown - dt); p.meleeCd = Math.max(0, p.meleeCd - dt);
+      p.drawing = false; p.draw = 0;
+      if (p.useT >= 0) this.applyBandage(p, dt);
+      if ((pressed & Btn.Fire) && p.meleeCd === 0 && p.useT < 0) {
+        const sel = cmd.bs && cmd.bs.every((v) => Number.isInteger(v)) ? [Math.max(0, Math.min(PIECES.length - 1, cmd.bs[0])), cmd.bs[1] ? 1 : 0, cmd.bs[2] & 3] as [number, number, number] : [1, 0, 0] as [number, number, number];
+        this.build.place(p, sel);
+        p.meleeCd = 0.35;
+      }
+      return;
+    }
     const weapon = this.activeWeapon(p);
     const fire = (held & Btn.Fire) !== 0;
     if ((pressed & Btn.Fire) && weapon) this.cancelUse(p, 'Attacked');
-    if (p.useT >= 0) {
-      p.useT += dt;
-      if (p.useT >= BANDAGE.duration) {
-        p.useT = -1;
-        if (this.removeItem(p, 'bandage', 1)) {
-          const before = p.hp;
-          p.hp = Math.min(PLAYER.maxHp, p.hp + BANDAGE.heal);
-          this.events.push({ type: 'healed', player: p.id, amount: p.hp - before });
-        }
-      }
-    }
+    if (p.useT >= 0) this.applyBandage(p, dt);
     p.cooldown = Math.max(0, p.cooldown - dt);
     p.meleeCd = Math.max(0, p.meleeCd - dt);
 
@@ -909,6 +921,18 @@ export class World {
       if (dx * dx + dz * dz < BOW.pickupRadius ** 2 && Math.abs(dy) < 1.6) {
         this.arrows.splice(i, 1); this.addItem(p, ad, 1);
         this.events.push({ type: 'pickup', player: p.id, def: ad, qty: 1 });
+      }
+    }
+  }
+
+  private applyBandage(p: PlayerState, dt: number) {
+    p.useT += dt;
+    if (p.useT >= BANDAGE.duration) {
+      p.useT = -1;
+      if (this.removeItem(p, 'bandage', 1)) {
+        const before = p.hp;
+        p.hp = Math.min(PLAYER.maxHp, p.hp + BANDAGE.heal);
+        this.events.push({ type: 'healed', player: p.id, amount: p.hp - before });
       }
     }
   }
@@ -986,6 +1010,11 @@ export class World {
       }
       // a player's arrow / stone hitting a crate or barrel = one hit; the shot falls inside and pops out when it breaks
       const brk = !a.fromEnemy && !bolas && worldT <= 1 && (!victim || bestT > worldT) && worldBox?.kind === 'container' ? this.breakables.find((b) => b.box === worldBox && !b.broken) : undefined;
+      // a shot into something somebody built: it takes a little damage (arrows and stones are weak against walls)
+      if (worldT <= 1 && (!victim || bestT > worldT) && worldBox?.kind === 'build' && !bolas) {
+        const pc = this.build.pieceOfBox(worldBox);
+        if (pc) this.build.damage(pc.id, Math.max(1, Math.round(a.dmg * 0.25)), a.owner);
+      }
       if (brk) {
         brk.items.push({ def: a.ammo ?? 'arrows', qty: 1 });
         this.hitBreakable(brk, a.owner);
@@ -1046,8 +1075,19 @@ export class World {
     // crates / barrels in reach (closer than the person you aimed at = the crate takes the hit)
     let brk: BreakableState | null = null, brkT = 2;
     for (const b of this.breakables) if (!b.broken) { const tt = segBox(e, d, b.box.min, b.box.max); if (tt >= 0 && tt < brkT) { brkT = tt; brk = b; } }
-    let wallT = 2;
-    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) if (b.kind !== 'container' && b.kind !== 'foliage' && b.kind !== 'tape') { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < wallT) wallT = tt; }
+    let wallT = 2, wallBox: Box | null = null;
+    for (const b of this.grid.near(e.x, e.z, e.x + d.x, e.z + d.z)) if (b.kind !== 'container' && b.kind !== 'foliage' && b.kind !== 'tape') { const tt = segBox(e, d, b.min, b.max); if (tt >= 0 && tt < wallT) { wallT = tt; wallBox = b; } }
+    // hitting something somebody built (closer than the person / crate): it takes the hit
+    if (wallBox?.kind === 'build' && wallT < bestT && wallT < brkT) {
+      const pc = this.build.pieceOfBox(wallBox);
+      if (pc) {
+        const dmg = fist ? FIST.damage.body : (stat(w, 'damage') || AXE.damage.body) * (w && isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1);
+        this.build.damage(pc.id, Math.round(dmg * (pc.m === 'metal' ? 0.6 : 1)), p.id);
+        if (w && !fist) this.wearWeapon(p);
+        this.noise(p.pos, NOISE.meleeHit, p.id);
+        return;
+      }
+    }
     if (brk && brkT < bestT && brkT < wallT) {
       this.hitBreakable(brk, p.id);
       if (w && !fist) this.wearWeapon(p);

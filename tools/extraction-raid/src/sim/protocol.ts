@@ -15,6 +15,8 @@ export interface InputCmd {
   weapon: number; // selected weapon: 0 primary, 1 secondary, 2 melee
   /** Online guest only: where the guest's own browser moved its body (client-side movement). */
   own?: { p: [number, number, number]; v: [number, number, number]; c: 0 | 1; g: 0 | 1 };
+  /** Build hammer in hand (weapon 3): [piece index, material 0 wood / 1 metal, extra rotation 0..3] */
+  bs?: [number, number, number];
 }
 
 export interface PlayerSnapshot {
@@ -56,6 +58,11 @@ export type SimEvent =
   | { type: 'tangled'; player: number; by: number }
   | { type: 'untangled'; player: number }
   | { type: 'enemyTangled'; enemy: number; time: number; by: number }
+  // Building (Dec 2026)
+  | { type: 'built'; player: number; piece: number; kind: string; mat: string }
+  | { type: 'buildHit'; piece: number; hp: number; max: number; by: number }
+  | { type: 'buildGone'; piece: number; kind: string; mat: string; x: number; y: number; z: number; how: 'broken' | 'removed' | 'collapsed'; by: number }
+  | { type: 'doorToggled'; player: number; piece: number; open: boolean }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
   | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
   | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }

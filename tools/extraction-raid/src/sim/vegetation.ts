@@ -452,18 +452,9 @@ export function moundBoxes(m: Mound): Box[] {
 /** Northern natural outskirts (Dainis's plan, area A): winding dirt paths from the north spawns to the pavement, the
  *  gap between the military base and Warehouse 2, and round exit B. */
 export const PATHS: Path[] = [
-  // ANCIENT FOREST (v1.131.0): narrow trails winding between the giants — N1 → round the military fence → north of
-  // Warehouse 2 → the branch-road pavement; N2 → south; N3 → past exit B; links between them; loops behind the spawns
-  { w: 1.3, pts: [[-59.5, 83], [-57.5, 78.5], [-51, 76.2], [-44, 74.8]] },
-  { w: 1.4, pts: [[-44, 74.8], [-35, 73.2], [-26.5, 72.6], [-18, 70.5], [-9, 68.6], [-5.2, 66.6], [-4.4, 62.5], [-5, 54]] },
-  { w: 1.3, pts: [[5.8, 83], [6.6, 77.5], [3.6, 72.4], [5.8, 66], [9.5, 60], [12.2, 54]] },
-  { w: 1.3, pts: [[59.4, 83], [58, 77], [55.6, 70], [53.4, 62], [49.2, 57], [46, 54]] },
-  // the gap between the military fence and Warehouse 2 down to the west road
+  // Dec 2026: the ancient forest's trails are gone with the forest (the build area is there now); the path in the gap
+  // between the military fence and Warehouse 2 stays
   { w: 1.3, pts: [[-44, 74.8], [-40.6, 73.6], [-40.1, 70.5], [-40.1, 63], [-41.15, 56], [-39.9, 48], [-41.15, 40], [-40, 31], [-39.8, 20], [-40.2, 8.3]] },
-  { w: 1.2, pts: [[-9, 68.6], [-2, 70.6], [3.6, 72.4]] },
-  { w: 1.3, pts: [[6.6, 77.5], [15, 73], [26, 73.4], [31, 75.4], [36, 79.4], [46, 80], [56.5, 74.5]] },
-  { w: 1.2, pts: [[-60, 90.5], [-55, 96.5], [-44, 99], [-33, 99.5], [-27, 99.7], [-21, 99.3], [-10, 96], [-4.5, 91.5]] },
-  { w: 1.2, pts: [[4.5, 91.5], [10, 97], [21, 99.3], [27, 99.7], [33, 99.5], [45, 97.6], [56, 94], [60.5, 90.5]] },
   // central park (v1.129.0, area B): from the branch-road pavement to the east pavement, a north spur, the gazebo
   // spur, and west past the bench south of Warehouse 2 to the gap path
   { w: 1.8, pts: [[1.5, 41.8], [2.5, 37], [6, 33.5], [12, 31.6], [19, 30.8], [25, 27.5], [29, 24], [33.8, 23.2]] },

@@ -51,6 +51,8 @@ import type { Inventory } from './sim/inventory';
 import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscreen } from './ui/fullscreen';
 import { StartScreen, loadImage } from './ui/StartScreen';
 import { pausePreview, previewReady } from './render/Preview';
+import { BuildBar } from './ui/BuildBar';
+import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD } from './sim/building';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -200,6 +202,13 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // Persistent gameplay hotbar: 1-3 weapons, 4-7 consumables. Tap/click on touch or when the cursor is free.
   const hudBar = new Hotbar(document.body, 'hud-bar', (i) => (i < WEAPON_SLOTS.length ? selectWeapon(i) : input.useQuick(i - WEAPON_SLOTS.length)));
   const isTouch = () => document.body.classList.contains('touch');
+  // ---- Build hammer (Dec 2026): B / the 🔨 button; wheel or tap = piece, F = wood / metal, R = turn the ramp
+  const buildBar = new BuildBar();
+  buildBar.onPick = (i) => { input.build[0] = i; };
+  buildBar.onMat = () => { input.build[1] = input.build[1] ? 0 : 1; };
+  buildBar.onTurn = () => { input.build[2] = (input.build[2] + 1) & 3; };
+  buildBar.onToggle = () => { if (session && me?.status === 'alive' && !world.map.dungeon) input.toggleHammer(); };
+  input.wheel = (dir) => { if (input.weapon === 3) input.build[0] = (input.build[0] + dir + PIECES.length) % PIECES.length; else input.toggleWeapon(dir); };
 
   // ---- Online (test): a room of friends; the host's browser runs the raid ----
   let netName = acct.account?.name ?? '';
@@ -831,7 +840,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     km.enabled = playing && alive;
     touch.enabled = playing && !inv.open && !hudEditor.open && alive;
     // Keep the requested weapon slot in step with the server (e.g. after dropping the weapon in hand).
-    if (!world.weaponIn(me, input.weapon)) input.weapon = me.active;
+    if (input.weapon === 3 && (world.map.dungeon || !alive)) input.toggleHammer(); // no building in dungeons
+    if (input.weapon !== 3 && !world.weaponIn(me, input.weapon)) input.weapon = me.active === 3 ? 2 : me.active;
     const alpha = session!.update(dt, () => input.buildCmd(), () => input.consumed());
 
     for (const e of session!.drainEvents()) {
@@ -892,6 +902,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'spawned') {
         const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
         hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
+      }
+      else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
+      else if (e.type === 'built') hud.message(`Built: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind} (${e.mat})`, 0.9);
+      else if (e.type === 'buildGone' && Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 30) {
+        renderer!.fx.stone(e.x, e.y, e.z, { x: 0, y: 2, z: 0 }, 1.4);
+        hud.message(e.how === 'collapsed' ? `${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? 'A piece'} lost its support and came down` : e.how === 'broken' ? `${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? 'A piece'} was smashed` : `Took down: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind}`, 1.6);
       }
       else if (e.type === 'dropped') hud.message(`Dropped ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
       else if (e.type === 'invFail') hud.message(e.reason, 1.6);
@@ -956,19 +972,37 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (world.count(me, 'bunker_key')) chips.push(['key', 'Extraction key']);
     hud.setStatus(chips);
     touch.setReload(world.canReload(me));
-    touch.setAimAvailable(!!weapon);
+    const building = me.active === 3 && input.weapon === 3;
+    touch.setAimAvailable(!!weapon && !building);
     touch.syncToggles();
-    touch.setFireLabel(weapon === 'bow' || weapon === 'shooter' ? 'FIRE' : 'ATTACK');
+    touch.setFireLabel(building ? (PIECES[input.build[0]]?.k === 'remove' ? 'REMOVE' : 'BUILD') : weapon === 'bow' || weapon === 'shooter' ? 'FIRE' : 'ATTACK');
+    // build bar + the hammer's ghost
+    {
+      const canBuild = alive && !world.map.dungeon && !raidOver;
+      let st = { ok: true, text: '' };
+      if (building) {
+        const t = world.build.target(me, input.build), sp = PIECES[input.build[0]];
+        renderer!.build?.setGhost(t, world.build.pieces);
+        if (sp.k === 'remove') {
+          const pc = t.target !== undefined ? world.build.pieces.get(t.target) : null;
+          st = pc ? { ok: true, text: `Take down ${PIECE_NAME[pc.k]} (${pc.m}) · ${Math.ceil(pc.hp)}/${pc.max} · ${Math.floor(COST[pc.k] * REFUND * (pc.hp / pc.max))} back` } : { ok: false, text: t.reason };
+        } else {
+          const mat = MATS[input.build[1]], k = sp.k as keyof typeof COST;
+          st = t.ok ? { ok: true, text: `${sp.name} · ${COST[k]} ${mat.m === 'metal' ? 'metal sheets' : 'planks'} · ${isTouch() ? 'tap BUILD' : 'click'} to build` } : { ok: false, text: t.reason || 'Aim at the ground in the build area' };
+        }
+      } else renderer!.build?.setGhost(null);
+      buildBar.update(building, canBuild && !inv.open && playing, input.build, [world.count(me, MATS[0].item), world.count(me, MATS[1].item)], st);
+    }
     const it = alive ? world.findInteractable(me) : null;
     const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;
     if (cutHint !== undefined) hud.setPrompt(cutHint ? `${isTouch() ? 'USE' : '[E]'} ${cutHint}` : null);
-    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
     if (cutHint !== undefined) touch.setUse(cutHint);
-    else touch.setUse(it && it.type !== 'breakable' ? `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else touch.setUse(it && it.type !== 'breakable' ? it.type === 'door' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
-    hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage`]);
+    hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage · B build`]);
     hudBar.update(me, count);
     hudBar.el.style.visibility = inv.open || raidOver ? 'hidden' : 'visible';
     hud.setDraw(me.cutT >= 0 ? me.cutT / BOLAS.cutTime : me.useT >= 0 ? me.useT / BANDAGE.duration : me.draw);

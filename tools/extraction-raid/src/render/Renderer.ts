@@ -20,6 +20,8 @@ import { ConstructionView } from './construction/ConstructionView';
 import { TreeView } from './vegetation/TreeView';
 import { ClutterView } from './clutter/ClutterView';
 import { OccupiedView } from './occupied/OccupiedView';
+import { BuildView } from './build/BuildView';
+import type { BuildTarget } from '../sim/buildSystem';
 import { FactoryView } from './factory/FactoryView';
 import { SewerView } from './sewers/SewerView';
 import { ManholeView } from './sewers/Manhole';
@@ -62,7 +64,7 @@ export class Renderer {
   private playerViews!: PlayerViews;
   keyLight: any;
   private fp!: FirstPerson;
-  private fx!: ImpactFX;
+  fx!: ImpactFX;
   private arrowLast = new Map<number, { x: number; y: number; z: number; vx: number; vy: number; vz: number; stuck: boolean; stone: boolean }>();
   private aimBlend = 0;
   private eyeSmooth = PLAYER.eye;
@@ -151,6 +153,8 @@ export class Renderer {
   trees!: TreeView;
   clutter!: ClutterView;
   occupied!: OccupiedView;
+  /** what players built (Dec 2026) + the hammer's ghost */
+  build: BuildView | null = null;
   /** Crates / barrels you smash open for weapons + armour (v1.122.0). */
   breaks!: BreakableView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
@@ -188,7 +192,7 @@ export class Renderer {
       floor: '#8a8f94', wall: '#8d8a80', building: '#b9b3a8', house: '#c4a98a', roof: '#5d6166', shelf: '#4f7a8c', crate: '#9a7246',
       counter: '#6f6a63', pallet: '#b08d57', freezer: '#cfe3ea', container: '#5a6b3a', shipping: '#9c4a32', barrier: '#a7a7a1',
       berm: '#76705f', foliage: '#4a7a3a', tape: '#e8c020', car: '#3d5a80', bed: '#d8d8d0', rack: '#5b6470', extractWall: '#7e8c6d', bunker: '#6e7368',
-      stairs: '#c9a227', platform: '#6c7176', scaffold: '#4d5256', hidden: '#000000', prop: '#000000',
+      stairs: '#c9a227', platform: '#6c7176', scaffold: '#4d5256', hidden: '#000000', prop: '#000000', build: '#000000',
     };
     const groups = new Map<BoxKind, any[]>();
     map.boxes.forEach((b, i) => {
@@ -232,6 +236,7 @@ export class Renderer {
     this.trees = new TreeView(this.scene, map, this.quality); // city trees (v1.125.0)
     this.clutter = new ClutterView(this.scene, map, this.quality); // abandoned-city clutter + overgrowth (v1.139.0)
     this.occupied = new OccupiedView(this.scene, map, this.quality); // occupied territory: barricades, camps, crew paint (v1.204.0)
+    this.build = new BuildView(this.scene, this.quality); // pieces players build (Dec 2026)
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);
@@ -464,6 +469,7 @@ export class Renderer {
         for (const v of [this.district, this.depot, this.site, this.trees, this.clutter, this.occupied]) for (const m of (v as any)?.meshes ?? []) m.setEnabled(!sealed);
       }
       this.roomLight(dt);
+      this.build?.update(w.build.pieces, w.build.rev, dt);
       this.factory?.update(dt);
       this.sewers?.update(dt);
       this.freezer?.update(dt);
@@ -473,10 +479,10 @@ export class Renderer {
       const fovTarget = aiming && weapon ? (weapon === 'axe' ? AIM.meleeFov : AIM.bowFov) : AIM.hipFov;
       this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 12);
       this.aimBlend += ((aiming && (weapon === 'bow' || weapon === 'shooter') ? 1 : 0) - this.aimBlend) * Math.min(1, dt * 12);
-      const wst = w.weaponIn(me, me.active);
+      const wst = w.weaponIn(me, me.active), building = me.active === 3;
       this.fp.update({
-        weapon: wst, armor: me.inv.equip.armor, kind: weapon, draw: me.draw,
-        swing: me.swingT < 0 ? 1 : me.swingT / meleeSpec(wst?.def).swingTime, cooldown: me.cooldown,
+        weapon: wst, armor: me.inv.equip.armor, kind: building ? 'build' : weapon, draw: me.draw,
+        swing: building ? (me.meleeCd > 0 ? 1 - me.meleeCd / 0.35 : 1) : me.swingT < 0 ? 1 : me.swingT / meleeSpec(wst?.def).swingTime, cooldown: me.cooldown,
         hasAmmo: w.count(me, weapon === 'shooter' ? 'stones' : 'arrows') > 0, aim: this.aimBlend, bobY, dt,
       });
     }

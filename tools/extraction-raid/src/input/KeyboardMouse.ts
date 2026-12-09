@@ -21,6 +21,11 @@ export class KeyboardMouse {
       const q = ['Digit4', 'Digit5', 'Digit6', 'Digit7'].indexOf(e.code);
       if (q >= 0 && !e.repeat) input.useQuick(q);
       if (e.code === 'KeyQ' && !e.repeat) input.toggleWeapon();
+      if (e.code === 'KeyB' && !e.repeat) input.toggleHammer(); // build hammer (Dec 2026)
+      if (input.weapon === 3 && !e.repeat) {
+        if (e.code === 'KeyF') input.build[1] = input.build[1] ? 0 : 1; // wood ⇄ metal
+        if (e.code === 'KeyR') input.build[2] = (input.build[2] + 1) & 3; // turn the ramp
+      }
       this.keys.add(e.code); this.sync();
     });
     window.addEventListener('keyup', (e) => { this.keys.delete(e.code); this.sync(); });
@@ -34,7 +39,7 @@ export class KeyboardMouse {
     });
     window.addEventListener('mouseup', (e) => { if (e.button === 0) input.fire = false; if (e.button === 2) input.aim = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    window.addEventListener('wheel', (e) => { if (this.enabled && !this.uiOpen && Math.abs(e.deltaY) > 2) input.toggleWeapon(Math.sign(e.deltaY)); }, { passive: true });
+    window.addEventListener('wheel', (e) => { if (this.enabled && !this.uiOpen && Math.abs(e.deltaY) > 2) input.wheel(Math.sign(e.deltaY)); }, { passive: true });
     window.addEventListener('mousemove', (e) => {
       if (!this.enabled || this.uiOpen) return;
       // Without pointer lock (e.g. sandboxed frame) fall back to drag-look while a button is held.

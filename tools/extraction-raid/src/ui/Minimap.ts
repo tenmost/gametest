@@ -1,6 +1,8 @@
 // North-up minimap of the whole map + the player's own extraction points and their status, drawn on the map
 // (colour = status; circle = standard exit, square = bunker; small label = time until open / key needed / countdown).
 // Only exits this player may use are shown (other players' exits and activity are never drawn).
+import { BUILD, BUILD_RECTS, cellX, cellZ } from '../sim/building';
+import { t } from '../i18n';
 import { VEH } from '../sim/district';
 import type { BoxKind } from '../sim/mapData';
 import type { ExtractInfo } from '../sim/extraction';
@@ -157,6 +159,17 @@ export class Minimap {
     g.fillStyle = 'rgba(175,175,160,0.9)';
     for (const b of m.boxes) if (SOLID.includes(b.kind) && b.max.y - b.min.y > 1.5)
       g.fillRect(f.toX(b.min.x), f.toY(b.max.z), Math.max(1, (b.max.x - b.min.x) * f.s), Math.max(1, (b.max.z - b.min.z) * f.s));
+    if (!m.dungeon) { // the build area (Dec 2026): a dashed sandy outline + label
+      g.fillStyle = 'rgba(214,176,110,0.18)'; g.strokeStyle = 'rgba(255,214,140,0.75)'; g.lineWidth = Math.max(1, f.dpr); g.setLineDash([3 * f.dpr, 2 * f.dpr]);
+      for (const r of BUILD_RECTS) { g.fillRect(f.toX(r[0]), f.toY(r[3]), (r[2] - r[0]) * f.s, (r[3] - r[1]) * f.s); }
+      g.beginPath();
+      const [a, b] = BUILD_RECTS; // L outline
+      const pts: [number, number][] = [[b[0], b[1]], [a[0], b[1]], [a[0], a[1]], [a[2], a[1]], [b[2], b[3]], [b[0], b[3]]];
+      pts.forEach(([x, z], i) => (i ? g.lineTo(f.toX(x), f.toY(z)) : g.moveTo(f.toX(x), f.toY(z)))); g.closePath(); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = 'rgba(255,226,170,0.9)'; g.font = `800 ${7 * f.dpr}px system-ui, sans-serif`; g.textAlign = 'center';
+      g.fillText(t('BUILD AREA'), f.toX((b[0] + b[2]) / 2), f.toY((b[1] + b[3]) / 2));
+    }
     this.stat = c;
   }
 
@@ -172,6 +185,18 @@ export class Minimap {
     const g = this.ctx;
     g.clearRect(0, 0, f.W, f.H);
     g.drawImage(this.stat!, 0, 0);
+    // what players built (Dec 2026): foundations as little squares, walls as lines
+    if (w.build.pieces.size) {
+      for (const p of w.build.pieces.values()) {
+        if (p.k === 'found' || p.k === 'floor') { if (p.k === 'floor') continue; g.fillStyle = p.m === 'metal' ? 'rgba(150,190,215,0.95)' : 'rgba(214,160,96,0.95)'; g.fillRect(f.toX(cellX(p.i)), f.toY(cellZ(p.j) + BUILD.cell), BUILD.cell * f.s, BUILD.cell * f.s); }
+      }
+      g.strokeStyle = 'rgba(60,36,18,0.95)'; g.lineWidth = Math.max(1, 1.2 * f.dpr);
+      g.beginPath();
+      for (const p of w.build.pieces.values()) if (p.l === 0 && (p.k === 'wall' || p.k === 'doorway' || p.k === 'window')) {
+        const x = cellX(p.i), z = cellZ(p.j); g.moveTo(f.toX(x), f.toY(z)); g.lineTo(f.toX(p.d === 'x' ? x + BUILD.cell : x), f.toY(p.d === 'x' ? z : z + BUILD.cell));
+      }
+      g.stroke();
+    }
     // Own extraction points, status colour + shape + short label.
     const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.min(59, Math.ceil(sec % 60))).padStart(2, '0')}`;
     const d = f.dpr, pulse = 0.5 + 0.5 * Math.sin(this.t * 5);
