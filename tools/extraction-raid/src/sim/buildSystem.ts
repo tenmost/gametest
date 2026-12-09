@@ -383,7 +383,7 @@ export class BuildSystem {
         const dx = aim.x - eye.x, dy = aim.y - eye.y, dz = aim.z - eye.z, L = Math.hypot(dx, dy, dz) || 1, s = DEFENCE.sentry.speed;
         const start = v3(eye.x + dx / L * 0.7, eye.y + dy / L * 0.7, eye.z + dz / L * 0.7);
         pc.aim = Math.atan2(dx, dz);
-        this.w.spawnArrow(pid, start, v3(dx / L * s, dy / L * s + 0.6, dz / L * s), DEFENCE.sentry.dmg, 'arrows', { origin: copy(start), gravity: 0.3, sentry: true } as any);
+        this.w.spawnArrow(pid, start, v3(dx / L * s, dy / L * s + 0.6, dz / L * s), DEFENCE.sentry.dmg, 'rounds_hp', { origin: copy(start), gravity: 0.3, sentry: true } as any);
         this.w.pushEvent({ type: 'sentryShot', piece: pc.id, x: eye.x, y: eye.y, z: eye.z });
       }
     }

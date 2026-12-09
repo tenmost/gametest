@@ -26,7 +26,7 @@ const raid = (q: Profile, outcome: 'extracted' | 'dead', put: any[] = []) => {
   const r = settleRaid(s.profile, { raidId: s.profile.activeRaid!.id, outcome, inventory: inv, time: 300, extract: outcome === 'extracted' ? 'E' : null, facts: { visited: [], kills: [], broughtIn: [] } });
   if (!r.ok) throw new Error(r.error); return r;
 };
-const bow = rollItem('bow', 'rare', makeRng(3));
+const bow = rollItem('akr47', 'rare', makeRng(3));
 let r = raid(p, 'extracted', [bow, { def: 'scrap', qty: 3 }, { def: 'planks', qty: 20 }]); p = r.profile;
 ok(p.loadout.backpack.some((x) => x?.uid === bow.uid) && p.loadout.backpack.some((x) => x?.def === 'scrap'), 'extracted: the bow and scrap stay in your bag');
 ok(!p.loadout.backpack.some((x) => x?.def === 'planks') && !p.stash.some(Boolean), 'building materials are not kept; nothing goes to a stash');
@@ -54,12 +54,12 @@ const roomy = clone(q); roomy.stash[0] = { def: 'crate_common', qty: 1 };
 const t2 = takeSupply(roomy, 0, makeRng(4));
 ok(t2.ok && (t2.items?.length ?? 0) >= 1 && !t2.profile.stash[0], 'a reward crate opens straight into your bag');
 // v1.221.2: weapons + armour from the supplies go straight on you (swap: the old one goes back to the supplies)
-{ const g = clone(q); g.stash[0] = rollItem('bow', 'rare', makeRng(8)); g.stash[1] = rollItem('steel_armor' in ITEMS ? 'steel_armor' : 'leather_armor', 'common', makeRng(9));
-  const a1 = takeSupply(g, 0); const eq = a1.ok ? Object.values(a1.profile.loadout.equip).find((x) => x?.def === 'bow') : null;
+{ const g = clone(q); g.stash[0] = rollItem('akr47', 'rare', makeRng(8)); g.stash[1] = rollItem('steel_armor' in ITEMS ? 'steel_armor' : 'leather_armor', 'common', makeRng(9));
+  const a1 = takeSupply(g, 0); const eq = a1.ok ? Object.values(a1.profile.loadout.equip).find((x) => x?.def === 'akr47') : null;
   ok(a1.ok && !!eq && !a1.profile.stash[0], 'a weapon from the supplies goes on you');
-  const g2 = clone(a1.profile!); g2.stash[0] = rollItem('bow', 'common', makeRng(10)); g2.stash[2] = rollItem('bow', 'common', makeRng(11));
+  const g2 = clone(a1.profile!); g2.stash[0] = rollItem('akr47', 'common', makeRng(10)); g2.stash[2] = rollItem('akr47', 'common', makeRng(11));
   const a2 = takeSupply(takeSupply(g2, 0).profile!, 2);
-  ok(a2.ok && a2.profile.stash.some((x) => x?.def === 'bow'), 'when every slot is full it swaps, and the old one goes back to the supplies');
+  ok(a2.ok && a2.profile.stash.some((x) => x?.def === 'akr47'), 'when every slot is full it swaps, and the old one goes back to the supplies');
   const a3 = takeSupply(g, 1); ok(a3.ok && !!a3.profile.loadout.equip.armor, 'armour goes on you'); }
 
 // ---- loot: the main map has materials, the dungeons gear + bigger bags
@@ -68,7 +68,7 @@ let gear = 0, mats = 0, hiking = 0, regGear = 0;
 for (let s = 0; s < 8; s++) {
   const w = new World(map, 500 + s);
   for (const b of w.breakables) for (const it of b.items) { if (it.uid && !ITEMS[it.def].exclusive) gear++; if (['planks', 'scrap', 'bricks', 'metal_sheet'].includes(it.def)) mats++; if (it.def === 'backpack_hiking') hiking++; }
-  for (const l of w.loot) if (l.item?.uid && l.def !== 'akr47') gear++; // the AKR-47 test rifles by the planks are on purpose (Dec 2026)
+  for (const l of w.loot) if (l.item?.uid && !ITEMS[l.def].gun) gear++; // the AKR-47 test rifles by the planks are on purpose (Dec 2026)
   for (const e of w.ai.enemies) if (!e.type.boss && e.kind !== 'miniboss') { if (e.loot.some((x) => x.uid) || e.wornDrop > 0) regGear++; }
 }
 ok(gear === 0 && mats > 100, `main map crates + loose spots: no weapons / armour, ${mats} material stacks in 8 raids`);

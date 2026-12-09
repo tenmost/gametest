@@ -164,3 +164,20 @@ export function summary(st: ItemStack) {
   if (d.material) return `${(stat(st, 'reduction') * 100).toFixed(0)}% reduction · ${stat(st, 'weight').toFixed(1)} kg`;
   return '';
 }
+
+/** v1.240.0: the Arrow Thrower + Stone Shooter and their arrows / stones are gone. Old saves: each old ranged weapon
+ *  becomes an AKR-47 of the same rarity (empty magazine), every 3 arrows / stones become 1 HP round. */
+export function upgradeOldGear<T extends ItemStack | null>(st: T): T {
+  if (!st) return st;
+  if (st.def === 'bow' || st.def === 'stone_shooter') { const g = rollItem('akr47', st.rarity ?? 'common'); g.mag = 0; if (st.crate) g.crate = true; return g as T; }
+  if (st.def === 'arrows' || st.def === 'stones') return { def: 'rounds_hp', qty: Math.max(1, Math.floor(st.qty / 3)) } as T;
+  return st;
+}
+/** Every slot of an inventory-like object (equip + backpack, or a plain list). */
+export function upgradeInventory(inv: any) {
+  if (!inv || typeof inv !== 'object') return;
+  if (Array.isArray(inv)) { for (let i = 0; i < inv.length; i++) inv[i] = upgradeOldGear(inv[i]); return; }
+  if (inv.equip) for (const k of Object.keys(inv.equip)) inv.equip[k] = upgradeOldGear(inv.equip[k]);
+  if (Array.isArray(inv.backpack)) upgradeInventory(inv.backpack);
+  if (Array.isArray(inv.quick)) inv.quick = inv.quick.map((q: string | null) => (q === 'arrows' || q === 'stones' ? null : q));
+}

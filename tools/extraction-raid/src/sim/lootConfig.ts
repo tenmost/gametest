@@ -80,7 +80,8 @@ export const BROKEN_WEAPON_DAMAGE = 0.5;
 
 /** What drops where. Base type weights + rarity odds per source. */
 export interface LootSource { types: [string, number][]; rarity: Record<Rarity, number> }
-const ALL_GEAR: [string, number][] = [['axe', 14], ['bow', 12], ['stone_shooter', 12], ['wood_armor', 10], ['leather_armor', 9], ['steel_armor', 2],
+const ALL_GEAR: [string, number][] = [['axe', 14], ['akr47', 4], ['arx4', 3], // v1.240.0: rifles replace the bow + stone shooter
+  ['wood_armor', 10], ['leather_armor', 9], ['steel_armor', 2],
   ['wood_helmet', 10], ['leather_helmet', 9], ['steel_helmet', 2]]; // v1.199.0: steel mostly from guards + bosses
 export const LOOT_SOURCES: Record<string, LootSource> = {
   // Map areas (loose loot + storage boxes). The central market has the best odds.
@@ -91,12 +92,12 @@ export const LOOT_SOURCES: Record<string, LootSource> = {
   // v1.148.0: the crashed helicopter's cargo crates — armour + helmets only.
   cargo: { types: [['wood_armor', 3], ['leather_armor', 4], ['steel_armor', 3], ['wood_helmet', 3], ['leather_helmet', 4], ['steel_helmet', 3]], rarity: { common: 34, uncommon: 34, rare: 22, epic: 10, legendary: 0 } },
   // Enemies.
-  scavenger: { types: [['axe', 4], ['wood_armor', 2], ['wood_helmet', 2], ['stone_shooter', 1]], rarity: { common: 85, uncommon: 15, rare: 0, epic: 0, legendary: 0 } },
-  bandit: { types: [['bow', 3], ['stone_shooter', 3], ['axe', 2], ['leather_armor', 2], ['leather_helmet', 2], ['wood_armor', 1]], rarity: { common: 55, uncommon: 33, rare: 12, epic: 0, legendary: 0 } },
-  elite: { types: [['bow', 3], ['stone_shooter', 3], ['leather_armor', 2], ['steel_armor', 2], ['steel_helmet', 2], ['leather_helmet', 1]], rarity: { common: 10, uncommon: 35, rare: 37, epic: 18, legendary: 0 } },
-  boss: { types: [['bow', 2], ['stone_shooter', 2], ['axe', 2], ['steel_armor', 2], ['steel_helmet', 2]], rarity: { common: 0, uncommon: 10, rare: 42, epic: 38, legendary: 10 } },
+  scavenger: { types: [['axe', 4], ['wood_armor', 2], ['wood_helmet', 2]], rarity: { common: 85, uncommon: 15, rare: 0, epic: 0, legendary: 0 } },
+  bandit: { types: [['axe', 2], ['leather_armor', 2], ['leather_helmet', 2], ['wood_armor', 1]], rarity: { common: 55, uncommon: 33, rare: 12, epic: 0, legendary: 0 } },
+  elite: { types: [['akr47', 1], ['arx4', 1], ['leather_armor', 2], ['steel_armor', 2], ['steel_helmet', 2], ['leather_helmet', 1]], rarity: { common: 10, uncommon: 35, rare: 37, epic: 18, legendary: 0 } },
+  boss: { types: [['arx4', 2], ['sr98', 2], ['axe', 2], ['steel_armor', 2], ['steel_helmet', 2]], rarity: { common: 0, uncommon: 10, rare: 42, epic: 38, legendary: 10 } },
   // The garage's mini-boss: good, but below the Butcher.
-  miniboss: { types: [['axe', 3], ['bow', 1], ['stone_shooter', 1], ['steel_armor', 2], ['steel_helmet', 2], ['leather_armor', 1]], rarity: { common: 5, uncommon: 28, rare: 40, epic: 21, legendary: 6 } },
+  miniboss: { types: [['axe', 3], ['akr47', 1], ['arx4', 1], ['sr98', 1], ['steel_armor', 2], ['steel_helmet', 2], ['leather_armor', 1]], rarity: { common: 5, uncommon: 28, rare: 40, epic: 21, legendary: 6 } },
 };
 /** Extra gear rolls per enemy (on top of what they wear / wield) and drop chance of their worn gear. */
 export const ENEMY_DROPS: Record<string, { rolls: [number, number]; wornDropChance: number }> = {

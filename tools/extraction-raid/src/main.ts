@@ -218,7 +218,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const dev = devOn ? new DevTools(() => (session ? world : null), 1) : null;
   if (dev) dev.onLobbyCmd = (cmd) => {
     if (cmd === 'reset') profiles.reset();
-    if (cmd === 'gear') profiles.devGive(['bow', 'stone_shooter', 'leather_armor', 'steel_armor', 'steel_helmet', 'box_armor', 'box_weapon', 'box_ammo', 'box_med', 'box_scrap']);
+    if (cmd === 'gear') profiles.devGive(['akr47', 'arx4', 'sr98', 'leather_armor', 'steel_armor', 'steel_helmet', 'box_armor', 'box_weapon', 'box_ammo', 'box_med', 'box_scrap']);
     if (lobby.visible) lobby.render();
   };
   if (devOn) (window as any).__dev = { gear: (defs: string[]) => { profiles.devGive(defs); if (lobby.visible) lobby.render(); }, hud: () => hudEditor }; // test hooks

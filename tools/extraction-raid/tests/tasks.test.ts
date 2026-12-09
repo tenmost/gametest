@@ -119,8 +119,8 @@ ok(p.tasks.done.includes('c1_military'), 'The Commander → done');
 p = claim(p, 'c1_military');
 
 // ---- 5. collection: found in raid only; crate items and brought-in items do not count
-const bowL = rollItem('bow', 'legendary', makeRng(11)), bowC = rollItem('bow', 'uncommon', makeRng(12)), bowR = rollItem('bow', 'epic', makeRng(13));
-const crateBow = { ...rollItem('bow', 'rare', makeRng(14)), crate: true };
+const bowL = rollItem('akr47', 'legendary', makeRng(11)), bowC = rollItem('akr47', 'uncommon', makeRng(12)), bowR = rollItem('akr47', 'epic', makeRng(13));
+const crateBow = { ...rollItem('akr47', 'rare', makeRng(14)), crate: true };
 r = raid(p, 'extracted', {}, [crateBow]); p = r.profile;
 ok(!p.tasks.progress['c1_collector1.bow_rare'], 'a bow from a crate does not count');
 // bring a found bow back in (it is now in the stash → loadout) and extract: no new credit
@@ -131,14 +131,14 @@ r = raid(p, 'dead', {}, [bowL]); p = r.profile;
 ok(!p.tasks.progress['c1_collector1.bow_legendary'], 'a Legendary bow found but not extracted does not count');
 r = raid(p, 'extracted', {}, [bowC, bowR]); p = r.profile;
 ok(p.tasks.progress['c1_collector1.bow_common'] === 1 && p.tasks.progress['c1_collector1.bow_rare'] === 1, 'Uncommon → Common tier, Epic → Rare tier');
-r = raid(p, 'extracted', {}, [rollItem('bow', 'legendary', makeRng(15))]); p = r.profile;
+r = raid(p, 'extracted', {}, [rollItem('akr47', 'legendary', makeRng(15))]); p = r.profile;
 ok(p.tasks.done.includes('c1_collector1'), 'Weapon Collector I done with the Legendary one');
 p = claim(p, 'c1_collector1');
 ok(p.stash.some((s) => s?.def === 'crate_weapon'), 'Weapon Crate rewarded');
 
 // ---- 6-8 collections in one go each
 const tiers = (def: string, k: number) => [rollItem(def, 'common', makeRng(k)), rollItem(def, 'rare', makeRng(k + 1)), rollItem(def, 'legendary', makeRng(k + 2))];
-for (const [tid, def, k] of [['c1_collector2', 'stone_shooter', 30], ['c1_armor', 'steel_armor', 40], ['c1_helmets', 'wood_helmet', 50]] as const) {
+for (const [tid, def, k] of [['c1_collector2', 'arx4', 30], ['c1_armor', 'steel_armor', 40], ['c1_helmets', 'wood_helmet', 50]] as const) {
   // make room for 3 found items
   for (let i = 0; i < p.stash.length; i++) if (p.stash[i]?.def === 'axe') p.stash[i] = null;
   r = raid(p, 'extracted', {}, tiers(def, k)); p = r.profile;

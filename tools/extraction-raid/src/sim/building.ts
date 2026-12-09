@@ -52,7 +52,7 @@ export const FURN: Record<FurnKind, FurnSpec> = {
   bed: { name: 'Sleeping mat', w: 1.95, d: 0.85, h: 0.14, stack: 1, slots: 0, holds: [], recipe: [['planks', 4]], hp: 300, bench: false,
     desc: 'Your respawn point: die on the main map and you wake up here (your things stay where you fell). E on a mat makes it yours.' },
   ammobox: { name: 'Ammo box', w: 0.75, d: 0.45, h: 0.45, stack: 3, slots: 6, holds: ['ammo', 'throwable'], recipe: [['planks', 3], ['scrap', 2]], hp: 450, bench: true,
-    desc: 'A small metal can for arrows, stones and bolas.' },
+    desc: 'A small metal can for rounds and bolas.' },
   // ---- v1.219.0 DEFENCES (Dainis): slow down and hurt the raiders that come for your boxes
   spikes: { name: 'Spike trap', w: 1.8, d: 1.8, h: 0.42, stack: 1, slots: 0, holds: [], recipe: [['planks', 6]], hp: 260, bench: false, ground: true,
     desc: 'Sharpened stakes on a frame. Enemies walking over it are slowed and hurt; it wears down as they do.' },
@@ -78,8 +78,6 @@ export const SALVAGE: Record<string, { name: string; uses: number; give: [string
 };
 /** v1.213.0 WORKBENCH: what it makes (materials come from the backpack + nearby material boxes). */
 export const BENCH_MAKE: { id: string; name: string; give: [string, number]; cost: [string, number][] }[] = [
-  { id: 'arrows', name: '15 arrows', give: ['arrows', 15], cost: [['planks', 3]] },
-  { id: 'stones', name: '15 stones', give: ['stones', 15], cost: [['planks', 2], ['scrap', 1]] },
   { id: 'bolas', name: 'Bolas', give: ['bolas', 1], cost: [['planks', 2], ['scrap', 1]] },
   { id: 'repair_kit', name: 'Repair kit', give: ['repair_kit', 1], cost: [['scrap', 3], ['planks', 2]] },
 ];

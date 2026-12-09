@@ -6,7 +6,7 @@ import { isCrate } from './crates';
 export const BOXES: Record<string, { cats: ItemCategory[]; slots: number; holds: string }> = {
   box_armor: { cats: ['armor', 'helmet'], slots: 10, holds: 'body armour and helmets' },
   box_weapon: { cats: ['weapon'], slots: 10, holds: 'weapons' },
-  box_ammo: { cats: ['ammo', 'throwable'], slots: 10, holds: 'arrows, stones and bolas' },
+  box_ammo: { cats: ['ammo', 'throwable'], slots: 10, holds: 'rounds and bolas' },
   box_med: { cats: ['medical'], slots: 10, holds: 'bandages' },
   box_scrap: { cats: ['material'], slots: 10, holds: 'scrap parts' },
 };

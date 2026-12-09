@@ -7,6 +7,7 @@ let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? '✓ ' :
 const map = buildRaidMap();
 const w = new World(map, 1234);
 const p = w.addPlayer(1, 2);
+w.ai.enemies = w.ai.enemies.filter((e) => e.area !== 'road'); // v1.240.0: a road patrol bandit (now with an axe) walks up and fights you
 w.addItem(p, 'planks', 60); w.addItem(p, 'metal_sheet', 60); w.addItem(p, 'scrap', 60);
 p.perma = ['crowbar', 'metal_cutter']; p.tools = { crowbar: 999, metal_cutter: 999 }; // v1.219.0: bricks + metal need the tools
 const idx = (k: string) => PIECES.findIndex((q) => q.k === k);
@@ -219,10 +220,11 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   w.addItem(p, 'planks', 20); w.addItem(p, 'metal_sheet', 20); w.addItem(p, 'scrap', 20);
   p.inv.equip.armor = { def: 'steel_armor', qty: 1, rarity: 'rare', dur: 5, stats: { durability: 100 } } as any;
   ok(w.inventoryAction(1, { type: 'benchRepair', bench: bench.id, from: { kind: 'eq', slot: 'armor' } }) && p.inv.equip.armor!.dur === 100, 'workbench repairs worn armour to full');
-  const a0 = w.count(p, 'arrows');
-  ok(w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'arrows' }) && w.count(p, 'arrows') === a0 + 15, 'workbench makes 15 arrows');
+  const a0 = w.count(p, 'bolas');
+  ok(w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'bolas' }) && w.count(p, 'bolas') === a0 + 1, 'workbench makes a bolas');
+  ok(!w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'arrows' }), 'no arrows any more (v1.240.0)');
   p.pos = { x: c.x + 20, y: 0, z: c.z };
-  ok(!w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'arrows' }), 'only when standing at the bench');
+  ok(!w.inventoryAction(1, { type: 'benchMake', bench: bench.id, recipe: 'bolas' }), 'only when standing at the bench');
 }
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

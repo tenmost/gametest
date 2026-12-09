@@ -73,6 +73,7 @@ const mapT = { ...map, extracts: [...map.extracts, { id: 'T', type: 'standard' a
 const mk = (slot: number) => {
   const w = new World(mapT, 11);
   const p = w.addPlayer(1, slot);
+  w.ai.enemies = []; // exit rules only (v1.240.0: melee patrols now walk up and fight)
   const step = (n: number, c: Partial<InputCmd> = {}) => { for (let i = 0; i < n; i++) w.step(SIM_DT, new Map([[1, { seq: ++seq, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: p.active, ...c }]])); };
   const put = (id: string, inside = true) => {
     const e = mapT.extracts.find((x) => x.id === id)!;
@@ -133,11 +134,11 @@ const ST = EXTRACT_TYPES.standard, BU = EXTRACT_TYPES.bunker;
 {
   const s1 = new LocalSession(map, null, 0);
   const p1 = s1.world.players.get(1)!;
-  s1.world.addItem(p1, 'bow', 1); s1.world.addItem(p1, 'watch', 1); s1.world.addItem(p1, 'arrows', 12);
+  s1.world.addItem(p1, 'akr47', 1); s1.world.addItem(p1, 'watch', 1); s1.world.addItem(p1, 'rounds_hp', 12);
   const kit = JSON.parse(JSON.stringify(p1.inv));
   const s2 = new LocalSession(map, kit);
   const p2 = s2.world.players.get(1)!;
-  ok(s2.world.count(p2, 'watch') === 1 && s2.world.count(p2, 'arrows') === 12 && p2.inv.equip.primary?.def === 'bow', 'extracted kit is carried into the next raid');
+  ok(s2.world.count(p2, 'watch') === 1 && s2.world.count(p2, 'rounds_hp') === 12 && p2.inv.equip.primary?.def === 'akr47', 'extracted kit is carried into the next raid');
   const s3 = new LocalSession(map, null);
   const p3 = s3.world.players.get(1)!;
   ok(p3.inv.backpack.every((x) => !x || x.def === 'planks' || x.def === 'metal_sheet') && p3.inv.equip.melee?.def === 'axe' && !p3.inv.equip.primary, 'after death/timeout: fresh axe + only the starting building materials');

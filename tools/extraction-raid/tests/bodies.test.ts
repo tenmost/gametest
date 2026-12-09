@@ -17,6 +17,7 @@ const walk = (w: World, ids: number[], n: number, mz = 1, yaw = 0) => {
   const w = new World(map, 3); const p = w.addPlayer(1, 0, null)!;
   const e = w.ai.enemies.find((x) => x.area === 'garage' && x.kind === 'bandit')!;
   w.ai.enemies = [e]; (w.ai as any).update = () => {};
+  e.pos = { x: 0, y: 0, z: 45 }; e.prevPos = { ...e.pos }; // open ground (spawn spots move with the raid's random draws)
   p.pos = { x: e.pos.x, y: 0, z: e.pos.z - 4 }; p.prevPos = { ...p.pos };
   walk(w, [1], 180);
   ok(D(p.pos, e.pos) > 0.6 && p.pos.z < e.pos.z, `player can't walk through an enemy (gap ${D(p.pos, e.pos).toFixed(2)} m)`);

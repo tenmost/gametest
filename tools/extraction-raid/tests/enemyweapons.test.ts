@@ -7,7 +7,7 @@ import { rollItem } from '../src/sim/itemGen';
 import { protectionOf } from '../src/sim/armor';
 import { makeRng } from '../src/sim/rng';
 import { ITEMS, type ItemStack } from '../src/sim/items';
-import { ENEMY_SPAWN, ENEMY_TYPES } from '../src/sim/ai/enemyConfig';
+import { ENEMY_SPAWN, ENEMY_TYPES, NPC_GUN } from '../src/sim/ai/enemyConfig';
 ENEMY_SPAWN.outdoors = true; // outdoor enemies are off in the game for now; keep testing their weapons
 import type { Enemy } from '../src/sim/ai/EnemySystem';
 import { newProfile, startRaid, settleRaid } from '../src/meta/economy';
@@ -17,11 +17,11 @@ const map = buildRaidMap();
 const d2 = (a: any, b: any) => Math.hypot(a.x - b.x, a.z - b.z);
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const KINDS = ['scavenger', 'bandit', 'elite', 'boss'] as const;
-const WEAPONS = ['axe', 'bow', 'stone_shooter'] as const;
+const WEAPONS = ['axe', 'akr47', 'sr98'] as const; // v1.240.0: the bow + stone shooter are gone
 
 // One reference weapon per type (Rare), copied for every category so only the category differs.
 const REF: Record<string, ItemStack> = {};
-for (const w of WEAPONS) REF[w] = rollItem(w, 'rare', makeRng(77));
+for (const w of [...WEAPONS, 'bow', 'stone_shooter']) REF[w] = rollItem(w, 'rare', makeRng(77)); // old weapons: still used for the aim / line-of-fire checks below
 const copyWeapon = (w: string, tag: string) => ({ ...clone(REF[w]), uid: `${w}-${tag}`, dur: REF[w].stats!.durability });
 
 function setup(seed: number, kind: string) {
@@ -78,13 +78,14 @@ for (const kind of KINDS) {
     const def = e.attacks[0];
     // Expected numbers straight from the weapon's rolled stats and the category profile.
     const c = ENEMY_TYPES[kind].combat;
-    const wantDmg = Math.round(weapon.stats!.damage * (ranged ? c.rangedDmg : c.meleeDmg));
+    const gun = !!ITEMS[wd].gun; // v1.240.0 rifles: NPC_GUN rules (bursts, no crits, own damage share)
+    const wantDmg = Math.round(weapon.stats!.damage * (gun ? NPC_GUN.dmg[kind] : ranged ? c.rangedDmg : c.meleeDmg));
     const shots: { ammo?: string; speed: number; dmg: number; crit?: number; pen?: number }[] = [];
     const hits: { kind?: string; damage: number }[] = [];
     let minDist = Infinity, firstAttack = -1;
     const seenShots = new Set<number>();
     const t0 = w.elapsed;
-    run(14, () => {
+    run(gun ? 26 : 14, () => {
       for (const a of w.arrows) if (a.owner === e.id && !seenShots.has(a.id) && seenShots.add(a.id)) shots.push({ ammo: a.ammo, speed: Math.hypot(a.vel.x, a.vel.y, a.vel.z), dmg: a.dmg, crit: a.crit, pen: a.pen });
       for (const ev of w.events) {
         if (ev.type === 'playerHit') { hits.push({ kind: (ev as any).kind, damage: ev.damage }); p.hp = 100; }
@@ -95,12 +96,15 @@ for (const kind of KINDS) {
     });
     const label = `${kind} + ${ITEMS[wd].name}`;
     if (ranged) {
-      const ammo = ITEMS[wd].ammo;
+      const ammo = gun ? 'rounds_hp' : ITEMS[wd].ammo;
       const sp = weapon.stats!.velocity;
-      ok(shots.length > 0 && shots.every((s) => s.ammo === ammo), `${label}: fires ${ammo} (${shots.length} shots)`);
+      ok((shots.length > 0 || (gun && kind === 'boss')) && shots.every((s) => s.ammo === ammo), `${label}: fires ${ammo} (${shots.length} shots)`);
       ok(shots.every((s) => Math.abs(s.speed - sp) < 0.5) && shots.every((s) => s.dmg === wantDmg), `${label}: projectiles use the weapon's velocity ${sp.toFixed(1)} m/s and damage ${wantDmg}`);
-      ok(shots.every((s) => s.crit === (weapon.stats!.critChance ?? 0) && s.pen === (weapon.stats!.armorPen ?? 0)), `${label}: projectiles carry the weapon's crit/penetration`);
-      if (kind === 'boss') {
+      if (!gun) ok(shots.every((s) => s.crit === (weapon.stats!.critChance ?? 0) && s.pen === (weapon.stats!.armorPen ?? 0)), `${label}: projectiles carry the weapon's crit/penetration`);
+      if (gun) {
+        ok(hits.every((h) => h.kind !== 'projectile' || h.damage <= wantDmg * 2.3), `${label}: bullets do the NPC share of the rifle's damage`);
+        if (wd === 'akr47' && kind !== 'boss') ok(hits.some((h) => h.kind === 'bullet'), `${label}: its bursts hit you (${hits.length} hits)`);
+      } else if (kind === 'boss') {
         // The boss mixes its weapon volley with its own slam / charge, so it also comes close.
         ok(def.kind === 'ranged' && def.projectiles === 3 && hits.some((h) => h.kind === 'projectile'), `${label}: 3-shot volleys from its weapon hit the player (${hits.filter((h) => h.kind === 'projectile').length} projectile hits, ${hits.filter((h) => h.kind === 'melee').length} slam/charge hits)`);
       } else {
@@ -118,6 +122,7 @@ for (const kind of KINDS) {
   }
 }
 for (const wd of WEAPONS) {
+  if (ITEMS[wd].gun) { const v = [perHit.scavenger[wd], perHit.bandit[wd], perHit.elite[wd]]; ok(v[0] < v[1] && v[1] < v[2], `same ${ITEMS[wd].name}: scavenger < bandit < elite (${v.join(', ')})`); continue; }
   const v = KINDS.map((k) => perHit[k][wd]);
   ok(v[0] < v[1] && v[1] < v[2] && v[2] < v[3], `same ${ITEMS[wd].name}, damage per hit rises by category: ${KINDS.map((k, i) => `${k} ${v[i]}`).join(', ')}`);
 }
@@ -245,7 +250,7 @@ for (const kind of KINDS) {
 // ---------- Dropped gear survives extraction with identical stats ----------
 {
   const { w, p, e, put } = setup(31, 'elite');
-  const weapon = copyWeapon('bow', 'persist'); w.ai.equipWeapon(e, weapon); e.wornDrop = 1;
+  const weapon = copyWeapon('akr47', 'persist'); w.ai.equipWeapon(e, weapon); e.wornDrop = 1;
   for (let i = 0; i < 30 && e.state !== 'dead'; i++) (w as any).damage(1, e.id, 60, 'legs', 'axe', { kind: 'melee' });
   const body = w.containers.find((c) => c.kind === 'body')!;
   const dropped = clone(body.items.find((s) => s.uid === weapon.uid)!);

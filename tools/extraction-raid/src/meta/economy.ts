@@ -7,7 +7,7 @@ import { EQUIP_SLOTS, type Inventory, newInventory, bagOf, bagSize } from '../si
 /** v1.220.0 (Dainis): no stash any more — what you carry out stays in your backpack; the lobby is just Solo / Co-op. */
 export const ECON = { noStash: true };
 import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
-import { rollItem } from '../sim/itemGen';
+import { rollItem , upgradeInventory } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
 import { TOOLS, type ToolId } from '../sim/locks';
@@ -92,6 +92,7 @@ export function stripCurrency(p: any): Profile {
   if (!p || typeof p !== 'object') return p;
   const { money: _m, ...rest } = p;
   if (rest.stats) { const { earned: _e, bestRaid: _b, spent: _s, ...st } = rest.stats; rest.stats = st; }
+  upgradeInventory(rest.loadout); upgradeInventory(rest.stash); // v1.240.0 bows / arrows → rifles / rounds
   // Bandages came back (v1.94.0): every existing profile gets 3 once, on the hotbar if a quick slot is free.
   const gifts: string[] = Array.isArray(rest.gifts) ? rest.gifts : [];
   if (!gifts.includes('bandage1') && Array.isArray(rest.stash)) {
@@ -168,7 +169,7 @@ export function startRaid(prev: Profile, raidId: string, now = Date.now()) {
   const qs = questSpawns(p.tasks ?? newTaskState());
   if (qs.length) kit.quests = qs; // v1.196.0: courier items appear only while their task is active
   const ammo = new Set<string>();
-  for (const s of ['primary', 'secondary'] as EquipSlot[]) { const w = kit.equip[s]; const a = w && ITEMS[w.def].ammo; if (a) ammo.add(a); }
+  for (const s of ['primary', 'secondary'] as EquipSlot[]) { const w = kit.equip[s]; const a = w && !ITEMS[w.def].gun && !ITEMS[w.def].legacy && ITEMS[w.def].ammo; if (a) ammo.add(a); } // v1.240.0: rifles get no free rounds
   for (const a of ammo) addStack(kit, { def: a, qty: (RAID_AMMO as Record<string, number>)[a] ?? 20 });
   return { ok: true as const, profile: p, kit, freeMelee };
 }
@@ -443,8 +444,6 @@ export function sortedStash(stash: (ItemStack | null)[]): (ItemStack | null)[] {
 
 export const RECIPES = [
   { id: 'bandage', out: 'bandage', qty: 1, cost: 3, label: 'Bandage' },
-  { id: 'arrows', out: 'arrows', qty: 15, cost: 2, label: '15 arrows' },
-  { id: 'stones', out: 'stones', qty: 15, cost: 2, label: '15 stones' },
   { id: 'bolas', out: 'bolas', qty: 1, cost: 4, label: 'Bolas' }, // v1.181.0
   { id: 'repair_kit', out: 'repair_kit', qty: 1, cost: 60, label: 'Repair kit' }, // v1.199.0 (Dainis): very expensive on purpose (was 6)
 ];

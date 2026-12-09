@@ -1,7 +1,7 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 6 players.
 import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, FRIENDLY_FIRE, GUN, PLAYER, TARGET } from './config';
-import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
+import { rollFromSource, rollItem, rollRarity, stat, isBroken , upgradeInventory } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_MIX, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
 import { applyArmor, durabilityOf, moveMultiplier, type DamageKind, type HitZone } from './armor';
@@ -164,7 +164,7 @@ export class World {
     for (const b of this.breakables) {
       b.items = b.items.map((st) => (isArmor(st) && r.next() < M.crateArmorCut ? { def: 'scrap', qty: r.int(1, 3) } : st));
       if (r.next() < M.crateScrap) b.items.push({ def: 'scrap', qty: r.int(1, 3) });
-      if (r.next() < M.crateAmmo) b.items.push(r.next() < 0.5 ? { def: 'arrows', qty: r.int(6, 12) } : { def: 'stones', qty: r.int(8, 14) });
+      if (r.next() < M.crateAmmo) b.items.push(r.next() < 0.5 ? { def: 'bandage', qty: r.int(1, 2) } : { def: 'scrap', qty: r.int(1, 3) });
     }
     // v1.220.0 MATERIALS ONLY on the main map: gear in crates + loose spots → building materials; bigger bags
     const dg = !!this.map.dungeon;
@@ -366,7 +366,8 @@ export class World {
   /** Raid-start loot (v1.122.0): loose spots hold ammo (and now and then an axe); weapons + armour are only
    *  inside breakable crates/barrels (rarity by area: the boss chamber + storage are best). */
   private spawnLoot() {
-    const ammo = (): ItemStack => (this.rng.next() < 0.5 ? { def: 'arrows', qty: this.rng.int(6, 12) } : { def: 'stones', qty: this.rng.int(8, 14) });
+    // v1.240.0: arrows + stones are gone — a loose spot now and then has a few HP rounds, else planks
+    const ammo = (): ItemStack => (this.rng.next() < 0.3 ? { def: 'rounds_hp', qty: this.rng.int(2, 6) } : { def: 'planks', qty: this.rng.int(3, 6) });
     for (const l of this.map.lootPoints) {
       if (this.rng.next() > 0.55) continue; // not every spot is filled
       const st = this.rng.next() < BREAKABLE.axeChance ? rollItem('axe', rollRarity(LOOT_SOURCES[l.tier].rarity, this.rng), this.rng) : ammo();
@@ -451,6 +452,7 @@ export class World {
     if (kit) {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
       p.inv = JSON.parse(JSON.stringify(kit));
+      upgradeInventory(p.inv); // v1.240.0 old bows / arrows from saved worlds
       p.perma = [...(kit.perma ?? [])]; delete p.inv.perma; // permanent unlocks (v1.175.0) live on the player, not in the bag
       p.tools = { ...((kit as any).tools ?? {}) }; delete (p.inv as any).tools; // v1.219.0 permanent tools' wear
       if (kit.quests?.length) this.spawnQuests(id, kit.quests); // v1.196.0

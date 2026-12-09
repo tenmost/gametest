@@ -79,21 +79,21 @@ export const BOLAS_ATTACK: AttackDef = { id: 'bolas', kind: 'ranged', label: 'Bo
 export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
   scavenger: {
     name: 'Scavenger', hp: 75, color: '#8a7f62', scale: 1,
-    wear: [['wood_armor', 0.3], ['wood_helmet', 0.3]], weapons: [['axe', 6], ['stone_shooter', 2], ['bow', 1]],
+    wear: [['wood_armor', 0.3], ['wood_helmet', 0.3]], weapons: [['axe', 1]],
     walk: 2.2, run: 4.6, sight: 32, fov: 110, hearing: 1, awareness: 1.4, memory: 6, leash: 55,
     combat: { reaction: 0.9, aimMul: 1.8, aimSpread: 0.03, lead: 0.2, meleeDmg: 0.4, rangedDmg: 0.36, tempo: 1.4, windupMul: 1.35, aggression: 0.5, strafe: 0, fleeHp: 0.25 },
     special: [shove(6)],
   },
   bandit: {
     name: 'Bandit', hp: 100, color: '#7a4b3a', scale: 1,
-    wear: [['leather_armor', 0.85], ['leather_helmet', 0.5]], weapons: [['bow', 3], ['stone_shooter', 3], ['axe', 2]],
+    wear: [['leather_armor', 0.85], ['leather_helmet', 0.5]], weapons: [['axe', 1]],
     walk: 2.3, run: 4.8, sight: 40, fov: 110, hearing: 1.1, awareness: 1.6, memory: 7, leash: 45,
     combat: { reaction: 0.55, aimMul: 1.3, aimSpread: 0.015, lead: 0.45, meleeDmg: 0.5, rangedDmg: 0.45, tempo: 1.15, windupMul: 1.15, aggression: 0.65, strafe: 0.9 },
     special: [{ id: 'kick', kind: 'melee', label: 'Kick', windup: 0.35, recovery: 0.5, cooldown: 1.2, damage: 10, range: 1.8, arc: 80, weight: 1 }],
   },
   elite: {
     name: 'Elite Guard', hp: 150, color: '#3b4d6b', scale: 1.05,
-    wear: [['steel_helmet', 1], ['leather_armor', 0.6], ['steel_armor', 0.4]], weapons: [['bow', 2], ['stone_shooter', 2], ['axe', 1]],
+    wear: [['steel_helmet', 1], ['leather_armor', 0.6], ['steel_armor', 0.4]], weapons: [['axe', 1]],
     walk: 2.4, run: 5.0, sight: 42, fov: 120, hearing: 1.2, awareness: 1.9, memory: 8, leash: 30,
     combat: { reaction: 0.35, aimMul: 0.9, aimSpread: 0.008, lead: 0.75, meleeDmg: 0.6, rangedDmg: 0.52, tempo: 1, windupMul: 1, aggression: 0.8, strafe: 1.7 },
     special: [{ id: 'bash', kind: 'melee', label: 'Bash', windup: 0.4, recovery: 0.55, cooldown: 1.2, damage: 18, range: 1.9, arc: 80, weight: 1 }],
@@ -111,7 +111,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
   },
   boss: {
     name: 'The Butcher', hp: 450, color: '#5a1f24', scale: 1.28, boss: true,
-    wear: [['steel_helmet', 1], ['steel_armor', 1]], weapons: [['stone_shooter', 1], ['bow', 1], ['axe', 1]],
+    wear: [['steel_helmet', 1], ['steel_armor', 1]], weapons: [['axe', 1]],
     walk: 2.3, run: 4.6, sight: 40, fov: 140, hearing: 1.4, awareness: 2.4, memory: 6, leash: 28,
     // Weapon attack is a 3-shot volley (bow / stone shooter) or a heavy telegraphed cleave (axe).
     combat: { reaction: 0.3, aimMul: 0.8, aimSpread: 0.012, lead: 0.7, meleeDmg: 1.15, rangedDmg: 0.6, tempo: 1.9, windupMul: 1.3, aggression: 1, strafe: 0, volley: 3 },
@@ -220,6 +220,8 @@ export const NPC_GUN = {
   mag: 30, reload: 2.5,
   /** who carries a rifle: every elite, bandits in the military yard (not tower sentries), 1 in 5 other bandits */
   arm: { bandit: 0.2, militaryBandit: 1, elite: 1 },
+  /** tower sentries: a scoped SR-98 — one heavy, slow shot */
+  sentry: { def: 'sr98', rarity: 'uncommon' as const },
   guns: { bandit: [['akr47', 3], ['arx4', 1]], elite: [['akr47', 2], ['arx4', 2]] } as Record<string, [string, number][]>,
   rarity: { bandit: { common: 55, uncommon: 35, rare: 10, epic: 0, legendary: 0 }, elite: { common: 20, uncommon: 45, rare: 30, epic: 5, legendary: 0 } } as Record<string, Record<'common' | 'uncommon' | 'rare' | 'epic' | 'legendary', number>>,
   /** rounds in their pockets [min, max] + chance their rifle drops when they die */

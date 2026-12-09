@@ -188,7 +188,7 @@ export class EnemySystem {
     if (mt) for (const a of of('bandit').filter((x) => x.area === 'tower').slice(0, ENEMY_SPAWN.militarySentries)) {
       const e = this.add(newId(), 'bandit', copy(a.pos), 'military', [], null);
       e.post = true; e.name = 'Tower sentry';
-      if (!this.isRanged(e)) { const w = rollItem(r.next() < 0.5 ? 'bow' : 'stone_shooter', rollRarity(LOOT_SOURCES.bandit.rarity, r), r); w.dur = Math.round(w.stats!.durability * 0.8); this.equipWeapon(e, w); }
+      { r.next(); const w = rollItem(NPC_GUN.sentry.def, NPC_GUN.sentry.rarity, r); w.mag = ITEMS[w.def].gun!.mag; w.dur = Math.round(w.stats!.durability * 0.8); this.equipWeapon(e, w); e.loot.push({ def: 'rounds_hp', qty: r.int(4, 8) }); } // v1.240.0 sniper
     }
     // Construction site (v1.123.0): scavengers picking through the yard and the unfinished building (spawned last).
     const kt = m.territories.construction, con = of('scavenger').filter((a) => a.area === 'construction');
@@ -402,7 +402,7 @@ export class EnemySystem {
       const [a, b] = NPC_GUN.rounds[e.kind];
       e.loot = e.loot.filter((st) => st.def !== 'arrows' && st.def !== 'stones');
       e.loot.push({ def: 'rounds_hp', qty: r.int(a, b) });
-      if (r.next() < NPC_GUN.gunDrop[e.kind]) e.loot.push(gun);
+      if (r.next() < NPC_GUN.gunDrop[e.kind] && this.w.map.dungeon) e.loot.push(gun); // main map: weapons only in dungeons (v1.220.0)
     }
   }
   /** After spawning: boss health/speed + guard armour (+ dungeon guard health). */

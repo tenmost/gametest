@@ -218,7 +218,7 @@ export const ITEMS: Record<string, ItemDef> = {
   box_weapon: def({ id: 'box_weapon', name: 'Weapon Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#b9653a', shape: 'crate', rarity: 'uncommon',
     description: 'Takes one stash slot and holds 10 weapons. Open it in your stash.' }),
   box_ammo: def({ id: 'box_ammo', name: 'Ammo Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#c9a24a', shape: 'crate', rarity: 'uncommon',
-    description: 'Takes one stash slot and holds 10 stacks of arrows, stones and bolas. Open it in your stash.' }),
+    description: 'Takes one stash slot and holds 10 stacks of rounds and bolas. Open it in your stash.' }),
   box_med: def({ id: 'box_med', name: 'Medical Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#d9534f', shape: 'crate', rarity: 'uncommon',
     description: 'Takes one stash slot and holds 10 stacks of bandages. Open it in your stash.' }),
   box_scrap: def({ id: 'box_scrap', name: 'Scrap Box', short: 'BOX', category: 'storage', maxStack: 1, color: '#8a8f96', shape: 'crate', rarity: 'uncommon',
@@ -232,7 +232,7 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'Old red bricks from Warehouse 1. Brick pieces are about two and a half times as strong as wood and need a crowbar.' }),
   // v1.172.0: what you get when you scrap gear in the stash; spent at the camp workbench.
   scrap: def({ id: 'scrap', name: 'Scrap parts', short: 'SCR', category: 'material', maxStack: 99, color: '#b9b2a6', shape: 'box',
-    description: 'Screws, plates and straps from scrapped gear. Spend them at the workbench in your stash for bandages, arrows and stones.' }),
+    description: 'Screws, plates and straps from scrapped gear. Spend them at a workbench for bandages, bolas and repairs.' }),
   // v1.196.0: courier task items — only placed in a raid while their task is active, not kept after the raid.
   q_receipt: def({ id: 'q_receipt', name: 'Till receipt roll', short: 'RCT', category: 'quest', maxStack: 1, color: '#efe6d0', shape: 'note', rarity: 'rare',
     description: 'A long till receipt from the Mega Mart. Someone wants to know what was bought on the last day.' }),
@@ -274,7 +274,8 @@ export const ITEMS: Record<string, ItemDef> = {
 /** Pre-update items: definitions stay for save compatibility, but nothing generates them any more. */
 export const LEGACY_ITEMS = ['water', 'food', 'watch', 'ring', 'gold_bar', 'gpu', 'circuit',
   'hardhat', 'riot_helmet', 'ballistic_helmet', 'vest', 'plate_carrier', 'heavy_plate',
-  'machete', 'sledgehammer', 'hunting_bow', 'compound_bow'];
+  'machete', 'sledgehammer', 'hunting_bow', 'compound_bow',
+  'bow', 'stone_shooter', 'arrows', 'stones']; // v1.240.0: replaced by rifles + rounds (old saves are converted in stripCurrency)
 for (const id of LEGACY_ITEMS) ITEMS[id].legacy = true;
 /** True if this item may be created by loot, enemies or raid rewards. */
 export const isGeneratable = (def: string) => !!ITEMS[def] && !ITEMS[def].legacy;

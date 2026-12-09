@@ -35,7 +35,7 @@ export class DevTools {
     if (!w || !p) return;
     if (cmd === 'dmg') w.devDamage(this.id, 20);
     if (cmd === 'kill') w.devKill(this.id);
-    if (cmd === 'kit') { w.addItem(p, 'bow', 1); w.addItem(p, 'arrows', 30); w.addItem(p, 'bandage', 3); w.addItem(p, 'water', 1); w.addItem(p, 'food', 2); }
+    if (cmd === 'kit') { w.addItem(p, 'akr47', 1); w.addItem(p, 'rounds_hp', 60); w.addItem(p, 'bandage', 3); w.addItem(p, 'water', 1); w.addItem(p, 'food', 2); }
     if (cmd === 'skip') w.devSkipTime(300);
     if (cmd === 'tp') {
       // v1.221.0: cycle through the hidden dungeon entrances (there are no exits any more)

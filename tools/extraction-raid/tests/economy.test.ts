@@ -14,26 +14,26 @@ const old = stripCurrency({ ...clone(p), money: 4321, stats: { ...p.stats, earne
 ok(!('money' in old) && !('earned' in old.stats) && !('spent' in old.stats) && old.loadout.equip.melee?.uid === p.loadout.equip.melee!.uid, 'old saves: money and earnings stats are removed, gear kept');
 
 // Gear found in earlier raids (no shop: put test items straight into the stash)
-for (const [def, seed] of [['bow', 1], ['leather_armor', 2], ['stone_shooter', 3]] as const) addInstanceToStash(p.stash, rollItem(def, 'common', makeRng(seed)));
-const boughtBow = p.stash.find((s) => s?.def === 'bow')!;
+for (const [def, seed] of [['akr47', 1], ['leather_armor', 2], ['arx4', 3]] as const) addInstanceToStash(p.stash, rollItem(def, 'common', makeRng(seed)));
+const boughtBow = p.stash.find((s) => s?.def === 'akr47')!;
 ok(!!boughtBow.uid && boughtBow.rarity === 'common' && !!boughtBow.stats?.damage, 'stash bow is a Common instance with stats');
 const uids = p.stash.filter(Boolean).map((s) => s!.uid);
 ok(new Set(uids).size === uids.length, 'every item has its own uid');
 
 // Stash ↔ loadout
-const bi = p.stash.findIndex((s) => s?.def === 'bow');
+const bi = p.stash.findIndex((s) => s?.def === 'akr47');
 r = lobbyAction(p, { type: 'equip', from: { kind: 'st', i: bi } }); ok(r.ok && r.profile.loadout.equip.primary?.uid === boughtBow.uid, 'equip bow from stash (same instance)');
 p = r.profile;
 p = lobbyAction(p, { type: 'equip', from: { kind: 'st', i: p.stash.findIndex((s) => s?.def === 'leather_armor') } }).profile;
 ok(p.loadout.equip.armor?.def === 'leather_armor', 'equip leather armour from stash');
-p = lobbyAction(p, { type: 'pack', from: { kind: 'st', i: p.stash.findIndex((s) => s?.def === 'stone_shooter') } }).profile;
-ok(p.loadout.backpack.some((s) => s?.def === 'stone_shooter') || p.loadout.equip.secondary?.def === 'stone_shooter', 'pack stone shooter');
+p = lobbyAction(p, { type: 'pack', from: { kind: 'st', i: p.stash.findIndex((s) => s?.def === 'arx4') } }).profile;
+ok(p.loadout.backpack.some((s) => s?.def === 'arx4') || p.loadout.equip.secondary?.def === 'arx4', 'pack ARX-4');
 ok(!lobbyAction(p, { type: 'unequip', from: { kind: 'eq', slot: 'backpack' } }).ok, 'starter backpack stays equipped');
 const before = JSON.stringify(ownedUnits(p));
 const beforeIds = JSON.stringify([...p.stash, ...p.loadout.backpack, ...Object.values(p.loadout.equip)].filter((s) => s?.uid).map((s) => s!.uid).sort());
 let q = p;
 for (let i = 0; i < 30; i++) {
-  const a = [{ type: 'unequip', from: { kind: 'eq', slot: 'primary' } }, { type: 'equip', from: { kind: 'st', i: q.stash.findIndex((s) => s?.def === 'bow') } },
+  const a = [{ type: 'unequip', from: { kind: 'eq', slot: 'primary' } }, { type: 'equip', from: { kind: 'st', i: q.stash.findIndex((s) => s?.def === 'akr47') } },
     { type: 'unequip', from: { kind: 'eq', slot: 'armor' } }, { type: 'equip', from: { kind: 'st', i: q.stash.findIndex((s) => s?.def === 'leather_armor') } },
     { type: 'move', from: { kind: 'st', i: 0 }, to: { kind: 'st', i: 59 } }][i % 5] as any;
   const rr = lobbyAction(q, a); if (rr.ok) q = rr.profile;
@@ -46,7 +46,7 @@ ok(JSON.stringify(bowAfter.stats) === JSON.stringify(boughtBow.stats), 'stats un
 // Raid start: ranged weapons get raid ammo
 const s1 = startRaid(p, 'raid-1');
 ok(s1.ok && !!s1.profile.activeRaid, 'start raid locks loadout');
-ok(s1.kit!.backpack.some((s) => s?.def === 'arrows'), 'raid ammo issued for the bow');
+ok(!s1.kit!.backpack.some((s) => s?.def === 'rounds_hp'), 'no free rounds for a rifle (v1.240.0: rounds are found)');
 ok(!lobbyAction(s1.profile, { type: 'store', from: { kind: 'bp', i: 0 } }).ok, 'no stash changes while gear is in a raid');
 
 // Raid: extract with looted gear, leftover ammo and legacy valuables
@@ -121,8 +121,8 @@ ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, 
   const c = lobbyAction(b.profile, { type: 'craft', recipe: 'bandage' } as any);
   const band = (pp: any) => pp.stash.reduce((n: number, x: any) => n + (x?.def === 'bandage' ? x.qty : 0), 0);
   ok(c.ok && scrapCount(c.profile) === 3 && band(c.profile) === band(b.profile) + 1, 'a bandage costs 3 parts');
-  const d = lobbyAction(c.profile, { type: 'craft', recipe: 'arrows' } as any);
-  ok(d.ok && scrapCount(d.profile) === 1, '15 arrows cost 2 parts');
+  ok(!lobbyAction(c.profile, { type: 'craft', recipe: 'arrows' } as any).ok, 'no arrows recipe any more (v1.240.0)');
+  const d = { profile: c.profile }; d.profile.stash = d.profile.stash.map((x: any) => (x?.def === 'scrap' ? { ...x, qty: 1 } : x));
   ok(!lobbyAction(d.profile, { type: 'craft', recipe: 'bandage' } as any).ok, 'not enough parts → refused, nothing lost');
   ok(!lobbyAction(d.profile, { type: 'scrap', from: { kind: 'eq', slot: 'backpack' } } as any).ok, 'equipped gear and the backpack can\'t be scrapped');
 }
@@ -133,8 +133,8 @@ ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, 
   const rng = makeRng(77);
   let q: any = stripCurrency(newProfile());
   q.stash[0] = newStack('box_armor'); q.stash[1] = newStack('box_ammo'); q.stash[2] = newStack('box_scrap');
-  q.stash[3] = rollItem('leather_armor', 'rare', rng); q.stash[4] = rollItem('steel_helmet', 'common', rng); q.stash[5] = rollItem('bow', 'common', rng);
-  q.stash[6] = newStack('arrows', 20);
+  q.stash[3] = rollItem('leather_armor', 'rare', rng); q.stash[4] = rollItem('steel_helmet', 'common', rng); q.stash[5] = rollItem('akr47', 'common', rng);
+  q.stash[6] = newStack('rounds_hp', 20);
   const units = (x: any) => JSON.stringify(Object.entries(ownedUnits(x)).sort());
   const units0 = units(q);
   const armUid = q.stash[3].uid;
@@ -145,7 +145,7 @@ ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, 
   ok(!lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 5 } } as any).ok, 'a weapon has no box → refused');
   ok(!lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 5 }, box: 0 } as any).ok, 'a weapon can\'t go into the armour box');
   a = lobbyAction(a.profile, { type: 'boxIn', from: { kind: 'st', i: 6 } } as any);
-  ok(a.ok && a.profile.stash[1]!.box![0]?.qty === 20, 'arrows go into the ammo box');
+  ok(a.ok && a.profile.stash[1]!.box![0]?.qty === 20, 'rounds go into the ammo box');
   ok(units(a.profile) === units0, 'boxing items never adds or removes anything');
   ok(!lobbyAction(a.profile, { type: 'move', from: { kind: 'st', i: 5 }, to: { kind: 'bx', b: 0, i: 5 } } as any).ok, 'dragging a weapon into an armour-box slot is refused');
   ok(!lobbyAction(a.profile, { type: 'pack', from: { kind: 'st', i: 0 } } as any).ok, 'a box can\'t go into the backpack');
@@ -154,7 +154,7 @@ ok(!settleRaid(p, { raidId: 'nope', outcome: 'extracted', inventory: p.loadout, 
   let e = lobbyAction(a.profile, { type: 'equip', from: { kind: 'bx', b: 0, i: 0 } } as any);
   ok(e.ok && e.profile.loadout.equip.armor?.uid === armUid, 'equip armour straight out of the box');
   e = lobbyAction(e.profile, { type: 'pack', from: { kind: 'bx', b: 1, i: 0 } } as any);
-  ok(e.ok && e.profile.loadout.backpack.some((x: any) => x?.def === 'arrows' && x.qty === 20), 'arrows from the box into the backpack');
+  ok(e.ok && e.profile.loadout.backpack.some((x: any) => x?.def === 'rounds_hp' && x.qty === 20), 'rounds from the box into the backpack');
   ok(units(e.profile) === units0, 'equip / pack from a box keep every item');
   // moving the box keeps its contents
   const m = lobbyAction(e.profile, { type: 'move', from: { kind: 'st', i: 0 }, to: { kind: 'st', i: 12 } } as any);

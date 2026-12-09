@@ -4,8 +4,8 @@ import type { ItemStack, Rarity } from '../sim/items';
 import { rollItem, rollRarity } from '../sim/itemGen';
 
 type Roll = { types: string[]; rarity: Partial<Record<Rarity, number>> };
-const GEAR = ['axe', 'bow', 'stone_shooter', 'wood_armor', 'leather_armor', 'steel_armor', 'wood_helmet', 'leather_helmet', 'steel_helmet'];
-const WEAPONS = ['axe', 'bow', 'stone_shooter'];
+const GEAR = ['axe', 'akr47', 'arx4', 'wood_armor', 'leather_armor', 'steel_armor', 'wood_helmet', 'leather_helmet', 'steel_helmet'];
+const WEAPONS = ['akr47', 'arx4', 'sr98']; // v1.240.0: rifles
 const ARMOR = ['wood_armor', 'leather_armor', 'steel_armor'];
 const HELMETS = ['wood_helmet', 'leather_helmet', 'steel_helmet'];
 const GOOD: Partial<Record<Rarity, number>> = { uncommon: 40, rare: 45, epic: 15 };

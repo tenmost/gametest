@@ -100,8 +100,9 @@ ok(ECONOMY.persistentCategories.includes('throwable'), 'bolas are kept after ext
   secs(1);
   const d = Math.hypot(e.pos.x - start.x, e.pos.z - start.z);
   ok(d < e.type.run * BOLAS.npcSlow * 1.1 + 0.05, `tangled enemy only moves ${d.toFixed(2)} m in 1 s (runs ${e.type.run} m/s free)`);
-  secs(BOLAS.npc.bandit);
-  ok((e.tangleT ?? 0) === 0 && w.loot.some((l) => l.def === 'bolas' && !before.has(l.id) && Math.hypot(l.pos.x - e.pos.x, l.pos.z - e.pos.z) < 1), 'after ~3 s it shakes it off; the bolas lies at its feet');
+  let freeAt = { x: e.pos.x, z: e.pos.z };
+  for (let k = 0; k < 40 && (e.tangleT ?? 0) > 0; k++) { freeAt = { x: e.pos.x, z: e.pos.z }; secs(0.1); } // where it shook it off (an axe bandit then runs at you)
+  ok((e.tangleT ?? 0) === 0 && w.loot.some((l) => l.def === 'bolas' && !before.has(l.id) && Math.hypot(l.pos.x - freeAt.x, l.pos.z - freeAt.z) < 1.2), 'after ~3 s it shakes it off; the bolas lies at its feet');
 }
 
 // ---------- enemies that carry one throw it at you
