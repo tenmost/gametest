@@ -52,8 +52,8 @@ import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscre
 import { StartScreen, loadImage } from './ui/StartScreen';
 import { pausePreview, previewReady } from './render/Preview';
 import { BuildBar } from './ui/BuildBar';
-import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost } from './sim/building';
-import { matWord } from './sim/buildSystem';
+import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost, costOf, isFurn, FURN } from './sim/building';
+import { itemWord } from './sim/buildSystem';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -209,6 +209,15 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   buildBar.onMat = () => { input.build[1] = (input.build[1] + 1) % 3; };
   buildBar.onTurn = () => { input.build[2] = (input.build[2] + 1) & 3; };
   buildBar.onToggle = () => { if (session && me?.status === 'alive' && !world.map.dungeon) input.toggleHammer(); };
+  // v1.210.0 base storage: E on a box opens it next to the backpack (instead of sending E to the raid)
+  inv.boxSrc = (id) => {
+    const pc = session ? world.build.pieces.get(id) : null;
+    if (!pc || !pc.items) return null;
+    const c = world.build.storageTop(pc);
+    return { name: PIECE_NAME[pc.k], items: pc.items, accepts: (def) => world.build.accepts(pc, def), near: me.status === 'alive' && Math.hypot(c.x - me.pos.x, c.z - me.pos.z) < 3.6 };
+  };
+  { const use0 = input.pressUse.bind(input);
+    input.pressUse = () => { const it = session && me?.status === 'alive' ? world.findInteractable(me) : null; if (it?.type === 'storage') { inv.openBox(it.id); return; } use0(); }; }
   input.wheel = (dir) => { if (input.weapon === 3) input.build[0] = (input.build[0] + dir + PIECES.length) % PIECES.length; else input.toggleWeapon(dir); };
 
   // ---- Online (test): a room of friends; the host's browser runs the raid ----
@@ -987,27 +996,27 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         const prog = me.buildDur ? (me.buildT ?? 0) / me.buildDur : 0, hold = isTouch() ? 'hold BUILD' : 'hold click';
         if (t.repair !== undefined) {
           const pc = world.build.pieces.get(t.repair);
-          st = pc ? { ok: t.ok, text: t.ok ? `Repair ${PIECE_NAME[pc.k]} · ${Math.ceil(pc.hp)}/${pc.max} · ${repairCost(pc.k)} ${matWord(pc.m)} · ${hold}` : t.reason } : { ok: false, text: t.reason };
+          st = pc ? { ok: t.ok, text: t.ok ? `Repair ${PIECE_NAME[pc.k]} · ${Math.ceil(pc.hp)}/${pc.max} · ${repairCost(pc.k)} ${itemWord(costOf(pc.k, pc.m)[0][0])} · ${hold}` : t.reason } : { ok: false, text: t.reason };
         } else if (sp.k === 'remove') {
           const pc = t.target !== undefined ? world.build.pieces.get(t.target) : null;
-          st = pc ? { ok: true, text: `Take down ${PIECE_NAME[pc.k]} (${pc.m}) · ${Math.ceil(pc.hp)}/${pc.max} · ${Math.floor(COST[pc.k] * REFUND * (pc.hp / pc.max))} back · ${hold}` } : { ok: false, text: t.reason };
+          st = pc ? { ok: true, text: `Take down ${PIECE_NAME[pc.k]}${isFurn(pc.k) ? '' : ` (${pc.m})`} · ${Math.ceil(pc.hp)}/${pc.max} · ${costOf(pc.k, pc.m).map(([it, n]) => `${Math.floor(n * REFUND * (pc.hp / pc.max))} ${itemWord(it)}`).join(' + ')} back · ${hold}` } : { ok: false, text: t.reason };
         } else {
           const mat = MATS[input.build[1]], k = sp.k as keyof typeof COST;
-          st = t.ok ? { ok: true, text: `${sp.name} · ${COST[k]} ${matWord(mat.m)} · ${hold} (${buildTime(k, mat.m).toFixed(1)} s)` } : { ok: false, text: t.reason || 'Aim at the ground in the build area' };
+          st = t.ok ? { ok: true, text: `${sp.name} · ${costOf(k, mat.m).map(([it, n]) => `${n} ${itemWord(it)}`).join(' + ')} · ${hold} (${buildTime(k, mat.m).toFixed(1)} s)` } : { ok: false, text: t.reason || 'Aim at the ground in the build area' };
         }
         if (prog > 0) st = { ok: true, text: `${t.repair !== undefined ? 'Repairing' : sp.k === 'remove' ? 'Taking down' : 'Building'}… ${Math.round(Math.min(1, prog) * 100)}%` };
         buildProg = prog;
       } else renderer!.build?.setGhost(null);
-      buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.count(me, m.item)), st, buildProg);
+      buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.build.matCount(me, m.item)), st, buildProg);
     }
     const it = alive ? world.findInteractable(me) : null;
     const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;
     if (cutHint !== undefined) hud.setPrompt(cutHint ? `${isTouch() ? 'USE' : '[E]'} ${cutHint}` : null);
-    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' || it.type === 'storage' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
     if (cutHint !== undefined) touch.setUse(cutHint);
-    else touch.setUse(it && it.type !== 'breakable' ? it.type === 'door' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else touch.setUse(it && it.type !== 'breakable' ? it.type === 'door' || it.type === 'storage' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
     hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage · B build`]);
     hudBar.update(me, count);

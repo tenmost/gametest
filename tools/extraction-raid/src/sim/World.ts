@@ -18,6 +18,7 @@ import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
 import { FIRE } from './crashSite';
 import { DUNGEONS } from './dungeons';
 import { areaAt } from './areas';
+import { PIECE_NAME } from './building';
 import { BuildSystem } from './buildSystem';
 import { PIECES } from './building';
 
@@ -64,7 +65,8 @@ export type Interactable =
   | { type: 'loot'; id: number; label: string }
   | { type: 'breakable'; id: number; label: string }
   | { type: 'container'; id: number; label: string }
-  | { type: 'door'; id: number; label: string };
+  | { type: 'door'; id: number; label: string }
+  | { type: 'storage'; id: number; label: string };
 export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
 export interface ArrowState {
   id: number; owner: number; pos: V3; vel: V3; age: number; stuck: boolean; dmg: number; fromEnemy: boolean;
@@ -415,6 +417,8 @@ export class World {
         break;
       }
       case 'drop': ok = this.drop(p, a.from); break;
+      case 'boxPut': ok = this.build.boxPut(p, a.box, a.from); break;
+      case 'boxTake': ok = this.build.boxTake(p, a.box, a.i); break;
     }
     if (ok) this.fixActiveWeapon(p);
     return ok;
@@ -504,6 +508,10 @@ export class World {
     return g === -Infinity ? 0 : g;
   }
   /** Drop an item on the floor under a point (a missed / shaken-off bolas). */
+  /** A whole stack (keeps its stats / uid) dropped on the floor here (v1.210.0: smashed storage boxes). */
+  dropStackAt(st: ItemStack, at: V3) {
+    this.loot.push({ id: this.nextId++, def: st.def, qty: st.qty, pos: v3(at.x, this.groundAt(at.x, at.y + 0.5, at.z), at.z), dur: st.dur, item: st });
+  }
   dropItemAt(def: string, qty: number, at: V3) {
     const st: ItemStack = { def, qty };
     this.loot.push({ id: this.nextId++, def, qty, pos: v3(at.x, this.groundAt(at.x, at.y + 0.5, at.z), at.z), item: st });
@@ -688,6 +696,7 @@ export class World {
     for (const l of this.loot) consider(l.pos, () => ({ type: 'loot', id: l.id, label: `${ITEMS[l.def].name}${l.qty > 1 ? ` ×${l.qty}` : ''}` }));
     for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
     for (const d of this.build.doors()) consider(this.build.doorPos(d), () => ({ type: 'door', id: d.id, label: d.open ? 'Close the door' : 'Open the door' }));
+    for (const b of this.build.storages()) { const c = this.build.storageTop(b); consider(c, () => ({ type: 'storage', id: b.id, label: `Open the ${PIECE_NAME[b.k].toLowerCase()} (${b.items!.filter(Boolean).length}/${b.items!.length})` })); }
     for (const b of this.breakables) if (!b.broken) consider(v3(b.pos.x, b.box.max.y, b.pos.z), () => ({ type: 'breakable', id: b.id,
       label: `${b.tone === 'red' ? 'Red' : 'Yellow'} ${b.kind} · ${b.max - b.hits} hit${b.max - b.hits > 1 ? 's' : ''} to break` }));
     return best;
@@ -698,6 +707,7 @@ export class World {
     if (!it) return;
     if (it.type === 'breakable') { this.events.push({ type: 'invFail', player: p.id, reason: 'Hit it to break it open' }); return; }
     if (it.type === 'door') { this.build.toggleDoor(p, it.id); return; }
+    if (it.type === 'storage') return; // the client opens the box window (StorageUI)
     if (it.type === 'loot') {
       const i = this.loot.findIndex((l) => l.id === it.id);
       const l = this.loot[i];

@@ -1,7 +1,7 @@
 // BUILD BAR (Dec 2026): shown while the build hammer is out (B, or the 🔨 button). A row of pieces (tap/click or the
 // mouse wheel), wood → metal → brick with how much you carry (F), turn (R, for the ramp) and a status line that says what a
 // click will do — or why it can't (red). When the hammer is put away only the small 🔨 button stays.
-import { COST, MATS, PIECES } from '../sim/building';
+import { MATS, PIECES, costOf } from '../sim/building';
 
 const SVG = (body: string) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
 const OL = 'stroke="#2a1c10" stroke-width="1.6" stroke-linejoin="round"';
@@ -14,6 +14,11 @@ const ICON: Record<string, string> = {
   floor: SVG(`<path d="M3 15 L16 9 L29 15 L16 21 Z" fill="#d49a58" ${OL}/><path d="M9.5 12 L22.5 18 M16 9 L16 9" stroke="#9a5f2a" stroke-width="1.2"/><path d="M3 15 V18 L16 24 V21 Z" fill="#a8743c" ${OL}/><path d="M29 15 V18 L16 24 V21 Z" fill="#bf8648" ${OL}/>`),
   ramp: SVG(`<path d="M4 27 L28 27 L28 7 Z" fill="#e0a25a" ${OL}/><path d="M10 27 V22 M16 27 V17 M22 27 V12" stroke="#9a5f2a" stroke-width="1.3"/>`),
   door: SVG(`<rect x="9" y="4" width="14" height="24" rx="1.5" fill="#d66a4a" ${OL}/><circle cx="19.5" cy="16" r="1.6" fill="#ffd36a" stroke="#2a1c10" stroke-width="1"/>`),
+  bench: SVG(`<rect x="3" y="11" width="26" height="5" rx="1" fill="#d99550" ${OL}/><path d="M6 16 V28 M26 16 V28" stroke="#2a1c10" stroke-width="4"/><path d="M6 16 V28 M26 16 V28" stroke="#9a5f2a" stroke-width="2"/><rect x="18" y="6" width="7" height="5" fill="#8fa3b5" ${OL}/><path d="M7 9 L14 9" stroke="#e0473a" stroke-width="3" stroke-linecap="round"/>`),
+  matbox: SVG(`<rect x="4" y="9" width="24" height="17" rx="2" fill="#c98a4c" ${OL}/><path d="M4 14 H28" stroke="#2a1c10" stroke-width="1.6"/><rect x="11" y="17" width="10" height="5" fill="#6fd06a" ${OL}/>`),
+  weapbox: SVG(`<rect x="2" y="12" width="28" height="11" rx="2" fill="#6f8a52" ${OL}/><path d="M9 12 V23 M23 12 V23" stroke="#c9d2b0" stroke-width="2"/><path d="M12 17.5 H20" stroke="#2a1c10" stroke-width="2"/>`),
+  armcab: SVG(`<rect x="8" y="3" width="16" height="26" rx="2" fill="#5f88b8" ${OL}/><path d="M16 3 V29" stroke="#2a1c10" stroke-width="1.6"/><circle cx="14" cy="16" r="1.3" fill="#ffd36a"/><circle cx="18" cy="16" r="1.3" fill="#ffd36a"/>`),
+  ammobox: SVG(`<rect x="6" y="12" width="20" height="14" rx="2" fill="#7c8a4a" ${OL}/><path d="M12 12 V8 H20 V12" fill="none" stroke="#2a1c10" stroke-width="2"/><rect x="6" y="17" width="20" height="3" fill="#e9dcc2"/>`),
   remove: SVG(`<path d="M8 8 L24 24 M24 8 L8 24" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M8 8 L24 24 M24 8 L8 24" stroke="#e0473a" stroke-width="3" stroke-linecap="round"/>`),
 };
 export const HAMMER_ICON = SVG(`<rect x="14" y="11" width="4.5" height="19" rx="2" fill="#d98a3c" ${OL}/><path d="M6 5 H22 L26 8 L22 11 H6 Z" fill="#9fb2c4" ${OL}/><rect x="5" y="4" width="5" height="8" rx="1" fill="#6d7f90" ${OL}/>`);
@@ -71,12 +76,12 @@ export class BuildBar {
     this.toggle.classList.toggle('on', on);
     if (this.round) { this.round.classList.toggle('hide', !show); this.round.classList.toggle('on', on); }
     if (!on || !show) return;
-    const m = sel[1], mat = MATS[m], n = have[m];
+    const m = sel[1], mat = MATS[m], n = have[m] ?? 0;
     this.el.querySelectorAll<HTMLElement>('.bbP').forEach((b, i) => {
-      const k = PIECES[i].k, cost = k === 'remove' ? 0 : COST[k];
+      const k = PIECES[i].k, cost = k === 'remove' ? [] : costOf(k, mat.m);
       b.classList.toggle('on', i === sel[0]);
-      b.classList.toggle('poor', cost > n);
-      b.querySelector('.bbC')!.textContent = cost ? String(cost) : '';
+      b.classList.toggle('poor', cost.some(([it, c]) => c > (have[MATS.findIndex((x) => x.item === it)] ?? 0)));
+      b.querySelector('.bbC')!.textContent = cost.map(([, c]) => c).join('+');
     });
     const mb = this.el.querySelector<HTMLElement>('.bbM')!;
     mb.className = `bbM ${mat.m}`;

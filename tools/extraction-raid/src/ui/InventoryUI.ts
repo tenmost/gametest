@@ -5,6 +5,7 @@ import { BACKPACK_COLS, BACKPACK_SIZE, InvAction, QUICK_SLOTS, SlotRef, WEAPON_S
 import { CATEGORY_LABEL, EquipSlot, ITEMS } from '../sim/items';
 import { BANDAGE, PLAYER } from '../sim/config';
 import type { PlayerState } from '../sim/World';
+import type { ItemStack } from '../sim/items';
 import { Hotbar } from './Hotbar';
 import { SILHOUETTE, itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 
@@ -29,6 +30,10 @@ export class InventoryUI {
   onToggle: (open: boolean) => void = () => {};
   /** Touch: open the HUD layout editor from inside the raid. */
   onCustomize: () => void = () => {};
+  /** v1.210.0 base storage open next to the backpack: tap a backpack item = into the box, tap a box item = back out. */
+  private box: number | null = null;
+  boxSrc: (id: number) => { name: string; items: (ItemStack | null)[]; accepts: (def: string) => boolean; near: boolean } | null = () => null;
+  openBox(id: number) { this.toggle(true); this.box = id; this.lastKey = ''; this.root.classList.add('boxmode'); }
 
   constructor(private player: () => PlayerState, private send: (a: InvAction) => boolean,
               private count: (def: string) => number, private selectWeapon: (i: number) => void) {
@@ -45,6 +50,7 @@ export class InventoryUI {
               <div class="figure">${SILHOUETTE}</div>
             </div>
           </section>
+          <section class="card box-card"><h3><span class="bxn"></span> <span class="bxc"></span></h3><div class="box-grid"></div><p class="bxh">Tap an item in your backpack to put it in · tap one here to take it out</p></section>
           <section class="card bp-card"><h3>Backpack <span class="cap"></span></h3>
             <div class="inv-grid"></div>
           </section>
@@ -100,6 +106,7 @@ export class InventoryUI {
     document.body.classList.toggle('inv-open', v);
     this.placing = false; this.selected = null; this.endDrag();
     this.lastKey = '';
+    if (!v) { this.box = null; this.root.classList.remove('boxmode'); }
     this.onToggle(v);
   }
 
@@ -133,6 +140,12 @@ export class InventoryUI {
   private down(e: PointerEvent) {
     const t = e.target as HTMLElement;
     if (t.closest('button')) return;
+    if (this.box !== null) {
+      const bs = t.closest('.slot[data-box]') as HTMLElement | null;
+      if (bs) { e.preventDefault(); this.send({ type: 'boxTake', box: this.box, i: +bs.dataset.box! }); this.lastKey = ''; return; }
+      const r0 = this.refAt(t);
+      if (r0 && r0.kind === 'bp' && get(this.player().inv, r0)) { e.preventDefault(); this.send({ type: 'boxPut', box: this.box, from: r0 }); this.lastKey = ''; return; }
+    }
     const ref = this.refAt(t);
     if (!ref) {
       if (!t.closest('.inv-panel')) this.toggle(false);
@@ -234,7 +247,9 @@ export class InventoryUI {
     if (!this.open) return;
     const p = this.player();
     this.hotbar.update(p, this.count);
-    const key = JSON.stringify([p.inv, p.hp, p.active, Math.round(p.useT * 10), this.selected && selKey(this.selected), this.placing]);
+    const bx = this.box !== null ? this.boxSrc(this.box) : null;
+    if (this.box !== null && (!bx || !bx.near)) { this.toggle(false); return; } // walked away / it was smashed
+    const key = JSON.stringify([p.inv, p.hp, p.active, Math.round(p.useT * 10), this.selected && selKey(this.selected), this.placing, bx?.items]);
     if (key === this.lastKey) return;
     this.lastKey = key;
     const r = this.root;
@@ -265,6 +280,12 @@ export class InventoryUI {
       b.classList.toggle('target', this.placing);
     });
 
+    if (bx) {
+      r.querySelector('.bxn')!.textContent = bx.name;
+      r.querySelector('.bxc')!.textContent = `${bx.items.filter(Boolean).length} / ${bx.items.length}`;
+      r.querySelector('.box-grid')!.innerHTML = bx.items.map((st, i) => `<div class="slot${st ? ' filled' : ''}" data-box="${i}" style="--rc:${st ? rarityColor(st) : 'transparent'}">${st ? stackHtml(st) : ''}</div>`).join('');
+      r.querySelectorAll<HTMLElement>('.inv-grid .slot[data-ref]').forEach((el) => { const st = get(p.inv, parseRef(el.dataset.ref!)!); el.classList.toggle('nofit', !!st && !bx.accepts(st.def)); });
+    } else r.querySelectorAll<HTMLElement>('.inv-grid .slot.nofit').forEach((el) => el.classList.remove('nofit'));
     const used = p.inv.backpack.filter(Boolean).length;
     r.querySelector('.cap')!.textContent = `${used} / ${p.inv.backpack.length} slots`;
     (r.querySelector('.hpfill') as HTMLElement).style.width = `${(p.hp / PLAYER.maxHp) * 100}%`;

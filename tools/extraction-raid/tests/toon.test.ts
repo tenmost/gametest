@@ -32,6 +32,12 @@ const samplePieces = () => {
     P('floor', m, i0, 5, 1); P('floor', m, i0 + 1, 5, 1); P('wall', m, i0, 5, 1, { d: 'x' }); P('doorway', m, i0 + 1, 5, 1, { d: 'x' });
     P('ramp', m, i0, 4, 0, { r: m === 'wood' ? 0 : 1 }); P('found', m, i0, 4, 0);
   }
+  // furniture (v1.210.0) on two foundations, stacked boxes, all four turns
+  for (const i of [28, 29]) P('found', 'wood', i, 5, 0);
+  P('bench', 'wood', 28, 5, 0, { q: 0, s: 0, r: 0 }); P('matbox', 'wood', 28, 5, 0, { q: 1, s: 0, r: 1 }); P('matbox', 'wood', 28, 5, 0, { q: 1, s: 1, r: 1 });
+  P('weapbox', 'wood', 28, 5, 0, { q: 2, s: 0, r: 2 }); P('weapbox', 'wood', 28, 5, 0, { q: 2, s: 1, r: 2 }); P('armcab', 'wood', 28, 5, 0, { q: 3, s: 0, r: 3 });
+  P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 0, r: 0 }); P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 1, r: 0 }); P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 2, r: 0 });
+  P('bench', 'wood', 29, 5, 0, { q: 3, s: 0, r: 1 });
   return out;
 };
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };

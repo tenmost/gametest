@@ -1127,6 +1127,16 @@ export const LV: Dict = {
   'Built: {} ({})': 'Uzbūvēts: {} ({})', '{} lost its support and came down': '{} zaudēja atbalstu un sabruka', '{} was smashed': '{} sadauzīts',
   'Took down: {}': 'Nojaukts: {}', 'Hit it: {}/{}': 'Trāpīts: {}/{}', 'Smashed!': 'Sadauzīts!', 'A piece': 'Detaļa',
   'Open the door': 'Atvērt durvis', 'Close the door': 'Aizvērt durvis',
+  // v1.210.0: workbench + storage boxes
+  'Material box': 'Materiālu kaste', 'Weapon box': 'Ieroču kaste', 'Armour cabinet': 'Bruņu skapis', 'Ammo box': 'Munīcijas kaste',
+  'Build a workbench nearby first': 'Vispirms tuvumā uzbūvē darbgaldu',
+  "That doesn't go in the material box": 'Tas neder materiālu kastē', "That doesn't go in the weapon box": 'Tas neder ieroču kastē',
+  "That doesn't go in the armour cabinet": 'Tas neder bruņu skapī', "That doesn't go in the ammo box": 'Tas neder munīcijas kastē',
+  'Open the material box ({}/{})': 'Atvērt materiālu kasti ({}/{})', 'Open the weapon box ({}/{})': 'Atvērt ieroču kasti ({}/{})',
+  'Open the armour cabinet ({}/{})': 'Atvērt bruņu skapi ({}/{})', 'Open the ammo box ({}/{})': 'Atvērt munīcijas kasti ({}/{})',
+  'Tap an item in your backpack to put it in · tap one here to take it out': 'Pieskaries lietai somā, lai ieliktu · pieskaries lietai te, lai izņemtu',
+  'Take down {}': 'Nojaukt: {}', '{} planks + {} metal sheets': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')}`,
+  '{} planks + {} metal sheets back': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')} atpakaļ`,
   // v1.209.0: hold to build, repair, bricks, fighting lock
   'Hold click: build · Wheel: piece · F: wood / metal / brick · R: turn the ramp · B: put the hammer away': 'Turi klikšķi: būvēt · Ritenītis: detaļa · F: koks / metāls / ķieģeļi · R: pagriezt uzbrauktuvi · B: nolikt āmuru',
   'hold click': 'turi klikšķi', 'hold BUILD': 'turi BŪVĒT', 'hold click ({} s)': 'turi klikšķi ({} s)', 'hold BUILD ({} s)': 'turi BŪVĒT ({} s)',

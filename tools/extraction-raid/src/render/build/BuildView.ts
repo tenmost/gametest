@@ -3,7 +3,7 @@
 // a Z-brace; METAL = painted corrugated scrap sheets (teal / red / sunny yellow / sky blue) in a bolted steel frame.
 // Corner posts appear wherever walls meet, so walls never show their ends. A hurt piece gets darker. Rebuilt when the
 // World's build list changes. The hammer's ghost (green = OK, red = can't) is a separate see-through mesh.
-import { BUILD, RAMP_DIR, cellX, cellZ, edgeLine, isEdge, levelY, pieceBoxes, type Piece } from '../../sim/building';
+import { BUILD, RAMP_DIR, cellX, cellZ, edgeLine, furnBox, isEdge, isFurn, levelY, pieceBoxes, type Piece } from '../../sim/building';
 import type { BuildTarget } from '../../sim/buildSystem';
 import { makeKit, SUN, dot, type V, type Face } from '../toon/kit';
 import { toonMeshes } from '../toon/DepotView';
@@ -206,7 +206,65 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
     bbox(pt.brick ? 'concrete' : pt.metal ? 'flat' : 'wood', pt.x - r - 0.04, y + H + 0.04, pt.z - r - 0.04, pt.x + r + 0.04, y + H + 0.11, pt.z + r + 0.04, pt.metal ? [1.25, 1.0, 0.4] : [c[0] * 1.15, c[1] * 1.15, c[2] * 1.15], 0.03, false);
   }
 
+  // ---------------------------------------------------------------- furniture (v1.210.0)
+  const furn = (p: Piece) => {
+    const fb = furnBox(p), r = (p.r ?? 0) & 3, y = fb.y0;
+    const W = (fb.hw * 2), D = (fb.hd * 2); void W; void D;
+    // local box (x along the piece's width, z = its front at -z) → world, turned by r·90°
+    const L = (m: any, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: V, bev = 0.015) => {
+      const rot = (x: number, z: number): [number, number] => (r === 0 ? [x, z] : r === 1 ? [-z, x] : r === 2 ? [-x, -z] : [z, -x]);
+      const [ax, az] = rot(x0, z0), [bx2, bz2] = rot(x1, z1);
+      bbox(m, fb.cx + Math.min(ax, bx2), y + y0, fb.cz + Math.min(az, bz2), fb.cx + Math.max(ax, bx2), y + y1, fb.cz + Math.max(az, bz2), tint(col, p), bev, false);
+    };
+    const f = { bench: [1.7, 0.8], matbox: [1.3, 0.85], weapbox: [1.6, 0.6], armcab: [1.1, 0.6], ammobox: [0.75, 0.45] }[p.k as 'bench']!, hw = f[0] / 2, hd = f[1] / 2, h = fb.h;
+    const TEAL: V = [0.45, 0.95, 1.0], OLIVE: V = [0.62, 0.76, 0.46], OLIVE_D: V = [0.45, 0.56, 0.34], CREAM: V = [1.15, 1.08, 0.92], BRASS: V = [1.3, 1.05, 0.45], BLUE: V = [0.55, 0.8, 1.2], BLUE_D: V = [0.4, 0.58, 0.9];
+    if (p.k === 'bench') {
+      L('planks', -hw, h - 0.08, -hd, hw, h, hd, WOOD);                                   // top
+      for (const [x, z] of [[-hw + 0.06, -hd + 0.06], [hw - 0.16, -hd + 0.06], [-hw + 0.06, hd - 0.16], [hw - 0.16, hd - 0.16]]) L('wood', x, 0, z, x + 0.1, h - 0.08, z + 0.1, WOOD_D);
+      L('planks', -hw + 0.1, 0.18, -hd + 0.1, hw - 0.1, 0.24, hd - 0.1, WOOD, 0.01);          // lower shelf
+      L('flat', -hw + 0.04, h, hd - 0.06, hw - 0.04, h + 0.55, hd - 0.02, TEAL, 0.01);       // pegboard at the back
+      L('wood', -hw + 0.02, h + 0.55, hd - 0.07, hw - 0.02, h + 0.61, hd - 0.01, WOOD_D);
+      L('flat', hw - 0.32, h, -hd + 0.02, hw - 0.1, h + 0.14, -hd + 0.2, STEEL, 0.01);      // vice
+      L('flat', hw - 0.38, h + 0.04, -hd - 0.04, hw - 0.04, h + 0.1, -hd + 0.02, STEEL_D, 0.008);
+      L('flat', -hw + 0.25, h, -0.05, -hw + 0.85, h + 0.012, 0.1, STEEL, 0.004);            // saw blade
+      L('wood', -hw + 0.85, h, -0.05, -hw + 1.0, h + 0.05, 0.1, [1.2, 0.62, 0.3], 0.01);     // saw grip (orange)
+      L('flat', -0.15, h, -hd + 0.12, 0.25, h + 0.04, -hd + 0.18, [1.2, 0.62, 0.3], 0.01);  // hammer handle
+      L('flat', 0.22, h, -hd + 0.06, 0.32, h + 0.08, -hd + 0.24, STEEL, 0.01);              // hammer head
+      for (const x of [-0.5, -0.2, 0.15, 0.45]) L('flat', x, h + 0.25, hd - 0.12, x + 0.05, h + 0.38, hd - 0.06, STEEL_D, 0.006); // tools on the pegboard
+      L('planks', -0.45, h - 0.3, -hd - 0.01, 0.45, h - 0.1, -hd + 0.05, WOOD, 0.01);        // drawer
+      L('flat', -0.08, h - 0.22, -hd - 0.04, 0.08, h - 0.18, -hd - 0.01, BRASS, 0.008);
+    } else if (p.k === 'matbox') {
+      L('planks', -hw + 0.04, 0, -hd + 0.04, hw - 0.04, h - 0.04, hd - 0.04, WOOD, 0.01);   // body
+      for (const [a, b] of [[-hw + 0.01, -hd + 0.01], [hw - 0.09, -hd + 0.01], [-hw + 0.01, hd - 0.09], [hw - 0.09, hd - 0.09]]) L('wood', a, 0.012, b, a + 0.08, h - 0.07, b + 0.08, WOOD_D, 0.01); // corner posts
+      L('wood', -hw, h - 0.07, -hd, hw, h, hd, WOOD_D, 0.015);                              // lid rim
+      L('planks', -hw + 0.1, h - 0.03, -hd + 0.1, hw - 0.1, h + 0.02, hd - 0.1, WOOD, 0.008);    // lid
+      L('flat', -0.28, h * 0.32, -hd - 0.012, 0.28, h * 0.62, -hd + 0.04, [0.55, 1.15, 0.55], 0.006); // green tag
+    } else if (p.k === 'weapbox') {
+      L('flat', -hw, 0, -hd, hw, h - 0.06, hd, OLIVE, 0.03);
+      L('flat', -hw - 0.02, h - 0.1, -hd - 0.02, hw + 0.02, h, hd + 0.02, OLIVE_D, 0.02);      // lid
+      for (const x of [-hw + 0.3, hw - 0.36]) L('flat', x, 0.02, -hd - 0.025, x + 0.06, h - 0.02, hd + 0.025, CREAM, 0.006); // straps
+      for (const x of [-0.35, 0.3]) L('flat', x, h - 0.2, -hd - 0.05, x + 0.07, h - 0.04, -hd + 0.01, STEEL, 0.008);        // latches
+      for (const s of [-1, 1]) L('wood', s > 0 ? hw : -hw - 0.05, h * 0.45, -0.12, s > 0 ? hw + 0.05 : -hw, h * 0.6, 0.12, WOOD_D, 0.01); // handles
+    } else if (p.k === 'armcab') {
+      L('flat', -hw, 0.08, -hd, hw, h - 0.08, hd, BLUE, 0.02);                              // body
+      L('flat', -hw - 0.04, h - 0.08, -hd - 0.04, hw + 0.04, h, hd + 0.02, BLUE_D, 0.02);     // top cornice
+      for (const x of [-hw + 0.05, hw - 0.12]) for (const z of [-hd + 0.05, hd - 0.12]) L('wood', x, 0, z, x + 0.07, 0.08, z + 0.07, WOOD_D, 0.008); // feet
+      L('flat', -hw + 0.06, 0.16, -hd - 0.02, -0.015, h - 0.16, -hd + 0.01, [0.62, 0.88, 1.25], 0.01); // left door
+      L('flat', 0.015, 0.16, -hd - 0.02, hw - 0.06, h - 0.16, -hd + 0.01, [0.62, 0.88, 1.25], 0.01);   // right door
+      for (const x of [-0.07, 0.04]) L('flat', x, h * 0.48, -hd - 0.05, x + 0.03, h * 0.55, -hd - 0.02, BRASS, 0.006); // knobs
+      for (let k = 0; k < 3; k++) L('flat', -hw + 0.12, h - 0.42 + k * 0.06, -hd - 0.035, -0.08, h - 0.39 + k * 0.06, -hd - 0.02, BLUE_D, 0.004); // vent slats
+    } else { // ammobox
+      L('flat', -hw, 0, -hd, hw, h - 0.05, hd, OLIVE, 0.025);
+      L('flat', -hw - 0.015, h - 0.08, -hd - 0.015, hw + 0.015, h, hd + 0.015, OLIVE_D, 0.015); // lid
+      L('flat', -hw - 0.012, h * 0.3, -hd - 0.012, hw + 0.012, h * 0.45, hd + 0.012, CREAM, 0.006); // band
+      L('flat', -0.16, h - 0.03, -0.03, -0.12, h + 0.08, 0.03, STEEL_D, 0.006); L('flat', 0.12, h - 0.03, -0.03, 0.16, h + 0.08, 0.03, STEEL_D, 0.006);
+      L('flat', -0.16, h + 0.08, -0.03, 0.16, h + 0.11, 0.03, STEEL, 0.006);                 // handle
+      L('flat', hw - 0.12, h - 0.14, -hd - 0.04, hw - 0.04, h - 0.04, -hd + 0.01, STEEL, 0.006); // clasp
+    }
+  };
+
   for (const p of list) {
+    if (isFurn(p.k)) { furn(p); continue; }
     if (p.k === 'found' || p.k === 'floor') slab(p);
     else if (p.k === 'ramp') rampPiece(p);
     else if (p.k === 'door') doorPiece(p);
@@ -243,8 +301,9 @@ export class BuildView {
     const BB = BABYLON;
     let p: Piece | null = null, ok = false;
     if (t?.piece) { p = t.piece; ok = t.ok; }
+    else if (t?.repair !== undefined && pieces) { p = pieces.get(t.repair) ?? null; ok = t.ok; }
     else if (t?.target !== undefined && pieces) { p = pieces.get(t.target) ?? null; ok = false; }
-    const key = p ? `${p.k}:${p.i}:${p.j}:${p.l}:${p.d ?? ''}:${p.r ?? ''}:${ok}:${t?.target ?? ''}` : '';
+    const key = p ? `${p.k}:${p.i}:${p.j}:${p.l}:${p.d ?? ''}:${p.r ?? ''}:${p.q ?? ''}:${p.s ?? ''}:${ok}:${t?.target ?? ''}:${t?.repair ?? ''}` : '';
     if (key === this.ghostKey) return;
     this.ghostKey = key;
     this.ghost?.dispose(); this.ghost = null;

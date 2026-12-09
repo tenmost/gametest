@@ -1,11 +1,13 @@
 // The World's building state (Dec 2026): placed pieces, their collision in the World's box grid, the hammer's target
 // (the same rule on the client = ghost preview and on the host = the real placement), damage, take-down + collapse,
 // doors. Pure simulation: no rendering.
-import { BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
+import { PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
   buildable, cellOf, cellX, cellZ, edgeCells, edgeLine, edgeOk, fromWire, hpOf, isEdge, levelY, pieceBoxes, pieceCentre, slotKey, supported, toWire } from './building';
 import type { Box } from './mapData';
 import { V3, forward, segBox, v3 } from './math';
 import type { World, PlayerState } from './World';
+import { ITEMS, type ItemStack } from './items';
+import * as Inv from './inventory';
 
 /** What the hammer is set to: piece index in PIECES, material 0 wood / 1 metal, extra rotation 0..3. */
 export type BuildSel = [number, number, number];
@@ -20,6 +22,7 @@ export interface BuildTarget {
 }
 const MAT_ITEM = (m: BuildMat) => MATS.find((x) => x.m === m)!.item;
 export const matWord = (m: BuildMat) => (m === 'metal' ? 'metal sheets' : m === 'brick' ? 'bricks' : 'planks');
+export const itemWord = (item: string) => (item === 'metal_sheet' ? 'metal sheets' : item === 'bricks' ? 'bricks' : 'planks');
 
 export function rayHit(w: World, e: V3, f: V3, R: number) {
   const d = v3(f.x * R, f.y * R, f.z * R);
@@ -76,7 +79,7 @@ export class BuildSystem {
       const old = this.pieces.get(p.id);
       if (old && old.k === p.k && slotKey(old) === slotKey(p) && old.r === p.r) {
         const doorChanged = old.open !== p.open;
-        old.hp = p.hp; old.max = p.max; old.open = p.open; old.m = p.m;
+        old.hp = p.hp; old.max = p.max; old.open = p.open; old.m = p.m; if (isFurn(old.k)) old.items = p.items;
         if (doorChanged) this.setBoxes(old);
       } else { if (old) this.drop(old); const clash = this.slots.get(slotKey(p)); if (clash) this.drop(clash); this.addPiece(p); }
     }
@@ -100,8 +103,8 @@ export class BuildSystem {
     // aiming at something built that is hurt = repair it (works in a fight too)
     const aimed = hit ? this.pieceOfBox(hit.box) : null;
     if (aimed && aimed.hp < aimed.max) {
-      const need = repairCost(aimed.k), have = this.w.count(p, MAT_ITEM(aimed.m));
-      if (have < need) return { ok: false, reason: `Repair needs ${need} ${matWord(aimed.m)} (you have ${have})`, repair: aimed.id };
+      const item = isFurn(aimed.k) ? FURN[aimed.k].recipe[0][0] : MAT_ITEM(aimed.m), need = repairCost(aimed.k), have = this.matCount(p, item);
+      if (have < need) return { ok: false, reason: `Repair needs ${need} ${itemWord(item)} (you have ${have})`, repair: aimed.id };
       return { ok: true, reason: '', repair: aimed.id };
     }
     const k = spec.k as PieceKind, m: BuildMat = (MATS[sel[1]] ?? MATS[0]).m;
@@ -113,7 +116,18 @@ export class BuildSystem {
     let cand: Piece | null = null;
     const mk = (o: Partial<Piece> & { i: number; j: number; l: number }): Piece => ({ id: 0, k, m, hp: hpOf(k, m), max: hpOf(k, m), ...o });
 
-    if (k === 'found') {
+    if (isFurn(k)) {
+      const fs = FURN[k], yaw = ((Math.round(p.yaw / (Math.PI / 2)) % 4) + 4) % 4, r = (yaw + sel[2]) & 3;
+      // on top of the same kind of box = stack it
+      if (aimed && aimed.k === k && up && (aimed.s ?? 0) + 1 < fs.stack) cand = mk({ i: aimed.i, j: aimed.j, l: aimed.l, q: aimed.q, s: (aimed.s ?? 0) + 1, r: aimed.r ?? r });
+      else {
+        const Q = up ? P : v3(P.x - f.x * 0.3, P.y, P.z - f.z * 0.3);
+        const l = Math.max(0, Math.floor((Q.y - F + 0.2) / H)), [i, j] = cellOf(Q.x, Q.z);
+        const q = (Q.x - cellX(i) >= C / 2 ? 1 : 0) + (Q.z - cellZ(j) >= C / 2 ? 2 : 0);
+        cand = mk({ i, j, l, q, s: 0, r });
+      }
+      cand.items = fs.slots ? Array(fs.slots).fill(null) : undefined;
+    } else if (k === 'found') {
       let [i, j] = cellOf(P.x, P.z);
       if (this.slots.has(`C:${i}:${j}:0`)) { const [si, sj] = lookStep(); i += si; j += sj; }
       cand = mk({ i, j, l: 0 });
@@ -162,6 +176,7 @@ export class BuildSystem {
     const fail = (reason: string): BuildTarget => ({ ok: false, reason, piece: c });
     if (isEdge(c.k) ? !edgeOk(c.d!, c.i, c.j) : !buildable(c.i, c.j)) return fail('Only in the build area');
     if (c.l > BUILD.maxLevel || c.l < 0) return fail('Too high');
+    if (isFurn(c.k) && FURN[c.k].bench && !this.benchNear(pieceCentre(c))) return fail('Build a workbench nearby first');
     const key = slotKey(c);
     if (this.slots.has(key)) return fail('Something is already there');
     if (c.k === 'floor' && this.slots.has(`R:${c.i}:${c.j}:${c.l - 1}`)) return fail('A ramp is in the way');
@@ -177,7 +192,12 @@ export class BuildSystem {
     // nothing in the way: no person inside, no tree / rock / car (only the ground and other pieces may touch it)
     for (const b of pieceBoxes(c)) {
       for (const o of this.w.grid.near(b.min.x, b.min.z, b.max.x, b.max.z)) {
-        if (o.kind === 'build' || o.kind === 'floor' || o.kind === 'foliage') continue;
+        if (o.kind === 'floor' || o.kind === 'foliage') continue;
+        if (o.kind === 'build') { // walls etc. may touch a structure piece; furniture may not stand inside a wall / other furniture
+          if (!isFurn(c.k)) continue;
+          const op = this.pieceOfBox(o);
+          if (op && (op.k === 'found' || op.k === 'floor' || (isFurn(op.k) && op.i === c.i && op.j === c.j && op.l === c.l && op.q === c.q))) continue;
+        }
         if (b.max.x > o.min.x + 0.01 && b.min.x < o.max.x - 0.01 && b.max.y > o.min.y + 0.01 && b.min.y < o.max.y - 0.01 && b.max.z > o.min.z + 0.01 && b.min.z < o.max.z - 0.01) return fail('Something is in the way');
       }
       const inside = (x: number, y: number, z: number, r: number, h: number) => x + r > b.min.x && x - r < b.max.x && z + r > b.min.z && z - r < b.max.z && y + h > b.min.y && y < b.max.y;
@@ -185,8 +205,10 @@ export class BuildSystem {
       for (const en of this.w.ai?.enemies ?? []) if (en.state !== 'dead' && inside(en.pos.x, en.pos.y, en.pos.z, 0.38 * en.type.scale, 1.8 * en.type.scale)) return fail('Someone is standing there');
     }
     if (p) {
-      const item = MAT_ITEM(c.m), have = this.w.count(p, item), need = COST[c.k];
-      if (have < need) return fail(`Needs ${need} ${matWord(c.m)} (you have ${have})`);
+      for (const [item, need] of costOf(c.k, c.m)) {
+        const have = this.matCount(p, item);
+        if (have < need) return fail(`Needs ${need} ${itemWord(item)} (you have ${have})`);
+      }
       const lock = this.combatLock(p);
       if (lock > 0) return fail(`Can't build while fighting (${Math.ceil(lock)} s)`);
     }
@@ -234,7 +256,7 @@ export class BuildSystem {
   /** Place a checked piece (pays the materials). */
   place(p: PlayerState, t: BuildTarget) {
     if (!t.ok || !t.piece) { if (t.reason) this.w.pushEvent({ type: 'invFail', player: p.id, reason: t.reason }); return; }
-    if (!this.w.removeItem(p, MAT_ITEM(t.piece.m), COST[t.piece.k])) return;
+    if (!this.pay(p, costOf(t.piece.k, t.piece.m))) return;
     const pc: Piece = { ...t.piece, id: this.nextId++ };
     this.addPiece(pc); this.rev++;
     this.w.pushEvent({ type: 'built', player: p.id, piece: pc.id, kind: pc.k, mat: pc.m });
@@ -251,7 +273,7 @@ export class BuildSystem {
   repair(p: PlayerState, id: number) {
     const pc = this.pieces.get(id);
     if (!pc || pc.hp >= pc.max) return;
-    if (!this.w.removeItem(p, MAT_ITEM(pc.m), repairCost(pc.k))) return;
+    if (!this.pay(p, [[isFurn(pc.k) ? FURN[pc.k].recipe[0][0] : MAT_ITEM(pc.m), repairCost(pc.k)]])) return;
     pc.hp = Math.min(pc.max, pc.hp + pc.max * REPAIR.share);
     this.rev++;
     this.w.pushEvent({ type: 'buildHit', piece: pc.id, hp: pc.hp, max: pc.max, by: p.id, fix: true });
@@ -262,9 +284,10 @@ export class BuildSystem {
     if (!pc) return;
     const c = pieceCentre(pc), e = this.w.eyePos(p);
     if (Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) > BUILD.reach + 2) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Too far away' }); return; }
-    const back = Math.floor(COST[pc.k] * REFUND * (pc.hp / pc.max));
-    if (back > 0) {
-      const item = MAT_ITEM(pc.m), got = this.w.addItem(p, item, back);
+    for (const [item, n] of costOf(pc.k, pc.m)) {
+      const back = Math.floor(n * REFUND * (pc.hp / pc.max));
+      if (back <= 0) continue;
+      const got = this.w.addItem(p, item, back);
       if (got < back) this.w.dropItemAt(item, back - got, c);
     }
     this.destroy(pc, p.id, 'removed');
@@ -280,13 +303,83 @@ export class BuildSystem {
   }
   private destroy(pc: Piece, by: number, how: 'broken' | 'removed') {
     const c = pieceCentre(pc);
+    this.spill(pc);
     this.drop(pc);
     this.w.pushEvent({ type: 'buildGone', piece: pc.id, kind: pc.k, mat: pc.m, x: c.x, y: c.y, z: c.z, how, by });
     // collapse: everything that no longer leads down to a foundation falls
     const ok = supported(this.pieces.values());
     const fall = [...this.pieces.values()].filter((q) => !ok.has(q.id));
-    for (const q of fall) { const qc = pieceCentre(q); this.drop(q); this.w.pushEvent({ type: 'buildGone', piece: q.id, kind: q.k, mat: q.m, x: qc.x, y: qc.y, z: qc.z, how: 'collapsed', by }); }
+    for (const q of fall) { const qc = pieceCentre(q); this.spill(q); this.drop(q); this.w.pushEvent({ type: 'buildGone', piece: q.id, kind: q.k, mat: q.m, x: qc.x, y: qc.y, z: qc.z, how: 'collapsed', by }); }
     this.rev++;
+  }
+  // ---------------------------------------------------------------- furniture + storage (v1.210.0)
+  private spill(pc: Piece) {
+    if (!pc.items) return;
+    const c = pieceCentre(pc);
+    pc.items.forEach((st, k) => { if (st) this.w.dropStackAt(st, v3(c.x + ((k % 3) - 1) * 0.35, c.y, c.z + (Math.floor(k / 3) - 1) * 0.35)); });
+    pc.items = [];
+  }
+  benchNear(at: V3) {
+    for (const pc of this.pieces.values()) if (pc.k === 'bench') { const c = pieceCentre(pc); if (Math.hypot(c.x - at.x, c.z - at.z) <= BENCH_RANGE && Math.abs(c.y - at.y) < 8) return pc; }
+    return null;
+  }
+  /** Material boxes the hammer can take from (near the player). */
+  private matBoxes(p: PlayerState) {
+    return [...this.pieces.values()].filter((pc) => pc.k === 'matbox' && pc.items && Math.hypot(pieceCentre(pc).x - p.pos.x, pieceCentre(pc).z - p.pos.z) <= BENCH_RANGE);
+  }
+  /** Backpack + nearby material boxes. */
+  matCount(p: PlayerState, item: string) {
+    let n = this.w.count(p, item);
+    for (const b of this.matBoxes(p)) for (const st of b.items!) if (st?.def === item) n += st.qty;
+    return n;
+  }
+  /** Take materials: backpack first, then the nearby material boxes. */
+  private pay(p: PlayerState, list: [string, number][]) {
+    for (const [item, n] of list) if (this.matCount(p, item) < n) return false;
+    let boxes = false;
+    for (const [item, n] of list) {
+      let left = n;
+      const inBag = Math.min(left, this.w.count(p, item));
+      if (inBag > 0 && this.w.removeItem(p, item, inBag)) left -= inBag;
+      for (const b of this.matBoxes(p)) for (let i = 0; i < b.items!.length && left > 0; i++) {
+        const st = b.items![i];
+        if (st?.def !== item) continue;
+        const take = Math.min(left, st.qty); st.qty -= take; left -= take; boxes = true;
+        if (!st.qty) b.items![i] = null;
+      }
+    }
+    if (boxes) this.rev++;
+    return true;
+  }
+  /** Can this box hold this item? */
+  accepts(pc: Piece, def: string) { return isFurn(pc.k) && FURN[pc.k].holds.includes(ITEMS[def]?.category); }
+  private nearBox(p: PlayerState, id: number) {
+    const pc = this.pieces.get(id);
+    if (!pc || !pc.items) return null;
+    const c = pieceCentre(pc);
+    return Math.hypot(c.x - p.pos.x, c.z - p.pos.z) <= 3.2 && Math.abs(c.y - p.pos.y) < 3 ? pc : null;
+  }
+  boxPut(p: PlayerState, id: number, from: Inv.SlotRef) {
+    const pc = this.nearBox(p, id), st = Inv.validRef(from, p.inv) ? Inv.get(p.inv, from) : null;
+    if (!pc || !st) return false;
+    if (!this.accepts(pc, st.def)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: `That doesn't go in the ${PIECE_NAME[pc.k].toLowerCase()}` }); return false; }
+    const items = pc.items!, max = ITEMS[st.def].maxStack;
+    let left = st.qty;
+    if (!st.uid) for (const o of items) if (o && o.def === st.def && !o.uid && o.qty < max && left > 0) { const t = Math.min(left, max - o.qty); o.qty += t; left -= t; }
+    if (left > 0) { const i = items.indexOf(null); if (i < 0) { if (left === st.qty) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'The box is full' }); return false; } } else { items[i] = { ...st, qty: left }; left = 0; } }
+    if (left > 0) st.qty = left; else Inv.take(p.inv, from);
+    this.rev++;
+    return true;
+  }
+  boxTake(p: PlayerState, id: number, i: number) {
+    const pc = this.nearBox(p, id), st = pc?.items?.[i];
+    if (!pc || !st) return false;
+    const got = st.uid ? this.w.addStack(p, st) : this.w.addItem(p, st.def, st.qty, st.dur);
+    if (!got) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Backpack is full' }); return false; }
+    st.qty -= got;
+    if (st.qty <= 0 || st.uid) pc.items![i] = null;
+    this.rev++;
+    return true;
   }
   /** E on a door: open / close (it won't close on someone standing in it). */
   toggleDoor(p: PlayerState, id: number) {
@@ -302,6 +395,9 @@ export class BuildSystem {
     this.setBoxes(pc); this.rev++;
     this.w.pushEvent({ type: 'doorToggled', player: p.id, piece: pc.id, open: !!pc.open });
   }
+  /** Storage furniture (E opens it). */
+  storages() { return [...this.pieces.values()].filter((pc) => !!pc.items && isFurn(pc.k) && FURN[pc.k].slots > 0); }
+  storageTop(pc: Piece) { const f = furnBox(pc); return v3(f.cx, f.y0 + f.h * 0.6, f.cz); }
   /** Doors near a point (for the E prompt). */
   doors() { return [...this.pieces.values()].filter((pc) => pc.k === 'door'); }
   /** Midpoint of a door (prompt position). */

@@ -32,7 +32,10 @@ export type InvAction =
   | { type: 'drop'; from: SlotRef }
   | { type: 'quickHeal' }
   | { type: 'assignQuick'; index: number; def: string | null }
-  | { type: 'useQuick'; index: number };
+  | { type: 'useQuick'; index: number }
+  /** v1.210.0 base storage: put a backpack stack into a box / take slot i out of it */
+  | { type: 'boxPut'; box: number; from: SlotRef }
+  | { type: 'boxTake'; box: number; i: number };
 
 /** `size` = open backpack slots (10–20, grows with story tasks); BACKPACK_SIZE is the most a backpack can have. */
 export const newInventory = (size = BACKPACK_SIZE): Inventory => ({

@@ -120,5 +120,43 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   ok(hpOf('wall', 'brick') === 4 * hpOf('wall', 'wood'), 'brick is four times as strong as wood');
   ok(buildTime('wall', 'brick') > buildTime('wall', 'metal') && buildTime('wall', 'metal') > buildTime('wall', 'wood'), 'brick is the slowest to build');
 }
+
+// ---- v1.210.0: workbench + storage boxes
+{
+  p.hurtAt = -99;
+  const ci3 = 22, cj3 = 4, X = cellX(ci3), Z = cellZ(cj3), F = BUILD.found;
+  w.addItem(p, 'planks', 60); w.addItem(p, 'metal_sheet', 40);
+  for (const [a, b] of [[0, 0], [1, 0]]) { const r1 = placeAt(X + a * 4 + 2, 0, Z - 3, X + a * 4 + 2, 0, Z + 2, 'found'); ok(r1.added === 1, `foundation ${a} ${r1.why}`); }
+  let r2 = placeAt(X + 2, F, Z + 2.5, X + 3, F, Z + 1, 'matbox'); ok(r2.added === 0 && /workbench/i.test(r2.why), `no box without a workbench (${r2.why})`);
+  r2 = placeAt(X + 2, F, Z + 3.4, X + 1, F, Z + 1, 'bench'); ok(r2.added === 1, `workbench on a foundation ${r2.why}`);
+  r2 = placeAt(X + 2, F, Z + 3.4, X + 3, F, Z + 1, 'matbox'); ok(r2.added === 1, `material box next to the workbench ${r2.why}`);
+  const mb = [...w.build.pieces.values()].find((q) => q.k === 'matbox')!;
+  ok(mb.q === 1 && mb.items?.length === 8, `box on its own spot with 8 slots (q ${mb.q})`);
+  const top = w.build.storageTop(mb);
+  r2 = placeAt(X + 2, F, Z + 3.4, top.x, top.y + 0.4, top.z, 'matbox'); ok(r2.added === 1, `second box stacked on top ${r2.why}`);
+  const up = [...w.build.pieces.values()].find((q) => q.k === 'matbox' && q.s === 1); ok(!!up, 'stack level 1');
+  // put planks in, take them back; a weapon is refused
+  p.pos = { x: top.x, y: F, z: top.z - 1.4 };
+  const pi = p.inv.backpack.findIndex((st) => st?.def === 'planks');
+  const before = w.count(p, 'planks');
+  ok(w.inventoryAction(1, { type: 'boxPut', box: mb.id, from: { kind: 'bp', i: pi } }), 'planks go into the material box');
+  ok(w.count(p, 'planks') < before && mb.items!.some((st) => st?.def === 'planks'), 'they left the backpack');
+  w.addItem(p, 'stone_shooter', 1); const wi = p.inv.backpack.findIndex((st) => st?.def === 'stone_shooter');
+  ok(!w.inventoryAction(1, { type: 'boxPut', box: mb.id, from: { kind: 'bp', i: wi } }), 'a weapon does not go into the material box');
+  // the hammer builds from the box when the backpack is empty
+  const inBox = mb.items!.reduce((a, st) => a + (st?.def === 'planks' ? st.qty : 0), 0);
+  w.removeItem(p, 'planks', w.count(p, 'planks'));
+  ok(w.build.matCount(p, 'planks') === inBox, `hammer counts the planks in the box (${inBox})`);
+  r2 = placeAt(X + 6, F, Z + 3.4, X + 5, F, Z + 1, 'weapbox'); ok(r2.added === 1 && mb.items!.reduce((a, st) => a + (st?.def === 'planks' ? st.qty : 0), 0) < inBox, `built a weapon box from the box's planks ${r2.why}`);
+  const bi = mb.items!.findIndex(Boolean); p.pos = { x: top.x, y: F, z: top.z - 1.4 };
+  ok(w.inventoryAction(1, { type: 'boxTake', box: mb.id, i: bi }), 'take a stack back out');
+  // smash the lower box: its things fall out, the stacked box falls too
+  const loot0 = w.loot.length, n1 = w.build.pieces.size;
+  mb.items![0] = { def: 'metal_sheet', qty: 5 };
+  w.build.damage(mb.id, 99999, 0);
+  ok(w.build.pieces.size === n1 - 2 && w.loot.length > loot0, 'smashed box spills its contents and the one on top comes down');
+  const wire = w.build.wire(), w3 = new World(map, 1234); w3.build.applyWire(wire);
+  ok([...w3.build.pieces.values()].some((q) => q.k === 'bench') && [...w3.build.pieces.values()].some((q) => q.k === 'weapbox' && q.items?.length === 6), 'guests get furniture + box slots');
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

@@ -1,6 +1,20 @@
 {
-  "current": "1.209.0",
+  "current": "1.210.0",
   "releases": [
+    {
+      "v": "1.210.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: workbench and storage boxes",
+      "new": [
+        "🛠️ New on the build hammer: the WORKBENCH (10 planks + 4 metal). Put one in your base: you need it nearby to build storage boxes.",
+        "📦 Four storage pieces, each for its own things: MATERIAL BOX (planks, metal, bricks), WEAPON BOX, ARMOUR CABINET (armour + helmets) and AMMO BOX (arrows, stones, bolas). Each sits on one of the four spots of a foundation or floor, and boxes stack up to 3 high.",
+        "🔓 Press E at a box: it opens next to your backpack. Tap an item in your backpack to put it in, tap one in the box to take it out.",
+        "🔨 The hammer also builds with the materials in your material boxes nearby — no need to carry everything.",
+        "💥 Smash a box and everything inside falls out (and whatever was stacked on top comes down)."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.209.0",
       "game": "extraction-raid",
