@@ -23,6 +23,8 @@ import { CORPSE_TIME, PIECE_NAME } from './building';
 import { BuildSystem } from './buildSystem';
 import { PurgeSystem } from './purge';
 import { PIECES } from './building';
+/** v1.221.0: 'no clock' on the main map (≈ 31 years) */
+const UNTIMED = 1e9;
 
 export interface PlayerState {
   id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
@@ -123,6 +125,8 @@ export class World {
 
   constructor(public map: MapData, public seed = (Math.random() * 2 ** 31) | 0, duration = RAID.duration) {
     this.rng = makeRng(seed);
+    // v1.221.0: the main map has no time limit any more (a dungeon keeps its clock)
+    if (!map.dungeon && !RAID.extracts) duration = UNTIMED;
     this.duration = this.raidTimeLeft = duration;
     this.grid = new BoxGrid(map.boxes);
     for (const l of map.locks ?? []) this.lockBox.set(l.box, l);
@@ -283,6 +287,36 @@ export class World {
     p.extractedAt = DUNGEONS[dg.id]?.name ?? 'Dungeon'; this.endRaid(p, 'extracted');
     return true;
   }
+  /** Does this map run on a clock? (dungeons yes; the main map only in the old extraction mode) */
+  get timed() { return this.duration < UNTIMED; }
+  /** v1.221.0: back to camp with everything you carry — only out of a fight (not hurt for 10 s, nobody hunting you
+   *  nearby). Returns '' when it worked, else why not. */
+  leaveToCamp(id: number, force = false): string {
+    const p = this.players.get(id);
+    if (!p || p.status !== 'alive') return 'You are not in the raid';
+    if (this.map.dungeon) return 'Finish the dungeon first';
+    const lock = force ? 0 : this.build.combatLock(p);
+    if (lock > 0) return `You can't leave during a fight (${Math.ceil(lock)} s)`;
+    p.extractedAt = 'Camp'; this.endRaid(p, 'extracted');
+    return '';
+  }
+  /** v1.221.0: a player comes back out of a cleared dungeon: standing at its entrance, with what they carried out of it. */
+  returnFromDungeon(id: number, dungeon: string, inv: Inventory, hp: number, tools?: Record<string, number>): boolean {
+    const p = this.players.get(id);
+    if (!p || p.status !== 'dungeon') return false;
+    const en = (this.map.entrances ?? []).find((e) => e.dungeon === dungeon);
+    const x = en ? (en.min.x + en.max.x) / 2 : p.pos.x, z = en ? (en.min.z + en.max.z) / 2 : p.pos.z;
+    const top = en ? en.max.y : p.pos.y + 1;
+    p.inv = inv;
+    { const n = Inv.bagSize(inv); if (inv.backpack.length !== n) inv.backpack = Inv.repack(inv.backpack, Math.max(n, inv.backpack.filter(Boolean).length))!; }
+    if (tools) p.tools = { ...tools };
+    p.hp = Math.max(1, Math.min(PLAYER.maxHp, hp));
+    p.pos = v3(x, this.groundAt(x, top, z), z); p.prevPos = copy(p.pos); p.vel = v3();
+    p.status = 'alive'; p.portal = null; p.extracting = null; p.inZone = null; p.useT = -1; p.endedAt = 0;
+    p.hurtAt = this.elapsed; // a moment to look round before building
+    this.events.push({ type: 'dungeonReturn', player: id, dungeon });
+    return true;
+  }
   /** Dungeon guards / boss still standing: [guards down, guards, boss down, bosses]. */
   dungeonTally() {
     const dg = this.map.dungeon;
@@ -315,7 +349,7 @@ export class World {
     // Bunker keys (extraction tool, not a reward): a few per raid in mid/high crates.
     let keys = 0;
     const good = this.rng.shuffle(this.breakables.filter((_, i) => this.map.containers[i].tier !== 'low'));
-    for (const c of good) { if (keys >= GUARANTEED_KEYS) break; c.items.push({ def: 'bunker_key', qty: 1 }); keys++; }
+    for (const c of good) { if (keys >= (RAID.extracts ? GUARANTEED_KEYS : 0)) break; c.items.push({ def: 'bunker_key', qty: 1 }); keys++; } // v1.221.0: no exits, no keys
   }
 
   /** Bandages: in some loot spots, storage boxes and on enemies. Own random stream (raid layout unchanged). */
@@ -350,6 +384,7 @@ export class World {
   spawnOf(p: PlayerState) { return this.map.spawns[p.slot]; }
   /** Players spawning north may only extract south, and vice versa. */
   allowedExtracts(p: PlayerState): ExtractPoint[] {
+    if (!RAID.extracts) return []; // v1.221.0: exits don't work any more (their props stay on the map)
     const side = p.side ?? this.spawnOf(p).side;
     // v1.175.0: an exit that needs a permanent unlock (the Mountain climb) only exists for players who have it
     return this.map.extracts.filter((e) => e.side !== side && (!e.needs || (p.perma ?? []).includes(e.needs)));
@@ -673,6 +708,7 @@ export class World {
 
   /** Countdown runs only while the player stays inside an open zone they are allowed to use. */
   private updateExtraction(p: PlayerState, dt: number) {
+    if (!RAID.extracts) return;
     const zone = this.allowedExtracts(p).find((e) => insideZone(p, e)) ?? null;
     if (zone?.id !== p.inZone) {
       p.inZone = zone?.id ?? null;
@@ -865,7 +901,7 @@ export class World {
     if (this.ai) { this.purge.step(dt); this.build.stepDefences(dt); }
     if (this.tick % 60 === 0 && this.loot.some((l) => l.exp !== undefined && l.exp < this.elapsed)) this.loot = this.loot.filter((l) => l.exp === undefined || l.exp >= this.elapsed); // dead players' things rot away
     if (!this.clear) this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt); // a cleared dungeon stops the clock
-    if (this.raidTimeLeft === 0) {
+    if (this.raidTimeLeft === 0 && this.timed) {
       // Raid over: anyone still inside is missing in action and loses everything they carry.
       for (const p of this.players.values()) if (p.status === 'alive') this.endRaid(p, 'mia');
     }

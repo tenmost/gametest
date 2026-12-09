@@ -84,6 +84,9 @@ export const BANDAGE_LOOT = { spot: 0.22, box: 0.45, enemy: { scavenger: 0.3, ba
 export const RAID = {
   duration: 15 * 60, // seconds; configurable raid length
   practiceTarget: false, // old shooting dummy (map.targetSpawn); off in the game since Dec 2026 — tests switch it on
+  /** v1.221.0 (Dainis): the main map has NO working exits and NO time limit — you go back to camp when you want
+   *  (out of a fight), and dungeons drop you back at their entrance. Tests of the old exits switch it on. */
+  extracts: false,
 };
 
 // Extraction balance. Times in seconds. Requirements are checked by handlers in extraction.ts.

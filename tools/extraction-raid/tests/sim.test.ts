@@ -9,6 +9,7 @@ import { ITEMS } from '../src/sim/items';
 import { LocalSession } from '../src/net/Session';
 import { worth } from './lootWorth';
 import { RAID as RAID_CFG } from '../src/sim/config';
+RAID_CFG.extracts = true; // the old exits + raid clock (off in the game since v1.221.0)
 RAID_CFG.practiceTarget = true; // the shooting dummy is off in the game; these tests shoot at it
 let seq = 0;
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };

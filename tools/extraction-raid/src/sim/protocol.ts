@@ -74,6 +74,7 @@ export type SimEvent =
   | { type: 'respawned'; player: number; x: number; y: number; z: number; cause: string }
   | { type: 'buildGone'; piece: number; kind: string; mat: string; x: number; y: number; z: number; how: 'broken' | 'removed' | 'collapsed'; by: number }
   | { type: 'doorToggled'; player: number; piece: number; open: boolean }
+  | { type: 'dungeonReturn'; player: number; dungeon: string }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
   | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
   | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }

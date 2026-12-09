@@ -1,6 +1,23 @@
 {
-  "current": "1.220.2",
+  "current": "1.221.0",
   "releases": [
+    {
+      "v": "1.221.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "No exits, no clock — dungeons drop you back outside",
+      "new": [
+        "Fallscar has no exits and no time limit any more: stay out as long as you like.",
+        "Go home whenever you are out of a fight: pause and press Back to camp — you keep everything you carry.",
+        "Clear a hidden dungeon and you climb back out at its entrance, with everything you found, and play on.",
+        "Your friends' raid keeps running while you are down in a dungeon, and you rejoin them when you come back out.",
+        "Exit tasks were replaced with new ones (visit places, climb roofs, stay out 30 minutes or an hour)."
+      ],
+      "fixed": [
+        "The workbench said it needed planks when it really needed scrap — it now costs 14 planks and nothing else.",
+        "Removed old sound files that were no longer used, so the game loads a little faster."
+      ]
+    },
     {
       "v": "1.220.2",
       "game": "stunt-bike",

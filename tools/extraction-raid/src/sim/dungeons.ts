@@ -55,7 +55,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
   factory: {
     id: 'factory', name: 'Abandoned Factory', clue: 'factory_note', clueChance: 0.75,
     transfer: 5, duration: 600, clearCountdown: 0, guards: 5,
-    tagline: 'Eliminate all enemies. Defeat the boss. Collect valuable loot. Extract alive.',
+    tagline: 'Eliminate all enemies. Defeat the boss. Collect valuable loot. Come back out alive.',
     buildMap: buildFactoryMap,
     short: 'FACTORY', diff: 'Hard', boss: 'The Foreman', foes: 'guard', pic: 'factory', badge: '#f0b445',
     loadLines: ['Opening the factory gates…', 'Waking up the guards…'],
@@ -65,7 +65,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
   sewers: {
     id: 'sewers', name: 'Abandoned Sewers', clue: 'sewer_note', clueChance: 0.6,
     transfer: 5, duration: 600, clearCountdown: 0, get guards() { return SEWERS.guards; },
-    tagline: 'Explore the darkness. Eliminate all enemies. Defeat the boss. Extract alive.',
+    tagline: 'Explore the darkness. Eliminate all enemies. Defeat the boss. Come back out alive.',
     buildMap: buildSewersMap,
     short: 'SEWERS', diff: 'Very hard', boss: 'The Drainkeeper', foes: 'enemy', pic: 'sewers', badge: '#8fd16a',
     loadLines: ['Lifting the manhole cover…', 'Something is moving in the dark…'],
@@ -75,7 +75,7 @@ export const DUNGEONS: Record<string, DungeonDef> = {
   freezer: {
     id: 'freezer', name: 'Abandoned Freezer', clue: 'freezer_note', clueChance: 0.5,
     transfer: 5, duration: 600, clearCountdown: 0, get guards() { return FREEZER.guards; },
-    tagline: 'Enter the frozen darkness. Eliminate all enemies. Defeat The Butcher. Extract alive.',
+    tagline: 'Enter the frozen darkness. Eliminate all enemies. Defeat The Butcher. Come back out alive.',
     buildMap: buildFreezerMap,
     short: 'FREEZER', diff: 'Extreme', get boss() { return FREEZER.bossName; }, foes: 'guard', pic: 'freezer', badge: '#8fd8ff',
     loadLines: ['Forcing the freezer door…', 'Frost on every hook…'],

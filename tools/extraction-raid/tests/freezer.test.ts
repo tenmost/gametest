@@ -5,7 +5,8 @@ import { buildRaidMap, FREEZER_DOOR } from '../src/sim/mapData';
 import { buildFreezerMap, freezerSpec, FREEZER } from '../src/sim/freezer';
 import { DUNGEONS } from '../src/sim/dungeons';
 import { World } from '../src/sim/World';
-import { SIM_DT } from '../src/sim/config';
+import { SIM_DT, RAID as RAID_X } from '../src/sim/config';
+RAID_X.extracts = true; // these tests cover the old exits (off in the game since v1.221.0)
 import { isFree } from '../src/sim/physics';
 import { v3 } from '../src/sim/math';
 import { ITEMS } from '../src/sim/items';

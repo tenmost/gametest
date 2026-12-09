@@ -10,7 +10,8 @@ const SFX_V = 8; // bump when the sprite files change
 type Clip = readonly (readonly [number, number])[];
 /** v1.138.0: the one-step test got its own short clip for grass, wood floors and steel (containers); every other ground keeps the concrete one. */
 /** v1.144.0 (Dainis): RUNNING plays the pack's WALK clips (one clean hit, quieter, highs muffled) — never together with the walk step. */
-const SHEETS = ['steps', 'monsters', 'scuffs', 'step', 'grass', 'grass-run', 'run-concrete', 'wind'] as const;
+// v1.221.0: scuffs.mp3 + wind.mp3 are no longer loaded (oneStep footsteps; the outdoor ambience replaced the wind loop)
+const SHEETS = ['steps', 'monsters', 'step', 'grass', 'grass-run', 'run-concrete'] as const;
 const WAV = (k: string) => (k.startsWith('step') && k !== 'steps') || k.startsWith('run-') || k === 'grass' || k === 'grass-run';
 type Sheet = typeof SHEETS[number];
 
@@ -31,7 +32,7 @@ export class Sound implements SoundSink {
   /** Music volume 0–1 (v1.192.0): its own slider, separate from the sound-effects volume. */
   private musicVol = 0.8;
   private musicBus: GainNode | null = null;
-  private bufs: Partial<Record<Sheet, AudioBuffer>> = {};
+  private bufs: Partial<Record<Sheet | "wind" | "scuffs", AudioBuffer>> = {};
   private raw: Partial<Record<Sheet, Promise<ArrayBuffer | null>>> = {};
   /** v1.137.0 (Dainis's test): ONE short concrete step (sfx/step.wav) for every footstep on every surface. */
   oneStep = true;
@@ -368,7 +369,7 @@ export class Sound implements SoundSink {
   private ownCtx: BaseAudioContext | null = null;
 
   /** One recorded clip from a sprite: a random variation of list `key` (never the same one twice in a row). */
-  private clip(d: AudioNode, t: number, sheet: 'steps' | 'scuffs' | 'monsters', key: string, rate: number, g: number) {
+  private clip(d: AudioNode, t: number, sheet: 'steps' | 'monsters' | 'scuffs', key: string, rate: number, g: number) {
     const buf = this.bufs[sheet], list = (SFX_MANIFEST[sheet] as Record<string, Clip>)[key];
     if (!buf || !list?.length) return;
     let i = Math.floor(Math.random() * list.length);

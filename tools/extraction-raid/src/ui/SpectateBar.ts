@@ -50,7 +50,7 @@ export class SpectateBar {
   set(name: string, timeLeft: number, many: boolean) {
     (this.el.querySelector('.n') as HTMLElement).textContent = name;
     const s = Math.max(0, Math.ceil(timeLeft));
-    (this.el.querySelector('.tm') as HTMLElement).textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`;
+    (this.el.querySelector('.tm') as HTMLElement).textContent = s > 86400 ? '' : `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; // v1.221.0: the main map has no clock
     for (const b of this.el.querySelectorAll<HTMLButtonElement>('[data-s="prev"],[data-s="next"]')) b.disabled = !many;
   }
 }

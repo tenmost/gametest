@@ -396,7 +396,7 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['purgeHeld', 'lockOpened', 'toolMade', 'toolRepaired', 'toolWorn', 'purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
-  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 /** v1.203.0: a guest whose connection dropped keeps its body in the raid this long (it can come back). */
@@ -469,6 +469,12 @@ export class HostSession implements Session {
       const n = (this.invN.get(id) ?? 0) + 1; this.invN.set(id, n);
       if (n <= 15) this.world.inventoryAction(id, m.a as InvAction); // max 15 bag actions a second
     } else if (m.t === 'leave') this.world.forfeit(id);
+    else if (m.t === 'camp') this.world.leaveToCamp(id, true); // v1.221.0 (the guest checked for a fight itself)
+    else if (m.t === 'dgback' && m.inv && typeof m.inv === 'object' && Array.isArray(m.inv.backpack) && m.inv.equip) {
+      // v1.221.0: back out of a cleared dungeon (the guest's dungeon ran on its own device)
+      const to = m.to && typeof m.to === 'object' ? Object.fromEntries(Object.entries(m.to).map(([k, v]) => [k, Math.max(0, Math.min(999, +(v as any) || 0))])) : undefined;
+      if (this.world.returnFromDungeon(id, String(m.dg ?? ''), m.inv as Inventory, +m.hp || 1, to)) { this.sentInv.delete(id); this.fullT = 99; }
+    }
   }
 
   update(dt: number, sample: () => InputCmd, consumed: () => void) {
@@ -556,12 +562,14 @@ export class HostSession implements Session {
   drainEvents() { const e = this.local; this.local = []; return e; }
   inventoryAction(a: InvAction) { return this.world.inventoryAction(this.localId, a); }
   forfeit() { this.world.forfeit(this.localId); }
+  leaveToCamp() { return this.world.leaveToCamp(this.localId); }
+  returnFromDungeon(dungeon: string, inv: Inventory, hp: number, tools?: Record<string, number>) { return this.world.returnFromDungeon(this.localId, dungeon, inv, hp, tools); }
   /** Loading screen (v1.161.0): every seat has joined (each guest joins only once its own raid has finished loading). */
   allJoined() { return [...this.keys.values()].every((id) => this.world.players.has(id)); }
   /** While the host waits on the loading screen: keep repeating the start for friends who haven't arrived yet. The world does NOT run. */
   waitTick(dt: number) { if ((this.goT += dt) > 1.5) { this.goT = 0; this.room.send(this.go); } }
   /** Friends still inside the raid (the host must keep the game open for them). */
-  guestsInRaid() { return [...this.world.players.values()].filter((p) => p.id !== this.localId && p.status === 'alive').length; }
+  guestsInRaid() { return [...this.world.players.values()].filter((p) => p.id !== this.localId && (p.status === 'alive' || p.status === 'dungeon')).length; }
   dispose() {
     for (const k of this.keys.keys()) if (k !== this.room.key) this.room.sendTo(k, { t: 'bye' });
     this.room.send({ t: 'bye' });
@@ -810,6 +818,17 @@ export class GuestSession implements Session {
     return ok;
   }
   forfeit() { this.toHost({ t: 'leave', id: this.localId }); this.world.forfeit(this.localId); }
+  leaveToCamp() {
+    const why = this.world.leaveToCamp(this.localId);
+    if (!why) this.toHost({ t: 'camp', id: this.localId });
+    return why;
+  }
+  returnFromDungeon(dungeon: string, inv: Inventory, hp: number, tools?: Record<string, number>) {
+    if (this.hostGone) return false;
+    const ok = this.world.returnFromDungeon(this.localId, dungeon, JSON.parse(JSON.stringify(inv)), hp, tools);
+    if (ok) this.toHost({ t: 'dgback', id: this.localId, dg: dungeon, inv, hp, to: tools });
+    return ok;
+  }
   hostWentAway() { return this.hostGone; }
   dispose() { this.toHost({ t: 'leave', id: this.localId }); this.room.onRaid = null; this.room.onLeave = null; }
 }

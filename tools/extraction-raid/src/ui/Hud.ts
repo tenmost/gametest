@@ -40,7 +40,11 @@ export class Hud {
     this.lastStatus = key;
     this.status.innerHTML = chips.map(([cls, text]) => `<span class="chip ${cls}">${text}</span>`).join('');
   }
-  setTimer(sec: number) {
+  /** null = no clock (v1.221.0: the main map has no time limit; only dungeons count down) */
+  setTimer(sec: number | null) {
+    const box = this.timer.parentElement as HTMLElement | null;
+    if (sec === null) { if (this.lastTimer !== 'off') { this.lastTimer = 'off'; if (box) box.style.visibility = 'hidden'; } return; }
+    if (box && box.style.visibility) box.style.visibility = '';
     const s = Math.ceil(sec), t = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     if (t === this.lastTimer) return;
     this.lastTimer = t;

@@ -40,7 +40,8 @@ export interface FurnSpec {
   /** profile unlock needed (a story recipe) */ needs?: string;
 }
 export const FURN: Record<FurnKind, FurnSpec> = {
-  bench: { name: 'Workbench', w: 1.7, d: 0.8, h: 0.95, stack: 1, slots: 0, holds: [], recipe: [['planks', 12], ['scrap', 2]], hp: 600, bench: false,
+  bench: { name: 'Workbench', w: 1.7, d: 0.8, h: 0.95, stack: 1, slots: 0, holds: [], recipe: [['planks', 14]], // v1.221.0: planks only (a new player has no scrap yet)
+    hp: 600, bench: false,
     desc: 'You need one in your base to build storage boxes. Later: repairs and traps.' },
   matbox: { name: 'Material box', w: 1.3, d: 0.85, h: 0.75, stack: 3, slots: 8, holds: ['building', 'material'], recipe: [['planks', 6]], hp: 400, bench: true,
     desc: 'Holds planks, metal sheets and bricks. The hammer also builds with what is inside.' },

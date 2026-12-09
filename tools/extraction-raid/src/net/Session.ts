@@ -17,6 +17,10 @@ export interface Session {
   inventoryAction(a: InvAction): boolean;
   /** Leave the raid now (gear lost). */
   forfeit(): void;
+  /** v1.221.0: back to camp keeping your gear (only out of a fight). '' = done, else why not. */
+  leaveToCamp(): string;
+  /** v1.221.0: out of a cleared dungeon: stand at its entrance again with what you carried out. */
+  returnFromDungeon(dungeon: string, inv: Inventory, hp: number, tools?: Record<string, number>): boolean;
   /** Raid screen closed: stop talking to the network. */
   dispose(): void;
 }
@@ -47,5 +51,7 @@ export class LocalSession implements Session {
   drainEvents() { return this.world.drainEvents(); }
   inventoryAction(a: InvAction) { return this.world.inventoryAction(this.localId, a); }
   forfeit() { this.world.forfeit(this.localId); }
+  leaveToCamp() { return this.world.leaveToCamp(this.localId); }
+  returnFromDungeon(dungeon: string, inv: Inventory, hp: number, tools?: Record<string, number>) { return this.world.returnFromDungeon(this.localId, dungeon, inv, hp, tools); }
   dispose() { /* nothing to close offline */ }
 }

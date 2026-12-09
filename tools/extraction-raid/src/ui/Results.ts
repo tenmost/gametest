@@ -28,16 +28,16 @@ export class ResultsScreen {
 
   show(r: Receipt) {
     const ok = r.outcome === 'extracted';
-    const title = ok ? 'Successfully extracted' : r.outcome === 'dead' ? 'Killed in action' : r.outcome === 'abandoned' ? 'Left the raid' : 'Missing in action';
+    const title = ok ? 'Back at camp' : r.outcome === 'dead' ? 'Killed in action' : r.outcome === 'abandoned' ? 'Left the raid' : 'Missing in action';
     const mmss = `${String(Math.floor(r.time / 60)).padStart(2, '0')}:${String(Math.floor(r.time % 60)).padStart(2, '0')}`;
     let body: string;
     const gear = (st: ItemStack, right: string, cls = '') =>
       `<div class="rs-line ${cls}"><span class="rs-ic" style="color:${rarityColor(st)}">${itemIcon(st.def)}</span><span class="rs-n" style="color:${st.stats ? rarityColor(st) : 'inherit'}">${ITEMS[st.def].name}${st.qty > 1 ? ` ×${st.qty}` : ''}</span><span class="rs-v">${right}</span></div>`;
     const tag = (st: ItemStack) => st.stats ? `<span style="color:${rarityColor(st)}">${RARITY_LABEL[rarityOf(st)]}</span>` : '';
     if (ok) {
-      const kept = r.kept.length ? r.kept.map((s) => gear(s, tag(s))).join('') : '<div class="rs-empty">No equipment extracted</div>';
+      const kept = r.kept.length ? r.kept.map((s) => gear(s, tag(s))).join('') : '<div class="rs-empty">No equipment brought home</div>';
       body = `
-        <div class="rs-sub">Extracted equipment (${r.kept.length})</div>
+        <div class="rs-sub">Brought home (${r.kept.length})</div>
         <div class="rs-list">${kept}</div>
         ${(r.unlocked ?? []).map((u) => `<div class="rs-unlock${u.already ? ' old' : ''}"><span class="rs-ic">${itemIcon(u.def)}</span><span>${u.already ? `${esc(ITEMS[u.def].name)}: already unlocked (nothing changes)` : `<b>${esc(ITEMS[u.def].name)} unlocked!</b> It's yours for good: it takes no space and comes along in every raid. The Mountain climb exit at the north cliff is now open to you.`}</span></div>`).join('')}
         <p class="rs-note">What you carried out stays with you — gear in your bag, equipment on you — for the next raid. Ammo and building materials are not kept.</p>
@@ -69,7 +69,7 @@ export class ResultsScreen {
       <div class="rs-card ${ok ? 'ok' : 'fail'}">
         <div class="rs-icon">${ok ? ICON_OK : ICON_FAIL}</div>
         <h1>${title}</h1>
-        <div class="rs-time">Time survived: ${mmss}${r.extract ? ` · exit ${r.extract}` : ''}</div>
+        <div class="rs-time">Time survived: ${mmss}${r.extract && r.extract !== 'Camp' ? ` · ${r.extract}` : ''}</div>
         ${killerCard}${lvLine}${dgLine}
         ${body}
         <button class="rs-go">Continue to lobby</button>

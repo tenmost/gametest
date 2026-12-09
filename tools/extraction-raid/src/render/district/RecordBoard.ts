@@ -54,7 +54,7 @@ export function paintBoard(g: CanvasRenderingContext2D, data: DgBoard | null, of
   g.textAlign = 'center'; g.textBaseline = 'middle';
   // header
   g.fillStyle = '#f2c056'; g.font = font(54); g.lineWidth = 8; g.strokeStyle = '#1a110a'; g.strokeText(t('DUNGEON RECORDS'), CW / 2, 46); g.fillText(t('DUNGEON RECORDS'), CW / 2, 46);
-  g.fillStyle = '#e9dcc2'; g.font = font(20, 600); g.fillText(t('Fastest clears: arrive → clear every enemy → extract · new week every Monday'), CW / 2, 92);
+  g.fillStyle = '#e9dcc2'; g.font = font(20, 600); g.fillText(t('Fastest clears: arrive → clear every enemy → come back out · new week every Monday'), CW / 2, 92);
   const colW = 312, gap = 20, x0 = (CW - colW * 3 - gap * 2) / 2;
   DG_IDS.forEach((d, i) => {
     const x = x0 + i * (colW + gap), y = 116, [nm0, col] = NAMES[d], name = t(nm0);

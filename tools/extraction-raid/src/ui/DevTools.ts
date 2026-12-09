@@ -14,9 +14,8 @@ export class DevTools {
       <button data-d="dmg">−20 HP <kbd>K</kbd></button>
       <button data-d="kill">Kill me</button>
       <button data-d="kit">Give test kit <kbd>G</kbd></button>
-      <button data-d="key">Give extraction key</button>
       <button data-d="skip">Raid clock +5 min <kbd>T</kbd></button>
-      <button data-d="tp">Teleport to my exits <kbd>Y</kbd></button>
+      <button data-d="tp">Teleport to dungeon entrances <kbd>Y</kbd></button>
       <button data-d="fill">Fill backpack</button>
       <button data-d="gear">Test gear → stash</button>
       <button data-d="reset">Reset profile</button>
@@ -37,13 +36,14 @@ export class DevTools {
     if (cmd === 'dmg') w.devDamage(this.id, 20);
     if (cmd === 'kill') w.devKill(this.id);
     if (cmd === 'kit') { w.addItem(p, 'bow', 1); w.addItem(p, 'arrows', 30); w.addItem(p, 'bandage', 3); w.addItem(p, 'water', 1); w.addItem(p, 'food', 2); }
-    if (cmd === 'key') w.addItem(p, 'bunker_key', 1);
     if (cmd === 'skip') w.devSkipTime(300);
     if (cmd === 'tp') {
-      // Cycle through this player's own exits, landing just outside each zone's entrance side.
-      const ex = w.allowedExtracts(p)[this.tpIndex++ % 2];
+      // v1.221.0: cycle through the hidden dungeon entrances (there are no exits any more)
+      const all = w.map.entrances ?? [];
+      if (!all.length) return;
+      const ex = all[this.tpIndex++ % all.length];
       const c = { x: (ex.min.x + ex.max.x) / 2, z: (ex.min.z + ex.max.z) / 2 };
-      p.pos = { x: c.x, y: 0, z: c.z }; p.prevPos = { ...p.pos }; p.vel = { x: 0, y: 0, z: 0 };
+      p.pos = { x: c.x, y: ex.max.y - 1.5, z: c.z }; p.prevPos = { ...p.pos }; p.vel = { x: 0, y: 0, z: 0 };
     }
     if (cmd === 'fill') w.addItem(p, 'bandage', 20);
   }

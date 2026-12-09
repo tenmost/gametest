@@ -17,7 +17,7 @@ import { BACKPACK_SIZE, EQUIP_SLOTS, type Inventory } from '../sim/inventory';
 export type LineId = 'story' | 'explore' | 'survive' | 'scav' | 'bandit' | 'elite' | 'combat' | 'boss' | 'melee' | 'collect' | 'courier';
 export const LINES: { id: LineId; title: string; icon: string; blurb: string }[] = [
   { id: 'story', title: 'Story', icon: '📖', blurb: 'The main story of the fallen city.' },
-  { id: 'explore', title: 'Explorer', icon: '🧭', blurb: 'Learn every corner, roof and exit of the district.' },
+  { id: 'explore', title: 'Explorer', icon: '🧭', blurb: 'Learn every corner and roof of the district.' },
   { id: 'survive', title: 'Survivor', icon: '❤️', blurb: 'Come home alive — again and again.' },
   { id: 'scav', title: 'Scavenger Hunter', icon: '🪓', blurb: 'Thin out the scavengers who pick the ruins clean.' },
   { id: 'bandit', title: 'Bandit Hunter', icon: '🎯', blurb: 'Bandits shoot on sight. Shoot first.' },
@@ -93,9 +93,8 @@ export interface KillFilter { kinds?: string[]; tags?: string[]; weapons?: Weapo
   /** every hit this player gave that enemy was melee */ pureMelee?: boolean }
 /** A one-raid test (all given fields must be true in that raid). */
 export interface RaidTest {
-  exits?: string[]; exitTypes?: string[];
-  /** extracted within this many seconds of the raid start (main map only) */ maxTime?: number;
-  /** extracted with at most this many seconds left */ lastSecs?: number;
+  /** back to camp within this many seconds of the raid start (main map only) */ maxTime?: number;
+  /** v1.221.0: back to camp after at least this many seconds out there */ minTime?: number;
   maxHp?: number; noDamage?: boolean; maxDamage?: number; noKills?: boolean; noShots?: boolean;
   bandages?: number; tangled?: boolean; fullPack?: boolean;
   /** at least this many areas visited */ areasN?: number; areas?: string[]; events?: string[];
@@ -171,14 +170,14 @@ const STORY: StoryDef[] = [
     story: 'Build a sleeping mat. If something gets you out there, you wake up at home instead of losing everything. Then get out of the district alive.',
     objectives: [
       { id: 'bed', kind: 'live', event: 'built:bed', text: 'Build a sleeping mat' },
-      { id: 'extract', kind: 'extract', text: 'Extract alive' },
+      { id: 'extract', kind: 'extract', text: 'Get back to camp alive' },
     ], reward: { crates: ['backpack_hiking'] } },
   { id: 'h_breakin', chapter: 1, title: 'Break In',
     story: 'The Scrap Kings boarded up the petrol station shop and sit on a pile of planks in there. The barricade is only wood — hammer it down and take what they hoard. Their king will not like it.',
     objectives: [
       { id: 'open', kind: 'live', event: 'open:petrol', text: 'Break the barricade on the petrol station shop (hold the hammer on it)' },
       { id: 'king', kind: 'killTag', tag: 'scrapking', text: 'Defeat The Scrap King' },
-      { id: 'extract', kind: 'extract', text: 'Extract alive' },
+      { id: 'extract', kind: 'extract', text: 'Get back to camp alive' },
     ], reward: { stash: 5, recipes: ['crowbar'] } },
   { id: 'h_crowbar', chapter: 1, title: 'The Crowbar',
     story: 'You found a page of notes in the shop: how to make a crowbar. With it you can pry open the chained gate of Warehouse 1 — the bricks are in there, guarded by The Mason. Make it at your workbench from planks and scrap (pull scrap off old cars with the hammer).',
@@ -215,16 +214,16 @@ const STORY: StoryDef[] = [
     objectives: [{ id: 'commander', kind: 'killTag', tag: 'commander', text: 'Eliminate The Commander (Military Base)' }], reward: { stash: 5 } },
   { id: 'c1_collector1', chapter: 2, title: 'Weapon Collector I',
     story: 'A good Arrow Thrower can keep you alive. Find them in raids — a crate prize does not count — and bring one of each tier home.',
-    objectives: tierObjs('bow', 'Extract with an Arrow Thrower', { defs: ['bow'] }), reward: { pack: 5, crates: ['crate_weapon'] } },
+    objectives: tierObjs('bow', 'Get back to camp with an Arrow Thrower', { defs: ['bow'] }), reward: { pack: 5, crates: ['crate_weapon'] } },
   { id: 'c1_collector2', chapter: 2, title: 'Weapon Collector II',
     story: 'Stone Shooters are everywhere in the district. Learn which ones are worth carrying: bring one of each tier home.',
-    objectives: tierObjs('shooter', 'Extract with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 5 } },
+    objectives: tierObjs('shooter', 'Get back to camp with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 5 } },
   { id: 'c1_armor', chapter: 2, title: 'Protective Gear',
     story: 'Wood, leather or steel — armour is what keeps you breathing. Find body armour of every tier in raids.',
-    objectives: tierObjs('armor', 'Extract with body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
+    objectives: tierObjs('armor', 'Get back to camp with body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
   { id: 'c1_helmets', chapter: 2, title: 'Head Protection',
     story: 'Headshots end raids. Find helmets of every tier and bring them back to the stash.',
-    objectives: tierObjs('helmet', 'Extract with a helmet', { cats: ['helmet'] }), reward: { stash: 5 } },
+    objectives: tierObjs('helmet', 'Get back to camp with a helmet', { cats: ['helmet'] }), reward: { stash: 5 } },
   { id: 'c1_hunter', chapter: 2, title: 'Mini-Boss Hunter',
     story: 'The district\'s warlords keep the best gear for themselves. Hunt every one of them down — one raid at a time is fine.',
     objectives: MINIBOSSES.map((m) => ({ id: `mb_${m.tag}`, kind: 'killTag' as const, tag: m.tag, text: `Eliminate ${m.name} (${m.where})` })), reward: { crates: ['crate_rare'] } },
@@ -240,7 +239,7 @@ const STORY: StoryDef[] = [
       { id: 'enter', kind: 'event', event: 'enter:factory', text: 'Enter the Abandoned Factory' },
       { id: 'guards', kind: 'killTag', tag: 'fguard', n: 5, text: 'Eliminate all five factory guards' },
       { id: 'foreman', kind: 'killTag', tag: 'foreman', text: 'Defeat The Foreman' },
-      { id: 'extract', kind: 'event', event: 'extract:factory', text: 'Successfully extract from the factory' },
+      { id: 'extract', kind: 'event', event: 'extract:factory', text: 'Clear the factory and come back out' },
     ], reward: { stash: 4, crates: ['crate_legendary'] } },
   // v1.164.0 — The Foreman's exclusive set; the three pieces may come home over several factory raids
   { id: 'c2_heavy_metal', chapter: 3, title: 'Heavy Metal', fresh: true,
@@ -252,7 +251,7 @@ const STORY: StoryDef[] = [
       { id: 'hammer', kind: 'collect', defs: ['factory_hammer'], text: 'Obtain the Heavy Industrial Hammer (any rarity)' },
       { id: 'armor', kind: 'collect', defs: ['foreman_armor'], text: "Obtain Foreman's Steel Armour (any rarity)" },
       { id: 'helmet', kind: 'collect', defs: ['foreman_helmet'], text: "Obtain Foreman's Steel Helmet (any rarity)" },
-      { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
+      { id: 'extract', kind: 'finish', text: 'Get back to camp with the recovered equipment' },
     ], reward: { stash: 4, crates: ['crate_rare'] } },
   // v1.165.0 — the second dungeon
   { id: 'c2_sewer_clue', chapter: 3, title: 'Sewer Clue',
@@ -263,7 +262,7 @@ const STORY: StoryDef[] = [
       { id: 'enter', kind: 'event', event: 'enter:sewers', text: 'Enter the Abandoned Sewers' },
       { id: 'guards', kind: 'killTag', tag: SEWER_TAGS.guard, n: SEWERS.guards, text: 'Eliminate all enemies' },
       { id: 'boss', kind: 'killTag', tag: SEWER_TAGS.boss, text: 'Defeat The Drainkeeper' },
-      { id: 'extract', kind: 'event', event: 'extract:sewers', text: 'Successfully extract' },
+      { id: 'extract', kind: 'event', event: 'extract:sewers', text: 'Clear the sewers and come back out' },
     ], reward: { stash: 5 } },
   { id: 'c2_beneath_streets', chapter: 3, title: 'Beneath the Streets', fresh: true,
     story: "The Drainkeeper wears distinctive reinforced steel equipment. Return to the Sewers and recover his protective gear.",
@@ -273,7 +272,7 @@ const STORY: StoryDef[] = [
       { id: 'boss', kind: 'killTag', tag: SEWER_TAGS.boss, text: 'Defeat The Drainkeeper' },
       { id: 'armor', kind: 'collect', defs: ['drain_armor'], text: "Obtain Drainkeeper's Steel Armour (any rarity)" },
       { id: 'helmet', kind: 'collect', defs: ['drain_helmet'], text: "Obtain Drainkeeper's Steel Helmet (any rarity)" },
-      { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
+      { id: 'extract', kind: 'finish', text: 'Get back to camp with the recovered equipment' },
     ], reward: { stash: 5 } },
   // ---- the Abandoned Freezer (v1.176.0)
   { id: 'c2_frozen_secrets', chapter: 3, title: 'Frozen Secrets',
@@ -285,7 +284,7 @@ const STORY: StoryDef[] = [
       { id: 'guards', kind: 'killTag', tag: FREEZER_TAGS.guard, n: FREEZER.guards, text: 'Eliminate all 5 guards' },
       { id: 'boss', kind: 'killTag', tag: FREEZER_TAGS.boss, text: `Defeat ${FREEZER.bossName}` },
       { id: 'pick', kind: 'collect', defs: ['ice_pick'], text: 'Recover the Ice Pick' },
-      { id: 'extract', kind: 'event', event: 'extract:freezer', text: 'Successfully extract from the Freezer' },
+      { id: 'extract', kind: 'event', event: 'extract:freezer', text: 'Clear the Freezer and come back out' },
     ], reward: { stash: 5 } },
   { id: 'c2_frozen_warrior', chapter: 3, title: 'Frozen Warrior', fresh: true,
     story: `${FREEZER.bossName} wears distinctive reinforced winter equipment. Return to the Abandoned Freezer and recover his unique protective gear.`,
@@ -295,7 +294,7 @@ const STORY: StoryDef[] = [
       { id: 'boss', kind: 'killTag', tag: FREEZER_TAGS.boss, text: `Defeat ${FREEZER.bossName}` },
       { id: 'armor', kind: 'collect', defs: ['frost_armor'], text: "Obtain The Butcher's Frost Steel Armor (any rarity)" },
       { id: 'helmet', kind: 'collect', defs: ['frost_helmet'], text: "Obtain The Butcher's Frost Steel Helmet (any rarity)" },
-      { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
+      { id: 'extract', kind: 'finish', text: 'Get back to camp with the recovered equipment' },
     ], reward: { stash: 5, crates: ['crate_rare'] } },
 ];
 
@@ -316,39 +315,39 @@ const cr = { common: 'crate_common', rare: 'crate_rare', leg: 'crate_legendary',
 
 export const SIDE: TaskDef[] = [
   // ---- Explorer
-  S('explore', 'open_road', 'Open Road', 'easy', [raid('Extract through exit E (east road)', { exits: ['E'] })], { crates: [box.ammo] }),
+  S('explore', 'open_road', 'Open Road', 'easy', [raid('Visit the petrol station and the garage in one raid', { areas: ['petrol', 'garage'] })], { crates: [box.ammo] }),
   S('explore', 'park_life', 'Park Life', 'easy', [raid('Visit the Central Park and the Recreation Area in one raid', { areas: ['park', 'rec'] })], { crates: [box.med] }),
-  S('explore', 'window', 'Window Shopper', 'medium', [raid('Drop into the Mega Mart storage through the window and extract', { events: ['storage'] })], { crates: [cr.rare] }),
-  S('explore', 'roof_mart', 'Rooftop Runner', 'medium', [raid('Climb onto the Mega Mart roof and extract', { events: ['roof:megamart'] })], { stash: 2 }),
-  S('explore', 'roof_petrol', 'Fuel Stop High', 'medium', [raid('Climb onto the petrol station roof and extract', { events: ['roof:petrol'] })], { crates: [cr.common] }),
-  S('explore', 'roof_garage', 'Grease Monkey Heights', 'medium', [raid('Climb onto the garage roof and extract', { events: ['roof:garage'] })], { crates: [box.scrap] }),
+  S('explore', 'window', 'Window Shopper', 'medium', [raid('Drop into the Mega Mart storage through the window and get back to camp', { events: ['storage'] })], { crates: [cr.rare] }),
+  S('explore', 'roof_mart', 'Rooftop Runner', 'medium', [raid('Climb onto the Mega Mart roof and get back to camp', { events: ['roof:megamart'] })], { stash: 2 }),
+  S('explore', 'roof_petrol', 'Fuel Stop High', 'medium', [raid('Climb onto the petrol station roof and get back to camp', { events: ['roof:petrol'] })], { crates: [cr.common] }),
+  S('explore', 'roof_garage', 'Grease Monkey Heights', 'medium', [raid('Climb onto the garage roof and get back to camp', { events: ['roof:garage'] })], { crates: [box.scrap] }),
   S('explore', 'two_wh', 'Two Warehouses', 'medium', [raid('Visit Warehouse 1 and Warehouse 2 in one raid', { areas: ['depot1', 'depot2'] })], { crates: [cr.common] }),
   S('explore', 'crashes', 'Close Encounters', 'medium', [raid('Visit the UFO crash and the helicopter crash in one raid', { areas: ['petrol', 'heli'] })], { crates: [cr.rare] }),
-  S('explore', 'tunnel', 'Tunnel Vision', 'medium', [raid('Extract through the tunnel with an extraction key', { exitTypes: ['bunker'] })], { crates: [cr.rare] }),
-  S('explore', 'walker', 'City Walker', 'hard', [raid('Visit 5 different places in one raid and extract', { areasN: 5 })], { stash: 3 }),
-  S('explore', 'mountain', 'Mountain Goat', 'hard', [raid('Extract over the mountain pass (Ice Pick)', { exitTypes: ['mountain'] })], { crates: [cr.leg] }),
-  S('explore', 'every_door', 'Every Door', 'hard', [ev('e_road', 'exitType:standard', 'Extract through the road exit'), ev('e_tunnel', 'exitType:bunker', 'Extract through the tunnel'), ev('e_mountain', 'exitType:mountain', 'Extract over the mountain pass')], { stash: 3 }),
-  S('explore', 'speed', 'Speedrunner', 'hard', [raid('Extract within 7 minutes', { maxTime: 420 })], { crates: [cr.rare] }),
-  S('explore', 'last', 'Last Second', 'hard', [raid('Extract in the last minute of the raid', { lastSecs: 60 })], { crates: [cr.rare] }),
-  S('explore', 'tour', 'Grand Tour', 'vhard', [raid('Visit 8 different places in one raid and extract', { areasN: 8 })], { crates: [cr.leg] }),
+  S('explore', 'tunnel', 'Tunnel Vision', 'medium', [raid('Visit the military base and the construction site in one raid', { areas: ['military', 'construction'] })], { crates: [cr.rare] }),
+  S('explore', 'walker', 'City Walker', 'hard', [raid('Visit 5 different places in one raid and get back to camp', { areasN: 5 })], { stash: 3 }),
+  S('explore', 'mountain', 'Mountain Goat', 'hard', [raid('Stay out for 30 minutes and get back to camp', { minTime: 1800 })], { crates: [cr.leg] }),
+  S('explore', 'every_door', 'Every Door', 'hard', [ev('e_mart', 'roof:megamart', 'Climb onto the Mega Mart roof'), ev('e_petrol', 'roof:petrol', 'Climb onto the petrol station roof'), ev('e_garage', 'roof:garage', 'Climb onto the garage roof')], { stash: 3 }),
+  S('explore', 'speed', 'Speedrunner', 'hard', [raid('Get back to camp within 7 minutes', { maxTime: 420 })], { crates: [cr.rare] }),
+  S('explore', 'last', 'Last Second', 'hard', [raid('Stay out for a whole hour and get back to camp', { minTime: 3600 })], { crates: [cr.rare] }),
+  S('explore', 'tour', 'Grand Tour', 'vhard', [raid('Visit 8 different places in one raid and get back to camp', { areasN: 8 })], { crates: [cr.leg] }),
   S('explore', 'deep', 'Deep Diver', 'vhard', [ev('d_factory', 'extract:factory', 'Clear and leave the Abandoned Factory'), ev('d_sewers', 'extract:sewers', 'Clear and leave the Abandoned Sewers'), ev('d_freezer', 'extract:freezer', 'Clear and leave the Abandoned Freezer')], { crates: [cr.leg] }),
   // ---- Survivor
-  S('survive', 'breathing', 'Still Breathing', 'easy', [{ id: 'ex', kind: 'extract', n: 3, text: 'Extract 3 times' }], { crates: [box.med] }),
-  S('survive', 'patched', 'Patched Up', 'easy', [raid('Use 3 bandages in one raid and extract', { bandages: 3 })], { crates: [cr.common] }),
-  S('survive', 'streak3', 'Lucky Streak', 'medium', [{ id: 'st', kind: 'streak', n: 3, text: 'Extract 3 raids in a row without dying' }], { crates: [cr.common] }),
-  S('survive', 'untouched', 'Untouched', 'medium', [raid('Extract without taking any damage', { noDamage: true })], { crates: [cr.rare] }),
-  S('survive', 'pacifist', 'Pacifist', 'medium', [raid('Extract without killing anyone', { noKills: true })], { crates: [cr.common] }),
-  S('survive', 'close', 'Close Call', 'medium', [raid('Extract with less than 15 health', { maxHp: 14 })], { crates: [box.med] }),
-  S('survive', 'tied', 'Tied Up', 'medium', [raid('Get tangled by a bolas and still extract', { tangled: true })], { crates: [cr.common] }),
-  S('survive', 'veteran', 'Veteran', 'medium', [{ id: 'ex', kind: 'extract', n: 25, text: 'Extract 25 times' }], { stash: 3 }),
-  S('survive', 'streak5', 'Hot Streak', 'hard', [{ id: 'st', kind: 'streak', n: 5, text: 'Extract 5 raids in a row without dying' }], { crates: [cr.rare] }),
-  S('survive', 'ghost', 'Ghost', 'hard', [raid('Extract without taking damage and without killing anyone', { noDamage: true, noKills: true })], { crates: [cr.rare] }),
-  S('survive', 'untouchable', 'Untouchable', 'hard', [raid('Extract without taking any damage', { noDamage: true }, 3)], { crates: [cr.rare] }),
-  S('survive', 'shadow', 'Shadow', 'hard', [raid('Extract without killing anyone', { noKills: true }, 3)], { stash: 3 }),
-  S('survive', 'oldtimer', 'Old Timer', 'hard', [{ id: 'ex', kind: 'extract', n: 50, text: 'Extract 50 times' }], { crates: [cr.leg] }),
-  S('survive', 'streak10', 'Iron Will', 'vhard', [{ id: 'st', kind: 'streak', n: 10, text: 'Extract 10 raids in a row without dying' }], { crates: [cr.leg] }),
-  S('survive', 'streak20', 'Legend of the Wastes', 'vhard', [{ id: 'st', kind: 'streak', n: 20, text: 'Extract 20 raids in a row without dying' }], { crates: [cr.leg] }),
-  S('survive', 'centurion', 'Centurion', 'vhard', [{ id: 'ex', kind: 'extract', n: 100, text: 'Extract 100 times' }], { crates: [cr.leg] }),
+  S('survive', 'breathing', 'Still Breathing', 'easy', [{ id: 'ex', kind: 'extract', n: 3, text: 'Get back to camp 3 times' }], { crates: [box.med] }),
+  S('survive', 'patched', 'Patched Up', 'easy', [raid('Use 3 bandages in one raid and get back to camp', { bandages: 3 })], { crates: [cr.common] }),
+  S('survive', 'streak3', 'Lucky Streak', 'medium', [{ id: 'st', kind: 'streak', n: 3, text: 'Get back to camp 3 raids in a row without dying' }], { crates: [cr.common] }),
+  S('survive', 'untouched', 'Untouched', 'medium', [raid('Get back to camp without taking any damage', { noDamage: true })], { crates: [cr.rare] }),
+  S('survive', 'pacifist', 'Pacifist', 'medium', [raid('Get back to camp without killing anyone', { noKills: true })], { crates: [cr.common] }),
+  S('survive', 'close', 'Close Call', 'medium', [raid('Get back to camp with less than 15 health', { maxHp: 14 })], { crates: [box.med] }),
+  S('survive', 'tied', 'Tied Up', 'medium', [raid('Get tangled by a bolas and still get back to camp', { tangled: true })], { crates: [cr.common] }),
+  S('survive', 'veteran', 'Veteran', 'medium', [{ id: 'ex', kind: 'extract', n: 25, text: 'Get back to camp 25 times' }], { stash: 3 }),
+  S('survive', 'streak5', 'Hot Streak', 'hard', [{ id: 'st', kind: 'streak', n: 5, text: 'Get back to camp 5 raids in a row without dying' }], { crates: [cr.rare] }),
+  S('survive', 'ghost', 'Ghost', 'hard', [raid('Get back to camp without taking damage and without killing anyone', { noDamage: true, noKills: true })], { crates: [cr.rare] }),
+  S('survive', 'untouchable', 'Untouchable', 'hard', [raid('Get back to camp without taking any damage', { noDamage: true }, 3)], { crates: [cr.rare] }),
+  S('survive', 'shadow', 'Shadow', 'hard', [raid('Get back to camp without killing anyone', { noKills: true }, 3)], { stash: 3 }),
+  S('survive', 'oldtimer', 'Old Timer', 'hard', [{ id: 'ex', kind: 'extract', n: 50, text: 'Get back to camp 50 times' }], { crates: [cr.leg] }),
+  S('survive', 'streak10', 'Iron Will', 'vhard', [{ id: 'st', kind: 'streak', n: 10, text: 'Get back to camp 10 raids in a row without dying' }], { crates: [cr.leg] }),
+  S('survive', 'streak20', 'Legend of the Wastes', 'vhard', [{ id: 'st', kind: 'streak', n: 20, text: 'Get back to camp 20 raids in a row without dying' }], { crates: [cr.leg] }),
+  S('survive', 'centurion', 'Centurion', 'vhard', [{ id: 'ex', kind: 'extract', n: 100, text: 'Get back to camp 100 times' }], { crates: [cr.leg] }),
   // ---- Scavenger hunter
   S('scav', 'k5', 'Pest Control', 'easy', [kill('scavenger', 5)], { crates: [box.ammo] }),
   S('scav', 'r5', 'Clean Sweep', 'medium', [kill('scavenger', 5, true)], { crates: [cr.common] }),
@@ -393,7 +392,7 @@ export const SIDE: TaskDef[] = [
   S('boss', 'rush_s', 'Sewer Rush', 'hard', [raid('Clear and leave the Abandoned Sewers within 5 minutes', { dungeon: { id: 'sewers', max: 300 } })], { crates: [cr.rare] }),
   S('boss', 'rush_z', 'Freezer Rush', 'hard', [raid('Clear and leave the Abandoned Freezer within 5 minutes', { dungeon: { id: 'freezer', max: 300 } })], { crates: [cr.rare] }),
   S('boss', 'any10', 'Boss Slayer', 'hard', [{ id: 'kills', kind: 'kill', n: 10, tags: BOSS_TAGS, text: 'Eliminate 10 bosses (any)' }], { stash: 3 }),
-  S('boss', 'clean', 'Clean Kill', 'vhard', [raid('Eliminate a boss and extract, taking less than 25 damage in the raid', { bossKill: true, maxDamage: 24 })], { crates: [cr.leg] }),
+  S('boss', 'clean', 'Clean Kill', 'vhard', [raid('Eliminate a boss and get back to camp, taking less than 25 damage in the raid', { bossKill: true, maxDamage: 24 })], { crates: [cr.leg] }),
   S('boss', 'triple', 'Triple Threat', 'vhard', [raid('Eliminate The Mechanic, The Commander and The Butcher in one raid', { tags: ['mechanic', 'commander', 'butcher'] })], { crates: [cr.leg] }),
   S('boss', 'any25', 'Boss Rush', 'vhard', [{ id: 'kills', kind: 'kill', n: 25, tags: BOSS_TAGS, text: 'Eliminate 25 bosses (any)' }], { crates: [cr.leg] }),
   // ---- Primitive warrior
@@ -404,28 +403,28 @@ export const SIDE: TaskDef[] = [
   S('melee', 'bandit5', 'Bandit Breaker', 'hard', [{ id: 'kills', kind: 'kill', n: 5, kinds: ['bandit'], weapons: MELEE, text: 'Eliminate 5 bandits in melee' }], { crates: [cr.rare] }),
   S('melee', 'elite3', 'Elite Crusher', 'hard', [{ id: 'kills', kind: 'kill', n: 3, kinds: ['elite'], weapons: MELEE, text: 'Eliminate 3 elite guards in melee' }], { crates: [cr.rare] }),
   S('melee', 'hammer10', 'Hammer Time', 'hard', [{ id: 'kills', kind: 'kill', n: 10, weapons: ['hammer'], text: 'Eliminate 10 enemies with a heavy hammer' }], { crates: [cr.rare] }),
-  S('melee', 'stoneage', 'Stone Age', 'hard', [raid('Fire no shot all raid, get 5 melee kills and extract', { noShots: true, kills: { n: 5, weapons: MELEE } })], { crates: [cr.leg] }),
+  S('melee', 'stoneage', 'Stone Age', 'hard', [raid('Fire no shot all raid, get 5 melee kills and get back to camp', { noShots: true, kills: { n: 5, weapons: MELEE } })], { crates: [cr.leg] }),
   ...(['mechanic', 'commander', 'foreman', SEWER_TAGS.boss, FREEZER_TAGS.boss, 'butcher'] as const).map((t, i) =>
     S('melee', `old_${t}`, i === 5 ? 'Primitive Warrior' : `Old School: ${BOSSN[t].replace(/ \(.*\)/, '')}`, i < 2 ? 'hard' : 'vhard',
       [{ id: 'kills', kind: 'kill', n: 1, tags: [t], pureMelee: true, text: `Eliminate ${BOSSN[t]} with melee only` }],
       { crates: i < 2 ? [cr.rare] : i === 5 ? [cr.leg, box.weapon] : [cr.leg] })),
   // ---- Collector
-  S('collect', 'helm5', 'Hat Rack', 'easy', [col('Find and extract with 5 helmets', { cats: ['helmet'], n: 5 })], { crates: [box.armor] }),
-  S('collect', 'armor5', 'Armory', 'easy', [col('Find and extract with 5 body armours', { cats: ['armor'], n: 5 })], { crates: [cr.common] }),
-  S('collect', 'weap5', 'Arsenal', 'easy', [col('Find and extract with 5 weapons', { cats: ['weapon'], n: 5 })], { crates: [box.weapon] }),
+  S('collect', 'helm5', 'Hat Rack', 'easy', [col('Find and bring home 5 helmets', { cats: ['helmet'], n: 5 })], { crates: [box.armor] }),
+  S('collect', 'armor5', 'Armory', 'easy', [col('Find and bring home 5 body armours', { cats: ['armor'], n: 5 })], { crates: [cr.common] }),
+  S('collect', 'weap5', 'Arsenal', 'easy', [col('Find and bring home 5 weapons', { cats: ['weapon'], n: 5 })], { crates: [box.weapon] }),
   S('collect', 'scrap20', 'Scrap Dealer', 'easy', [{ id: 'scrap', kind: 'lobby', what: 'scrap', n: 20, text: 'Get 20 scrap parts by scrapping gear' }], { crates: [box.scrap] }),
   S('collect', 'medic', 'Field Medic', 'easy', [{ id: 'bandages', kind: 'counter', what: 'bandages', n: 10, text: 'Use 10 bandages in raids you get out of' }], { crates: [box.med] }),
-  S('collect', 'unc10', 'Upgrade', 'medium', [col('Find and extract with 10 Uncommon items', { rarities: ['uncommon'], n: 10 })], { crates: [cr.common] }),
+  S('collect', 'unc10', 'Upgrade', 'medium', [col('Find and bring home 10 Uncommon items', { rarities: ['uncommon'], n: 10 })], { crates: [cr.common] }),
   S('collect', 'craft10', 'Tinkerer', 'medium', [{ id: 'craft', kind: 'lobby', what: 'craft', n: 10, text: 'Make 10 things at the workbench' }], { crates: [box.ammo] }),
-  S('collect', 'rare5', 'Shiny', 'medium', [col('Find and extract with 5 Rare items', { rarities: ['rare'], n: 5 })], { crates: [cr.rare] }),
-  S('collect', 'kit', 'Full Kit', 'medium', [raid('Find a helmet, body armour and 2 weapons in one raid and extract', { found: [{ cats: ['helmet'], n: 1 }, { cats: ['armor'], n: 1 }, { cats: ['weapon'], n: 2 }] })], { crates: [box.armor] }),
-  S('collect', 'packed', 'Packed', 'medium', [raid('Extract with every backpack slot full', { fullPack: true })], { stash: 3 }),
-  S('collect', 'epic3', 'Purple Haze', 'hard', [col('Find and extract with 3 Epic items', { rarities: ['epic'], n: 3 })], { crates: [cr.rare] }),
+  S('collect', 'rare5', 'Shiny', 'medium', [col('Find and bring home 5 Rare items', { rarities: ['rare'], n: 5 })], { crates: [cr.rare] }),
+  S('collect', 'kit', 'Full Kit', 'medium', [raid('Find a helmet, body armour and 2 weapons in one raid and get back to camp', { found: [{ cats: ['helmet'], n: 1 }, { cats: ['armor'], n: 1 }, { cats: ['weapon'], n: 2 }] })], { crates: [box.armor] }),
+  S('collect', 'packed', 'Packed', 'medium', [raid('Get back to camp with every backpack slot full', { fullPack: true })], { stash: 3 }),
+  S('collect', 'epic3', 'Purple Haze', 'hard', [col('Find and bring home 3 Epic items', { rarities: ['epic'], n: 3 })], { crates: [cr.rare] }),
   S('collect', 'steel', 'Steel Set', 'hard', [raid('Find a steel helmet and steel body armour in one raid', { found: [{ cats: ['helmet'], materials: ['steel'], n: 1 }, { cats: ['armor'], materials: ['steel'], n: 1 }] })], { crates: [cr.rare] }),
-  S('collect', 'hoard', 'Hoarder', 'hard', [col('Find and extract with 3 Rare or better items in one raid', { rarities: ['rare', 'epic', 'legendary'], n: 3, oneRaid: true })], { crates: [cr.rare] }),
-  S('collect', 'thirty', 'Treasure Hunter', 'hard', [col('Find and extract with 30 weapons or armour pieces', { cats: ['weapon', 'armor', 'helmet'], n: 30 })], { stash: 3 }),
-  S('collect', 'leg1', 'Golden Find', 'vhard', [col('Find and extract with a Legendary item', { rarities: ['legendary'], n: 1 })], { crates: [cr.leg] }),
-  S('collect', 'leg3', 'Legends', 'vhard', [col('Find and extract with 3 Legendary items', { rarities: ['legendary'], n: 3 })], { crates: [cr.leg] }),
+  S('collect', 'hoard', 'Hoarder', 'hard', [col('Find and bring home 3 Rare or better items in one raid', { rarities: ['rare', 'epic', 'legendary'], n: 3, oneRaid: true })], { crates: [cr.rare] }),
+  S('collect', 'thirty', 'Treasure Hunter', 'hard', [col('Find and bring home 30 weapons or armour pieces', { cats: ['weapon', 'armor', 'helmet'], n: 30 })], { stash: 3 }),
+  S('collect', 'leg1', 'Golden Find', 'vhard', [col('Find and bring home a Legendary item', { rarities: ['legendary'], n: 1 })], { crates: [cr.leg] }),
+  S('collect', 'leg3', 'Legends', 'vhard', [col('Find and bring home 3 Legendary items', { rarities: ['legendary'], n: 3 })], { crates: [cr.leg] }),
   // ---- Courier: these items only appear in raids while the task is active (QUEST_ITEMS says where)
   S('courier', 'receipt', 'Receipt Run', 'easy', [col('Carry out the till receipt roll from the Mega Mart', { defs: ['q_receipt'], n: 1 })], { crates: [cr.common] }),
   S('courier', 'logbook', 'Logbook', 'easy', [col("Carry out the petrol station's logbook", { defs: ['q_logbook'], n: 1 })], { crates: [box.ammo] }),
@@ -440,7 +439,7 @@ export const SIDE: TaskDef[] = [
   S('courier', 'hot', 'Hot Package', 'hard', [raid('Carry out the sealed package within 6 minutes of picking it up', { hot: 360 })], { crates: [cr.rare] }),
   S('courier', 'dungeon', 'Dungeon Parts', 'hard', [col('Carry out a fuse from the Abandoned Factory', { defs: ['q_fuse'], n: 1 }, 'fuse'), col('Carry out a valve wheel from the Abandoned Sewers', { defs: ['q_valve'], n: 1 }, 'valve'), col('Carry out a meat tag from the Abandoned Freezer', { defs: ['q_meattag'], n: 1 }, 'tag')], { crates: [cr.leg] }),
   S('courier', 'radio', 'Radio Parts', 'vhard', [col('Carry out 5 radio parts in one raid (they lie in 5 different places)', { defs: ['q_radio'], n: 5, oneRaid: true })], { crates: [cr.leg] }),
-  S('courier', 'signal', 'The Signal', 'vhard', [raid('Carry 5 radio parts out over the mountain pass', { found: [{ defs: ['q_radio'], n: 5 }], exitTypes: ['mountain'] })], { crates: [cr.leg], stash: 5 }),
+  S('courier', 'signal', 'The Signal', 'vhard', [raid('Carry 5 radio parts home', { found: [{ defs: ['q_radio'], n: 5 }] })], { crates: [cr.leg], stash: 5 }),
 ];
 
 /** Courier items: where each one is placed while its task is active (area ids, 'any', or 'dungeon:<id>'). */
@@ -581,10 +580,8 @@ export function killMatches(k: KillFact, f: KillFilter): boolean {
 /** Does one raid pass a test? */
 export function passes(t: RaidTest, f: RaidFacts, inv: Inventory, found: ItemStack[]): boolean {
   const ev = f.events ?? [];
-  if (t.exits && !(f.exit && t.exits.includes(f.exit))) return false;
-  if (t.exitTypes && !(f.exitType && t.exitTypes.includes(f.exitType))) return false;
   if (t.maxTime !== undefined && !(f.time !== undefined && !f.dg && f.time <= t.maxTime)) return false;
-  if (t.lastSecs !== undefined && !(f.left !== undefined && !f.dg && f.left <= t.lastSecs)) return false;
+  if (t.minTime !== undefined && !(f.time !== undefined && f.time >= t.minTime)) return false;
   if (t.maxHp !== undefined && !(f.hp !== undefined && f.hp <= t.maxHp)) return false;
   if (t.noDamage && f.damage !== 0) return false;
   if (t.maxDamage !== undefined && !(f.damage !== undefined && f.damage <= t.maxDamage)) return false;

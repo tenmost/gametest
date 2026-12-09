@@ -391,6 +391,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // A host whose friends are still in the raid keeps it running in the background (bgHost, no rendering).
   let phase: 'lobby' | 'loading' | 'play' | 'ending' = 'lobby';
   let bgHost: HostSession | null = null;
+  /** v1.221.0: the main raid waits here while this player is in a dungeon (they come back out at its entrance). */
+  let parked: { session: Session; dg: string } | null = null;
   let gen = 0;
   const loading = new RaidLoading();
   const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -407,7 +409,22 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   };
 
   /** Throw the finished (or failed) raid away completely. Keeps shared caches (textures, sounds, engine). */
+  /** The raid is over while the main raid was parked (died / lost in a dungeon): let the main raid go too. */
+  const dropParked = () => {
+    if (!parked) return;
+    const ps = parked.session; parked = null;
+    if (ps instanceof HostSession && ps.guestsInRaid() > 0) { bgHost?.dispose(); bgHost = ps; lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000); }
+    else ps.dispose();
+  };
+  /** Tick the parked main raid (online: the host keeps simulating for friends; a guest keeps its link alive). */
+  const tickParked = (dt: number) => {
+    const ps = parked?.session;
+    if (!ps || ps instanceof LocalSession) return; // offline: the district simply waits for you
+    ps.update(dt, () => input.buildCmd(), () => {});
+    ps.drainEvents();
+  };
   const teardown = () => {
+    dropParked();
     partyChat.enable(false); room.onChat = null;
     spect = null; spectBar.show(false); clearResume();
     if (session instanceof HostSession && session.guestsInRaid() > 0) {
@@ -475,7 +492,13 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (document.pointerLockElement) document.exitPointerLock();
     loading.showDungeon(d.name, d.tagline, d.pic, d.diff, DIFF_COL[d.diff]);
     await frame();
-    teardown(); // the district is gone for this player (sounds, AI, timers, scene, network)
+    // v1.221.0: the district is parked (not thrown away): you come back out at this entrance when the dungeon is done
+    parked = { session: session!, dg: id };
+    spect = null; spectBar.show(false);
+    renderer?.dispose(); renderer = null; session = null; audio = null; dgRun = null;
+    sound.hush();
+    taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    delete (window as any).__game;
     phase = 'loading'; tracker = tr;
     const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
     try {
@@ -603,8 +626,68 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     syncRoom();
   };
 
+  /** v1.221.0: out of a cleared dungeon: back into the parked district, standing at the dungeon's entrance. */
+  const returnToMain = async () => {
+    const dgId = world.map.dungeon!.id, d = DUNGEONS[dgId];
+    phase = 'loading'; km.enabled = false; touch.enabled = false;
+    if (inv.open) inv.toggle(false);
+    touch.releaseAll(); touch.show(false); input.reset();
+    if (document.pointerLockElement) document.exitPointerLock();
+    const tr = tracker;
+    tr?.event(`extract:${dgId}`); // Task #11 etc.: "come back out of the dungeon"
+    if (tr) { tr.facts.hp = Math.round(me.hp); tr.facts.dg = { id: dgId, t: world.elapsed }; }
+    const runP = dgRun ? dgRun.finish() : null; dgRun = null;
+    const kit: Inventory = JSON.parse(JSON.stringify(me.inv)), hp = me.hp, tools = me.tools ? { ...me.tools } : undefined;
+    loading.showDungeon(d?.name ?? 'Dungeon', 'Climbing back out…', d?.pic, d?.diff ?? '', DIFF_COL[d?.diff ?? ''] ?? '#f0a030');
+    await frame();
+    session?.dispose(); renderer?.dispose(); renderer = null; audio = null; sound.hush();
+    taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    const main = parked!; parked = null;
+    session = main.session; tracker = tr;
+    const my = ++gen;
+    const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
+    if (!session.returnFromDungeon(dgId, kit, hp, tools)) {
+      // the district is gone (the host left while you were down there): you still get home with your loot
+      world = session.world; me = world.players.get(session.localId)!;
+      me.inv = kit; me.status = 'extracted'; me.extractedAt = d?.name ?? 'Dungeon'; me.endedAt = world.elapsed;
+      finishRaid();
+      const receipt = pendingResult;
+      teardown(); loading.hide(); lobby.open('play'); lobby.show('The district raid ended while you were in the dungeon — you made it home with your loot.');
+      if (receipt) results.show(receipt);
+      return;
+    }
+    try {
+      await prepareWorld(step);
+      raidOver = false; killer = null; trackT = 0;
+      partyChat.enable(isOnline());
+      (window as any).__game = { world, session, input, me, profiles, renderer };
+      await step(1, 'Ready');
+      await loading.minTime(1500);
+      if (my !== gen) return;
+      await loading.ready();
+      if (my !== gen) return;
+      loading.hide();
+      phase = 'play';
+      begin(); touch.show(isTouch());
+      hud.message('Back outside — with everything you found', 4);
+      if (runP) runP.then((r) => {
+        if (!r?.ok || !r.ms || phase !== 'play') return;
+        const t = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+        hud.message(`⏱ ${d?.short ?? 'Dungeon'} time ${t(r.ms)}${r.prevBest && r.prevBest < r.ms ? ` (best ${t(r.prevBest)})` : ' — new best!'}${r.weekRank ? ` · #${r.weekRank} this week` : ''}`, 5);
+      }).catch(() => {});
+    } catch (err) {
+      if (my !== gen) return;
+      if (me && me.status === 'alive') { me.inv = kit; session?.leaveToCamp(); me.status = 'extracted'; me.extractedAt = 'Camp'; }
+      if (session && me) finishRaid();
+      teardown(); loading.hide();
+      lobby.show('The district could not load again. You are back at camp with your loot.');
+      console.error(err);
+    }
+  };
+
   /** The raid is over for this player: stop it and go back to the lobby (with the results card on top). */
   const endRaid = async (outcome: string) => {
+    if (outcome === 'extracted' && world.map.dungeon && parked) { returnToMain(); return; } // v1.221.0
     phase = 'ending';
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
@@ -661,12 +744,23 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   start.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#leaveRaid')) return; begin(); });
   document.getElementById('leaveRaid')!.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (session && me.status === 'alive') { start.style.display = 'none'; playing = true; session.forfeit(); }
+    if (session && me.status === 'alive' && confirm(tr('Give up? You lose everything you carry.'))) { start.style.display = 'none'; playing = true; session.forfeit(); }
+  });
+  // v1.221.0: no exits any more — back to camp with your gear whenever you are out of a fight
+  const campWhy = document.getElementById('campWhy')!;
+  document.getElementById('campRaid')!.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!session || me.status !== 'alive') return;
+    const why = session.leaveToCamp();
+    campWhy.textContent = why ? tr(why) : '';
+    if (!why) { start.style.display = 'none'; playing = true; }
   });
   const pause = () => {
     if (raidOver) return;
     playing = false; input.reset();
     start.querySelector('h1')!.textContent = 'Paused';
+    campWhy.textContent = '';
+    (document.getElementById('campRaid') as HTMLElement).style.display = world?.map.dungeon ? 'none' : '';
     start.style.display = 'flex';
   };
   km.onLockLost = pause;
@@ -771,6 +865,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (document.visibilityState !== 'hidden') return;
       if (phase === 'play' && session instanceof HostSession) session.update(dt, () => input.buildCmd(), () => input.consumed());
       else if (bgHost) tickBg(dt);
+      if (parked) tickParked(dt);
     };
   } catch { /* no workers: the raid pauses while the host's tab is hidden */ }
   document.addEventListener('visibilitychange', () => {
@@ -858,7 +953,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   engine.runRenderLoop(() => {
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-    if (bgHost) tickBg(dt); // the host's old raid for friends (also while the host is in a dungeon)
+    if (bgHost) tickBg(dt); // the host's old raid for friends
+    if (parked) tickParked(dt); // v1.221.0: the district waits (online: keeps running) while you are in a dungeon
     sound.lobbyMusic(started && !afk && phase === 'lobby' && !document.getElementById('intro')); // v1.166.0: lobby music, fades out when a raid starts
     if (phase === 'lobby' || phase === 'loading') return; // nothing to simulate or draw
     if (!session || !renderer) return;
@@ -939,10 +1035,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'breakableBroken') hud.message(e.count ? `Smashed it open: ${e.count} item${e.count > 1 ? 's' : ''} fell out` : 'Smashed it open: empty', 1.4);
       else if (e.type === 'containerOpened') hud.message(e.count ? `Found ${e.count} item${e.count > 1 ? 's' : ''}` : 'Empty', 1.0);
       else if (e.type === 'spawned' && world.map.dungeon) { /* the dungeon's own message is shown after loading */ }
-      else if (e.type === 'spawned') {
-        const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
-        hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
-      }
+      else if (e.type === 'spawned') hud.message('Gather materials, build a base, survive. Pause (Esc) → Back to camp keeps your gear', 5);
       else if (e.type === 'purge') hud.message(`🌙 RAIDERS ARE COMING! ${e.count} of them, from all sides — defend your base!`, 5);
       else if (e.type === 'buildHit' && !e.fix && world.ai.byId(e.by) && performance.now() - baseWarn > 8000) { baseWarn = performance.now(); hud.message('⚠️ Enemies are smashing your base!', 2.5); }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
@@ -970,7 +1063,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (raidOver) continue;
         raidOver = true;
         if (e.outcome === 'dead' && isOnline() && !world.map.dungeon && startSpectate()) continue;
-        hud.message(e.outcome === 'extracted' ? 'Extracted!' : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
+        hud.message(e.outcome === 'extracted' ? (world.map.dungeon ? 'Dungeon done!' : 'Back to camp') : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
         endRaid(e.outcome);
         return; // nothing more of this raid this frame
       }
@@ -1006,7 +1099,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const wIt = world.weaponItem(me);
     hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     hud.setHp(me.hp);
-    hud.setTimer(world.raidTimeLeft);
+    hud.setTimer(world.timed ? world.raidTimeLeft : null);
     const chips: [string, string][] = [];
     if (me.useT >= 0) chips.push(['heal', `Bandaging ${(BANDAGE.duration - me.useT).toFixed(1)}s`]);
     if (me.tangled) chips.push(['tangle', me.cutT >= 0 ? `Cutting free ${(BOLAS.cutTime - me.cutT).toFixed(1)}s` : 'Tangled: slowed']);

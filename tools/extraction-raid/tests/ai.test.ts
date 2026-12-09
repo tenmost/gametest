@@ -1,6 +1,7 @@
 import { buildRaidMap } from '../src/sim/mapData';
 import { World, type PlayerState } from '../src/sim/World';
-import { SIM_DT } from '../src/sim/config';
+import { SIM_DT, RAID as RAID_X } from '../src/sim/config';
+RAID_X.extracts = true; // these tests cover the old exits (off in the game since v1.221.0)
 import { applyArmor, protectionOf } from '../src/sim/armor';
 import { rollItem } from '../src/sim/itemGen';
 import { makeRng } from '../src/sim/rng';

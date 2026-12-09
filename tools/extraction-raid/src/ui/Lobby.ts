@@ -239,8 +239,8 @@ export class Lobby {
             ${noWeapon ? info('🪓', `No weapon: you get a free ${ITEMS[ECONOMY.freeMelee].name.toLowerCase()} for this raid.`, 'good') : ''}
           </ul>
           <details class="lb-rules"><summary>ⓘ Raid rules</summary><ul class="lb-info">
-            ${info('⏱', `${Math.round(RAID.duration / 60)} min raid · spawn north or south, extract on the opposite side.`)}
-            ${info('🚪', `Exits open after ${Math.round(st.opensAt / 60)} min (${st.countdown} s) · the tunnel exit opens at once with an extraction key (${bu.countdown} s).`)}
+            ${info('⏱', 'No time limit · build, loot and survive as long as you like.')}
+            ${info('⛺', 'Back to camp (pause menu) keeps your gear — only out of a fight.')}
             ${info('⚠', 'Everything you carry in is lost if you die.', 'warn')}
           </ul></details>
         </div>
@@ -404,7 +404,7 @@ export class Lobby {
     if (L) {
       const ago = Math.max(0, Date.now() - L.at), m = Math.round(ago / 60000), when = m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
       const ok = L.outcome === 'extracted', t = `${Math.floor(L.time / 60)}:${String(L.time % 60).padStart(2, '0')}`;
-      out.push(`<div class="cn-last ${ok ? 'ok' : 'bad'}"><b>${ok ? '✅ Extracted' : L.outcome === 'dead' ? '💀 Died' : '❓ Missing'}</b><small>Last raid · ${when} · ${t}${ok ? ` · brought back ${L.kept} item${L.kept === 1 ? '' : 's'}` : L.lost ? ` · lost ${L.lost} item${L.lost === 1 ? '' : 's'}` : ''}</small></div>`);
+      out.push(`<div class="cn-last ${ok ? 'ok' : 'bad'}"><b>${ok ? '✅ Back at camp' : L.outcome === 'dead' ? '💀 Died' : '❓ Missing'}</b><small>Last raid · ${when} · ${t}${ok ? ` · brought back ${L.kept} item${L.kept === 1 ? '' : 's'}` : L.lost ? ` · lost ${L.lost} item${L.lost === 1 ? '' : 's'}` : ''}</small></div>`);
     }
     return out.length ? `<div class="cn-col">${out.join('')}</div>` : '';
   }
@@ -418,7 +418,7 @@ export class Lobby {
     const t = activeTask(p.tasks);
     if (!t) return info('📜', 'Every story task is complete. More story is coming.', 'good');
     const done = t.objectives.filter((o) => progressOf(p.tasks, t, o) >= objTarget(o)).length;
-    return info('📜', `Task: ${esc(t.title)} (${done}/${t.objectives.length}) · progress counts when you extract.`);
+    return info('📜', `Task: ${esc(t.title)} (${done}/${t.objectives.length}) · progress counts when you get back to camp.`);
   }
 
   private renderTasks(p: Profile) {
@@ -450,7 +450,7 @@ export class Lobby {
         <h3>${esc(cur.title)}</h3><p class="tk-story">${esc(cur.story || L.blurb)}</p>
         <div class="tk-rh">To do</div><ul class="tk-obj">${objs(cur)}</ul>
         <div class="tk-rh">Reward</div>${chips(cur)}
-        <p class="tk-rule">${cur.objectives.every((o) => o.kind === 'live') ? 'Building steps count the moment you finish them.' : 'Progress only counts when you <b>extract alive</b>.'}${ECON.noStash ? ' Rewards are given out by themselves.' : ''}${cur.line === 'courier' ? ' Task items only appear in raids while this task is active.' : ''}</p>
+        <p class="tk-rule">${cur.objectives.every((o) => o.kind === 'live') ? 'Building steps count the moment you finish them.' : 'Progress only counts when you <b>get back to camp alive</b>.'}${ECON.noStash ? ' Rewards are given out by themselves.' : ''}${cur.line === 'courier' ? ' Task items only appear in raids while this task is active.' : ''}</p>
       </article>`
       : line === 'story' ? '<article class="tk-paper"><div class="tk-ch">Story complete</div><h3>The truth is out there</h3><p class="tk-story">You have finished every story task so far. Classified documents, alien research and more hidden dungeons are coming.</p></article>'
       : `<article class="tk-paper"><div class="tk-ch">${esc(L.title)}</div><h3>Line complete!</h3><p class="tk-story">You have finished every ${esc(L.title)} task. More are coming.</p></article>`;
@@ -490,7 +490,7 @@ export class Lobby {
     const s = p.stats, rate = s.raids ? Math.round((s.extracted / s.raids) * 100) : 0;
     const tile = (ic: string, v: string, l: string, c: string) => `<div class="card lb-stat" style="--tc:${c}"><i>${ic}</i><div><b>${v}</b><span>${l}</span></div></div>`;
     return `<section class="lb-stats">
-      ${tile('🗺', String(s.raids), 'Raids', '#4fb0ff')}${tile('🏁', String(s.extracted), 'Extracted', '#5fd35a')}${tile('💀', String(s.died), 'Killed', '#ff6b5a')}${tile('❓', String(s.mia), 'Missing / left', '#ffb43a')}
+      ${tile('🗺', String(s.raids), 'Raids', '#4fb0ff')}${tile('🏁', String(s.extracted), 'Made it home', '#5fd35a')}${tile('💀', String(s.died), 'Killed', '#ff6b5a')}${tile('❓', String(s.mia), 'Missing / left', '#ffb43a')}
       ${tile('❤', `${rate}%`, 'Survival rate', '#ff7aa8')}
     </section>`;
   }

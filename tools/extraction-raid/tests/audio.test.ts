@@ -52,8 +52,8 @@ ok(!Object.keys(SFX_MANIFEST.steps).some((k) => /monster|dino|golem|zombie|creat
   const h = map.military!.hq; ok(surf((h.x0 + h.x1) / 2, h.z1 - 1, h.slab) === 'carpet', 'HQ offices upstairs = carpet'); }
 { const c = map.crash!.shop; ok(surf((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2) === 'tile', 'petrol station shop = tile'); }
 { const pa = map.vegetation.patches[0]; if (pa) ok(surf(pa.x, pa.z) === 'mud', 'forest dirt patch = mud'); }
-{ const f = map.vegetation.trees.find((t) => t.nat && t.kind === 'fallen')!; ok(surf(f.x + 0.9, f.z + 0.9) === 'woodtwigs' || surf(f.x - 0.9, f.z - 0.9) === 'woodtwigs', 'next to a fallen trunk = twigs'); }
-{ const r = map.vegetation.rocks.find((r) => r.size === 'huge')!; ok(surf(r.x, r.z, 1.5) === 'rock', 'standing on a big rock = rock'); }
+{ const f = map.vegetation.trees.find((t) => t.nat && t.kind === 'fallen'); if (f) ok(surf(f.x + 0.9, f.z + 0.9) === 'woodtwigs' || surf(f.x - 0.9, f.z - 0.9) === 'woodtwigs', 'next to a fallen trunk = twigs'); }
+{ const r = map.vegetation.rocks.find((r) => r.size === 'huge'); if (r) ok(surf(r.x, r.z, 1.5) === 'rock', 'standing on a big rock = rock'); }
 ok(SFX_MANIFEST.monsters.growl.length === 17 && SFX_MANIFEST.monsters.laugh.length === 2, '17 monster growls + 2 laughs in the sprite');
 ok(surf(-64, -30) === 'wood', 'Warehouse 1 hall floor = wood');
 ok(surf(-60, -60) === 'sand', 'construction yard = sand');

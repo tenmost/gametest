@@ -12,7 +12,7 @@ import { type V3, copy, segBox, v3 } from '../math';
 import { moveBody } from '../physics';
 import { type Rng, makeRng } from '../rng';
 import type { PlayerState, World } from '../World';
-import { BOLAS } from '../config';
+import { BOLAS, RAID } from '../config';
 import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_TUNING, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
@@ -425,7 +425,7 @@ export class EnemySystem {
     for (let i = 0, n = r.int(drops.rolls[0], drops.rolls[1]); i < n; i++) loot.push(rollFromSource(source, r));
     const ammo = ITEMS[wdef].ammo;
     if (ammo) loot.push({ def: ammo, qty: r.int(4, 10) });
-    for (const [def, ch] of type.bonusLoot ?? []) if (r.next() < ch) loot.push(newStack(def));
+    for (const [def, ch] of type.bonusLoot ?? []) if (r.next() < ch && (def !== 'bunker_key' || RAID.extracts)) loot.push(newStack(def)); // v1.221.0: no exits, no keys
     const wornDrop = drops.wornDropChance;
     const yaw = r.next() * Math.PI * 2;
     this.enemies.push({

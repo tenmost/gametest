@@ -22,9 +22,9 @@ const inv = newInventory(10);
 let s = newTaskState();
 ok(activeTasks(s).length === LINES.length, 'every line has an active task at the start');
 // one raid moves several lines at once
-let r = applyRaid(s, facts({ kills: [{ kind: 'scavenger', w: 'axe' }, { kind: 'bandit', w: 'bow' }], exit: 'E', exitType: 'standard' }), inv);
+let r = applyRaid(s, facts({ kills: [{ kind: 'scavenger', w: 'axe' }, { kind: 'bandit', w: 'bow' }], visited: ['petrol', 'garage'] }), inv);
 ok(!r.state.done.includes('h_foundation'), 'story: building tasks only move from live events, not from a raid');
-ok(r.state.done.includes('explore_open_road'), 'explorer: Open Road (exit E) done');
+ok(r.state.done.includes('explore_open_road'), 'explorer: Open Road (petrol station + garage) done');
 ok(r.state.done.includes('melee_axe1'), 'primitive warrior: axe kill done');
 ok(r.state.progress['scav_k5.kills'] === 1 && r.state.progress['bandit_k3.kills'] === 1, 'hunters count their own kind');
 ok(r.state.streak === 1, 'streak 1');

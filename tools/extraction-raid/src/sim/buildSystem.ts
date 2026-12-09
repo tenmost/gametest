@@ -29,7 +29,7 @@ export interface BuildTarget {
 export interface SalvageSpot { id: number; kind: string; x: number; z: number; r: number; left: number }
 const MAT_ITEM = (m: BuildMat) => MATS.find((x) => x.m === m)!.item;
 export const matWord = (m: BuildMat) => (m === 'metal' ? 'metal sheets' : m === 'brick' ? 'bricks' : 'planks');
-export const itemWord = (item: string) => (item === 'metal_sheet' ? 'metal sheets' : item === 'bricks' ? 'bricks' : 'planks');
+export const itemWord = (item: string) => (item === 'metal_sheet' ? 'metal sheets' : item === 'bricks' ? 'bricks' : item === 'scrap' ? 'scrap parts' : 'planks'); // v1.221.0: scrap was called 'planks'
 
 export function rayHit(w: World, e: V3, f: V3, R: number) {
   const d = v3(f.x * R, f.y * R, f.z * R);
