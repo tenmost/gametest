@@ -227,6 +227,22 @@ export const NPC_GUN = {
   gunDrop: { bandit: 0.1, elite: 0.2 } as Record<string, number>,
 };
 
+/**
+ * v1.239.0 (balance sheet step 7): every boss + mini-boss fights smarter.
+ * - goes for whoever hurt it most in the last `topDamager.window` s (not just the last hit);
+ * - weaves side to side while closing in on someone holding a ranged weapon (harder to hit);
+ * - calls the guards of its area on the first sight / hit;
+ * - RAGE under 30 % health: faster, shorter wind-ups and pauses;
+ * - mini-bosses only: a rifle they use ONLY when they can't reach you (up on a roof, behind a fence).
+ */
+export const BOSS_AI = {
+  topDamager: { window: 10, every: 1.5, margin: 1.3 },
+  rage: { below: 0.3, speed: 1.18, cooldown: 0.7, windup: 0.85 },
+  call: { range: 38 },
+  weave: { from: 7, amp: 2.6, freq: 1.5 },
+  rifle: { def: 'akr47', rarity: 'rare' as const, climb: 1.5, cooldown: 2.2 },
+};
+
 export function weaponAttack(type: EnemyType, weapon: ItemStack, kind?: EnemyKind): AttackDef {
   const c = type.combat, d = ITEMS[weapon.def];
   if (d.gun) { // v1.238.0 NPC rifle: short bursts (NPC_GUN)

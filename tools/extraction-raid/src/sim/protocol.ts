@@ -34,6 +34,9 @@ export type SimEvent =
   | { type: 'dryFire'; player: number }
   | { type: 'gunJam'; player: number }
   | { type: 'enemyReload'; enemy: number }
+  | { type: 'bossRage'; enemy: number }
+  | { type: 'bossCall'; enemy: number; n: number }
+  | { type: 'bossFocus'; enemy: number; player: number }
   | { type: 'bulletHit'; owner: number; x: number; y: number; z: number }
   | { type: 'pickup'; player: number; def: string; qty: number }
   | { type: 'containerOpened'; player: number; container: number; count: number }

@@ -13,7 +13,7 @@ import { moveBody } from '../physics';
 import { type Rng, makeRng } from '../rng';
 import type { PlayerState, World } from '../World';
 import { BOLAS, RAID } from '../config';
-import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_SCALE, BOSS_TUNING, NPC_GUN, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
+import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_AI, BOSS_SCALE, BOSS_TUNING, NPC_GUN, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
 import { SEWERS } from '../sewers';
@@ -49,6 +49,8 @@ export interface Enemy {
   scaled?: number;
   /** v1.238.0 rifle gunners: rounds left in the magazine; the first burst of each fight is a warning */
   gunMag?: number; warned?: boolean;
+  /** v1.239.0 boss brains (BOSS_AI): who hurt it (time-stamped), rage, guards called, mini-boss rifle */
+  hurtLog?: { p: number; d: number; t: number }[]; rage?: boolean; called?: boolean; rifle?: AttackDef; tdT?: number;
   /** Per-slot drop chance of the gear in use (overrides wornDrop) — The Foreman's exclusive set. */
   dropChance?: { weapon: number; helmet: number; armor: number };
   /** Attacks this enemy can make: its weapon's attack first, then category specials. */
@@ -383,6 +385,11 @@ export class EnemySystem {
   private armGunners() {
     const r = makeRng((this.w.seed ^ 0x6a2e) >>> 0);
     for (const e of this.enemies) {
+      if (e.kind === 'miniboss' && !e.raider) { // only used when it can't reach you
+        const g = rollItem(BOSS_AI.rifle.def, BOSS_AI.rifle.rarity, r); g.mag = ITEMS[g.def].gun!.mag;
+        e.rifle = { ...weaponAttack(e.type, g, 'miniboss'), id: 'rifle', cooldown: BOSS_AI.rifle.cooldown };
+        continue;
+      }
       if (e.raider || e.post || (e.kind !== 'bandit' && e.kind !== 'elite')) continue;
       const ch = e.kind === 'elite' ? NPC_GUN.arm.elite : e.area === 'military' ? NPC_GUN.arm.militaryBandit : NPC_GUN.arm.bandit;
       if (r.next() >= ch) continue;
@@ -639,6 +646,7 @@ export class EnemySystem {
       for (const p of this.w.players.values()) if (p.status === 'alive') { const d = d2(p.pos, e.pos); if (d < bd) { bd = d; best = p; } }
       if (best) { e.target = best.id; e.lastKnown = copy(best.pos); e.lastSeen = now; e.awareness = 1.2; if (e.state !== 'chase') this.setState(e, 'chase'); }
     }
+    if ((e.kind === 'boss' || e.kind === 'miniboss') && e.state !== 'dead') this.bossBrain(e, now);
     const target = e.target !== null ? this.w.players.get(e.target) : undefined;
     if (target && target.status !== 'alive') { e.target = null; this.setState(e, 'return'); }
 
@@ -772,12 +780,53 @@ export class EnemySystem {
       if (a.kind === 'ranged' && !this.lineOfFire(e, t)) { blocked = true; return false; }
       return true;
     });
+    if (e.rifle && e.seesTarget && (e.cds.rifle ?? -99) <= now && dist <= e.rifle.range && !this.canReach(e, t) && this.lineOfFire(e, t)) options.push(e.rifle);
     if (blocked) this.requestReposition(e);
     if (!options.length) return;
     let x = this.rng.next() * options.reduce((s, a) => s + a.weight, 0);
     const def = options.find((a) => (x -= a.weight) <= 0) ?? options[0];
-    e.attack = { def, phase: 'windup', t: 0, aim: copy(t.pos), dir: v3(), hitDone: false, shotsLeft: def.projectiles ?? 1, shotT: 0 };
-    this.w.pushEvent({ type: 'enemyWindup', enemy: e.id, attack: def.id, windup: def.windup });
+    e.attack = { def: e.rage ? { ...def, windup: def.windup * BOSS_AI.rage.windup } : def, phase: 'windup', t: 0, aim: copy(t.pos), dir: v3(), hitDone: false, shotsLeft: def.projectiles ?? 1, shotT: 0 };
+    this.w.pushEvent({ type: 'enemyWindup', enemy: e.id, attack: def.id, windup: e.attack.def.windup });
+  }
+  /** v1.239.0: can this boss walk up to the target? (not on a roof, not behind a fence or wall, inside its area) */
+  private canReach(e: Enemy, t: PlayerState) {
+    if (t.pos.y - e.pos.y > BOSS_AI.rifle.climb) return false;
+    if (!this.leashOk(e, t.pos)) return false;
+    const c = this.nav.nearestWalkable(t.pos.x, t.pos.z, 1.2);
+    return !!c && this.nav.connected(e.pos, c);
+  }
+  /** v1.239.0 boss brains, every think: chase the top damager, call the guards. */
+  private bossBrain(e: Enemy, now: number) {
+    if (e.raider) return;
+    if (e.hurtLog?.length) {
+      e.hurtLog = e.hurtLog.filter((h) => now - h.t < BOSS_AI.topDamager.window);
+      if (now >= (e.tdT ?? 0) && e.state === 'chase') {
+        e.tdT = now + BOSS_AI.topDamager.every;
+        const sum = new Map<number, number>();
+        for (const h of e.hurtLog) sum.set(h.p, (sum.get(h.p) ?? 0) + h.d);
+        let top = -1, td = 0;
+        for (const [p, d] of sum) { const pl = this.w.players.get(p); if (pl && pl.status === 'alive' && this.leashOk(e, pl.pos) && d > td) { td = d; top = p; } }
+        const cur = e.target !== null ? sum.get(e.target) ?? 0 : 0;
+        if (top >= 0 && top !== e.target && td > cur * BOSS_AI.topDamager.margin) {
+          const pl = this.w.players.get(top)!;
+          e.target = top; e.lastKnown = copy(pl.pos); e.lastSeen = now;
+          this.w.pushEvent({ type: 'bossFocus', enemy: e.id, player: top });
+        }
+      }
+    }
+    if (!e.called && e.state === 'chase' && e.target !== null) {
+      e.called = true;
+      const t = this.w.players.get(e.target);
+      let n = 0;
+      if (t) for (const g of this.enemies) {
+        if (g === e || g.state === 'dead' || g.raider || g.kind === 'boss' || g.kind === 'miniboss') continue;
+        if (d2(g.pos, e.pos) > BOSS_AI.call.range || (e.area && g.area !== e.area && d2(g.pos, e.pos) > 18)) continue;
+        g.target = t.id; g.awareness = 1.2; g.lastKnown = copy(t.pos); g.lastSeen = now;
+        if (g.state !== 'chase' && g.state !== 'retreat') this.setState(g, 'chase');
+        n++;
+      }
+      if (n) this.w.pushEvent({ type: 'bossCall', enemy: e.id, n });
+    }
   }
 
   // ------------------------------------------------------------------ movement + attacks (every tick when active)
@@ -827,6 +876,18 @@ export class EnemySystem {
           else if (dist < pref[0]) goal = this.backOff(e, target.pos);
           else { goal = null; if (e.type.combat.strafe > 0) { this.strafe(e, target, dt); e.yaw = this.turn(e.yaw, angleTo(e.pos, target.pos), dt * 6); return; } }
         } else goal = e.seesTarget ? target.pos : e.lastKnown;
+        // v1.239.0: a mini-boss that can't reach you (roof, fence) stops where it can shoot you with its rifle
+        if (e.rifle && !this.canReach(e, target) && d2(e.pos, target.pos) < e.rifle.range + 6) {
+          if (this.lineOfFire(e, target)) { e.vel = v3(); e.firingSpot = null; e.yaw = this.turn(e.yaw, angleTo(e.pos, target.pos), dt * 6); return; }
+          if (!e.firingSpot || d2(e.pos, e.firingSpot) < 0.8 || !this.lineOfFire(e, target, e.firingSpot)) e.firingSpot = this.findFiringSpot(e, target);
+          if (e.firingSpot) goal = e.firingSpot;
+        }
+        // v1.239.0: a boss closing in on someone with a ranged weapon weaves side to side
+        if (goal && !pref && (e.kind === 'boss' || e.kind === 'miniboss') && !e.raider && e.seesTarget && dist > BOSS_AI.weave.from && this.w.activeWeapon(target) !== 'axe' && this.w.activeWeapon(target) !== null) {
+          const a = angleTo(e.pos, target.pos) + Math.PI / 2, o = Math.sin(now * BOSS_AI.weave.freq + e.id) * BOSS_AI.weave.amp;
+          const wv = { x: target.pos.x + Math.sin(a) * o, y: target.pos.y, z: target.pos.z + Math.cos(a) * o };
+          if (this.nav.walkableAt(wv.x, wv.z) && this.nav.lineWalkable(e.pos, wv)) goal = wv;
+        }
         run = true;
         if (goal && !this.leashOk(e, goal)) goal = this.clampToTerritory(e, goal);
         // v1.214.0: walled in behind something a player built → smash through it
@@ -864,7 +925,7 @@ export class EnemySystem {
         break;
       }
     }
-    if (goal) this.moveTo(e, goal, run ? e.type.run : e.type.walk, dt);
+    if (goal) this.moveTo(e, goal, (run ? e.type.run : e.type.walk) * (e.rage ? BOSS_AI.rage.speed : 1), dt);
     else e.vel = v3();
     if (face) e.yaw = this.turn(e.yaw, angleTo(e.pos, face), dt * 6);
   }
@@ -1049,7 +1110,7 @@ export class EnemySystem {
   private endAttack(e: Enemy) {
     if (e.attack) {
       const d = e.attack.def, extra = d.gun ? this.rng.next() * (NPC_GUN.cooldown[1] - NPC_GUN.cooldown[0]) : 0;
-      e.cds[d.id] = Math.max(e.cds[d.id] ?? -99, this.w.elapsed + d.cooldown + extra);
+      e.cds[d.id] = Math.max(e.cds[d.id] ?? -99, this.w.elapsed + (d.cooldown + extra) * (e.rage ? BOSS_AI.rage.cooldown : 1));
     }
     e.attack = null;
   }
@@ -1150,9 +1211,12 @@ export class EnemySystem {
     const now = this.w.elapsed;
     e.lastHurt = now;
     if (e.hp === 0) { this.kill(e, attacker?.id); return { dealt: ar.damage, absorbed: ar.absorbed, killed: true }; }
+    const big = (e.kind === 'boss' || e.kind === 'miniboss') && !e.raider;
+    if (big && attacker) (e.hurtLog ??= []).push({ p: attacker.id, d: ar.damage, t: now });
+    if (big && !e.rage && e.hp < e.maxHp * BOSS_AI.rage.below) { e.rage = true; this.w.pushEvent({ type: 'bossRage', enemy: e.id }); }
     if (attacker) {
       e.awareness = 1.2;
-      e.target = attacker.id;
+      if (!big || e.target === null || e.state !== 'chase') e.target = attacker.id; // bosses keep their top damager (bossBrain)
       this.raiseAlarm(attacker.id); // dungeon: one hit and everyone comes
       const sees = this.canSee(e, attacker);
       e.lastKnown = sees ? copy(attacker.pos) : this.fuzz(attacker.pos, 3);

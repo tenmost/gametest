@@ -1,6 +1,14 @@
 {
-  "current": "1.238.1",
+  "current": "1.239.0",
   "releases": [
+    {
+      "v": "1.239.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: smarter bosses",
+      "new": ["Bosses now go after whoever hurts them the most — not just the last one who hit them.", "A boss calls its guards the moment the fight starts.", "Under 30 % health a boss gets ENRAGED: faster, with shorter pauses between attacks.", "Bosses weave side to side while running at someone with a gun.", "Mini-bosses carry a rifle they only use when they can't reach you — hiding on a roof or behind a fence doesn't work any more."],
+      "fixed": []
+    },
     {
       "v": "1.238.1",
       "game": "cherry-chase",

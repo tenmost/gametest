@@ -1433,6 +1433,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'bulletHit') { if (Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 80) renderer!.fx.bullet(e.x, e.y, e.z); }
       else if (e.type === 'dryFire' && e.player === session!.localId) hud.message('Out of rounds', 1);
       else if (e.type === 'gunJam' && e.player === session!.localId) hud.message('Jammed! Repair your gun at a workbench', 1.6);
+      else if (e.type === 'bossRage' || e.type === 'bossCall' || e.type === 'bossFocus') {
+        const en = session!.world.ai.enemies.find((x) => x.id === e.enemy), me = session!.world.players.get(session!.localId);
+        if (en && me && Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z) < 60) {
+          if (e.type === 'bossRage') hud.message(`${en.name} is ENRAGED!`, 2);
+          else if (e.type === 'bossCall') hud.message(`${en.name} calls the guards!`, 2);
+          else if (e.player === session!.localId) hud.message(`${en.name} is coming for YOU!`, 1.8);
+        }
+      }
       else if (e.type === 'gunReload' && e.player === session!.localId && !e.done) hud.message('Reloading…', 1);
       else if (e.type === 'dropped') hud.message(`Dropped ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
       else if (e.type === 'invFail') hud.message(e.reason, 1.6);
