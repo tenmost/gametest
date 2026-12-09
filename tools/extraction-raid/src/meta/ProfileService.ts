@@ -161,6 +161,11 @@ export class LocalProfileService implements ProfileService {
     return true;
   }
   /** v1.219.0: a 'live' task step done in a raid (building, breaking in) — counts straight away. */
+  /** v1.224.0: task progress counted while playing (autosave / Save & exit / death); finished tasks pay out at once */
+  setTasks(t: import('./tasks').TaskState) {
+    if (JSON.stringify(t) === JSON.stringify(this.p.tasks)) return;
+    this.persist(autoClaim({ ...this.p, tasks: t }), true);
+  }
   live(event: string, n = 1) {
     const r = applyLive(this.p.tasks ?? newTaskState(), event, n);
     if (r.news.lines.length) this.persist({ ...this.p, tasks: r.state }, true);

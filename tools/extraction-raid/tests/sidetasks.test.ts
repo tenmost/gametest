@@ -1,7 +1,7 @@
 import { ECON } from '../src/meta/economy'; ECON.noStash = false; // the old stash path (v1.220.0 switched it off in the game)
 // v1.196.0: task lines, side objectives, streaks, courier items, loot mix, repair kits.
 import { claimTask, lobbyAction, newProfile, settleRaid, startRaid, type Profile } from '../src/meta/economy';
-import { LINES, SIDE, TASKS, QUEST_ITEMS, activeIn, activeTasks, applyRaid, applyLobby, failRaid, killMatches, levelInfo, newTaskState, questSpawns, type RaidFacts } from '../src/meta/tasks';
+import { applyProgress, newSent, LINES, SIDE, TASKS, QUEST_ITEMS, activeIn, activeTasks, applyRaid, applyLobby, failRaid, killMatches, levelInfo, newTaskState, questSpawns, type RaidFacts } from '../src/meta/tasks';
 import { World } from '../src/sim/World';
 import { buildRaidMap } from '../src/sim/mapData';
 import { ITEMS, newStack, type ItemStack } from '../src/sim/items';
@@ -32,8 +32,9 @@ s = r.state;
 // streak: lost raid resets
 s = failRaid(s); ok(s.streak === 0, 'dying resets the streak');
 s.done.push('survive_patched');
-for (let i = 0; i < 3; i++) s = applyRaid(s, facts(), inv).state;
-ok(s.done.includes('survive_streak3'), '3 raids in a row → Lucky Streak');
+s.progress['survive_breathing.min'] = 30; s.done.push('survive_breathing');
+ok(!applyProgress(s, facts({ time: 2000 }), inv, newSent()).state.done.includes('survive_streak3'), '33 min alive: not yet Lucky Streak');
+ok(applyProgress(s, facts({ time: 2700 }), inv, newSent()).state.done.includes('survive_streak3'), '45 min alive in one go → Lucky Streak');
 // one-raid kills keep the best raid
 let q = newTaskState(); q.done.push('scav_k5'); q.progress['scav_k5.kills'] = 5;
 q = applyRaid(q, facts({ kills: Array(3).fill({ kind: 'scavenger' }) }), inv).state;
@@ -49,8 +50,21 @@ ok(!killMatches({ kind: 'miniboss', tag: 'mechanic' }, { kinds: ['bandit', 'scav
 ok(killMatches({ kind: 'elite', w: 'bow', dist: 44 }, { weapons: ['bow', 'shooter'], minDist: 40 }) && !killMatches({ kind: 'elite', w: 'bow', dist: 30 }, { minDist: 40 }), 'long shot needs 40 m');
 // no-damage needs a known zero
 let u = newTaskState(); for (const id of ['survive_breathing', 'survive_patched', 'survive_streak3']) u.done.push(id);
-ok(!applyRaid(u, facts({ damage: 3 }), inv).state.done.includes('survive_untouched'), 'damage taken: not Untouched');
-ok(applyRaid(u, facts({ damage: 0 }), inv).state.done.includes('survive_untouched'), 'no damage: Untouched');
+ok(!applyProgress(u, facts({ damage: 3, hurtAt: 100, time: 650 }), inv, newSent()).state.done.includes('survive_untouched'), 'hit at 100 s, now 650 s: not Untouched');
+ok(applyProgress(u, facts({ damage: 3, hurtAt: 100, time: 710 }), inv, newSent()).state.done.includes('survive_untouched'), '10 min since the last hit: Untouched');
+ok(applyProgress(u, facts({ damage: 0, time: 600 }), inv, newSent()).state.done.includes('survive_untouched'), '10 min with no damage: Untouched');
+// v1.224.0 live progress: counting the same life twice never counts twice
+{
+  let L = newTaskState(); let sent = newSent();
+  const f1 = facts({ kills: [{ kind: 'scavenger', t: 5 }, { kind: 'scavenger', t: 6 }], time: 10 });
+  let a = applyProgress(L, f1, inv, sent); L = a.state; sent = a.sent;
+  const c1 = L.progress['scav_k5.kills'];
+  a = applyProgress(L, f1, inv, sent); L = a.state; sent = a.sent;
+  ok(c1 === 2 && L.progress['scav_k5.kills'] === 2, 'the same kills counted at two autosaves: still 2');
+  f1.kills.push({ kind: 'scavenger', t: 12 }); f1.time = 20;
+  a = applyProgress(L, f1, inv, sent); L = a.state;
+  ok(L.progress['scav_k5.kills'] === 3, 'a new kill after the save: 3');
+}
 // lobby: scrapping counts
 let c = newTaskState(); for (const id of ['collect_helm5', 'collect_armor5', 'collect_weap5']) c.done.push(id);
 c = applyLobby(c, 'scrap', 12); ok(c.progress['collect_scrap20.scrap'] === 12, 'scrapping counts for Scrap Dealer');

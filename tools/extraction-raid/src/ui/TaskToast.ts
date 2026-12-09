@@ -28,7 +28,7 @@ export class TaskToast {
     const m = this.queue.shift();
     if (!m) return;
     const esc = m.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
-    this.el.innerHTML = `<i>📜</i><div><b>Task progress</b>${esc}<small>Get back to camp to confirm</small></div>`;
+    this.el.innerHTML = `<i>📜</i><div><b>Task progress</b>${esc}<small>Saved by itself every 20 s</small></div>`;
     this.el.classList.add('show');
     this.t = 3.2;
   }

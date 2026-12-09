@@ -51,7 +51,7 @@ live('built:wall', 2); live('built:doorway'); live('built:door');
 ok(!p.tasks.done.includes('h_walls'), '2 of 3 walls: not done');
 live('built:wall'); ok(p.tasks.done.includes('h_walls'), 'third wall → Four Walls done'); p = claim(p, 'h_walls');
 live('built:bench'); live('built:matbox'); p = claim(p, 'h_bench');
-live('built:bed'); ok(!p.tasks.done.includes('h_bed'), 'the mat alone is not enough — extract too');
+live('built:bed'); ok(p.tasks.done.includes('h_bed'), 'v1.224.0: the mat alone finishes Somewhere to Sleep (no camp to get back to)');
 r = raid(p, 'extracted'); p = r.profile; ok(p.tasks.done.includes('h_bed'), 'extracted → Somewhere to Sleep done'); p = claim(p, 'h_bed');
 live('open:petrol'); r = raid(p, 'extracted', { kills: [{ kind: 'miniboss', tag: 'scrapking' }] }); p = r.profile;
 ok(p.tasks.done.includes('h_breakin'), 'Break In: barricade + Scrap King + extract');
@@ -180,7 +180,7 @@ ok(p.stash.some((x) => x?.def === 'backpack_hiking'), 'Somewhere to Sleep gives 
   ok(levelInfo(q.tasks).level >= 12 && !levelInfo(q.tasks).max, '11 story tasks done: level 12 or more');
   // ---- Task #12 Heavy Metal: pieces over several factory raids, any rarity, finish last
   const t12 = TASKS.find((t) => t.id === 'c2_heavy_metal')!;
-  ok(TASKS.indexOf(t12) === 18 && t12.chapter === 3 && t12.objectives.length === 7 && t12.objectives[6].kind === 'finish', 'Task #12 Heavy Metal: 12th task, 7 objectives, extract last');
+  ok(TASKS.indexOf(t12) === 18 && t12.chapter === 3 && t12.objectives.length === 6 && !t12.objectives.some((o) => o.kind === 'finish'), 'Task #12 Heavy Metal: 12th task, 6 objectives, no extract step');
   const fac = { events: ['clue:factory', 'enter:factory', 'extract:factory'], kills: [{ kind: 'miniboss', tag: 'foreman' }] };
   q = raid(q, 'dead', fac, [rollItem('factory_hammer', 'epic')]).profile;
   ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_heavy_metal')), 'dying with the hammer: no progress');
@@ -193,7 +193,7 @@ ok(p.stash.some((x) => x?.def === 'backpack_hiking'), 'Somewhere to Sleep gives 
   q = raid(q, 'extracted', fac, [rollItem('foreman_armor', 'uncommon')]).profile;
   ok(P('armor') && !P('helmet') && !q.tasks.done.includes('c2_heavy_metal'), 'raid 2: armour (any rarity) counts, still waiting for the helmet');
   q = raid(q, 'extracted', fac, [rollItem('foreman_helmet', 'legendary')]).profile;
-  ok(q.tasks.done.includes('c2_heavy_metal') && P('extract'), 'raid 3: helmet → set complete, extracted → Task #12 done');
+  ok(q.tasks.done.includes('c2_heavy_metal'), 'raid 3: helmet → set complete → Task #12 done');
   const sb3 = q.stash.length; q = claim(q, 'c2_heavy_metal');
   ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   ok(levelInfo(q.tasks).level >= 13 && activeTask(q.tasks)?.id === 'c2_sewer_clue', '12 tasks: level 13, Task #13 Sewer Clue unlocks');
@@ -213,7 +213,7 @@ ok(p.stash.some((x) => x?.def === 'backpack_hiking'), 'Somewhere to Sleep gives 
   ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   // ---- Task #14 Beneath the Streets: armour + helmet over several sewer raids
   const t14 = TASKS.find((t) => t.id === 'c2_beneath_streets')!;
-  ok(TASKS.indexOf(t14) === 20 && t14.fresh && t14.objectives.length === 6 && t14.objectives[5].kind === 'finish', 'Task #14: 14th task, fresh-only, extract last');
+  ok(TASKS.indexOf(t14) === 20 && t14.fresh && t14.objectives.length === 5 && !t14.objectives.some((o) => o.kind === 'finish'), 'Task #14: 14th task, fresh-only, no extract step');
   const sw = { events: ['clue:sewers', 'enter:sewers', 'extract:sewers'], kills: [{ kind: 'miniboss', tag: 'drainkeeper' }] };
   q = raid(q, 'dead', sw, [rollItem('drain_armor', 'epic'), rollItem('drain_helmet', 'epic')]).profile;
   ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_beneath')), 'dying with the set: nothing');
@@ -223,7 +223,7 @@ ok(p.stash.some((x) => x?.def === 'backpack_hiking'), 'Somewhere to Sleep gives 
   q = raid(q, 'extracted', {}, [rollItem('foreman_armor', 'legendary')]).profile;
   ok(!Q('armor'), "the Foreman's armour does not count");
   q = raid(q, 'extracted', sw, [rollItem('drain_armor', 'uncommon')]).profile;
-  ok(q.tasks.done.includes('c2_beneath_streets') && Q('extract'), 'raid 2: armour → Task #14 done');
+  ok(q.tasks.done.includes('c2_beneath_streets'), 'raid 2: armour → Task #14 done');
   const sb5 = q.stash.length; q = claim(q, 'c2_beneath_streets');
   ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   ok(levelInfo(q.tasks).level >= 15 && activeTask(q.tasks)?.id === 'c2_frozen_secrets', '14 tasks: level 15, Task #15 Frozen Secrets unlocks');
@@ -244,7 +244,7 @@ ok(p.stash.some((x) => x?.def === 'backpack_hiking'), 'Somewhere to Sleep gives 
   ok(q.stash.length === 50 && q.stash.reduce((a, s) => a + (s?.def === 'repair_kit' ? s.qty : 0), 0) > 0, 'reward: repair kits instead of stash slots (stash stays 50)');
   // ---- Task #16 Frozen Warrior: the frost set over several raids
   const t16 = TASKS.find((t) => t.id === 'c2_frozen_warrior')!;
-  ok(TASKS.indexOf(t16) === 22 && t16.fresh && t16.objectives[5].kind === 'finish' && t16.reward.crates?.[0] === 'crate_rare', 'Task #16: 16th task, fresh-only, extract last, Rare crate');
+  ok(TASKS.indexOf(t16) === 22 && t16.fresh && !t16.objectives.some((o) => o.kind === 'finish') && t16.reward.crates?.[0] === 'crate_rare', 'Task #16: 16th task, fresh-only, no extract step, Rare crate');
   const fw = { events: ['clue:freezer', 'enter:freezer', 'extract:freezer'], kills: [{ kind: 'miniboss', tag: 'frost_butcher' }] };
   q = raid(q, 'dead', fw, [rollItem('frost_armor', 'epic'), rollItem('frost_helmet', 'epic')]).profile;
   ok(!Object.keys(q.tasks.progress).some((k) => k.startsWith('c2_frozen_warrior')), 'dying with the frost set: nothing');

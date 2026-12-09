@@ -6,7 +6,7 @@ const ART = 'loading/'; // extraction-raid/loading/*.jpg (panels cut from Dainis
 const PANELS: { img: string; title: string; text: string; icon: string; soon?: boolean }[] = [
   { img: 'loot', title: 'LOOT', icon: '📦', text: 'Search abandoned buildings and containers for valuable weapons, armour and equipment.' },
   { img: 'clues', title: 'FIND CLUES', icon: '🗝️', soon: true, text: 'Discover mysterious documents, keys and hidden dungeon entrances.' },
-  { img: 'extract', title: 'GET HOME', icon: '⛺', text: 'Go back to camp when you are out of a fight: you keep everything you carry.' },
+  { img: 'extract', title: 'SAVE & EXIT', icon: '💾', text: 'Esc → Save & exit when you are out of a fight: next time you carry on right there.' },
   { img: 'alert', title: 'STAY ALERT', icon: '🎯', text: 'Fight hostile enemies, explore carefully and survive dangerous encounters.' },
 ];
 export const MIN_LOADING_MS = 3000;

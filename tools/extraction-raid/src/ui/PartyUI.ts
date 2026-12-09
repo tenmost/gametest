@@ -42,7 +42,7 @@ const css = `
   @media (max-height: 520px) { #partyPanel .pp { max-height: 96vh; } #partyPanel .ph { padding: 8px 12px 4px; } #partyPanel .row { min-height: 46px; } #partyInv { bottom: 8px; padding: 8px 12px; } #partyInv .s { margin-bottom: 6px; } #partyInv button { min-height: 42px; } }`;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const ST: Record<string, [string, string]> = { camp: ['In the camp', ''], search: ['Getting ready', 's'], raid: ['In a raid', 'r'] };
+const ST: Record<string, [string, string]> = { camp: ['In the menu', ''], search: ['Getting ready', 's'], raid: ['In a raid', 'r'] };
 
 export class PartyUI {
   private el: HTMLDivElement;
@@ -141,7 +141,7 @@ export class PartyUI {
       + `<h3>Your party</h3>${memRows}` + inv + joinBox
       + `<h3>Friends online (${players.length})</h3>`
       + (!p.connected ? `<div class="empty">Connecting…</div>` : !this.account ? `<div class="empty">Log in to joyjoy.gg to see your friends here. You can still play together with a party code.</div>`
-        : rows || `<div class="empty">None of your joyjoy.gg friends are in the camp right now. Add friends in Settings → Profile, or share your party code.</div>`)
+        : rows || `<div class="empty">None of your joyjoy.gg friends are online right now. Add friends in Settings → Profile, or share your party code.</div>`)
       + (!lead ? `<p class="note">Only the party leader can invite players.</p>` : full ? `<p class="note">Your party is full.</p>` : '')
       + `<p class="note">The leader presses START RAID — everyone in the party goes together. Friendly fire is off: you can't hurt each other.</p></div></div>`;
     const ip = this.el.querySelector('#ppCode') as HTMLInputElement | null;

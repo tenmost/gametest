@@ -58,7 +58,7 @@ export class StartScreen {
       <div class="st-box"><h1><img class="st-logo" src="logo.webp?v=3" alt="Fallscar"></h1><p class="st-sub">Loot · Fight · Get out alive</p>
         <div class="st-bar"><div class="st-fill"></div></div><div class="st-msg">Starting…</div>
         <button class="st-go" type="button">▶ TAP TO PLAY</button>
-        <div class="st-hint">Sound on — the camp music starts when you tap</div></div>`;
+        <div class="st-hint">Sound on — the music starts when you tap</div></div>`;
     document.body.appendChild(el);
     this.el = el;
     this.fill = el.querySelector('.st-fill')!; this.msg = el.querySelector('.st-msg')!;

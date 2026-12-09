@@ -63,7 +63,7 @@ import { StartScreen, loadImage } from './ui/StartScreen';
 import { MainMenu } from './ui/MainMenu';
 import { pausePreview, previewReady } from './render/Preview';
 import { BuildBar } from './ui/BuildBar';
-import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost, costOf, isFurn, FURN, SALVAGE } from './sim/building';
+import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost, costOf, isFurn, FURN, SALVAGE, cellX, cellZ } from './sim/building';
 import { itemWord } from './sim/buildSystem';
 
 declare const BABYLON: any;
@@ -488,7 +488,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (me.perma?.length) kit.perma = [...me.perma]; // permanent unlocks stay with you
     if (me.tools) (kit as any).tools = { ...me.tools }; // v1.219.0 tool wear
     if (profiles.owner) { const qs = questSpawns(profiles.get().tasks).filter((q) => q.where.includes(`dungeon:${id}`)); if (qs.length) kit.quests = qs; } // v1.196.0
-    if (tracker) { tracker.facts.time = world.elapsed; tracker.facts.left = world.raidTimeLeft; }
+    commitTasks();
     const hp = me.hp, tr = tracker;
     tr?.event(`enter:${id}`);
     if (inv.open) inv.toggle(false);
@@ -655,7 +655,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let cur: { id: string; name: string } | null = null;
   /** what the server had when the world was opened (applied once the map is built) */
   let curData: { data: WorldData; me: WorldMe | null } | null = null;
-  let baseSaveT = 0, saving: Promise<void> | null = null, lastSaveErr = '';
+  let homeT = 0, baseSaveT = 0, saving: Promise<void> | null = null, lastSaveErr = '';
   const myEntry = (): WorldMe | null => {
     if (!me || me.status !== 'alive' || !world || world.map.dungeon) return null;
     const inv1: any = JSON.parse(JSON.stringify(me.inv)); delete inv1.quests; delete inv1.perma; delete inv1.at;
@@ -706,9 +706,27 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     for (const it of items) world.dropStackAt(it, me.pos);
     if (items.length) setTimeout(() => hud.message(`🎁 Your task rewards are on the ground next to you (${items.length})`, 6), 2500);
   };
+  /** v1.224.0: count this life's task progress now (no camp / exits: progress is saved while you play) */
+  const commitTasks = () => {
+    if (!tracker || !profiles.owner || !me) return;
+    const before = profiles.get().tasks;
+    tracker.state = before ?? tracker.state;
+    const r = tracker.commit(me.inv);
+    if (JSON.stringify(r.state) === JSON.stringify(before)) return;
+    profiles.setTasks(r.state);
+    tracker.state = profiles.get().tasks ?? r.state;
+    for (const t of r.news.completed) hud.message(`✅ Task complete: ${t}`, 4);
+  };
+  /** died and woke up on the mat: what happened before counts, then a new life starts ("in one life" goals) */
+  const newLife = () => {
+    if (!tracker) return;
+    commitTasks();
+    tracker = new RaidTracker(profiles.get().tasks, [...me.inv.backpack, ...Object.values(me.inv.equip)].filter((x) => x?.uid).map((x) => x!.uid!));
+  };
   /** my place at the moment I pressed Save & exit (the status is 'extracted' after that) */
   let exitEntry: WorldMe | null | undefined;
   const finishRaid = () => {
+    commitTasks();
     // v1.223.0: save the world one last time. Saved & exited = my place + gear stay; died for good / gave up = I start
     // fresh next time (the base stays).
     if (me?.status === 'extracted' && !world?.map.dungeon) saveWorld(exitEntry ?? null);
@@ -716,7 +734,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     exitEntry = undefined;
     // Settle exactly once through the profile service: keeps or loses gear.
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
-    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts, ...(me.tools ? { tools: { ...me.tools } } : {}) });
+    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, ...(me.tools ? { tools: { ...me.tools } } : {}) });
     pendingResult = r.receipt ?? null;
     if (pendingResult) (pendingResult as any).killer = me.status === 'dead' ? killer : null;
     syncRoom();
@@ -776,7 +794,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (me && me.status === 'alive') { me.inv = kit; session?.leaveToCamp(); me.status = 'extracted'; me.extractedAt = 'Camp'; }
       if (session && me) finishRaid();
       teardown(); loading.hide();
-      lobby.show('The district could not load again. You are back at camp with your loot.');
+      lobby.show('The district could not load again. Your world is saved — Continue Game puts you back in.');
       console.error(err);
     }
   };
@@ -795,11 +813,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       f.hp = Math.round(me.hp);
       if (world.map.dungeon) f.dg = { id: world.map.dungeon.id, t: world.elapsed };
       else {
-        f.time = world.elapsed; f.left = world.raidTimeLeft;
         const ex = world.map.extracts.find((x) => x.id === me.extractedAt);
         if (ex) { f.exit = ex.id; f.exitType = ex.type; tracker.event(`exitType:${ex.type}`); }
       }
-      if (hotAt >= 0) f.hot = (world.map.dungeon ? Infinity : world.elapsed - hotAt);
     }
     const dgName = world.map.dungeon ? DUNGEONS[world.map.dungeon.id]?.name ?? 'Dungeon' : '';
     const runP = outcome === 'extracted' && world.map.dungeon && dgRun ? dgRun.finish() : null; // the server stops the clock
@@ -1116,7 +1132,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     afk = true;
     pausePreview(true);
     const d = document.createElement('div'); d.id = 'afk';
-    d.innerHTML = `<div><b>💤 Still there?</b><p>You were away for a while, so the camp is paused.</p><button type="button">▶ I'm back</button></div>`;
+    d.innerHTML = `<div><b>💤 Still there?</b><p>You were away for a while, so the game is paused.</p><button type="button">▶ I'm back</button></div>`;
     const back = (e: Event) => { e.preventDefault(); e.stopPropagation(); afk = false; pausePreview(false); lastInput = performance.now(); d.remove(); };
     d.addEventListener('click', back);
     document.body.appendChild(d);
@@ -1182,13 +1198,13 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       // v1.196.0: what the side tasks look at (damage taken, shots, bandages, bolas)
       if (tracker) {
         const me0 = session!.localId, f = tracker.facts;
-        if (e.type === 'playerHit') f.damage = (f.damage ?? 0) + e.damage;
-        else if (e.type === 'hit' && e.victim === me0 && e.owner !== me0) f.damage = (f.damage ?? 0) + e.damage;
-        else if (e.type === 'hurt') f.damage = (f.damage ?? 0) + e.damage;
+        if (e.type === 'playerHit') tracker.hurt(e.damage);
+        else if (e.type === 'hit' && e.victim === me0 && e.owner !== me0) tracker.hurt(e.damage);
+        else if (e.type === 'hurt') tracker.hurt(e.damage);
         else if (e.type === 'healed') tracker.count('bandages');
         else if (e.type === 'tangled') f.tangled = true;
         else if (e.type === 'enemyTangled' && e.by === me0) tracker.count('tangles');
-        else if (e.type === 'arrowFired' && e.owner === me0) f.shots = (f.shots ?? 0) + 1;
+        else if (e.type === 'arrowFired' && e.owner === me0) tracker.shot();
         else if (e.type === 'pickup' && e.def === 'q_package' && hotAt < 0) hotAt = world.elapsed;
       }
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
@@ -1230,11 +1246,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'breakableBroken') hud.message(e.count ? `Smashed it open: ${e.count} item${e.count > 1 ? 's' : ''} fell out` : 'Smashed it open: empty', 1.4);
       else if (e.type === 'containerOpened') hud.message(e.count ? `Found ${e.count} item${e.count > 1 ? 's' : ''}` : 'Empty', 1.0);
       else if (e.type === 'spawned' && world.map.dungeon) { /* the dungeon's own message is shown after loading */ }
-      else if (e.type === 'spawned') hud.message('Gather materials, build a base, survive. Pause (Esc) → Back to camp keeps your gear', 5);
+      else if (e.type === 'spawned') hud.message('Gather materials, build a base, survive. Esc → Save & exit keeps everything for next time', 5);
       else if (e.type === 'purge') hud.message(`🌙 RAIDERS ARE COMING! ${e.count} of them, from all sides — defend your base!`, 5);
       else if (e.type === 'buildHit' && !e.fix && world.ai.byId(e.by) && performance.now() - baseWarn > 8000) { baseWarn = performance.now(); hud.message('⚠️ Enemies are smashing your base!', 2.5); }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
-      else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); dpCause = e.cause; input.reset(); input.weapon = 2; if (inv.open) inv.toggle(false); }
+      else if (e.type === 'respawned' && e.player === session!.localId) { newLife(); }
+      if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); dpCause = e.cause; input.reset(); input.weapon = 2; if (inv.open) inv.toggle(false); }
       else if (e.type === 'salvaged' && e.player === session!.localId) hud.message(`+${e.qty} ${e.item === 'metal_sheet' ? 'metal sheets' : 'planks'} (${SALVAGE[e.kind]?.name ?? ''})`, 1.4);
       else if (e.type === 'bedSet' && e.player === session!.localId) hud.message('This is your sleeping mat now: you wake up here if you die', 2.5);
       else if (e.type === 'built') hud.message(`Built: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind} (${e.mat})`, 0.9);
@@ -1258,7 +1275,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (raidOver) continue;
         raidOver = true;
         if (e.outcome === 'dead' && isOnline() && !world.map.dungeon && startSpectate()) continue;
-        hud.message(e.outcome === 'extracted' ? (world.map.dungeon ? 'Dungeon done!' : 'Back to camp') : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
+        hud.message(e.outcome === 'extracted' ? (world.map.dungeon ? 'Dungeon done!' : 'Saved') : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
         endRaid(e.outcome);
         return; // nothing more of this raid this frame
       }
@@ -1295,7 +1312,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     hud.setHp(me.hp);
     hud.setTimer(world.timed ? world.raidTimeLeft : null);
-    if ((baseSaveT += dt) > 20) { baseSaveT = 0; saveWorld(); } // v1.223.0 autosave
+    if ((baseSaveT += dt) > 20) { baseSaveT = 0; commitTasks(); saveWorld(); } // v1.223.0 autosave (+ v1.224.0 task progress)
     const chips: [string, string][] = [];
     if (me.useT >= 0) chips.push(['heal', `Bandaging ${(BANDAGE.duration - me.useT).toFixed(1)}s`]);
     if (me.tangled) chips.push(['tangle', me.cutT >= 0 ? `Cutting free ${(BOLAS.cutTime - me.cutT).toFixed(1)}s` : 'Tangled: slowed']);
@@ -1387,6 +1404,16 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.update(dt);
     // Task objectives reached in this raid (provisional until extraction).
     if (tracker && alive) {
+      tracker.facts.hp = Math.round(me.hp); tracker.tick(dt);
+      // v1.224.0: "bring it to your base" = standing near one of your foundations
+      if (!world.map.dungeon && (homeT -= dt) <= 0) {
+        homeT = 1;
+        const home = [...world.build.pieces.values()].some((pc) => pc.k === 'found' && Math.hypot(cellX(pc.i) + BUILD.cell / 2 - me.pos.x, cellZ(pc.j) + BUILD.cell / 2 - me.pos.z) < 12);
+        if (home) {
+          tracker.event('home');
+          if (hotAt >= 0 && me.inv.backpack.some((x) => x?.def === 'q_package')) tracker.facts.hot = Math.min(tracker.facts.hot ?? Infinity, world.elapsed - hotAt);
+        }
+      }
       if (tracker.visit(areaAt(world.map, me.pos.x, me.pos.z))) trackT = 0;
       for (const sp of spotsAt(world.map, me.pos)) if (tracker.event(sp)) trackT = 0;
       if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); taskTrack.set(tracker.view(me.inv), document.getElementById('dgTrack')); }
@@ -1435,7 +1462,7 @@ const booted = new Promise<Sound>((r) => { bootDone = r; });
 start.track('picture', loadImage(Math.min(innerWidth, innerHeight * 16 / 9) <= 1000 || innerHeight <= 560 ? 'lobby-bg-s.jpg' : 'lobby-bg.jpg'));
 start.track('update', newerVersion().then((v) => { if (v && reloadTo(v)) start.status('Updating to the newest version…'); }));
 start.track('camp', booted.then(async (s) => {
-  start.status('Getting the camp ready…');
+  start.status('Getting the game ready…');
   await start.track('music', s.musicReady, 2);
   await previewReady();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // the lobby has been drawn once

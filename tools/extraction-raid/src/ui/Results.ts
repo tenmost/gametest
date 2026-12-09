@@ -28,7 +28,7 @@ export class ResultsScreen {
 
   show(r: Receipt) {
     const ok = r.outcome === 'extracted';
-    const title = ok ? 'Back at camp' : r.outcome === 'dead' ? 'Killed in action' : r.outcome === 'abandoned' ? 'Left the raid' : 'Missing in action';
+    const title = ok ? 'Saved' : r.outcome === 'dead' ? 'Killed in action' : r.outcome === 'abandoned' ? 'Left the raid' : 'Missing in action';
     const mmss = `${String(Math.floor(r.time / 60)).padStart(2, '0')}:${String(Math.floor(r.time % 60)).padStart(2, '0')}`;
     let body: string;
     const gear = (st: ItemStack, right: string, cls = '') =>

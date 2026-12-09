@@ -26,7 +26,7 @@ export const LINES: { id: LineId; title: string; icon: string; blurb: string }[]
   { id: 'boss', title: 'Boss Hunter', icon: '💀', blurb: 'Hunt the warlords of the district again and again.' },
   { id: 'melee', title: 'Primitive Warrior', icon: '👊', blurb: 'Axe, hammer and fists. No arrows, no stones.' },
   { id: 'collect', title: 'Collector', icon: '🎒', blurb: 'Bring home gear of every kind and rarity.' },
-  { id: 'courier', title: 'Courier', icon: '📦', blurb: 'Special items appear in raids only while you have the task. Carry them out.' },
+  { id: 'courier', title: 'Courier', icon: '📦', blurb: 'Special items appear in the world only while you have the task. Find them.' },
 ];
 export const lineOf = (id: LineId) => LINES.find((l) => l.id === id)!;
 
@@ -117,7 +117,7 @@ export type Objective =
   /** a raid that passes `test` counts 1 (n raids in total) */
   | { id: string; kind: 'raid'; test: RaidTest; n?: number; text: string }
   /** a raid counter added up over raids (bolas tangles, bandages used) */
-  | { id: string; kind: 'counter'; what: 'tangles' | 'bandages'; n: number; text: string }
+  | { id: string; kind: 'counter'; what: 'tangles' | 'bandages' | 'mins'; n: number; text: string }
   /** extractions in a row without dying */
   | { id: string; kind: 'streak'; n: number; text: string }
   /** something done in the stash (scrap parts gained, things crafted) */
@@ -167,17 +167,15 @@ const STORY: StoryDef[] = [
       { id: 'matbox', kind: 'live', event: 'built:matbox', text: 'Build a material box' },
     ], reward: { stash: 5 } },
   { id: 'h_bed', chapter: 1, title: 'Somewhere to Sleep',
-    story: 'Build a sleeping mat. If something gets you out there, you wake up at home instead of losing everything. Then get out of the district alive.',
+    story: 'Build a sleeping mat. If something gets you out there, you wake up at home instead of losing everything.',
     objectives: [
       { id: 'bed', kind: 'live', event: 'built:bed', text: 'Build a sleeping mat' },
-      { id: 'extract', kind: 'extract', text: 'Get back to camp alive' },
     ], reward: { crates: ['backpack_hiking'] } },
   { id: 'h_breakin', chapter: 1, title: 'Break In',
     story: 'The Scrap Kings boarded up the petrol station shop and sit on a pile of planks in there. The barricade is only wood — hammer it down and take what they hoard. Their king will not like it.',
     objectives: [
       { id: 'open', kind: 'live', event: 'open:petrol', text: 'Break the barricade on the petrol station shop (hold the hammer on it)' },
       { id: 'king', kind: 'killTag', tag: 'scrapking', text: 'Defeat The Scrap King' },
-      { id: 'extract', kind: 'extract', text: 'Get back to camp alive' },
     ], reward: { stash: 5, recipes: ['crowbar'] } },
   { id: 'h_crowbar', chapter: 1, title: 'The Crowbar',
     story: 'You found a page of notes in the shop: how to make a crowbar. With it you can pry open the chained gate of Warehouse 1 — the bricks are in there, guarded by The Mason. Make it at your workbench from planks and scrap (pull scrap off old cars with the hammer).',
@@ -213,19 +211,19 @@ const STORY: StoryDef[] = [
     story: 'The army pulled out of the base in the north-west, but someone stayed behind. The Commander guards whatever they left. Take him down.',
     objectives: [{ id: 'commander', kind: 'killTag', tag: 'commander', text: 'Eliminate The Commander (Military Base)' }], reward: { stash: 5 } },
   { id: 'c1_collector1', chapter: 2, title: 'Weapon Collector I',
-    story: 'A good Arrow Thrower can keep you alive. Find them in raids — a crate prize does not count — and bring one of each tier home.',
-    objectives: tierObjs('bow', 'Get back to camp with an Arrow Thrower', { defs: ['bow'] }), reward: { pack: 5, crates: ['crate_weapon'] } },
+    story: 'A good Arrow Thrower can keep you alive. Find them out in the world — a crate prize does not count — one of each tier.',
+    objectives: tierObjs('bow', 'Find an Arrow Thrower', { defs: ['bow'] }), reward: { pack: 5, crates: ['crate_weapon'] } },
   { id: 'c1_collector2', chapter: 2, title: 'Weapon Collector II',
     story: 'Stone Shooters are everywhere in the district. Learn which ones are worth carrying: bring one of each tier home.',
-    objectives: tierObjs('shooter', 'Get back to camp with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 5 } },
+    objectives: tierObjs('shooter', 'Find a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 5 } },
   { id: 'c1_armor', chapter: 2, title: 'Protective Gear',
-    story: 'Wood, leather or steel — armour is what keeps you breathing. Find body armour of every tier in raids.',
-    objectives: tierObjs('armor', 'Get back to camp with body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
+    story: 'Wood, leather or steel — armour is what keeps you breathing. Find body armour of every tier out in the world.',
+    objectives: tierObjs('armor', 'Find body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
   { id: 'c1_helmets', chapter: 2, title: 'Head Protection',
-    story: 'Headshots end raids. Find helmets of every tier and bring them back to the stash.',
-    objectives: tierObjs('helmet', 'Get back to camp with a helmet', { cats: ['helmet'] }), reward: { stash: 5 } },
+    story: 'Headshots end lives. Find helmets of every tier.',
+    objectives: tierObjs('helmet', 'Find a helmet', { cats: ['helmet'] }), reward: { stash: 5 } },
   { id: 'c1_hunter', chapter: 2, title: 'Mini-Boss Hunter',
-    story: 'The district\'s warlords keep the best gear for themselves. Hunt every one of them down — one raid at a time is fine.',
+    story: 'The district\'s warlords keep the best gear for themselves. Hunt every one of them down — one at a time is fine.',
     objectives: MINIBOSSES.map((m) => ({ id: `mb_${m.tag}`, kind: 'killTag' as const, tag: m.tag, text: `Eliminate ${m.name} (${m.where})` })), reward: { crates: ['crate_rare'] } },
   { id: 'c1_truth', chapter: 2, title: 'The Beginning of the Truth',
     story: 'Everything points to the Mega Mart. Deep in its sealed storage, The Butcher guards what the invaders left behind. End him — and find out what really happened.',
@@ -251,7 +249,6 @@ const STORY: StoryDef[] = [
       { id: 'hammer', kind: 'collect', defs: ['factory_hammer'], text: 'Obtain the Heavy Industrial Hammer (any rarity)' },
       { id: 'armor', kind: 'collect', defs: ['foreman_armor'], text: "Obtain Foreman's Steel Armour (any rarity)" },
       { id: 'helmet', kind: 'collect', defs: ['foreman_helmet'], text: "Obtain Foreman's Steel Helmet (any rarity)" },
-      { id: 'extract', kind: 'finish', text: 'Get back to camp with the recovered equipment' },
     ], reward: { stash: 4, crates: ['crate_rare'] } },
   // v1.165.0 — the second dungeon
   { id: 'c2_sewer_clue', chapter: 3, title: 'Sewer Clue',
@@ -272,7 +269,6 @@ const STORY: StoryDef[] = [
       { id: 'boss', kind: 'killTag', tag: SEWER_TAGS.boss, text: 'Defeat The Drainkeeper' },
       { id: 'armor', kind: 'collect', defs: ['drain_armor'], text: "Obtain Drainkeeper's Steel Armour (any rarity)" },
       { id: 'helmet', kind: 'collect', defs: ['drain_helmet'], text: "Obtain Drainkeeper's Steel Helmet (any rarity)" },
-      { id: 'extract', kind: 'finish', text: 'Get back to camp with the recovered equipment' },
     ], reward: { stash: 5 } },
   // ---- the Abandoned Freezer (v1.176.0)
   { id: 'c2_frozen_secrets', chapter: 3, title: 'Frozen Secrets',
@@ -294,7 +290,6 @@ const STORY: StoryDef[] = [
       { id: 'boss', kind: 'killTag', tag: FREEZER_TAGS.boss, text: `Defeat ${FREEZER.bossName}` },
       { id: 'armor', kind: 'collect', defs: ['frost_armor'], text: "Obtain The Butcher's Frost Steel Armor (any rarity)" },
       { id: 'helmet', kind: 'collect', defs: ['frost_helmet'], text: "Obtain The Butcher's Frost Steel Helmet (any rarity)" },
-      { id: 'extract', kind: 'finish', text: 'Get back to camp with the recovered equipment' },
     ], reward: { stash: 5, crates: ['crate_rare'] } },
 ];
 
@@ -303,7 +298,7 @@ const S = (line: LineId, id: string, title: string, diff: Diff, objectives: Obje
   ({ id: `${line}_${id}`, line, chapter: 0, title, story: '', diff, objectives, reward });
 const KN: Record<string, string> = { scavenger: 'scavengers', bandit: 'bandits', elite: 'elite guards' };
 const kill = (kind: string, n: number, oneRaid = false): Objective =>
-  ({ id: 'kills', kind: 'kill', kinds: [kind], n, ...(oneRaid ? { oneRaid } : {}), text: `Eliminate ${n} ${KN[kind]}${oneRaid ? ' in one raid' : ''}` });
+  ({ id: 'kills', kind: 'kill', kinds: [kind], n, ...(oneRaid ? { oneRaid } : {}), text: `Eliminate ${n} ${KN[kind]}${oneRaid ? ' in one life' : ''}` });
 const raid = (text: string, test: RaidTest, n?: number): Objective => ({ id: 'raid', kind: 'raid', test, ...(n ? { n } : {}), text });
 const ev = (id: string, event: string, text: string): Objective => ({ id, kind: 'event', event, text });
 const tag = (t: string, n: number, text: string): Objective => ({ id: 'boss', kind: 'killTag', tag: t, n, text });
@@ -315,39 +310,39 @@ const cr = { common: 'crate_common', rare: 'crate_rare', leg: 'crate_legendary',
 
 export const SIDE: TaskDef[] = [
   // ---- Explorer
-  S('explore', 'open_road', 'Open Road', 'easy', [raid('Visit the petrol station and the garage in one raid', { areas: ['petrol', 'garage'] })], { crates: [box.ammo] }),
-  S('explore', 'park_life', 'Park Life', 'easy', [raid('Visit the Central Park and the Recreation Area in one raid', { areas: ['park', 'rec'] })], { crates: [box.med] }),
-  S('explore', 'window', 'Window Shopper', 'medium', [raid('Drop into the Mega Mart storage through the window and get back to camp', { events: ['storage'] })], { crates: [cr.rare] }),
-  S('explore', 'roof_mart', 'Rooftop Runner', 'medium', [raid('Climb onto the Mega Mart roof and get back to camp', { events: ['roof:megamart'] })], { stash: 2 }),
-  S('explore', 'roof_petrol', 'Fuel Stop High', 'medium', [raid('Climb onto the petrol station roof and get back to camp', { events: ['roof:petrol'] })], { crates: [cr.common] }),
-  S('explore', 'roof_garage', 'Grease Monkey Heights', 'medium', [raid('Climb onto the garage roof and get back to camp', { events: ['roof:garage'] })], { crates: [box.scrap] }),
-  S('explore', 'two_wh', 'Two Warehouses', 'medium', [raid('Visit Warehouse 1 and Warehouse 2 in one raid', { areas: ['depot1', 'depot2'] })], { crates: [cr.common] }),
-  S('explore', 'crashes', 'Close Encounters', 'medium', [raid('Visit the UFO crash and the helicopter crash in one raid', { areas: ['petrol', 'heli'] })], { crates: [cr.rare] }),
-  S('explore', 'tunnel', 'Tunnel Vision', 'medium', [raid('Visit the military base and the construction site in one raid', { areas: ['military', 'construction'] })], { crates: [cr.rare] }),
-  S('explore', 'walker', 'City Walker', 'hard', [raid('Visit 5 different places in one raid and get back to camp', { areasN: 5 })], { stash: 3 }),
-  S('explore', 'mountain', 'Mountain Goat', 'hard', [raid('Stay out for 30 minutes and get back to camp', { minTime: 1800 })], { crates: [cr.leg] }),
+  S('explore', 'open_road', 'Open Road', 'easy', [raid('Visit the petrol station and the garage in one life', { areas: ['petrol', 'garage'] })], { crates: [box.ammo] }),
+  S('explore', 'park_life', 'Park Life', 'easy', [raid('Visit the Central Park and the Recreation Area in one life', { areas: ['park', 'rec'] })], { crates: [box.med] }),
+  S('explore', 'window', 'Window Shopper', 'medium', [raid('Drop into the Mega Mart storage through the window', { events: ['storage'] })], { crates: [cr.rare] }),
+  S('explore', 'roof_mart', 'Rooftop Runner', 'medium', [raid('Climb onto the Mega Mart roof', { events: ['roof:megamart'] })], { stash: 2 }),
+  S('explore', 'roof_petrol', 'Fuel Stop High', 'medium', [raid('Climb onto the petrol station roof', { events: ['roof:petrol'] })], { crates: [cr.common] }),
+  S('explore', 'roof_garage', 'Grease Monkey Heights', 'medium', [raid('Climb onto the garage roof', { events: ['roof:garage'] })], { crates: [box.scrap] }),
+  S('explore', 'two_wh', 'Two Warehouses', 'medium', [raid('Visit Warehouse 1 and Warehouse 2 in one life', { areas: ['depot1', 'depot2'] })], { crates: [cr.common] }),
+  S('explore', 'crashes', 'Close Encounters', 'medium', [raid('Visit the UFO crash and the helicopter crash in one life', { areas: ['petrol', 'heli'] })], { crates: [cr.rare] }),
+  S('explore', 'tunnel', 'Tunnel Vision', 'medium', [raid('Visit the military base and the construction site in one life', { areas: ['military', 'construction'] })], { crates: [cr.rare] }),
+  S('explore', 'walker', 'City Walker', 'hard', [raid('Visit 5 different places in one life', { areasN: 5 })], { stash: 3 }),
+  S('explore', 'mountain', 'Mountain Goat', 'hard', [raid('Stay alive for 30 minutes in one go', { minTime: 1800 })], { crates: [cr.leg] }),
   S('explore', 'every_door', 'Every Door', 'hard', [ev('e_mart', 'roof:megamart', 'Climb onto the Mega Mart roof'), ev('e_petrol', 'roof:petrol', 'Climb onto the petrol station roof'), ev('e_garage', 'roof:garage', 'Climb onto the garage roof')], { stash: 3 }),
-  S('explore', 'speed', 'Speedrunner', 'hard', [raid('Get back to camp within 7 minutes', { maxTime: 420 })], { crates: [cr.rare] }),
-  S('explore', 'last', 'Last Second', 'hard', [raid('Stay out for a whole hour and get back to camp', { minTime: 3600 })], { crates: [cr.rare] }),
-  S('explore', 'tour', 'Grand Tour', 'vhard', [raid('Visit 8 different places in one raid and get back to camp', { areasN: 8 })], { crates: [cr.leg] }),
+  S('explore', 'speed', 'Speedrunner', 'hard', [raid('Visit 4 different places within 7 minutes', { areasN: 4, maxTime: 420 })], { crates: [cr.rare] }),
+  S('explore', 'last', 'Last Second', 'hard', [raid('Stay alive for a whole hour in one go', { minTime: 3600 })], { crates: [cr.rare] }),
+  S('explore', 'tour', 'Grand Tour', 'vhard', [raid('Visit 8 different places in one life', { areasN: 8 })], { crates: [cr.leg] }),
   S('explore', 'deep', 'Deep Diver', 'vhard', [ev('d_factory', 'extract:factory', 'Clear and leave the Abandoned Factory'), ev('d_sewers', 'extract:sewers', 'Clear and leave the Abandoned Sewers'), ev('d_freezer', 'extract:freezer', 'Clear and leave the Abandoned Freezer')], { crates: [cr.leg] }),
   // ---- Survivor
-  S('survive', 'breathing', 'Still Breathing', 'easy', [{ id: 'ex', kind: 'extract', n: 3, text: 'Get back to camp 3 times' }], { crates: [box.med] }),
-  S('survive', 'patched', 'Patched Up', 'easy', [raid('Use 3 bandages in one raid and get back to camp', { bandages: 3 })], { crates: [cr.common] }),
-  S('survive', 'streak3', 'Lucky Streak', 'medium', [{ id: 'st', kind: 'streak', n: 3, text: 'Get back to camp 3 raids in a row without dying' }], { crates: [cr.common] }),
-  S('survive', 'untouched', 'Untouched', 'medium', [raid('Get back to camp without taking any damage', { noDamage: true })], { crates: [cr.rare] }),
-  S('survive', 'pacifist', 'Pacifist', 'medium', [raid('Get back to camp without killing anyone', { noKills: true })], { crates: [cr.common] }),
-  S('survive', 'close', 'Close Call', 'medium', [raid('Get back to camp with less than 15 health', { maxHp: 14 })], { crates: [box.med] }),
-  S('survive', 'tied', 'Tied Up', 'medium', [raid('Get tangled by a bolas and still get back to camp', { tangled: true })], { crates: [cr.common] }),
-  S('survive', 'veteran', 'Veteran', 'medium', [{ id: 'ex', kind: 'extract', n: 25, text: 'Get back to camp 25 times' }], { stash: 3 }),
-  S('survive', 'streak5', 'Hot Streak', 'hard', [{ id: 'st', kind: 'streak', n: 5, text: 'Get back to camp 5 raids in a row without dying' }], { crates: [cr.rare] }),
-  S('survive', 'ghost', 'Ghost', 'hard', [raid('Get back to camp without taking damage and without killing anyone', { noDamage: true, noKills: true })], { crates: [cr.rare] }),
-  S('survive', 'untouchable', 'Untouchable', 'hard', [raid('Get back to camp without taking any damage', { noDamage: true }, 3)], { crates: [cr.rare] }),
-  S('survive', 'shadow', 'Shadow', 'hard', [raid('Get back to camp without killing anyone', { noKills: true }, 3)], { stash: 3 }),
-  S('survive', 'oldtimer', 'Old Timer', 'hard', [{ id: 'ex', kind: 'extract', n: 50, text: 'Get back to camp 50 times' }], { crates: [cr.leg] }),
-  S('survive', 'streak10', 'Iron Will', 'vhard', [{ id: 'st', kind: 'streak', n: 10, text: 'Get back to camp 10 raids in a row without dying' }], { crates: [cr.leg] }),
-  S('survive', 'streak20', 'Legend of the Wastes', 'vhard', [{ id: 'st', kind: 'streak', n: 20, text: 'Get back to camp 20 raids in a row without dying' }], { crates: [cr.leg] }),
-  S('survive', 'centurion', 'Centurion', 'vhard', [{ id: 'ex', kind: 'extract', n: 100, text: 'Get back to camp 100 times' }], { crates: [cr.leg] }),
+  S('survive', 'breathing', 'Still Breathing', 'easy', [{ id: 'min', kind: 'counter', what: 'mins', n: 30, text: 'Stay alive for 30 minutes in total' }], { crates: [box.med] }),
+  S('survive', 'patched', 'Patched Up', 'easy', [{ id: 'band', kind: 'counter', what: 'bandages', n: 3, text: 'Use 3 bandages' }], { crates: [cr.common] }),
+  S('survive', 'streak3', 'Lucky Streak', 'medium', [raid('Stay alive for 45 minutes in one go', { minTime: 2700 })], { crates: [cr.common] }),
+  S('survive', 'untouched', 'Untouched', 'medium', [raid('Go 10 minutes without taking any damage', { noDamage: true, minTime: 600 })], { crates: [cr.rare] }),
+  S('survive', 'pacifist', 'Pacifist', 'medium', [raid('Go 15 minutes without killing anyone', { noKills: true, minTime: 900 })], { crates: [cr.common] }),
+  S('survive', 'close', 'Close Call', 'medium', [raid('Survive with less than 15 health', { maxHp: 14 })], { crates: [box.med] }),
+  S('survive', 'tied', 'Tied Up', 'medium', [raid('Get tangled by a bolas and live through it', { tangled: true })], { crates: [cr.common] }),
+  S('survive', 'veteran', 'Veteran', 'medium', [{ id: 'min', kind: 'counter', what: 'mins', n: 240, text: 'Stay alive for 4 hours in total' }], { stash: 3 }),
+  S('survive', 'streak5', 'Hot Streak', 'hard', [raid('Stay alive for 90 minutes in one go', { minTime: 5400 })], { crates: [cr.rare] }),
+  S('survive', 'ghost', 'Ghost', 'hard', [raid('Go 10 minutes without taking damage and without killing anyone', { noDamage: true, noKills: true, minTime: 600 })], { crates: [cr.rare] }),
+  S('survive', 'untouchable', 'Untouchable', 'hard', [raid('Go 10 minutes without taking any damage', { noDamage: true, minTime: 600 }, 3)], { crates: [cr.rare] }),
+  S('survive', 'shadow', 'Shadow', 'hard', [raid('Go 15 minutes without killing anyone', { noKills: true, minTime: 900 }, 3)], { stash: 3 }),
+  S('survive', 'oldtimer', 'Old Timer', 'hard', [{ id: 'min', kind: 'counter', what: 'mins', n: 480, text: 'Stay alive for 8 hours in total' }], { crates: [cr.leg] }),
+  S('survive', 'streak10', 'Iron Will', 'vhard', [raid('Stay alive for 3 hours in one go', { minTime: 10800 })], { crates: [cr.leg] }),
+  S('survive', 'streak20', 'Legend of the Wastes', 'vhard', [raid('Stay alive for 6 hours in one go', { minTime: 21600 })], { crates: [cr.leg] }),
+  S('survive', 'centurion', 'Centurion', 'vhard', [{ id: 'min', kind: 'counter', what: 'mins', n: 960, text: 'Stay alive for 16 hours in total' }], { crates: [cr.leg] }),
   // ---- Scavenger hunter
   S('scav', 'k5', 'Pest Control', 'easy', [kill('scavenger', 5)], { crates: [box.ammo] }),
   S('scav', 'r5', 'Clean Sweep', 'medium', [kill('scavenger', 5, true)], { crates: [cr.common] }),
@@ -383,7 +378,7 @@ export const SIDE: TaskDef[] = [
   // ---- Boss hunter
   S('boss', 'mech3', 'Wrench Wrecker', 'medium', [tag('mechanic', 3, 'Eliminate The Mechanic 3 times')], { crates: [box.scrap] }),
   S('boss', 'cmd3', 'Chain of Command', 'medium', [tag('commander', 3, 'Eliminate The Commander 3 times')], { crates: [box.armor] }),
-  S('boss', 'double', 'Double Trouble', 'hard', [raid('Eliminate The Mechanic and The Commander in one raid', { tags: ['mechanic', 'commander'] })], { crates: [cr.rare] }),
+  S('boss', 'double', 'Double Trouble', 'hard', [raid('Eliminate The Mechanic and The Commander in one life', { tags: ['mechanic', 'commander'] })], { crates: [cr.rare] }),
   S('boss', 'fore3', "Foreman's Fall", 'hard', [tag('foreman', 3, 'Defeat The Foreman 3 times')], { crates: [cr.rare] }),
   S('boss', 'drain3', 'Drain Cleaner', 'hard', [tag(SEWER_TAGS.boss, 3, 'Defeat The Drainkeeper 3 times')], { crates: [cr.rare] }),
   S('boss', 'frost3', 'Cold Cuts', 'hard', [tag(FREEZER_TAGS.boss, 3, `Defeat ${FREEZER.bossName} in the Freezer 3 times`)], { crates: [cr.rare] }),
@@ -392,18 +387,18 @@ export const SIDE: TaskDef[] = [
   S('boss', 'rush_s', 'Sewer Rush', 'hard', [raid('Clear and leave the Abandoned Sewers within 5 minutes', { dungeon: { id: 'sewers', max: 300 } })], { crates: [cr.rare] }),
   S('boss', 'rush_z', 'Freezer Rush', 'hard', [raid('Clear and leave the Abandoned Freezer within 5 minutes', { dungeon: { id: 'freezer', max: 300 } })], { crates: [cr.rare] }),
   S('boss', 'any10', 'Boss Slayer', 'hard', [{ id: 'kills', kind: 'kill', n: 10, tags: BOSS_TAGS, text: 'Eliminate 10 bosses (any)' }], { stash: 3 }),
-  S('boss', 'clean', 'Clean Kill', 'vhard', [raid('Eliminate a boss and get back to camp, taking less than 25 damage in the raid', { bossKill: true, maxDamage: 24 })], { crates: [cr.leg] }),
-  S('boss', 'triple', 'Triple Threat', 'vhard', [raid('Eliminate The Mechanic, The Commander and The Butcher in one raid', { tags: ['mechanic', 'commander', 'butcher'] })], { crates: [cr.leg] }),
+  S('boss', 'clean', 'Clean Kill', 'vhard', [raid('Eliminate a boss while taking less than 25 damage in that life', { bossKill: true, maxDamage: 24 })], { crates: [cr.leg] }),
+  S('boss', 'triple', 'Triple Threat', 'vhard', [raid('Eliminate The Mechanic, The Commander and The Butcher in one life', { tags: ['mechanic', 'commander', 'butcher'] })], { crates: [cr.leg] }),
   S('boss', 'any25', 'Boss Rush', 'vhard', [{ id: 'kills', kind: 'kill', n: 25, tags: BOSS_TAGS, text: 'Eliminate 25 bosses (any)' }], { crates: [cr.leg] }),
   // ---- Primitive warrior
   S('melee', 'axe1', 'First Swing', 'easy', [{ id: 'kills', kind: 'kill', n: 1, weapons: ['axe'], text: 'Eliminate an enemy with an axe' }], { crates: [box.weapon] }),
   S('melee', 'fist1', 'Bare Knuckles', 'medium', [{ id: 'kills', kind: 'kill', n: 1, weapons: ['fist'], text: 'Eliminate an enemy with your fists' }], { crates: [box.med] }),
   S('melee', 'axe10', 'Lumberjack', 'medium', [{ id: 'kills', kind: 'kill', n: 10, weapons: ['axe'], text: 'Eliminate 10 enemies with an axe' }], { crates: [cr.common] }),
-  S('melee', 'brawl', 'Brawl Night', 'medium', [{ id: 'kills', kind: 'kill', n: 3, weapons: MELEE, oneRaid: true, text: 'Get 3 melee kills in one raid' }], { crates: [cr.rare] }),
+  S('melee', 'brawl', 'Brawl Night', 'medium', [{ id: 'kills', kind: 'kill', n: 3, weapons: MELEE, oneRaid: true, text: 'Get 3 melee kills in one life' }], { crates: [cr.rare] }),
   S('melee', 'bandit5', 'Bandit Breaker', 'hard', [{ id: 'kills', kind: 'kill', n: 5, kinds: ['bandit'], weapons: MELEE, text: 'Eliminate 5 bandits in melee' }], { crates: [cr.rare] }),
   S('melee', 'elite3', 'Elite Crusher', 'hard', [{ id: 'kills', kind: 'kill', n: 3, kinds: ['elite'], weapons: MELEE, text: 'Eliminate 3 elite guards in melee' }], { crates: [cr.rare] }),
   S('melee', 'hammer10', 'Hammer Time', 'hard', [{ id: 'kills', kind: 'kill', n: 10, weapons: ['hammer'], text: 'Eliminate 10 enemies with a heavy hammer' }], { crates: [cr.rare] }),
-  S('melee', 'stoneage', 'Stone Age', 'hard', [raid('Fire no shot all raid, get 5 melee kills and get back to camp', { noShots: true, kills: { n: 5, weapons: MELEE } })], { crates: [cr.leg] }),
+  S('melee', 'stoneage', 'Stone Age', 'hard', [raid('Get 5 melee kills in one life without firing a shot', { noShots: true, kills: { n: 5, weapons: MELEE } })], { crates: [cr.leg] }),
   ...(['mechanic', 'commander', 'foreman', SEWER_TAGS.boss, FREEZER_TAGS.boss, 'butcher'] as const).map((t, i) =>
     S('melee', `old_${t}`, i === 5 ? 'Primitive Warrior' : `Old School: ${BOSSN[t].replace(/ \(.*\)/, '')}`, i < 2 ? 'hard' : 'vhard',
       [{ id: 'kills', kind: 'kill', n: 1, tags: [t], pureMelee: true, text: `Eliminate ${BOSSN[t]} with melee only` }],
@@ -413,33 +408,33 @@ export const SIDE: TaskDef[] = [
   S('collect', 'armor5', 'Armory', 'easy', [col('Find and bring home 5 body armours', { cats: ['armor'], n: 5 })], { crates: [cr.common] }),
   S('collect', 'weap5', 'Arsenal', 'easy', [col('Find and bring home 5 weapons', { cats: ['weapon'], n: 5 })], { crates: [box.weapon] }),
   S('collect', 'scrap20', 'Scrap Dealer', 'easy', [{ id: 'scrap', kind: 'lobby', what: 'scrap', n: 20, text: 'Get 20 scrap parts by scrapping gear' }], { crates: [box.scrap] }),
-  S('collect', 'medic', 'Field Medic', 'easy', [{ id: 'bandages', kind: 'counter', what: 'bandages', n: 10, text: 'Use 10 bandages in raids you get out of' }], { crates: [box.med] }),
+  S('collect', 'medic', 'Field Medic', 'easy', [{ id: 'bandages', kind: 'counter', what: 'bandages', n: 10, text: 'Use 10 bandages' }], { crates: [box.med] }),
   S('collect', 'unc10', 'Upgrade', 'medium', [col('Find and bring home 10 Uncommon items', { rarities: ['uncommon'], n: 10 })], { crates: [cr.common] }),
   S('collect', 'craft10', 'Tinkerer', 'medium', [{ id: 'craft', kind: 'lobby', what: 'craft', n: 10, text: 'Make 10 things at the workbench' }], { crates: [box.ammo] }),
   S('collect', 'rare5', 'Shiny', 'medium', [col('Find and bring home 5 Rare items', { rarities: ['rare'], n: 5 })], { crates: [cr.rare] }),
-  S('collect', 'kit', 'Full Kit', 'medium', [raid('Find a helmet, body armour and 2 weapons in one raid and get back to camp', { found: [{ cats: ['helmet'], n: 1 }, { cats: ['armor'], n: 1 }, { cats: ['weapon'], n: 2 }] })], { crates: [box.armor] }),
-  S('collect', 'packed', 'Packed', 'medium', [raid('Get back to camp with every backpack slot full', { fullPack: true })], { stash: 3 }),
-  S('collect', 'epic3', 'Purple Haze', 'hard', [col('Find and bring home 3 Epic items', { rarities: ['epic'], n: 3 })], { crates: [cr.rare] }),
-  S('collect', 'steel', 'Steel Set', 'hard', [raid('Find a steel helmet and steel body armour in one raid', { found: [{ cats: ['helmet'], materials: ['steel'], n: 1 }, { cats: ['armor'], materials: ['steel'], n: 1 }] })], { crates: [cr.rare] }),
-  S('collect', 'hoard', 'Hoarder', 'hard', [col('Find and bring home 3 Rare or better items in one raid', { rarities: ['rare', 'epic', 'legendary'], n: 3, oneRaid: true })], { crates: [cr.rare] }),
+  S('collect', 'kit', 'Full Kit', 'medium', [raid('Find a helmet, body armour and 2 weapons in one life', { found: [{ cats: ['helmet'], n: 1 }, { cats: ['armor'], n: 1 }, { cats: ['weapon'], n: 2 }] })], { crates: [box.armor] }),
+  S('collect', 'packed', 'Packed', 'medium', [raid('Fill every slot of your backpack', { fullPack: true })], { stash: 3 }),
+  S('collect', 'epic3', 'Purple Haze', 'hard', [col('Find 3 Epic items', { rarities: ['epic'], n: 3 })], { crates: [cr.rare] }),
+  S('collect', 'steel', 'Steel Set', 'hard', [raid('Find a steel helmet and steel body armour in one life', { found: [{ cats: ['helmet'], materials: ['steel'], n: 1 }, { cats: ['armor'], materials: ['steel'], n: 1 }] })], { crates: [cr.rare] }),
+  S('collect', 'hoard', 'Hoarder', 'hard', [col('Find 3 Rare or better items in one life', { rarities: ['rare', 'epic', 'legendary'], n: 3, oneRaid: true })], { crates: [cr.rare] }),
   S('collect', 'thirty', 'Treasure Hunter', 'hard', [col('Find and bring home 30 weapons or armour pieces', { cats: ['weapon', 'armor', 'helmet'], n: 30 })], { stash: 3 }),
   S('collect', 'leg1', 'Golden Find', 'vhard', [col('Find and bring home a Legendary item', { rarities: ['legendary'], n: 1 })], { crates: [cr.leg] }),
   S('collect', 'leg3', 'Legends', 'vhard', [col('Find and bring home 3 Legendary items', { rarities: ['legendary'], n: 3 })], { crates: [cr.leg] }),
   // ---- Courier: these items only appear in raids while the task is active (QUEST_ITEMS says where)
-  S('courier', 'receipt', 'Receipt Run', 'easy', [col('Carry out the till receipt roll from the Mega Mart', { defs: ['q_receipt'], n: 1 })], { crates: [cr.common] }),
-  S('courier', 'logbook', 'Logbook', 'easy', [col("Carry out the petrol station's logbook", { defs: ['q_logbook'], n: 1 })], { crates: [box.ammo] }),
-  S('courier', 'photo', 'Old Photograph', 'easy', [col('Carry out the old photograph from the Central Park', { defs: ['q_photo'], n: 1 })], { crates: [box.med] }),
-  S('courier', 'plugs', 'Spark Plugs', 'medium', [col('Carry out 3 spark plugs from the Repair Garage in one raid', { defs: ['q_plug'], n: 3, oneRaid: true })], { crates: [box.scrap] }),
-  S('courier', 'manifest', 'Delivery Manifest', 'medium', [col('Carry out the delivery manifest from a warehouse', { defs: ['q_manifest'], n: 1 })], { crates: [cr.common] }),
-  S('courier', 'blueprint', 'Blueprint Tube', 'medium', [col('Carry out the blueprint tube from the Construction Site', { defs: ['q_blueprint'], n: 1 })], { crates: [cr.common] }),
-  S('courier', 'tags', 'Dog Tags', 'hard', [col('Carry out 3 dog tags from the Military Base in one raid', { defs: ['q_dogtag'], n: 3, oneRaid: true })], { crates: [box.armor] }),
-  S('courier', 'crystals', 'Alien Samples', 'medium', [col('Carry out 2 alien crystal shards from the UFO crash in one raid', { defs: ['q_crystal'], n: 2, oneRaid: true })], { crates: [cr.rare] }),
-  S('courier', 'usb', 'Evidence', 'medium', [col("Carry out the FBI's USB stick from the UFO crash", { defs: ['q_usb'], n: 1 })], { crates: [cr.rare] }),
-  S('courier', 'blackbox', 'Black Box', 'medium', [col("Carry out the helicopter's flight recorder", { defs: ['q_blackbox'], n: 1 })], { crates: [cr.rare] }),
-  S('courier', 'hot', 'Hot Package', 'hard', [raid('Carry out the sealed package within 6 minutes of picking it up', { hot: 360 })], { crates: [cr.rare] }),
-  S('courier', 'dungeon', 'Dungeon Parts', 'hard', [col('Carry out a fuse from the Abandoned Factory', { defs: ['q_fuse'], n: 1 }, 'fuse'), col('Carry out a valve wheel from the Abandoned Sewers', { defs: ['q_valve'], n: 1 }, 'valve'), col('Carry out a meat tag from the Abandoned Freezer', { defs: ['q_meattag'], n: 1 }, 'tag')], { crates: [cr.leg] }),
-  S('courier', 'radio', 'Radio Parts', 'vhard', [col('Carry out 5 radio parts in one raid (they lie in 5 different places)', { defs: ['q_radio'], n: 5, oneRaid: true })], { crates: [cr.leg] }),
-  S('courier', 'signal', 'The Signal', 'vhard', [raid('Carry 5 radio parts home', { found: [{ defs: ['q_radio'], n: 5 }] })], { crates: [cr.leg], stash: 5 }),
+  S('courier', 'receipt', 'Receipt Run', 'easy', [col('Find the till receipt roll in the Mega Mart', { defs: ['q_receipt'], n: 1 })], { crates: [cr.common] }),
+  S('courier', 'logbook', 'Logbook', 'easy', [col("Find the petrol station's logbook", { defs: ['q_logbook'], n: 1 })], { crates: [box.ammo] }),
+  S('courier', 'photo', 'Old Photograph', 'easy', [col('Find the old photograph in the Central Park', { defs: ['q_photo'], n: 1 })], { crates: [box.med] }),
+  S('courier', 'plugs', 'Spark Plugs', 'medium', [col('Find 3 spark plugs in the Repair Garage in one life', { defs: ['q_plug'], n: 3, oneRaid: true })], { crates: [box.scrap] }),
+  S('courier', 'manifest', 'Delivery Manifest', 'medium', [col('Find the delivery manifest in a warehouse', { defs: ['q_manifest'], n: 1 })], { crates: [cr.common] }),
+  S('courier', 'blueprint', 'Blueprint Tube', 'medium', [col('Find the blueprint tube in the Construction Site', { defs: ['q_blueprint'], n: 1 })], { crates: [cr.common] }),
+  S('courier', 'tags', 'Dog Tags', 'hard', [col('Find 3 dog tags in the Military Base in one life', { defs: ['q_dogtag'], n: 3, oneRaid: true })], { crates: [box.armor] }),
+  S('courier', 'crystals', 'Alien Samples', 'medium', [col('Find 2 alien crystal shards at the UFO crash in one life', { defs: ['q_crystal'], n: 2, oneRaid: true })], { crates: [cr.rare] }),
+  S('courier', 'usb', 'Evidence', 'medium', [col("Find the FBI's USB stick at the UFO crash", { defs: ['q_usb'], n: 1 })], { crates: [cr.rare] }),
+  S('courier', 'blackbox', 'Black Box', 'medium', [col("Find the helicopter's flight recorder", { defs: ['q_blackbox'], n: 1 })], { crates: [cr.rare] }),
+  S('courier', 'hot', 'Hot Package', 'hard', [raid('Bring the sealed package to your base within 6 minutes of picking it up', { hot: 360 })], { crates: [cr.rare] }),
+  S('courier', 'dungeon', 'Dungeon Parts', 'hard', [col('Find a fuse in the Abandoned Factory', { defs: ['q_fuse'], n: 1 }, 'fuse'), col('Find a valve wheel in the Abandoned Sewers', { defs: ['q_valve'], n: 1 }, 'valve'), col('Find a meat tag in the Abandoned Freezer', { defs: ['q_meattag'], n: 1 }, 'tag')], { crates: [cr.leg] }),
+  S('courier', 'radio', 'Radio Parts', 'vhard', [col('Find 5 radio parts in one life (they lie in 5 different places)', { defs: ['q_radio'], n: 5, oneRaid: true })], { crates: [cr.leg] }),
+  S('courier', 'signal', 'The Signal', 'vhard', [raid('Bring 5 radio parts to your base', { found: [{ defs: ['q_radio'], n: 5 }], events: ['home'] })], { crates: [cr.leg], stash: 5 }),
 ];
 
 /** Courier items: where each one is placed while its task is active (area ids, 'any', or 'dungeon:<id>'). */
@@ -534,8 +529,8 @@ export function levelOf(xp: number): LevelInfo {
 export const levelInfo = (s: TaskState) => levelOf(xpOf(s));
 
 // ---- Raid facts ----------------------------------------------------------------------------
-export interface KillFact { kind: string; tag?: string; w?: WeaponClass; head?: boolean; dist?: number; tangled?: boolean; patrol?: boolean; pure?: boolean }
-/** What happened in one raid (only applied when the player extracted). Missing numbers = unknown (tests that need them fail). */
+export interface KillFact { /** v1.224.0 seconds into this life */ t?: number; kind: string; tag?: string; w?: WeaponClass; head?: boolean; dist?: number; tangled?: boolean; patrol?: boolean; pure?: boolean }
+/** What happened in one life (only applied when the player extracted). Missing numbers = unknown (tests that need them fail). */
 export interface RaidFacts {
   /** Area ids entered. */
   visited: string[];
@@ -552,6 +547,9 @@ export interface RaidFacts {
   /** counters: 'tangles' (enemies you tangled), 'bandages' (used) */ counts?: Record<string, number>;
   tangled?: boolean;
   /** a dungeon left: which one and how long it took */ dg?: { id: string; t: number };
+  /** v1.224.0 (no camp, no exits): `time` = seconds alive in this life; when (in life seconds) you were last hurt,
+   *  last killed someone, last fired a shot — for "go N minutes without …" tests */
+  hurtAt?: number; killAt?: number; shotAt?: number;
   /** seconds from picking up the hot package to the extraction */ hot?: number;
 }
 
@@ -578,15 +576,24 @@ export function killMatches(k: KillFact, f: KillFilter): boolean {
   return true;
 }
 /** Does one raid pass a test? */
-export function passes(t: RaidTest, f: RaidFacts, inv: Inventory, found: ItemStack[]): boolean {
+export function passes(t: RaidTest, f: RaidFacts, inv: Inventory, found: ItemStack[], w = 0): boolean {
   const ev = f.events ?? [];
+  // v1.224.0: "for N minutes without …" = measured from the window start: the last time this goal paid out (w), the
+  // last hit taken / kill / shot (when the goal forbids it)
+  let from = w;
+  if (t.noDamage) from = Math.max(from, (f.hurtAt ?? -1) + 1e-6);
+  if (t.noKills) from = Math.max(from, (f.killAt ?? -1) + 1e-6);
+  if (t.noShots) from = Math.max(from, (f.shotAt ?? -1) + 1e-6);
+  const kills = f.kills.filter((k) => (k.t ?? 0) >= from || from <= 0);
   if (t.maxTime !== undefined && !(f.time !== undefined && !f.dg && f.time <= t.maxTime)) return false;
-  if (t.minTime !== undefined && !(f.time !== undefined && f.time >= t.minTime)) return false;
+  if (t.minTime !== undefined) { if (!(f.time !== undefined && f.time - Math.max(0, from) >= t.minTime)) return false; }
+  else {
+    if (t.noDamage && (f.damage ?? 0) !== 0) return false;
+    if (t.noKills && f.kills.length) return false;
+    if (t.noShots && (f.shots ?? 0) !== 0) return false;
+  }
   if (t.maxHp !== undefined && !(f.hp !== undefined && f.hp <= t.maxHp)) return false;
-  if (t.noDamage && f.damage !== 0) return false;
   if (t.maxDamage !== undefined && !(f.damage !== undefined && f.damage <= t.maxDamage)) return false;
-  if (t.noKills && f.kills.length) return false;
-  if (t.noShots && f.shots !== 0) return false;
   if (t.bandages && !((f.counts?.bandages ?? 0) >= t.bandages)) return false;
   if (t.tangled && !f.tangled) return false;
   if (t.fullPack && !(inv.backpack.length > 0 && inv.backpack.every(Boolean))) return false;
@@ -595,7 +602,7 @@ export function passes(t: RaidTest, f: RaidFacts, inv: Inventory, found: ItemSta
   if (t.events && !t.events.every((e) => ev.includes(e))) return false;
   if (t.tags && !t.tags.every((g) => f.kills.some((k) => k.tag === g))) return false;
   if (t.bossKill && !f.kills.some(isBossKill)) return false;
-  if (t.kills && f.kills.filter((k) => killMatches(k, t.kills!)).length < t.kills.n) return false;
+  if (t.kills && kills.filter((k) => killMatches(k, t.kills!)).length < t.kills.n) return false;
   if (t.found && !t.found.every((q) => countItems(found, q) >= q.n)) return false;
   if (t.dungeon && !(f.dg && f.dg.id === t.dungeon.id && ev.includes(`extract:${t.dungeon.id}`) && f.dg.t <= t.dungeon.max)) return false;
   if (t.hot !== undefined && !(f.hot !== undefined && f.hot <= t.hot && countItems(found, { defs: ['q_package'] }) > 0)) return false;
@@ -667,6 +674,51 @@ export function applyRaid(prev: TaskState, f: RaidFacts, inv: Inventory): { stat
   news.xp = [xpOf({ ...newTaskState(), ...prev }), xpOf(s)];
   return { state: s, news };
 }
+// ---- v1.224.0 LIVE PROGRESS (Dainis: "the camp doesn't exist, there are no extractions"): a life's facts are counted
+// every autosave (20 s) / Save & exit / death. `Sent` remembers what was already counted this life, so nothing counts
+// twice; "in one life" goals use the whole life; "for N minutes without …" goals pay out again only after a new window.
+export interface Sent { kills: number; visited: string[]; events: string[]; counts: Record<string, number>; found: string[]; raid: Record<string, number> }
+export const newSent = (): Sent => ({ kills: 0, visited: [], events: [], counts: {}, found: [], raid: {} });
+const foundKey = (x: ItemStack) => x.uid ?? `def:${x.def}`;
+export function applyProgress(prev: TaskState, f: RaidFacts, inv: Inventory, sent: Sent): { state: TaskState; news: TaskNews; sent: Sent } {
+  const s: TaskState = { ...newTaskState(), ...JSON.parse(JSON.stringify(prev)) };
+  const sent2: Sent = JSON.parse(JSON.stringify(sent));
+  const counts: Record<string, number> = {};
+  for (const [k, v] of Object.entries(f.counts ?? {})) { const dv = v - (sent.counts[k] ?? 0); if (dv > 0) counts[k] = dv; }
+  const d: RaidFacts = { ...f, kills: f.kills.slice(sent.kills), visited: f.visited.filter((a) => !sent.visited.includes(a)),
+    events: (f.events ?? []).filter((e) => !sent.events.includes(e)), counts };
+  const foundAll = foundItems(inv, f.broughtIn);
+  const foundD = foundAll.filter((x) => !sent.found.includes(foundKey(x)));
+  s.raidXp = (s.raidXp ?? 0) + d.kills.reduce((a, k) => a + (isBossKill(k) ? RAID_XP.boss : RAID_XP.kill), 0);
+  const news: TaskNews = { lines: [], completed: [] };
+  const get = (t: TaskDef, o: Objective): { add: number; best?: boolean } => {
+    switch (o.kind) {
+      case 'raid': {
+        const key = `${t.id}.${o.id}`;
+        if (!passes(o.test, f, inv, foundAll, sent2.raid[key] ?? 0)) return { add: 0 };
+        sent2.raid[key] = (f.time ?? 0) + 1e-3; return { add: 1 };
+      }
+      case 'kill': if (o.oneRaid) return objCount(o, f, foundAll, inv, s); break;
+      case 'collect': if (o.oneRaid) return objCount(o, f, foundAll, inv, s); break;
+      case 'extract': case 'streak': case 'finish': return { add: 0 };
+    }
+    return objCount(o, d, foundD, inv, s);
+  };
+  for (const line of LINES) {
+    const startId = activeIn(prev, line.id)?.id;
+    for (let guard = 0; guard < TASKS.length; guard++) {
+      const t = activeIn(s, line.id);
+      if (!t) break;
+      if (t.fresh && t.id !== startId) break;
+      if (!bump(s, t, news, (o) => get(t, o))) break;
+    }
+  }
+  sent2.kills = f.kills.length; sent2.visited = [...f.visited]; sent2.events = [...(f.events ?? [])]; sent2.counts = { ...(f.counts ?? {}) };
+  for (const x of foundD) sent2.found.push(foundKey(x));
+  news.xp = [xpOf({ ...newTaskState(), ...prev }), xpOf(s)];
+  return { state: s, news, sent: sent2 };
+}
+
 /** v1.219.0: something happened in a raid that 'live' objectives count straight away (building, breaking in). */
 export function applyLive(prev: TaskState, event: string, n = 1): { state: TaskState; news: TaskNews } {
   const s: TaskState = { ...newTaskState(), ...JSON.parse(JSON.stringify(prev)) };
@@ -718,18 +770,27 @@ export { areaAt } from '../sim/areas';
  */
 export class RaidTracker {
   facts: RaidFacts;
+  /** v1.224.0: what was already counted in this life */
+  sent: Sent = newSent();
   private shown = new Set<string>();
-  constructor(private state: TaskState, broughtIn: string[]) { this.facts = { visited: [], kills: [], broughtIn, events: [], damage: 0, shots: 0, counts: {} }; }
+  private minAcc = 0;
+  constructor(public state: TaskState, broughtIn: string[]) { this.facts = { visited: [], kills: [], broughtIn, events: [], damage: 0, shots: 0, counts: {}, time: 0 }; }
+  /** time alive in this life (and whole minutes for 'mins' goals) */
+  tick(dt: number) { this.facts.time = (this.facts.time ?? 0) + dt; if ((this.minAcc += dt) >= 60) { this.minAcc -= 60; this.count('mins'); } }
+  hurt(n: number) { this.facts.damage = (this.facts.damage ?? 0) + n; this.facts.hurtAt = this.facts.time ?? 0; }
+  shot() { this.facts.shots = (this.facts.shots ?? 0) + 1; this.facts.shotAt = this.facts.time ?? 0; }
+  /** Count this life's progress now (autosave, Save & exit, death). Returns the new task state + news. */
+  commit(inv: Inventory) { const r = applyProgress(this.state, this.facts, inv, this.sent); this.sent = r.sent; this.state = r.state; return r; }
 
   visit(area: string | null) { if (area && !this.facts.visited.includes(area)) { this.facts.visited.push(area); return true; } return false; }
-  kill(kind: string, tag?: string, more: Omit<KillFact, 'kind' | 'tag'> = {}) { this.facts.kills.push({ kind, ...(tag ? { tag } : {}), ...more }); }
+  kill(kind: string, tag?: string, more: Omit<KillFact, 'kind' | 'tag'> = {}) { const t = this.facts.time ?? 0; this.facts.kills.push({ kind, ...(tag ? { tag } : {}), ...more, t }); this.facts.killAt = t; }
   /** A story moment (v1.162.0). */
   event(e: string) { const ev = (this.facts.events ??= []); if (ev.includes(e)) return false; ev.push(e); return true; }
   count(what: string, n = 1) { const c = (this.facts.counts ??= {}); c[what] = (c[what] ?? 0) + n; }
 
   /** v1.173.0: the task to show in the raid (story first, else the side task moving most) + the other tasks moving this raid. */
   view(inv: Inventory): { id: string; title: string; done: boolean; rows: { text: string; now: number; n: number; extract: boolean }[]; more?: string[] } | null {
-    const preview = applyRaid(this.state, this.facts, inv);
+    const preview = applyProgress(this.state, this.facts, inv, this.sent);
     const act = activeTasks(this.state);
     const moving = act.filter((t) => preview.state.done.includes(t.id) || t.objectives.some((o) => progressOf(preview.state, t, o) > progressOf(this.state, t, o)));
     const t = act.find((x) => x.line === 'story') ?? moving[0] ?? act[0];
@@ -745,13 +806,12 @@ export class RaidTracker {
 
   /** New provisional messages since the last call (each objective step is announced once). */
   check(inv: Inventory): string[] {
-    const preview = applyRaid(this.state, this.facts, inv);
+    const preview = applyProgress(this.state, this.facts, inv, this.sent);
     const out: string[] = [];
     for (const t of activeTasks(this.state)) for (const o of t.objectives) {
       const n = objTarget(o), was = progressOf(this.state, t, o);
       const now = progressOf(preview.state, t, o) || (preview.state.done.includes(t.id) ? n : 0);
       if (o.kind === 'extract' || o.kind === 'streak' || o.kind === 'finish' || now <= was) continue;
-      if (o.kind === 'raid' && t.line !== 'story') continue; // one-raid goals are only sure once you are out
       const key = `${t.id}.${o.id}:${now}`;
       if (this.shown.has(key)) continue;
       this.shown.add(key);

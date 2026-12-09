@@ -1,6 +1,22 @@
 {
-  "current": "1.223.0",
+  "current": "1.224.0",
   "releases": [
+    {
+      "v": "1.224.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Tasks without camp",
+      "new": [
+        "Task progress now counts while you play: it is saved by itself every 20 seconds, with Save & exit and when you die. No more \"get back to camp\".",
+        "\"In one raid\" goals are now \"in one life\" — until you die.",
+        "New survival goals: stay alive for 30 minutes, an hour or more in one go, go 10 minutes without taking damage, and stay alive for hours in total.",
+        "Courier items count the moment you find them. The sealed package and the radio parts must be brought to your base."
+      ],
+      "fixed": [
+        "Removed every \"get back to camp\" step from the story tasks — Somewhere to Sleep and Break In finish as soon as you do the real steps.",
+        "Loading screen, spectator bar, party window and item texts no longer talk about a camp."
+      ]
+    },
     {
       "v": "1.223.0",
       "game": "extraction-raid",

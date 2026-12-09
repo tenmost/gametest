@@ -31,7 +31,7 @@ export class SpectateBar {
     this.dim = document.createElement('div'); this.dim.id = 'spectDim'; document.body.appendChild(this.dim);
     this.el = document.createElement('div'); this.el.id = 'spect'; document.body.appendChild(this.el);
     this.el.innerHTML = `<button data-s="prev" aria-label="Previous">◀</button><div class="mid"><div class="k">👁 Spectating</div><div class="n" data-noi18n></div><div class="tm"></div></div>`
-      + `<button data-s="next" aria-label="Next">▶</button><button class="out" data-s="out">Back to camp</button>`;
+      + `<button data-s="next" aria-label="Next">▶</button><button class="out" data-s="out">Main menu</button>`;
     this.el.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
     this.el.addEventListener('click', (e) => {
       e.stopPropagation();
