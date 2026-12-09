@@ -70,6 +70,7 @@
   /* HUD */
   #hud{position:absolute;inset:0;pointer-events:none;display:none;z-index:5}
   #hud.on{display:block}
+  #sense{position:absolute;inset:0;width:100%;height:100%}
   #top{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
     background:rgba(20,30,20,.55);border-radius:16px;padding:6px 14px;color:#fff;font:400 26px/1 "Lilita One",sans-serif;white-space:nowrap}
   #top .tm{font:800 13px/1.1 Inter,sans-serif;text-align:center;color:#fff3c8;min-width:64px} #top .tm b{display:block;font:400 20px/1 "Lilita One",sans-serif;color:#fff}
@@ -140,8 +141,9 @@
 <div id="app">
   <canvas id="cv" tabindex="0"></canvas>
   <div id="hud">
-    <div id="top"><span class="sH">🧑 <b id="scH">0</b></span><div class="tm"><span id="rnd">ROUND 1</span><b id="tmr">2:00</b></div><span class="sB"><b id="scB">0</b> 🐝</span></div>
+    <div id="top"><span class="sH">🧑 <b id="scH">0</b></span><div class="tm"><span id="rnd">🍒 3 LEFT</span><b id="tmr">4:00</b></div><span class="sB"><b id="scB">0</b> 🐝</span></div>
     <div id="stat"><div id="hearts"></div><div id="who"></div></div>
+    <canvas id="sense"></canvas>
     <div id="smell"><div class="lb" id="smLb">🍒 SMELL: COLD</div><div class="bar"><div class="fill" id="smF"></div></div></div>
     <canvas id="mini" width="150" height="150"></canvas>
     <div id="topBtns"><button class="ib" id="bSnd" aria-label="Sound">🔊</button><button class="ib" id="bPause" aria-label="Pause">⏸</button></div>
@@ -160,15 +162,14 @@
     <div class="tb" id="tAtk"><span>🏸</span>SWAT</div>
     <div class="tb" id="tA2"><span>⬆</span>JUMP</div>
     <div class="tb" id="tA3"><span>💨</span>SPRAY</div>
-    <div class="tb" id="tA4"><span>🔭</span>LOOK</div>
   </div>
   <div class="ov on" id="menu">
     <div class="logo">🍒 CHERRY <span>CHASE</span></div>
     <div><span class="tpill">BEES vs HUMANS · TEST VERSION</span></div>
-    <div class="sub">The sweet cherries are hidden somewhere in the garden — in a new place every round. Find them, grab them and carry them home. First team to bring them home <b>3 times</b> wins!</div>
+    <div class="sub">Three small sweet cherries are hidden somewhere in the garden — anywhere, even inside boxes. Nobody knows where! Find them and carry them home. The team that brings home the <b>most cherries</b> wins!</div>
     <div class="sides">
-      <button class="side h" id="pickH"><div class="ic">🧑‍🌾</div><h3>HUMANS</h3><ul><li>2 gardeners, 3 hearts each</li><li>Spot the cherries by sight</li><li>Swat bees, spray them, shake trees</li><li>Bring them to the picnic basket</li></ul><span class="go">▶ PLAY AS HUMAN</span></button>
-      <button class="side b" id="pickB"><div class="ic">🐝</div><h3>BEES</h3><ul><li>4 bees — fly anywhere, fast</li><li>Smell the cherries (hot / cold)</li><li>Dash-sting the humans</li><li>One swat = out. Bring them to the hive</li></ul><span class="go">▶ PLAY AS BEE</span></button>
+      <button class="side h" id="pickH"><div class="ic">🧑‍🌾</div><h3>HUMANS</h3><ul><li>2 gardeners, 3 hearts each</li><li>Search everywhere — even in boxes</li><li>Hear where the tiny bees come from</li><li>Swat bees, spray them, shake trees</li></ul><span class="go">▶ PLAY AS HUMAN</span></button>
+      <button class="side b" id="pickB"><div class="ic">🐝</div><h3>BEES</h3><ul><li>4 tiny, fast bees — see from your own eyes</li><li>Smell where the cherries are</li><li>Dash-sting the humans</li><li>One swat = out. Bring them to the hive</li></ul><span class="go">▶ PLAY AS BEE</span></button>
     </div>
     <div class="diff">COMPUTER: <button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button><button id="joySw" title="Which thumb holds the joystick"></button></div>
     <div class="note" id="ctrlNote"></div>
@@ -189,7 +190,8 @@
 /* ================= CHERRY CHASE (test) — bees vs humans, 3D garden =================
    One file, Three.js from jsDelivr, no pictures (everything drawn in code), WebAudio sounds.
    Humans (2) walk, see the cherries, swat / spray bees, shake trees. Bees (4) fly, smell the cherries, dash-sting.
-   Grab the cherries, carry them home (basket / hive). First team to 3 deliveries wins. Computer players fill every seat. */
+   v1.231.0: tiny bees (first-person view), 3 small cherries hidden anywhere (boxes too), most cherries home wins;
+   humans see where buzzing comes from, bees see the smell, at the screen edge. Computer players fill every seat. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
 const $ = id => document.getElementById(id);
@@ -208,9 +210,11 @@ const hyp = Math.hypot;
 const V3 = THREE.Vector3;
 
 /* ---------------- tuning ---------------- */
-const SP = { hRun: 5.3, hJump: 6.4, grav: 18, bFly: 7.4, bVert: 5, carryH: .74, carryB: .8, bush: .6,
-  dash: 15, dashT: .33, swingR: 2.5, swingCd: .6, sprayR: 4.2, sprayCd: 14, lookCd: 18, bMaxY: 9.5, bCarryY: 3.4, reach: 2.7,
-  respB: 4, respH: 7, stun: .6, stingCd: 1.2, hInv: .7, hHp: 3, round: 120, win: 3 };
+// v1.231.0 (Dainis): tiny bees (bScale = model size, a bee is ~14 cm), 3 small cherries hidden anywhere (even in boxes),
+// nobody knows where; the team that brings home the most cherries wins (2 of 3 ends it, or the time runs out)
+const SP = { hRun: 5.3, hJump: 6.4, grav: 18, bFly: 8.4, bVert: 5, carryH: .72, carryB: .5, bush: .6,
+  dash: 15, dashT: .33, swingR: 2.5, swingCd: .6, sprayR: 4.2, sprayCd: 14, bMaxY: 9.5, bCarryY: 3.4, reach: 2.7,
+  respB: 4, respH: 7, stun: .6, stingCd: 1.2, hInv: .7, hHp: 3, round: 240, need: 2, nCh: 3, bScale: .1, bR: .12, bGrab: .75, hear: 15, smell: 45, nose: 2, sniff: 1.8 };
 const SKILL = [.45, .75, 1];
 
 /* ---------------- garden map ---------------- */
@@ -234,6 +238,14 @@ BOXES.slice(_b1).forEach(b => { b.z0 += GH_DZ; b.z1 += GH_DZ; });
 box(-8, -6, 14.4, 15.6, .7, .82, { k: 'table' });
 // wheelbarrow
 const BARROW = { x: -9, z: 1 }; box(BARROW.x - .8, BARROW.x + .8, BARROW.z - .5, BARROW.z + .5, 0, .9, { k: 'barrow' });
+// hiding places: open boxes etc. — humans have to come close and look in, bees fly inside
+const HIDES = [
+  { x: 4.6, z: 4.2, k: 'card', name: 'in a cardboard box' }, { x: -15, z: -1, k: 'toy', name: 'in the toy box' },
+  { x: -8.6, z: 4.6, k: 'bucket', name: 'in a bucket' }, { x: 22.6, z: -5.6, k: 'pot', name: 'in a flower pot' },
+  { x: 26.4, z: 9, k: 'crate', name: 'in a fruit crate' }, { x: -26, z: 10, k: 'card', name: 'in a cardboard box' },
+  { x: -23, z: -5.6, k: 'card', name: 'in a box in the shed' }, { x: 11.5, z: -3.5, k: 'crate', name: 'in a fruit crate' },
+  { x: -4.2, z: -10.5, k: 'bucket', name: 'in a bucket' }, { x: 17, z: 17.5, k: 'toy', name: 'in the toy box' }];
+HIDES.forEach(h => { const w = h.k === 'bucket' ? .28 : h.k === 'pot' ? .34 : .36; h.w = w; h.b = box(h.x - w, h.x + w, h.z - w, h.z + w, 0, h.k === 'pot' ? .62 : .58, { k: 'hide', open: 1, vis: 0 }); });
 const TREES = [[-6, -5], [8, 2.5], [-25, 8], [25, -10], [-24, 18], [23, 14], [-14, -20]].map(([x, z]) => ({ x, z }));
 TREES.forEach(t => CIRCS.push({ x: t.x, z: t.z, r: .45, y1: 3.4, h: 1, b: 1 }));
 const POND = { x: -12.5, z: 10, r: 4.2 }; CIRCS.push({ x: POND.x, z: POND.z, r: POND.r, y1: .2, h: 1, b: 0 });
@@ -249,6 +261,8 @@ BUSHES.forEach(b => SPOTS.push({ x: b.x, y: .45, z: b.z, kind: 'bush', name: 'in
 SPOTS.push({ x: -21, y: .3, z: -21 + SHED_DZ, kind: 'shed', cov: 1, name: 'in the shed' });
 SPOTS.push({ x: 19.3, y: .95, z: 8 + GH_DZ, kind: 'gh', cov: 1, name: 'in the greenhouse' });
 SPOTS.push({ x: -7, y: .25, z: 15, kind: 'table', cov: 1, name: 'under the table' });
+HIDES.forEach(h => SPOTS.push({ x: h.x, y: h.k === 'pot' ? .5 : .12, z: h.z, kind: 'box', cov: 1, hide: h, name: h.name }));
+[[3, -7, 'in the grass'], [-9, -4, 'in the grass'], [-3, -2, 'in the grass'], [10, -6, 'in the grass'], [-12, 2, 'in the grass'], [13, 5, 'in the grass'], [-20, -2, 'in the grass'], [21, 4, 'in the grass'], [0, 4, 'in the grass'], [-6, -9, 'in the grass'], [7, 8, 'in the grass'], [-16, 8, 'in the grass'], [16, 1, 'in the grass'], [-19, 3, 'in the grass'], [6, -14, 'in the grass'], [-6, 6, 'in the grass'], [19.5, -14, 'by the fence']].forEach(([x, z, name]) => SPOTS.push({ x, y: .08, z, kind: 'grass', name }));
 [[11, 26.5, 'behind the house'], [-11.5, 27, 'behind the house'], [-12.5, 5.2, 'by the pond'], [28, -3, 'by the fence'], [-28, 4, 'by the fence'],
  [23, 0, 'behind the greenhouse'], [-21, -9.6, 'behind the shed'], [BARROW.x, BARROW.z + 1.3, 'by the wheelbarrow'], [27.3, -16, 'by the fence'], [-27.3, -16, 'by the fence'], [-27.5, -27.5, 'in a corner'], [27.3, 27.3, 'in a corner']].forEach(([x, z, name]) => SPOTS.push({ x, y: .25, z, kind: 'open', name }));
 SPOTS.forEach((s, i) => s.i = i);
@@ -342,8 +356,9 @@ function collideHuman(p) {
   p.x = clamp(p.x, -HALF, HALF); p.z = clamp(p.z, -HALF, HALF);
 }
 function collideBee(p) {
-  const r = .42;
+  const r = SP.bR;
   for (const b of BOXES) {
+    if (b.open) continue;
     const cx = clamp(p.x, b.x0, b.x1), cy = clamp(p.y, b.y0, b.y1), cz = clamp(p.z, b.z0, b.z1);
     const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz, d = hyp(dx, dy, dz);
     if (d < r) {
@@ -379,14 +394,14 @@ const SFX = {
   count: () => tone(520, .12, 'sine', .14), go: () => tone(880, .3, 'triangle', .16),
   spray: () => hiss(.6, .25, 4500), boing: () => tone(260, .45, 'sine', .18, 70), shake: () => hiss(.4, .3, 700), dash: () => tone(500, .18, 'sawtooth', .05, 1200),
 };
-function buzzSet(on, fast) {
+function buzzSet(on, fast, vol = 1, pan = 0) {
   const a = (on && SAVE.snd) ? ac() : AC; if (!a) return;
   if (on && SAVE.snd) {
-    if (!buzz) { const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+    if (!buzz) { const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
       o.type = 'sawtooth'; o2.type = 'sawtooth'; o2.detune.value = 18; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0;
-      o.connect(f); o2.connect(f); f.connect(g).connect(a.destination); o.start(); o2.start(); buzz = { o, o2, g, f }; }
-    buzz.o.frequency.setTargetAtTime(fast ? 250 : 205, a.currentTime, .1); buzz.o2.frequency.setTargetAtTime(fast ? 252 : 207, a.currentTime, .1);
-    buzz.g.gain.setTargetAtTime(.018, a.currentTime, .1);
+      o.connect(f); o2.connect(f); f.connect(g); if (p) g.connect(p).connect(a.destination); else g.connect(a.destination); o.start(); o2.start(); buzz = { o, o2, g, f, p }; }
+    buzz.o.frequency.setTargetAtTime(fast ? 260 : 210, a.currentTime, .1); buzz.o2.frequency.setTargetAtTime(fast ? 262 : 212, a.currentTime, .1);
+    buzz.g.gain.setTargetAtTime(.018 * vol, a.currentTime, .08); if (buzz.p) buzz.p.pan.setTargetAtTime(pan, a.currentTime, .06);
   } else if (buzz) buzz.g.gain.setTargetAtTime(0, a.currentTime, .08);
 }
 
@@ -487,6 +502,32 @@ for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (let k = 0; k < 4
 }
 // wheelbarrow
 { const w = new THREE.Group(); w.position.set(BARROW.x, 0, BARROW.z); scene.add(w); mesh(BoxG(1.5, .5, .9), mat(0x3f8fd9), 0, .62, 0, w); mesh(new THREE.TorusGeometry(.28, .08, 8, 16), mat(0x333333), -.95, .3, 0, w).rotation.y = Math.PI / 2; mesh(BoxG(.9, .06, .06), mat(0x8d5a2c), .95, .55, .3, w); mesh(BoxG(.9, .06, .06), mat(0x8d5a2c), .95, .55, -.3, w); }
+// hiding places
+{
+  const card = mat(0xc89a5e), cardD = mat(0xa87a44), wood = mat(0xb98245), slat = mat(0xd9a766);
+  for (const h of HIDES) {
+    const g = new THREE.Group(); g.position.set(h.x, 0, h.z); scene.add(g); const w = h.w * 2;
+    if (h.k === 'card' || h.k === 'toy') {
+      const m = h.k === 'toy' ? mat(0x3f7fd9) : card, m2 = h.k === 'toy' ? mat(0xe8473a) : cardD, hh = .58;
+      mesh(BoxG(w, .03, w), m2, 0, .015, 0, g);
+      mesh(BoxG(w, hh, .03), m, 0, hh / 2, w / 2 - .015, g); mesh(BoxG(w, hh, .03), m, 0, hh / 2, -w / 2 + .015, g);
+      mesh(BoxG(.03, hh, w - .06), m2, w / 2 - .015, hh / 2, 0, g); mesh(BoxG(.03, hh, w - .06), m2, -w / 2 + .015, hh / 2, 0, g);
+      if (h.k === 'card') for (const s of [-1, 1]) { const f = new THREE.Group(); f.position.set(0, hh, s * w / 2); g.add(f); const fl = mesh(BoxG(w, .02, w * .45), cardD, 0, 0, s * w * .22, f); f.rotation.x = s * .9; }
+      else { const lid = mesh(BoxG(w + .04, .05, w + .04), mat(0xffd23c), 0, .3, -w / 2 - .12, g); lid.rotation.x = -1.25; }
+    } else if (h.k === 'bucket') {
+      const bm = new THREE.MeshLambertMaterial({ color: 0x3aa0e8, side: THREE.DoubleSide });
+      mesh(new THREE.CylinderGeometry(.28, .22, .56, 16, 1, true), bm, 0, .28, 0, g); mesh(new THREE.CircleGeometry(.22, 14), bm, 0, .01, 0, g).rotation.x = -Math.PI / 2;
+      mesh(new THREE.TorusGeometry(.27, .015, 5, 16, Math.PI), mat(0x888888), 0, .56, 0, g);
+    } else if (h.k === 'pot') {
+      mesh(new THREE.CylinderGeometry(.34, .24, .56, 16), mat(0xd9733a), 0, .28, 0, g); mesh(new THREE.CylinderGeometry(.3, .3, .04, 14), mat(0x5a3a20), 0, .5, 0, g);
+      for (let k = 0; k < 6; k++) { const a = k * 1.05; lump(Math.cos(a) * .2, .62, Math.sin(a) * .2, .12, 0x46a83e, g); }
+    } else {
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { mesh(BoxG(w, .1, .03), slat, 0, .1 + k * .19, s * (w / 2 - .015), g); mesh(BoxG(.03, .1, w - .06), slat, s * (w / 2 - .015), .1 + k * .19, 0, g); }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(BoxG(.05, .56, .05), wood, sx * (w / 2 - .03), .28, sz * (w / 2 - .03), g);
+      mesh(BoxG(w, .03, w), wood, 0, .03, 0, g);
+    }
+  }
+}
 // trees
 const treeObjs = TREES.map((t, i) => {
   const g = new THREE.Group(); g.position.set(t.x, 0, t.z); scene.add(g);
@@ -550,35 +591,70 @@ const ringH = zoneRing(BASE.H.x, BASE.H.z, 2.0, 0x3f8fff), ringB = zoneRing(HIVE
 
 /* ---------------- characters ---------------- */
 const SKIN = [0xf2c39a, 0xc98a5b, 0xe8b48a];
-function makeHuman(shirt, hatKind, skin) {
-  const g = new THREE.Group();
-  const pants = mat(0x355d9c), sk = mat(skin), sh = mat(shirt);
+// v1.231.0 (Dainis's picture): the gardener with a straw hat, moustache, red checked shirt and green overalls,
+// and the girl with a yellow polka-dot headband, hair bun, freckles and blue overalls — both with a red fly swatter
+const checkTex = canvasTex(64, 64, (c, w) => { c.fillStyle = '#d8323a'; c.fillRect(0, 0, w, w); c.fillStyle = 'rgba(120,10,20,.55)'; for (let i = 0; i < w; i += 16) { c.fillRect(i, 0, 7, w); c.fillRect(0, i, w, 7); } c.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 10; i < w; i += 16) { c.fillRect(i, 0, 2, w); c.fillRect(0, i, w, 2); } }, [2, 2]);
+const dotTex = canvasTex(64, 64, (c, w) => { c.fillStyle = '#ffd23c'; c.fillRect(0, 0, w, w); c.fillStyle = '#fff8dc'; for (let y = 6; y < w; y += 16) for (let x = (y / 16 % 2) * 8 + 4; x < w; x += 16) { c.beginPath(); c.arc(x, y, 3.2, 0, TAU); c.fill(); } }, [3, 1]);
+const swatTex = canvasTex(64, 64, (c, w) => { c.fillStyle = '#e8252f'; c.fillRect(0, 0, w, w); c.fillStyle = 'rgba(120,0,10,.7)'; for (let i = 6; i < w; i += 9) for (let j = 6; j < w; j += 9) c.fillRect(i, j, 5, 5); c.strokeStyle = '#b30f1a'; c.lineWidth = 6; c.strokeRect(0, 0, w, w); });
+const STRAW = canvasTex(64, 64, (c, w) => { c.fillStyle = '#e8c477'; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(150,100,30,.5)'; c.lineWidth = 2; for (let i = 0; i < w; i += 5) { c.beginPath(); c.moveTo(0, i); c.lineTo(w, i + 3); c.stroke(); } }, [3, 1]);
+function makeHuman(look) {
+  const g = new THREE.Group(), girl = look === 'girl';
+  const skin = mat(girl ? 0xf5c9a8 : 0xe9b48a), over = mat(girl ? 0x3f6fc2 : 0x3d8a3e), shirt = girl ? mat(0xfbf6ea) : new THREE.MeshLambertMaterial({ map: checkTex });
+  const glove = mat(0x7a4a26), boot = mat(0x4a2f1c), hair = mat(girl ? 0x8a4a22 : 0x5a3418);
   const legs = [], arms = [];
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * .15, .82, 0); g.add(hip);
-    mesh(new THREE.CapsuleGeometry(.13, .5, 4, 8), pants, 0, -.38, 0, hip); mesh(BoxG(.22, .14, .34), mat(0x3a2a20), 0, -.76, -.06, hip); legs.push(hip);
-    const sho = new THREE.Group(); sho.position.set(s * .4, 1.42, 0); g.add(sho);
-    mesh(new THREE.CapsuleGeometry(.09, .42, 4, 8), sh, 0, -.28, 0, sho); mesh(new THREE.SphereGeometry(.1, 10, 8), sk, 0, -.58, 0, sho); arms.push(sho);
+    mesh(new THREE.CapsuleGeometry(.14, .48, 4, 8), over, 0, -.38, 0, hip);
+    mesh(BoxG(.24, .16, .38), boot, 0, -.76, -.07, hip); legs.push(hip);
+    const sho = new THREE.Group(); sho.position.set(s * .41, 1.42, 0); g.add(sho);
+    mesh(new THREE.CapsuleGeometry(.1, .18, 4, 8), shirt, 0, -.1, 0, sho);                        // sleeve
+    mesh(new THREE.CapsuleGeometry(.075, .26, 4, 8), girl ? skin : shirt, 0, -.36, 0, sho);       // forearm (rolled sleeves on the girl)
+    mesh(new THREE.SphereGeometry(.12, 10, 8), glove, 0, -.6, 0, sho); arms.push(sho);
   }
-  mesh(new THREE.CapsuleGeometry(.3, .42, 4, 12), sh, 0, 1.18, 0, g);
-  const head = new THREE.Group(); head.position.y = 1.78; g.add(head);
-  mesh(new THREE.SphereGeometry(.29, 16, 12), sk, 0, 0, 0, head);
-  const eye = mat(0x1b1b1b), white = mat(0xffffff);
-  for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(.075, 10, 8), white, s * .1, .04, -.24, head, false); mesh(new THREE.SphereGeometry(.042, 8, 6), eye, s * .1, .04, -.3, head, false); }
-  const smile = mesh(new THREE.TorusGeometry(.07, .018, 6, 12, Math.PI), mat(0x8a2b2b), 0, -.09, -.27, head, false); smile.rotation.z = Math.PI;
-  mesh(new THREE.SphereGeometry(.3, 14, 10, 0, TAU, 0, Math.PI * .42), mat(0x5a3a22), 0, .03, .02, head);
-  if (hatKind === 'cap') { mesh(new THREE.SphereGeometry(.31, 14, 10, 0, TAU, 0, Math.PI * .45), sh, 0, .05, 0, head); mesh(BoxG(.36, .04, .26), sh, 0, .1, -.32, head); }
-  else { mesh(new THREE.CylinderGeometry(.55, .55, .04, 20), mat(0xf1d27a), 0, .17, 0, head); mesh(new THREE.CylinderGeometry(.26, .3, .24, 16), mat(0xf1d27a), 0, .3, 0, head); mesh(new THREE.CylinderGeometry(.305, .305, .06, 16), sh, 0, .22, 0, head); }
-  // swatter in the right hand
-  const sw = new THREE.Group(); sw.position.set(0, -.58, 0); arms[1].add(sw);
-  mesh(new THREE.CylinderGeometry(.025, .025, .8, 6), mat(0xffd23c), 0, -.05, -.38, sw).rotation.x = Math.PI / 2;
-  const netTex = canvasTex(64, 64, (c, w) => { c.fillStyle = '#4cd964'; c.fillRect(0, 0, w, w); c.strokeStyle = '#1f8f3a'; c.lineWidth = 3; for (let i = 8; i < w; i += 12) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, w); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } c.strokeStyle = '#167a2e'; c.lineWidth = 8; c.strokeRect(0, 0, w, w); });
-  const net = mesh(BoxG(.46, .04, .5), new THREE.MeshLambertMaterial({ map: netTex }), 0, -.05, -1.0, sw); net.castShadow = true;
-  const stars = makeStars(); stars.position.y = 2.35; g.add(stars);
+  // body: shirt + overalls with a bib and straps
+  mesh(new THREE.CapsuleGeometry(.31, .4, 4, 12), shirt, 0, 1.2, 0, g);
+  mesh(new THREE.CylinderGeometry(.33, .31, .38, 14), over, 0, .98, 0, g);
+  mesh(BoxG(.36, .34, .08), over, 0, 1.24, -.28, g);
+  for (const s of [-1, 1]) { mesh(BoxG(.08, .5, .06), over, s * .16, 1.38, -.27, g).rotation.x = .12; mesh(new THREE.CylinderGeometry(.035, .035, .03, 8), mat(0xffd23c), s * .16, 1.38, -.32, g).rotation.x = Math.PI / 2; }
+  if (!girl) mesh(BoxG(.22, .12, .04), mat(0x2f6a2f), 0, 1.18, -.33, g);   // bib pocket
+  // head
+  const head = new THREE.Group(); head.position.y = 1.8; g.add(head);
+  mesh(new THREE.SphereGeometry(.3, 16, 12), skin, 0, 0, 0, head);
+  mesh(new THREE.SphereGeometry(.07, 8, 6), skin, 0, -.02, -.3, head);   // nose
+  for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.07, 8, 6), skin, s * .3, 0, 0, head);   // ears
+  const eye = mat(girl ? 0x2a7a3a : 0x2a5a9a), white = mat(0xffffff), dark = mat(0x1b1b1b);
+  for (const s of [-1, 1]) {
+    mesh(new THREE.SphereGeometry(.08, 10, 8), white, s * .11, .06, -.23, head, false);
+    mesh(new THREE.SphereGeometry(.05, 8, 6), eye, s * .11, .06, -.29, head, false);
+    mesh(new THREE.SphereGeometry(.028, 6, 5), dark, s * .11, .06, -.325, head, false);
+    const br = mesh(BoxG(.14, .035, .04), hair, s * .11, .17, -.26, head, false); br.rotation.z = s * -.32;   // determined brows
+    if (girl) for (let k = 0; k < 3; k++) mesh(new THREE.SphereGeometry(.012, 5, 4), mat(0xc0703a), s * (.13 + k * .04), -.05 + (k % 2) * .02, -.26, head, false);   // freckles
+  }
+  const grin = mesh(new THREE.TorusGeometry(.085, .02, 6, 12, Math.PI), mat(0x7a1f1f), 0, -.11, -.26, head, false); grin.rotation.z = Math.PI;
+  mesh(BoxG(.13, .03, .02), white, 0, -.125, -.275, head, false);   // teeth
+  if (!girl) {
+    for (const s of [-1, 1]) { const m = mesh(new THREE.CapsuleGeometry(.035, .14, 3, 6), hair, s * .08, -.06, -.29, head, false); m.rotation.z = Math.PI / 2 + s * .35; }   // moustache
+    mesh(new THREE.SphereGeometry(.31, 14, 10, 0, TAU, Math.PI * .5, Math.PI * .3), hair, 0, 0, .03, head);   // hair at the back
+    const hatM = new THREE.MeshLambertMaterial({ map: STRAW });
+    mesh(new THREE.CylinderGeometry(.62, .66, .04, 22), hatM, 0, .17, 0, head);
+    mesh(new THREE.CylinderGeometry(.27, .31, .26, 18), hatM, 0, .31, 0, head);
+    mesh(new THREE.CylinderGeometry(.315, .315, .07, 18), mat(0xc8323a), 0, .22, 0, head);
+  } else {
+    mesh(new THREE.SphereGeometry(.31, 14, 10, 0, TAU, 0, Math.PI * .5), hair, 0, .02, .02, head);
+    mesh(new THREE.SphereGeometry(.15, 12, 10), hair, 0, .22, .2, head);   // bun
+    for (const s of [-1, 1]) { const c = mesh(new THREE.SphereGeometry(.07, 8, 6), hair, s * .27, -.12, -.12, head); c.scale.set(.7, 1.4, .7); }   // curls
+    const band = mesh(new THREE.TorusGeometry(.3, .045, 8, 24), new THREE.MeshLambertMaterial({ map: dotTex }), 0, .12, 0, head); band.rotation.x = Math.PI / 2 - .35;
+    for (const s of [-1, 1]) { const b = mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshLambertMaterial({ map: dotTex }), s * .1, .3, .12, head); b.scale.set(1.2, .7, .5); b.rotation.z = s * .6; }   // bow knot
+  }
+  // red fly swatter in the right hand
+  const sw = new THREE.Group(); sw.position.set(0, -.6, 0); arms[1].add(sw);
+  mesh(new THREE.CylinderGeometry(.025, .025, .8, 6), mat(0xe8252f), 0, -.05, -.38, sw).rotation.x = Math.PI / 2;
+  const net = mesh(BoxG(.44, .035, .48), new THREE.MeshLambertMaterial({ map: swatTex }), 0, -.05, -1.0, sw); net.castShadow = true;
+  const stars = makeStars(); stars.position.y = 2.45; g.add(stars);
   return { g, legs, arms, head, stars, body: g };
 }
 const stripeTex = canvasTex(64, 256, (g, w, h) => { const n = 7; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#1d1608' : '#ffcd1f'; g.fillRect(0, i * h / n, w, h / n + 1); } });
-function makeBee() {
+function makeBee(idx) {
   const g = new THREE.Group();
   const bodyGeo = new THREE.SphereGeometry(.42, 18, 14); bodyGeo.rotateX(Math.PI / 2);
   const body = mesh(bodyGeo, new THREE.MeshLambertMaterial({ map: stripeTex }), 0, 0, .05, g); body.scale.set(1, .92, 1.35);
@@ -590,12 +666,24 @@ function makeBee() {
     mesh(new THREE.SphereGeometry(.05, 8, 6), mat(0xffcd1f), s * .2, .64, -.84, g, false);
   }
   const smile = mesh(new THREE.TorusGeometry(.06, .016, 6, 12, Math.PI), mat(0xffcd1f), 0, -.03, -.92, g, false); smile.rotation.z = Math.PI;
+  // little bandits (Dainis's picture): black eye mask, red scarf, the leader wears flying goggles
+  const mask = mesh(new THREE.TorusGeometry(.315, .06, 8, 24), mat(0x151515), 0, .17, -.62, g, false); mask.rotation.x = Math.PI / 2;
+  const scarfM = mat(0xd8232f), sc = mesh(new THREE.TorusGeometry(.28, .07, 8, 20), scarfM, 0, -.06, -.4, g); sc.rotation.y = 0;
+  const tail = new THREE.Group(); tail.position.set(.22, .05, -.3); g.add(tail); const tl = mesh(BoxG(.12, .04, .55), scarfM, 0, 0, .3, tail, false); tail.rotation.set(.2, -.5, .3);
+  if (idx === 0) { const gm = mat(0x7a4a26); for (const s of [-1, 1]) { mesh(new THREE.TorusGeometry(.1, .035, 8, 14), gm, s * .14, .38, -.78, g, false); const gl = mesh(new THREE.CircleGeometry(.09, 12), new THREE.MeshLambertMaterial({ color: 0x9fd8ff, transparent: true, opacity: .7 }), s * .14, .38, -.8, g, false); gl.rotation.y = Math.PI; }
+    mesh(new THREE.SphereGeometry(.33, 14, 10, 0, TAU, 0, Math.PI * .45), gm, 0, .12, -.6, g); }
+  // a little sack on the back for a stolen cherry (shown while carrying)
+  const sack = new THREE.Group(); sack.position.set(0, .2, .6); g.add(sack); sack.visible = false;
+  const sk = mesh(new THREE.SphereGeometry(.28, 12, 10), mat(0x9a6a3a), 0, 0, 0, sack); sk.scale.set(1, 1.15, .9);
+  mesh(new THREE.CylinderGeometry(.02, .02, .7, 5), mat(0x5a3a1a), 0, .1, -.3, sack).rotation.x = 1.1;
   const st = mesh(new THREE.ConeGeometry(.08, .28, 8), mat(0x222222), 0, -.02, .7, g); st.rotation.x = Math.PI / 2;
   const wingM = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .72, side: THREE.DoubleSide, depthWrite: false });
   const wings = [];
   for (const s of [-1, 1]) { const p = new THREE.Group(); p.position.set(s * .12, .36, -.05); g.add(p); const w = mesh(new THREE.CircleGeometry(.36, 16), wingM, s * .36, 0, .08, p, false); w.rotation.x = -Math.PI / 2; w.scale.set(1, .62, 1); wings.push(p); }
-  const stars = makeStars(); stars.position.y = .85; g.add(stars);
-  return { g, wings, stars, body };
+  // the bee is built at the old size and shrunk: a real-life little bee (a bit bigger than real, so you can still see it)
+  const outer = new THREE.Group(); g.scale.setScalar(SP.bScale); outer.add(g);
+  const stars = makeStars(); stars.scale.setScalar(.35); stars.position.y = .16; outer.add(stars);
+  return { g: outer, inner: g, wings, stars, body, sack, tail };
 }
 const starTex = canvasTex(64, 64, (c, w) => { c.font = '52px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⭐', w / 2, w / 2 + 3); });
 function makeStars() { const g = new THREE.Group(); for (let k = 0; k < 3; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, depthWrite: false })); s.scale.setScalar(.36); s.position.set(Math.cos(k * 2.1) * .42, 0, Math.sin(k * 2.1) * .42); g.add(s); } g.visible = false; return g; }
@@ -604,19 +692,25 @@ function tagSprite(text, color) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true })); s.scale.set(1.7, .42, 1); return s;
 }
 
-// cherries
-const cherry = new THREE.Group(); scene.add(cherry);
-{
-  const red = new THREE.MeshPhongMaterial({ color: 0xe0102a, emissive: 0x4a0008, shininess: 90, specular: 0xffffff });
-  for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(.2, 16, 12), red, s * .15, 0, 0, cherry); const st = mesh(new THREE.CylinderGeometry(.018, .018, .5, 5), mat(0x3a6b1e), s * .08, .24, 0, cherry, false); st.rotation.z = s * .38; }
-  const leaf = mesh(new THREE.SphereGeometry(.14, 10, 6), mat(0x4caf45), .13, .5, 0, cherry, false); leaf.scale.set(1.4, .3, .7);
-  cherry.scale.setScalar(1.35);
-}
+// cherries — three small ones
 const glowTex = canvasTex(64, 64, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
-const cGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff4a6a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8 }));
-cGlow.scale.setScalar(1.05); cGlow.position.y = .12; cherry.add(cGlow);
-const carryGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff3355, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 }));
-carryGlow.scale.setScalar(3.2); scene.add(carryGlow);
+const redM = new THREE.MeshPhongMaterial({ color: 0xe0102a, emissive: 0x4a0008, shininess: 90, specular: 0xffffff });
+function makeCherry() {
+  const g = new THREE.Group(); scene.add(g);
+  for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(.2, 14, 10), redM, s * .15, 0, 0, g); const st = mesh(new THREE.CylinderGeometry(.018, .018, .5, 5), mat(0x3a6b1e), s * .08, .24, 0, g, false); st.rotation.z = s * .38; }
+  const leaf = mesh(new THREE.SphereGeometry(.14, 10, 6), mat(0x4caf45), .13, .5, 0, g, false); leaf.scale.set(1.4, .3, .7);
+  g.scale.setScalar(.42);
+  // a small glint so a sharp eye can spot it
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a80, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .4 }));
+  gl.scale.setScalar(.9); g.add(gl);
+  const cg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff3355, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .5 }));
+  cg.visible = false; scene.add(cg);
+  return { g, gl, cg };
+}
+const CHS = [];
+for (let i = 0; i < SP.nCh; i++) CHS.push({ id: i, state: 'none', pos: new V3(), spot: null, carrier: null, vy: 0, land: null, mem: 0, known: false, dropT: 0, m: makeCherry() });
+const freeCh = c => c.state === 'spot' || c.state === 'ground' || c.state === 'falling';
+const leftN = () => CHS.filter(c => c.state !== 'home').length;
 
 // particles
 const PARTS = [];
@@ -637,13 +731,13 @@ function updParts(dt) { for (const p of PARTS) { if (p.life <= 0) continue; p.li
 /* ---------------- entities ---------------- */
 const fwd = y => ({ x: -Math.sin(y), z: -Math.cos(y) });
 const ents = [];
-const NAMES = { H: [['Sam', 0xe8473a, 'cap'], ['Mia', 0x9b59d0, 'hat']], B: [['Buzz'], ['Bella'], ['Bumble'], ['Honey']] };
+const NAMES = { H: [['Sam', 'farmer'], ['Mia', 'girl']], B: [['Buzz'], ['Bella'], ['Bumble'], ['Honey']] };
 function mkEnt(team, i) {
   const nm = NAMES[team][i];
   const e = { team, i, name: nm[0], isPlayer: false, pos: new V3(), vel: new V3(), kx: 0, kz: 0, yaw: 0, hp: SP.hHp, down: false, downT: 0, inv: 0, carry: false,
-    atkCd: 0, swing: 0, swingHit: 0, stun: 0, sprayCd: 0, lookCd: 0, dash: 0, dashDir: new V3(), onG: true, vy: 0, walk: 0, fallVy: 0, skill: .75, stats: { ko: 0, home: 0, out: 0 },
+    atkCd: 0, swing: 0, swingHit: 0, stun: 0, sprayCd: 0, dash: 0, dashDir: new V3(), onG: true, vy: 0, walk: 0, fallVy: 0, skill: .75, stats: { ko: 0, home: 0, out: 0 },
     ai: { path: null, pi: 0, goal: null, repath: 0, think: rnd() * .25, react: 0, role: i >= 2 ? 'fighter' : 'seeker', noise: { x: 0, z: 0, t: 0 }, stuck: 0, last: new V3(), target: -1, mode: '' } };
-  e.m = team === 'H' ? makeHuman(nm[1], nm[2], SKIN[i % 3]) : makeBee();
+  e.m = team === 'H' ? makeHuman(nm[1]) : makeBee(i);
   scene.add(e.m.g);
   e.m.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return e;
@@ -654,17 +748,16 @@ const humans = ents.filter(e => e.team === 'H'), bees = ents.filter(e => e.team 
 let player = null;
 
 /* ---------------- game state ---------------- */
-const G = { phase: 'menu', time: 0, round: 0, score: { H: 0, B: 0 }, timer: SP.round, t: 0, side: 'H', last: [], paused: false, lastSec: 0, hintT: 0, PLAYER_AI: false };
-const C = { state: 'none', pos: new V3(), spot: null, carrier: null, vy: 0, t: 0 };
-const KNOW = { H: false, lookUntil: 0, visited: new Set() };
+const G = { phase: 'menu', time: 0, round: 0, score: { H: 0, B: 0 }, timer: SP.round, t: 0, side: 'H', paused: false, lastSec: 0, hintT: 0, PLAYER_AI: false };
+const KNOW = { visited: new Set() };
 
 function respawnPos(e) {
   if (e.team === 'H') return new V3(BASE.H.x + (e.i ? 1.6 : -1.6), 0, BASE.H.z - 1.4);
   const a = (e.i - 1.5) * .7; return new V3(HIVE.x + Math.sin(a) * 2.8, 2.4, HIVE.z + Math.cos(a) * 2.8);
 }
 function place(e) {
-  e.pos.copy(respawnPos(e)); e.vel.set(0, 0, 0); e.kx = e.kz = 0; e.vy = 0; e.onG = true; e.down = false; e.hp = SP.hHp; e.inv = 0; e.carry = false; e.dash = 0;
-  e.yaw = e.team === 'H' ? 0 : Math.PI; e.ai.path = null; e.ai.goal = null; e.ai.mode = ''; e.ai.target = -1;
+  e.pos.copy(respawnPos(e)); e.vel.set(0, 0, 0); e.kx = e.kz = 0; e.vy = 0; e.onG = true; e.down = false; e.hp = SP.hHp; e.inv = 0; e.carry = null; e.dash = 0;
+  e.yaw = e.team === 'H' ? 0 : Math.PI; e.ai.path = null; e.ai.goal = null; e.ai.mode = ''; e.ai.target = -1; e.ai.ch = null;
   e.m.g.rotation.set(0, e.yaw, 0); e.m.stars.visible = false;
 }
 function setupTeams(side) {
@@ -672,35 +765,39 @@ function setupTeams(side) {
   player = side === 'H' ? humans[0] : bees[0];
   player.isPlayer = true; player.name = 'You';
   const sk = SKILL[SAVE.diff]; ents.forEach(e => { e.skill = e.team === side ? .75 : sk; e.spd = e.isPlayer ? 1 : e.team === side ? .95 : [.84, .95, 1][SAVE.diff]; });
-  ents.forEach(e => { if (e.tag) e.m.g.remove(e.tag); e.tag = e.isPlayer ? null : tagSprite(e.name, e.team === side ? '#8dff7a' : '#ff8a8a'); if (e.tag) { e.tag.position.y = e.team === 'H' ? 2.55 : 1.15; e.m.g.add(e.tag); } });
+  ents.forEach(e => { if (e.tag) e.m.g.remove(e.tag); e.tag = e.isPlayer ? null : tagSprite(e.name, e.team === side ? '#8dff7a' : '#ff8a8a'); if (e.tag) { e.tag.position.y = e.team === 'H' ? 2.55 : .32; if (e.team === 'B') e.tag.scale.set(.85, .21, 1); e.m.g.add(e.tag); } });
 }
 function placeCherries() {
-  // take turns: one round a spot a bit nearer the bees, the next one a bit nearer the humans
-  G.flip = !G.flip;
-  let pool = SPOT_OK.filter(s => !G.last.includes(s.i) && (s.lean > 0) === G.flip); if (!pool.length) pool = SPOT_OK.filter(s => !G.last.includes(s.i)); if (!pool.length) pool = SPOT_OK;
-  const s = pool[Math.floor(rnd() * pool.length)]; G.last.push(s.i); if (G.last.length > 5) G.last.shift();
-  C.state = 'spot'; C.spot = s; C.carrier = null; C.pos.set(s.x, s.y, s.z); C.vy = 0; C.t = 0;
+  // three spots far apart: one a bit nearer the bees, one a bit nearer the humans, one anywhere — nobody is told where
+  const pick = [], want = [1, -1, 0].sort(() => rnd() - .5);
+  for (const w of want.slice(0, SP.nCh)) {
+    const ok = (s, gap) => !pick.includes(s) && pick.every(p => hyp(p.x - s.x, p.z - s.z) > gap);
+    let pool = SPOT_OK.filter(s => ok(s, 9) && (w === 0 || Math.sign(s.lean) === w));
+    if (!pool.length) pool = SPOT_OK.filter(s => ok(s, 6)); if (!pool.length) pool = SPOT_OK.filter(s => ok(s, 0));
+    pick.push(pool[Math.floor(rnd() * pool.length)]);
+  }
+  pick.forEach((s, i) => { const c = CHS[i]; c.state = 'spot'; c.spot = s; c.carrier = null; c.pos.set(s.x, s.y, s.z); c.vy = 0; c.land = null; c.mem = 0; c.known = false; c.dropT = 0; });
   G.timer = SP.round; KNOW.visited.clear();
-  ents.forEach(e => { e.ai.target = -1; e.ai.path = null; });
+  ents.forEach(e => { e.ai.target = -1; e.ai.path = null; e.ai.ch = null; });
 }
 function newRound() {
-  G.round++; ents.forEach(place); placeCherries();
-  G.phase = 'count'; G.t = 3.2; G.lastSec = 4; KNOW.lookUntil = 0;
-  $('rnd').textContent = 'ROUND ' + G.round;
-  if (G.round === 1) G.hintT = 12;
+  G.round = 1; ents.forEach(place); placeCherries();
+  G.phase = 'count'; G.t = 3.2; G.lastSec = 4; G.hintT = 14;
+  updLeft();
 }
 function startMatch(side) {
-  G.side = side; SAVE.side = side; store(); G.score = { H: 0, B: 0 }; G.round = 0; G.last = [];
+  G.side = side; SAVE.side = side; store(); G.score = { H: 0, B: 0 }; G.round = 0;
   setupTeams(side); newRound();
   showOv(null); $('hud').classList.add('on'); $('touch').classList.toggle('on', TOUCH); setTouchButtons(); joyHome();
-  camS.yaw = player.team === 'H' ? 0 : player.yaw; camS.pitch = .28;
+  camS.yaw = player.team === 'H' ? 0 : player.yaw; camS.pitch = player.team === 'H' ? .28 : .12;
+  cam.near = player.team === 'B' ? .03 : .1; cam.updateProjectionMatrix();
   G.phase = 'count'; G.paused = false; updScore();
 }
 function endMatch() {
   G.phase = 'over'; buzzSet(false);
-  const won = G.score[G.side] >= SP.win;
-  $('ovT').textContent = won ? '🎉 YOU WIN!' : (G.side === 'H' ? '🐝 THE BEES WIN' : '🧑 THE HUMANS WIN');
-  $('ovS').textContent = (G.side === 'H' ? G.score.H + ' – ' + G.score.B : G.score.B + ' – ' + G.score.H);
+  const me = G.score[G.side], them = G.score[G.side === 'H' ? 'B' : 'H'], won = me > them, draw = me === them;
+  $('ovT').textContent = won ? '🎉 YOU WIN!' : draw ? '🤝 DRAW!' : (G.side === 'H' ? '🐝 THE BEES WIN' : '🧑 THE HUMANS WIN');
+  $('ovS').textContent = '🍒 ' + me + ' – ' + them;
   const s = player.stats; $('ovStats').innerHTML = `<div><b>${s.home}</b>Cherries home</div><div><b>${s.ko}</b>${G.side === 'H' ? 'Bees swatted' : 'Humans stung out'}</div><div><b>${s.out}</b>Times knocked out</div>`;
   const k = 'w' + G.side + SAVE.diff; if (won) { SAVE[k] = (SAVE[k] || 0) + 1; store(); }
   (won ? SFX.win : SFX.lose)(); showOv('over'); if (document.pointerLockElement) document.exitPointerLock();
@@ -708,6 +805,7 @@ function endMatch() {
   if (won && window.jjShare) { const sc = $('ovS').textContent, bee = G.side === 'B';
     jjShare.pop({ icon: bee ? '🐝' : '🍒', title: bee ? 'The bees win!' : 'The humans win!', desc: `Your team won ${sc}`, stat: `🍒 ${sc}`, text: bee ? `My bee team won the cherries ${sc} in Cherry Chase! Buzz in and play!` : `My team beat the bees ${sc} in Cherry Chase! Think you can?` }); }
 }
+function updLeft() { $('rnd').textContent = '🍒 ' + leftN() + ' LEFT'; }
 function updScore() { $('scH').textContent = G.score.H; $('scB').textContent = G.score.B; }
 
 /* ---------------- messages ---------------- */
@@ -729,9 +827,10 @@ function knockOut(v, by) {
   if (near(v)) { SFX.boing(); puff(v.pos.x, v.pos.y + (v.team === 'H' ? 1.4 : 0), v.pos.z, 0xfff27a, 10, 3, .35, .6, 0, true); }
 }
 function dropCherries(e) {
-  e.carry = false; C.state = 'falling'; C.carrier = null; C.vy = 1.5;
-  C.pos.set(e.pos.x, e.pos.y + (e.team === 'H' ? 1.9 : .5), e.pos.z);
-  feed(`🍒 ${nameOf(e)} dropped the cherries!`); if (near(e)) SFX.drop();
+  const c = e.carry; e.carry = null; if (!c) return;
+  c.state = 'falling'; c.carrier = null; c.vy = 1.5; c.land = null; c.dropT = 5;
+  c.pos.set(e.pos.x, e.pos.y + (e.team === 'H' ? 1.9 : .1), e.pos.z);
+  feed(`🍒 ${nameOf(e)} dropped a cherry!`); if (near(e)) SFX.drop();
 }
 function doSwing(e) { e.swing = .3; e.swingHit = .11; e.atkCd = SP.swingCd; if (near(e, 20)) SFX.swing(); }
 function swingHit(e) {
@@ -745,13 +844,14 @@ function swingHit(e) {
     if (h < 1 || dot > .42) { knockOut(b, e); hit = true; if (window.__dbg) window.__dbg.koSwing++; }
   }
   if (hit && near(e, 26)) SFX.swat();
-  // shake a tree that holds the cherries
-  if (C.state === 'spot' && C.spot.kind === 'tree') {
-    const t = TREES[C.spot.tree]; const d = hyp(t.x - e.pos.x, t.z - e.pos.z);
+  // shake a tree that holds a cherry
+  for (const c of CHS) {
+    if (c.state !== 'spot' || c.spot.kind !== 'tree') continue;
+    const t = TREES[c.spot.tree]; const d = hyp(t.x - e.pos.x, t.z - e.pos.z);
     if (d < 2.1) {
-      C.state = 'falling'; C.vy = 0; const a = Math.atan2(e.pos.z - t.z, e.pos.x - t.x); C.land = { x: t.x + Math.cos(a) * 1.4, z: t.z + Math.sin(a) * 1.4 };
-      feed(`🌳 ${nameOf(e)} shook the cherries out of the tree!`, 'h'); if (near(e)) SFX.shake();
-      treeShake = { t: .6, g: treeObjs[C.spot.tree] };
+      c.state = 'falling'; c.vy = 0; const a = Math.atan2(e.pos.z - t.z, e.pos.x - t.x); c.land = { x: t.x + Math.cos(a) * 1.4, z: t.z + Math.sin(a) * 1.4 };
+      feed(`🌳 ${nameOf(e)} shook a cherry out of the tree!`, 'h'); if (near(e)) SFX.shake();
+      treeShake = { t: .6, g: treeObjs[c.spot.tree] };
     }
   }
 }
@@ -765,10 +865,6 @@ function doSpray(e) {
     if (d > SP.sprayR || h < .01) continue;
     if ((dx * f.x + dz * f.z) / h > .8 && dy > -1.5 && dy < 1.9) { knockOut(b, e); if (window.__dbg) window.__dbg.koSpray++; }
   }
-}
-function doLook(e) {
-  e.lookCd = SP.lookCd; KNOW.lookUntil = G.time + 4;
-  if (e.isPlayer) { feed('🔭 You spotted the cherries ' + (C.state === 'carried' ? '— they are being carried!' : C.state === 'spot' ? C.spot.name + '!' : 'on the ground!'), 'h'); SFX.pick(); }
 }
 function startDash(e, dir) {
   if (window.__dbg) window.__dbg.dash++;
@@ -804,7 +900,7 @@ function moveBee(e, dx, dz, dy, dt) {
   e.pos.addScaledVector(e.vel, dt);
   const maxY = e.carry ? SP.bCarryY : SP.bMaxY;
   if (e.pos.y > maxY) e.pos.y = Math.max(maxY, e.pos.y - 5 * dt);
-  if (e.pos.y < .35) e.pos.y = .35;
+  if (e.pos.y < .1) e.pos.y = .1;
   collideBee(e.pos);
   if (e.dash > 0) for (const h of humans) {
     if (h.down || h.inv > 0) continue;
@@ -813,50 +909,57 @@ function moveBee(e, dx, dz, dy, dt) {
 }
 
 /* ---------------- computer players ---------------- */
-function enemyCarrierOf(e) { return C.state === 'carried' && C.carrier.team !== e.team ? C.carrier : null; }
-function mateCarrierOf(e) { return C.state === 'carried' && C.carrier.team === e.team && C.carrier !== e ? C.carrier : null; }
-function canSee(h) {
-  if (C.state === 'carried' || C.state === 'none') return false;
-  const d = hyp(C.pos.x - h.pos.x, C.pos.z - h.pos.z);
-  if (C.state !== 'spot') return d < 30;
-  const k = C.spot.kind, lim = k === 'tree' ? 9 : k === 'bush' ? 4.5 : k === 'table' ? 8 : 12;
-  if (d > lim) return false;
-  return k === 'bush' || sightClear(h.pos.x, h.pos.y + 1.6, h.pos.z, C.pos.x, C.pos.y + .15, C.pos.z);
+const SEE = { tree: 5, bush: 2, table: 4.5, shed: 4, gh: 4.5, open: 6, grass: 3.5, box: 1.8 };   // a small cherry is only seen up close
+function nearestCh(e, list) { let best = null, bd = 1e9; for (const c of list) { const d = hyp(c.pos.x - e.pos.x, c.pos.z - e.pos.z); if (d < bd) { bd = d; best = c; } } return best; }
+function carriersOf(team) { return CHS.filter(c => c.state === 'carried' && c.carrier.team === team).map(c => c.carrier); }
+function nearestEnt(e, list) { let best = null, bd = 1e9; for (const o of list) { if (o === e || o.down) continue; const d = hyp(o.pos.x - e.pos.x, o.pos.z - e.pos.z); if (d < bd) { bd = d; best = o; } } return best; }
+function canSee(h, c) {
+  if (!freeCh(c)) return false;
+  const d = hyp(c.pos.x - h.pos.x, c.pos.z - h.pos.z);
+  if (c.state !== 'spot') return d < 10;
+  const k = c.spot.kind; if (d > (SEE[k] || 6)) return false;
+  return k === 'bush' || k === 'box' || sightClear(h.pos.x, h.pos.y + 1.6, h.pos.z, c.pos.x, c.pos.y + .1, c.pos.z);
 }
 function updateKnow() {
-  if (C.state === 'carried' || C.state === 'falling') { KNOW.H = true; return; }
-  if (G.time < KNOW.lookUntil) { KNOW.H = true; return; }
-  let on = false; for (const h of humans) if (!h.down && canSee(h)) { on = true; break; }
-  if (C.state === 'ground') on = on || humans.some(h => !h.down && hyp(C.pos.x - h.pos.x, C.pos.z - h.pos.z) < 24);
-  KNOW.H = on;
+  for (const c of CHS) {
+    let on = c.state === 'carried' || (c.state === 'falling' && humans.some(h => !h.down && hyp(c.pos.x - h.pos.x, c.pos.z - h.pos.z) < 15));
+    if (!on) for (const h of humans) if (!h.down && canSee(h, c)) { on = true; break; }
+    if (on) c.mem = G.time + 6;
+    c.known = freeCh(c) && G.time < c.mem;
+  }
 }
 function nearestFoe(e, maxD, filter) {
   let best = null, bd = maxD; for (const o of (e.team === 'H' ? bees : humans)) { if (o.down || (filter && !filter(o))) continue;
     const d = hyp(o.pos.x - e.pos.x, o.pos.z - e.pos.z); if (d < bd) { bd = d; best = o; } } return best;
 }
 function botThink(e) {
-  const g = e.ai, sk = e.skill, ec = enemyCarrierOf(e), mc = mateCarrierOf(e);
+  const g = e.ai, sk = e.skill, foeTeam = e.team === 'H' ? 'B' : 'H';
+  const ec = nearestEnt(e, carriersOf(foeTeam)), mc = nearestEnt(e, carriersOf(e.team));
   g.foe = null;
   if (e.team === 'H') {
+    const known = CHS.filter(c => c.known), kc = nearestCh(e, known);
     if (e.carry) { g.mode = 'home'; g.goal = { x: BASE.H.x, z: BASE.H.z }; }
-    else if (ec) {
+    else if (ec && (!kc || hyp(ec.pos.x - e.pos.x, ec.pos.z - e.pos.z) < hyp(kc.pos.x - e.pos.x, kc.pos.z - e.pos.z) + 6)) {
       g.mode = 'chase'; g.foe = ec;
       const d = hyp(ec.pos.x - e.pos.x, ec.pos.z - e.pos.z);
       if (d < 7) g.goal = { x: ec.pos.x, z: ec.pos.z };
       else { const k = clamp(.25 + d / 60, .25, .6); g.goal = { x: ec.pos.x + (BASE.B.x - ec.pos.x) * k, z: ec.pos.z + (BASE.B.z - ec.pos.z) * k }; }
-    } else if (mc) {
-      g.mode = 'escort'; const f = nearestFoe(mc, 7);
-      if (f) { g.foe = f; g.goal = { x: f.pos.x, z: f.pos.z }; } else g.goal = { x: mc.pos.x + (e.i ? 1.6 : -1.6), z: mc.pos.z + 1.2 };
-    } else if (KNOW.H && C.state !== 'none') {
-      if (C.state === 'spot' && C.spot.kind === 'tree') { const t = TREES[C.spot.tree], a = Math.atan2(e.pos.z - t.z, e.pos.x - t.x); g.mode = 'shake'; g.tree = t; g.goal = { x: t.x + Math.cos(a) * 1.25, z: t.z + Math.sin(a) * 1.25 }; }
-      else if (C.state === 'falling') { g.mode = 'get'; g.goal = C.land ? { ...C.land } : { x: C.pos.x, z: C.pos.z }; }
-      else { g.mode = 'get'; g.goal = { x: C.pos.x, z: C.pos.z }; }
-      // don't wait around: swat bees on the way only (handled in botFight)
-    } else {
+    } else if (kc) {
+      g.ch = kc;
+      if (kc.state === 'spot' && kc.spot.kind === 'tree') { const t = TREES[kc.spot.tree], a = Math.atan2(e.pos.z - t.z, e.pos.x - t.x); g.mode = 'shake'; g.tree = t; g.goal = { x: t.x + Math.cos(a) * 1.25, z: t.z + Math.sin(a) * 1.25 }; }
+      else if (kc.state === 'falling') { g.mode = 'get'; g.goal = kc.land ? { ...kc.land } : { x: kc.pos.x, z: kc.pos.z }; }
+      else { g.mode = 'get'; g.goal = { x: kc.pos.x, z: kc.pos.z }; }
+    } else if (mc && nearestFoe(mc, 7)) { g.mode = 'escort'; g.foe = nearestFoe(mc, 7); g.goal = { x: g.foe.pos.x, z: g.foe.pos.z }; }
+    else if (!CHS.some(freeCh)) { g.mode = 'guard'; const f = nearestFoe(e, 30); g.goal = f ? { x: f.pos.x, z: f.pos.z } : { x: BASE.H.x, z: BASE.H.z - 3 }; }
+    else {
       g.mode = 'search';
       const mate = humans.find(o => o !== e);
       const cur = g.target >= 0 ? SPOTS[g.target] : null;
-      if (cur && hyp(cur.x - e.pos.x, cur.z - e.pos.z) < (cur.kind === 'tree' ? 5 : 3.2)) { KNOW.visited.add(cur.i); g.target = -1; }
+      // at a hiding place the gardener stops and has a good look around before moving on
+      if (cur && hyp(cur.x - e.pos.x, cur.z - e.pos.z) < (cur.kind === 'tree' ? 3.5 : cur.kind === 'box' || cur.kind === 'bush' ? 1.3 : 2.2)) {
+        if (!g.lookT) g.lookT = G.time + 1.1 + (1 - sk) * .9;
+        if (G.time < g.lookT) { g.goal = { x: e.pos.x, z: e.pos.z }; return; }
+        KNOW.visited.add(cur.i); g.target = -1; g.lookT = 0; }
       if (g.target < 0 || KNOW.visited.has(g.target)) {
         let best = -1, bs = 1e9;
         for (const s of SPOT_OK) { if (KNOW.visited.has(s.i) || (mate && mate.ai.target === s.i)) continue;
@@ -867,28 +970,32 @@ function botThink(e) {
       const s = SPOTS[g.target]; g.goal = s.kind === 'tree' ? { x: s.x + (e.pos.x > s.x ? 1.5 : -1.5), z: s.z + 1 } : { x: s.x, z: s.z };
       if (s.kind === 'gh') g.goal = { x: 18.2, z: 8 + GH_DZ };
       if (s.kind === 'table') g.goal = { x: -7, z: 16.2 };
-      // a human that has the LOOK ready uses it when nobody knows where the cherries are
-      if (e.lookCd <= 0 && (!e.isPlayer || G.PLAYER_AI) && rnd() < .12 * sk) doLook(e);
+      if (s.kind === 'box') { const a = Math.atan2(e.pos.z - s.z, e.pos.x - s.x); g.goal = { x: s.x + Math.cos(a) * 1.0, z: s.z + Math.sin(a) * 1.0 }; }
     }
   } else {
     if (e.carry) { g.mode = 'home'; g.goal = { x: HIVE.x, y: HIVE.y, z: HIVE.z }; }
     else if (ec) { g.mode = 'attack'; g.foe = ec; }
-    else if (mc) {
-      const f = nearestFoe(mc, 9);
-      if (f) { g.mode = 'attack'; g.foe = f; } else { g.mode = 'escort'; g.goal = { x: mc.pos.x + Math.cos(e.i * 1.7) * 2, y: 2, z: mc.pos.z + Math.sin(e.i * 1.7) * 2 }; }
-    } else if (C.state !== 'none') {
-      // fighters chase humans away; seekers only fight a human that is about to beat them to the cherries
-      const h = nearestFoe(e, g.role === 'fighter' ? 14 : 7);
-      const hc = h ? hyp(h.pos.x - C.pos.x, h.pos.z - C.pos.z) : 99, bc = hyp(e.pos.x - C.pos.x, e.pos.z - C.pos.z);
-      if (h && ((g.role === 'fighter' && rnd() < .8 * sk + .2) || (hc < bc && hc < 9 && rnd() < .7 * sk + .2))) { g.mode = 'attack'; g.foe = h; }
-      else {
-        g.mode = 'seek';
-        const d = hyp(C.pos.x - e.pos.x, C.pos.z - e.pos.z);
-        if (G.time > g.noise.t) { const r = clamp(d * .45, 0, 12) * (1.3 - sk * .5); const a = rnd() * TAU; g.noise = { x: Math.cos(a) * r, z: Math.sin(a) * r, t: G.time + 3 }; }
-        const nx = d < 4 ? 0 : g.noise.x, nz = d < 4 ? 0 : g.noise.z;
-        const tgt = C.state === 'falling' && C.land ? { x: C.land.x, y: .4, z: C.land.z } : { x: C.pos.x, y: C.pos.y + .1, z: C.pos.z };
-        g.goal = { x: tgt.x + nx, y: tgt.y, z: tgt.z + nz };
-      }
+    else {
+      const free = CHS.filter(freeCh);
+      if (mc && nearestFoe(mc, 9) && (!free.length || g.role === 'fighter')) { g.mode = 'attack'; g.foe = nearestFoe(mc, 9); }
+      else if (free.length) {
+        // each bee follows its nose to one cherry (the smell gets clearer the closer it gets)
+        if (!g.ch || !freeCh(g.ch) || rnd() < .05) g.ch = nearestCh(e, free);
+        const C = g.ch;
+        const h = nearestFoe(e, g.role === 'fighter' ? 14 : 7);
+        const hc = h ? hyp(h.pos.x - C.pos.x, h.pos.z - C.pos.z) : 99, bc = hyp(e.pos.x - C.pos.x, e.pos.z - C.pos.z);
+        if (h && ((g.role === 'fighter' && rnd() < .8 * sk + .2) || (hc < bc && hc < 9 && rnd() < .7 * sk + .2))) { g.mode = 'attack'; g.foe = h; }
+        else {
+          g.mode = 'seek';
+          const d = bc;
+          // a smell is only a rough direction: far away the guess is way off and changes slowly; close up (SP.sniff) the bee knows the spot
+          if (G.time > g.noise.t) { const r = clamp(d * SP.nose, 0, 26) * (1.3 - sk * .5); const a = rnd() * TAU; g.noise = { x: Math.cos(a) * r, z: Math.sin(a) * r, t: G.time + 6 + rnd() * 4 }; }
+          const nx = d < SP.sniff ? 0 : g.noise.x, nz = d < SP.sniff ? 0 : g.noise.z;
+          const tgt = C.state === 'falling' && C.land ? { x: C.land.x, y: .3, z: C.land.z } : { x: C.pos.x, y: C.pos.y + .05, z: C.pos.z };
+          g.goal = { x: tgt.x + nx, y: tgt.y, z: tgt.z + nz };
+        }
+      } else if (mc) { g.mode = 'escort'; g.goal = { x: mc.pos.x + Math.cos(e.i * 1.7) * 2, y: 2, z: mc.pos.z + Math.sin(e.i * 1.7) * 2 }; }
+      else { const h = nearestFoe(e, 40); if (h) { g.mode = 'attack'; g.foe = h; } else { g.mode = 'home'; g.goal = { x: HIVE.x, y: 3, z: HIVE.z }; } }
     }
   }
 }
@@ -926,7 +1033,7 @@ function botHuman(e, dt) {
     if (b && hyp(b.pos.x - e.pos.x, b.pos.z - e.pos.z) < SP.swingR - .2 && Math.abs(angDiff(e.yaw, yawTo(b.pos.x - e.pos.x, b.pos.z - e.pos.z))) < .9) {
       g.react += dt; if (g.react > .32 - .24 * e.skill) want = true;
     } else g.react = 0;
-    if (g.mode === 'shake' && C.state === 'spot' && hyp(g.tree.x - e.pos.x, g.tree.z - e.pos.z) < 1.9) want = true;
+    if (g.mode === 'shake' && g.ch && g.ch.state === 'spot' && hyp(g.tree.x - e.pos.x, g.tree.z - e.pos.z) < 1.9) want = true;
     if (want) { if (rnd() < .25 + .75 * e.skill) doSwing(e); else e.atkCd = .4; g.react = 0; }
   }
   if (e.sprayCd <= 0 && !(e.stun > 0)) {
@@ -959,7 +1066,7 @@ function botBee(e, dt) {
     }
   } else if (g.goal) {
     const gx = g.goal.x, gy = g.goal.y ?? 1.5, gz = g.goal.z, hd = hyp(gx - e.pos.x, gz - e.pos.z);
-    const low = e.carry || (C.spot && C.spot.cov && g.mode === 'seek' && hd < 9) || g.mode === 'escort';
+    const low = e.carry || (g.ch && g.ch.spot && g.ch.spot.cov && g.mode === 'seek' && hd < 9) || g.mode === 'escort';
     let ty;
     if (low) {
       const p = followPath(e, GB, { x: gx, z: gz }, dt); dx = p.dx; dz = p.dz; if (p.last && p.d < 1) { dx *= p.d; dz *= p.d; }
@@ -981,7 +1088,7 @@ function botBee(e, dt) {
 
 /* ---------------- input ---------------- */
 const KEYS = {};
-const IN = { atk: false, alt: false, look: false, up: false, down: false, jx: 0, jz: 0 };
+const IN = { atk: false, alt: false, up: false, down: false, jx: 0, jz: 0 };
 const camS = { yaw: 0, pitch: .28, dist: 5.2, held: 0 };
 addEventListener('keydown', e => {
   if (e.repeat) { if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); return; }
@@ -1052,13 +1159,12 @@ function holdBtn(id, key) { const b = $(id);
   const on = e => { e.preventDefault(); ac(); IN[key] = true; b.classList.add('dn'); }, off = e => { e.preventDefault(); IN[key] = false; b.classList.remove('dn'); };
   b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off); b.addEventListener('touchcancel', off);
   b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
-holdBtn('tAtk', 'atk'); holdBtn('tA2', 'up'); holdBtn('tA3', 'alt'); holdBtn('tA4', 'look');
+holdBtn('tAtk', 'atk'); holdBtn('tA2', 'up'); holdBtn('tA3', 'alt');
 function setTouchButtons() {
   const h = player.team === 'H';
   $('tAtk').innerHTML = h ? '<span>🏸</span>SWAT' : '<span>🐝</span>STING';
   $('tA2').innerHTML = h ? '<span>⬆</span>JUMP' : '<span>⬆</span>UP';
   $('tA3').innerHTML = h ? '<span>💨</span>SPRAY' : '<span>⬇</span>DOWN';
-  $('tA4').style.display = h ? '' : 'none';
 }
 function readInput() {
   let f = 0, s = 0;
@@ -1067,7 +1173,7 @@ function readInput() {
   const h = player.team === 'H';
   return { f, s, atk: !!(KEYS.KeyF || KEYS.KeyJ || KEYS.Enter || mouseAtk || IN.atk),
     jump: h && !!(KEYS.Space || IN.up), up: !h && !!(KEYS.Space || IN.up), down: !h && !!(KEYS.ShiftLeft || KEYS.ShiftRight || KEYS.KeyC || KEYS.ControlLeft || IN.alt),
-    spray: h && !!(KEYS.KeyE || KEYS.KeyQ || mouseAlt || IN.alt), look: h && !!(KEYS.KeyR || IN.look) };
+    spray: h && !!(KEYS.KeyE || KEYS.KeyQ || mouseAlt || IN.alt) };
 }
 function playerControl(e, dt) {
   joyCam(dt); const I = readInput(), y = camS.yaw, fx = -Math.sin(y), fz = -Math.cos(y);
@@ -1077,41 +1183,41 @@ function playerControl(e, dt) {
     e.yaw = y; moveHuman(e, dx, dz, I.jump, dt);
     if (I.atk && e.atkCd <= 0 && !(e.stun > 0)) doSwing(e);
     if (I.spray && e.sprayCd <= 0 && !(e.stun > 0)) doSpray(e);
-    if (I.look && e.lookCd <= 0) doLook(e);
   } else {
     if (e.dash <= 0) e.yaw = y;
     if (I.atk && e.atkCd <= 0 && e.dash <= 0) {
       // aim: straight where the camera looks, but help a little towards a human in front
-      const p = camS.pitch, aim = new V3(fx * Math.cos(p * .6), -Math.sin(p * .6) * .8, fz * Math.cos(p * .6));
+      const p = camS.pitch, aim = new V3(fx * Math.cos(p), -Math.sin(p), fz * Math.cos(p));
       let best = null, bs = .55;
       for (const h of humans) { if (h.down) continue; const v = new V3(h.pos.x - e.pos.x, h.pos.y + 1.05 - e.pos.y, h.pos.z - e.pos.z), d = v.length(); if (d > 8) continue; const a = v.normalize().dot(aim.clone().normalize()); if (a > Math.cos(.6) && a > bs) { bs = a; best = v.clone(); } }
       startDash(e, best || aim);
     }
-    moveBee(e, dx, dz, (I.up ? 1 : 0) - (I.down ? 1 : 0), dt);
+    // seen from the bee's own eyes: flying forward goes where you look (up or down too)
+    moveBee(e, dx * Math.cos(camS.pitch * .6), dz * Math.cos(camS.pitch * .6), clamp((I.up ? 1 : 0) - (I.down ? 1 : 0) - I.f * Math.sin(camS.pitch) * 1.4, -1, 1), dt);
   }
 }
 
 /* ---------------- one simulation step ---------------- */
 function step(dt) {
   G.time += dt;
-  for (const e of ents) { e.atkCd -= dt; e.sprayCd -= dt; e.lookCd -= dt; e.inv -= dt; e.stun -= dt; if (e.swing > 0) e.swing -= dt;
+  for (const e of ents) { e.atkCd -= dt; e.sprayCd -= dt; e.inv -= dt; e.stun -= dt; if (e.swing > 0) e.swing -= dt;
     if (e.swingHit > 0) { e.swingHit -= dt; if (e.swingHit <= 0 && !e.down && G.phase === 'play') swingHit(e); } }
   if (G.phase === 'count') {
     G.t -= dt; const s = Math.ceil(G.t);
-    if (s !== G.lastSec && s > 0) { G.lastSec = s; bigText(String(s), G.round === 1 ? (player.team === 'H' ? 'Find the cherries and bring them to the 🧺 basket!' : 'Smell the cherries and bring them to the 🐝 hive!') : 'ROUND ' + G.round, 1); if (!G.PLAYER_AI) SFX.count(); }
+    if (s !== G.lastSec && s > 0) { G.lastSec = s; bigText(String(s), player.team === 'H' ? '3 cherries are hidden — look everywhere, even in boxes!' : 'Smell the 3 hidden cherries — bring them to the 🍯 hive!', 1); if (!G.PLAYER_AI) SFX.count(); }
     if (G.t <= 0) { G.phase = 'play'; bigText('GO!', '', .8); if (!G.PLAYER_AI) SFX.go(); }
     for (const e of ents) if (e.team === 'B') e.pos.y = respawnPos(e).y + Math.sin(G.time * 3 + e.i) * .1;
     return;
   }
-  if (G.phase === 'roundEnd') { G.t -= dt; if (G.t <= 0) { if (G.score.H >= SP.win || G.score.B >= SP.win) endMatch(); else newRound(); } return; }
+  if (G.phase === 'ending') { G.t -= dt; if (G.t <= 0) endMatch(); return; }
   if (G.phase !== 'play') return;
-  if (C.state !== 'carried') G.timer -= dt;
-  if (G.timer <= 0 && C.state !== 'carried' && C.state !== 'falling') { placeCherries(); feed('🍒 Nobody found them in time — the cherries moved!'); bigText('THE CHERRIES MOVED!', 'Find them again!', 1.6); }
+  G.timer -= dt;
+  if (G.timer <= 0) { G.phase = 'ending'; G.t = 2; bigText("⏰ TIME'S UP!", G.score.H === G.score.B ? 'Same number of cherries…' : (G.score.H > G.score.B ? '🧑 Humans have more cherries!' : '🐝 Bees have more cherries!'), 2); CHS.forEach(c => { if (c.state === 'carried') { c.carrier.carry = null; c.state = 'ground'; c.carrier = null; } }); return; }
   updateKnow();
   for (const e of ents) {
     if (e.down) {
       e.downT -= dt;
-      if (e.team === 'B' && e.pos.y > .35) { e.fallVy -= SP.grav * .6 * dt; e.pos.y = Math.max(.35, e.pos.y + e.fallVy * dt); }
+      if (e.team === 'B' && e.pos.y > .1) { e.fallVy -= SP.grav * .6 * dt; e.pos.y = Math.max(.1, e.pos.y + e.fallVy * dt); }
       if (e.downT <= 0) { place(e); if (e.isPlayer) feed(e.team === 'H' ? '💪 Back in the game!' : '🐝 Buzzing again!'); }
       continue;
     }
@@ -1119,35 +1225,38 @@ function step(dt) {
     else { e.ai.think -= dt; if (e.ai.think <= 0) { e.ai.think = .22 + (1 - e.skill) * .2; botThink(e); } if (e.team === 'H') botHuman(e, dt); else botBee(e, dt); }
   }
   // cherries
-  if (C.state === 'falling') {
-    C.vy -= SP.grav * dt; C.pos.y += C.vy * dt;
-    if (C.land) { C.pos.x = lerp(C.pos.x, C.land.x, Math.min(1, dt * 4)); C.pos.z = lerp(C.pos.z, C.land.z, Math.min(1, dt * 4)); }
-    if (C.pos.y <= .25) { C.pos.y = .25; C.state = 'ground'; C.land = null;
-      const c = nearestFree(GH, cellOf(C.pos.x), cellOf(C.pos.z)); if (c >= 0 && c !== cellOf(C.pos.z) * GN + cellOf(C.pos.x)) { C.pos.x = c % GN - 30 + .5; C.pos.z = ((c / GN) | 0) - 30 + .5; } }
-  }
-  if (C.state === 'carried') { const e = C.carrier; C.pos.set(e.pos.x, e.pos.y + (e.team === 'H' ? 2.3 : .75), e.pos.z); }
-  if (C.state === 'spot' || C.state === 'ground') {
-    for (const e of ents) {
-      if (e.down || e.carry) continue;
-      let ok;
-      if (e.team === 'H') ok = hyp(C.pos.x - e.pos.x, C.pos.z - e.pos.z) < 1.25 && C.pos.y - e.pos.y < 1.6;
-      else ok = hyp(C.pos.x - e.pos.x, C.pos.y - e.pos.y, C.pos.z - e.pos.z) < 1.3;
-      if (ok) { C.state = 'carried'; C.carrier = e; e.carry = true;
-        feed(`🍒 ${e.isPlayer ? 'You' : e.name} grabbed the cherries!`, e.team === 'H' ? 'h' : 'b');
-        if (e.isPlayer || near(e, 30)) SFX.pick(); if (e.isPlayer) bigText('🍒 GOT THEM!', e.team === 'H' ? 'Run to the 🧺 basket!' : 'Fly to the 🐝 hive! (Too heavy to fly high)', 1.6);
-        break; }
+  for (const c of CHS) {
+    if (c.dropT > 0) c.dropT -= dt;
+    if (c.state === 'falling') {
+      c.vy -= SP.grav * dt; c.pos.y += c.vy * dt;
+      if (c.land) { c.pos.x = lerp(c.pos.x, c.land.x, Math.min(1, dt * 4)); c.pos.z = lerp(c.pos.z, c.land.z, Math.min(1, dt * 4)); }
+      if (c.pos.y <= .08) { c.pos.y = .08; c.state = 'ground'; c.land = null;
+        const k = nearestFree(GH, cellOf(c.pos.x), cellOf(c.pos.z)); if (k >= 0 && k !== cellOf(c.pos.z) * GN + cellOf(c.pos.x)) { c.pos.x = k % GN - 30 + .5; c.pos.z = ((k / GN) | 0) - 30 + .5; } }
     }
-  }
-  if (C.state === 'carried') {
-    const e = C.carrier, b = BASE[e.team];
-    const ok = e.team === 'H' ? hyp(e.pos.x - b.x, e.pos.z - b.z) < 2.0 : hyp(e.pos.x - b.x, e.pos.z - b.z) < 2.4 && e.pos.y < 3.4;
-    if (ok) {
-      G.score[e.team]++; e.stats.home++; e.carry = false; C.state = 'none'; updScore();
-      const mine = e.team === player.team;
-      bigText(e.team === 'H' ? '🧑 HUMANS SCORE!' : '🐝 BEES SCORE!', (e.isPlayer ? 'You' : e.name) + ' brought the cherries home!', 2.6);
-      if (!G.PLAYER_AI) (mine ? SFX.win : SFX.lose)();
-      const p = BASE[e.team]; for (let k = 0; k < 4; k++) puff(p.x, (p.y || 0) + 1, p.z, [0xff3b5c, 0xffd23c, 0x7fd0ff, 0x8dff7a][k], 10, 6, .35, 1.2, 6, false);
-      G.phase = 'roundEnd'; G.t = 3.2;
+    if (c.state === 'carried') { const e = c.carrier; if (e.team === 'H') c.pos.set(e.pos.x, e.pos.y + 2.3, e.pos.z); else { const f = fwd(e.yaw); c.pos.set(e.pos.x - f.x * .07, e.pos.y + .045, e.pos.z - f.z * .07); } }
+    if (c.state === 'spot' || c.state === 'ground') {
+      for (const e of ents) {
+        if (e.down || e.carry) continue;
+        let ok;
+        if (e.team === 'H') ok = hyp(c.pos.x - e.pos.x, c.pos.z - e.pos.z) < 1.25 && c.pos.y - e.pos.y < 1.6;
+        else ok = hyp(c.pos.x - e.pos.x, c.pos.y - e.pos.y, c.pos.z - e.pos.z) < SP.bGrab;
+        if (ok) { c.state = 'carried'; c.carrier = e; e.carry = c;
+          feed(`🍒 ${e.isPlayer ? 'You' : e.name} found a cherry${c.spot && c.state !== 'ground' ? '' : ''}!`, e.team === 'H' ? 'h' : 'b');
+          if (e.isPlayer || near(e, 30)) SFX.pick(); if (e.isPlayer) bigText('🍒 GOT ONE!', e.team === 'H' ? 'Run to the 🧺 basket!' : 'Fly to the 🍯 hive! (Too heavy to fly high)', 1.6);
+          break; }
+      }
+    }
+    if (c.state === 'carried') {
+      const e = c.carrier, b = BASE[e.team];
+      const ok = e.team === 'H' ? hyp(e.pos.x - b.x, e.pos.z - b.z) < 2.0 : hyp(e.pos.x - b.x, e.pos.z - b.z) < 2.4 && e.pos.y < 3.4;
+      if (ok) {
+        G.score[e.team]++; e.stats.home++; e.carry = null; c.state = 'home'; c.carrier = null; updScore(); updLeft();
+        const mine = e.team === player.team, done = G.score.H >= SP.need || G.score.B >= SP.need || leftN() === 0;
+        bigText(e.team === 'H' ? '🧑 HUMANS +1 🍒' : '🐝 BEES +1 🍒', done ? (e.isPlayer ? 'You' : e.name) + ' brought it home!' : '🍒 ' + leftN() + ' still hidden!', 2.2);
+        if (!G.PLAYER_AI) (mine ? SFX.win : SFX.lose)();
+        const p = BASE[e.team]; for (let k = 0; k < 4; k++) puff(p.x, (p.y || 0) + 1, p.z, [0xff3b5c, 0xffd23c, 0x7fd0ff, 0x8dff7a][k], 10, 6, .35, 1.2, 6, false);
+        if (done) { G.phase = 'ending'; G.t = 2.6; }
+      }
     }
   }
 }
@@ -1172,26 +1281,30 @@ function syncModels(dt) {
     } else {
       const sp = e.vel.length();
       g.rotation.y = e.yaw;
+      if (e.isPlayer && !G.PLAYER_AI && !window.__cc.freeCam) { g.visible = false; continue; }   // you are the bee: seen from its eyes
       if (e.down) { g.rotation.z += dt * 6; g.rotation.x = lerp(g.rotation.x, .6, dt * 4); }
-      else { g.rotation.z = lerp(g.rotation.z, 0, dt * 5); g.rotation.x = lerp(g.rotation.x, e.dash > 0 ? .25 : clamp(sp / 30, 0, .25), dt * 6); g.position.y += Math.sin(G.time * 4 + e.i * 2) * .07; }
+      else { g.rotation.z = lerp(g.rotation.z, 0, dt * 5); g.rotation.x = lerp(g.rotation.x, e.dash > 0 ? .25 : clamp(sp / 30, 0, .25), dt * 6); g.position.y += Math.sin(G.time * 4 + e.i * 2) * .025; }
       const fl = e.down ? Math.sin(G.time * 10) * .3 : Math.sin(G.time * 55 + e.i) * .7;
       m.wings[0].rotation.z = fl; m.wings[1].rotation.z = -fl;
+      m.sack.visible = !!e.carry; m.tail.rotation.x = .2 + Math.sin(G.time * 18 + e.i) * .25;
       g.visible = true;
     }
     m.stars.visible = e.down; if (e.down) m.stars.rotation.y += dt * 4;
-    if (e.tag) { const d = player ? hyp(e.pos.x - player.pos.x, e.pos.z - player.pos.z) : 0; e.tag.visible = !e.down && d < 32; }
+    // name tags: your team always; enemy humans when near; enemy bees only very close (they are tiny — you have to listen for them)
+    if (e.tag) { const d = player ? hyp(e.pos.x - player.pos.x, e.pos.z - player.pos.z) : 0, mate = player && e.team === player.team;
+      e.tag.visible = !e.down && (mate ? d < 40 : e.team === 'H' ? d < 32 : d < 4); }
   }
   // cherries
-  cherry.visible = C.state !== 'none';
-  cherry.position.copy(C.pos);
-  cherry.rotation.y += dt * (C.state === 'carried' ? 1 : 1.6);
-  if (C.state === 'spot') cherry.position.y += Math.sin(G.time * 2) * .05;
-  cGlow.material.opacity = (C.state === 'carried' ? .5 : .75) + Math.sin(G.time * 5) * .2;
-  carryGlow.visible = C.state === 'carried';
-  if (carryGlow.visible) { carryGlow.position.set(C.carrier.pos.x, C.carrier.pos.y + (C.carrier.team === 'H' ? 1.1 : 0), C.carrier.pos.z); carryGlow.material.opacity = .35 + Math.sin(G.time * 6) * .15; }
-  // a bee smells: sweet pink puffs drift up from the cherries
-  if (player && player.team === 'B' && C.state !== 'none' && C.state !== 'carried' && rnd() < dt * 7) {
-    const d = hyp(C.pos.x - player.pos.x, C.pos.z - player.pos.z); if (d < 20) puff(C.pos.x + (rnd() - .5), C.pos.y + .3, C.pos.z + (rnd() - .5), 0xff9ad0, 1, .6, .45, 1.6, -.8, false);
+  for (const c of CHS) {
+    const m = c.m; m.g.visible = c.state !== 'none' && c.state !== 'home';
+    m.g.position.copy(c.pos); m.g.rotation.y += dt * (c.state === 'carried' ? 1 : .8);
+    m.gl.material.opacity = .25 + Math.sin(G.time * 4 + c.id * 2) * .15;
+    m.cg.visible = c.state === 'carried';
+    if (m.cg.visible) { const e = c.carrier; m.cg.position.set(e.pos.x, e.pos.y + (e.team === 'H' ? 1.1 : 0), e.pos.z); m.cg.scale.setScalar(e.team === 'H' ? 3.2 : 1.3); m.cg.material.opacity = .35 + Math.sin(G.time * 6) * .15; }
+    // a bee smells: sweet pink puffs drift up from a cherry it is close to
+    if (player && player.team === 'B' && freeCh(c) && rnd() < dt * 5) {
+      const d = hyp(c.pos.x - player.pos.x, c.pos.z - player.pos.z); if (d < 12) puff(c.pos.x + (rnd() - .5) * .6, c.pos.y + .15, c.pos.z + (rnd() - .5) * .6, 0xff9ad0, 1, .4, .25, 1.6, -.6, false);
+    }
   }
   if (treeShake) { treeShake.t -= dt; treeShake.g.rotation.z = treeShake.t > 0 ? Math.sin(treeShake.t * 40) * .05 * treeShake.t : 0; if (treeShake.t <= 0) treeShake = null; }
   clouds.forEach((c, i) => { c.position.x += dt * (.6 + i % 3 * .2); if (c.position.x > 110) c.position.x = -110; });
@@ -1202,6 +1315,15 @@ const camPos = new V3(), camTgt = new V3();
 function camUpdate(dt, snap) {
   const p = player || ents[0];
   const isB = p.team === 'B';
+  if (isB) {
+    // from the bee's own eyes
+    const y = camS.yaw, pi = camS.pitch, dir = new V3(-Math.sin(y) * Math.cos(pi), -Math.sin(pi), -Math.cos(y) * Math.cos(pi));
+    const ey = Math.max(.08, p.pos.y + .03);
+    if (snap) camPos.set(p.pos.x, ey, p.pos.z); else camPos.lerp(tmpV.set(p.pos.x, ey, p.pos.z), Math.min(1, dt * 30));
+    cam.position.copy(camPos); cam.lookAt(camPos.x + dir.x, camPos.y + dir.y, camPos.z + dir.z);
+    if (p.down) cam.rotation.z += Math.sin(G.time * 6) * .4;
+    return;
+  }
   const tgt = tmpV.set(p.pos.x, p.pos.y + (isB ? .45 : 1.55), p.pos.z);
   if (p.down && !isB) tgt.y = 1;
   if (snap) camTgt.copy(tgt); else camTgt.lerp(tgt, Math.min(1, dt * 14));
@@ -1230,10 +1352,11 @@ function drawMini() {
   ctx.fillStyle = '#3d9a3a'; BUSHES.forEach(b => { ctx.beginPath(); ctx.arc(X(b.x), Z(b.z), 1.3 * s, 0, TAU); ctx.fill(); });
   ctx.font = `${Math.round(W / 10)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('🧺', X(BASE.H.x), Z(BASE.H.z)); ctx.fillText('🍯', X(HIVE.x), Z(HIVE.z));
-  const show = o => o.team === player.team || ents.some(m => m.team === player.team && !m.down && hyp(m.pos.x - o.pos.x, m.pos.z - o.pos.z) < 14) || o.carry;
+  const show = o => o.team === player.team || ents.some(m => m.team === player.team && !m.down && hyp(m.pos.x - o.pos.x, m.pos.z - o.pos.z) < (o.team === 'B' ? 5 : 14)) || o.carry;
   for (const e of ents) { if (e.isPlayer || e.down || !show(e)) continue; ctx.fillStyle = e.team === 'H' ? '#2f7de1' : '#ffd23c'; ctx.strokeStyle = e.team === player.team ? '#fff' : '#d81f3c'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(X(e.pos.x), Z(e.pos.z), W / 42, 0, TAU); ctx.fill(); ctx.stroke(); }
-  if (C.state !== 'none' && (C.state === 'carried' || C.state === 'ground' || C.state === 'falling' || (player.team === 'H' && KNOW.H))) ctx.fillText('🍒', X(C.pos.x), Z(C.pos.z));
+  ctx.font = `${Math.round(W / 13)}px sans-serif`;
+  for (const c of CHS) if (c.state === 'carried' || c.dropT > 0 && freeCh(c) || (player.team === 'H' && c.known)) ctx.fillText('🍒', X(c.pos.x), Z(c.pos.z));
   // you
   ctx.save(); ctx.translate(X(player.pos.x), Z(player.pos.z)); ctx.rotate(-camS.yaw); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(0, -W / 22); ctx.lineTo(W / 34, W / 34); ctx.lineTo(-W / 34, W / 34); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -1244,40 +1367,41 @@ function updHud(dt) {
   if (bigTimer > 0) { bigTimer -= dt; if (bigTimer <= 0) $('bigt').style.opacity = 0; }
   if (!player) return;
   const tm = Math.max(0, Math.ceil(G.timer)); $('tmr').textContent = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');
-  $('tmr').style.color = tm <= 15 && C.state !== 'carried' ? '#ff8a8a' : '#fff';
+  $('tmr').style.color = tm <= 30 ? '#ff8a8a' : '#fff';
   const isH = player.team === 'H';
   $('hearts').textContent = isH ? '❤️'.repeat(Math.max(0, player.hp)) + '🤍'.repeat(SP.hHp - Math.max(0, player.hp)) : '🐝';
   $('who').textContent = isH ? 'HUMAN · ' + (SAVE.diff === 0 ? 'easy' : SAVE.diff === 1 ? 'normal' : 'hard') : 'BEE · one swat = out';
   // carrying banner
-  const cb = $('carry');
-  if (C.state === 'carried' && C.carrier === player) { cb.style.display = 'block'; cb.textContent = isH ? '🍒 You have the cherries! Run to the 🧺 basket!' : '🍒 You have the cherries! Fly to the 🍯 hive!'; }
-  else if (C.state === 'carried' && C.carrier.team === player.team) { cb.style.display = 'block'; cb.textContent = `🍒 ${C.carrier.name} has them — protect them!`; cb.style.background = 'rgba(40,140,60,.85)'; }
-  else if (C.state === 'carried') { cb.style.display = 'block'; cb.textContent = `⚠️ ${C.carrier.name} has the cherries — stop them!`; cb.style.background = 'rgba(200,20,50,.85)'; }
+  const cb = $('carry'), mineC = player.carry, foeC = carriersOf(isH ? 'B' : 'H'), mateC = carriersOf(player.team).filter(e => e !== player);
+  if (mineC) { cb.style.display = 'block'; cb.textContent = isH ? '🍒 You have a cherry! Run to the 🧺 basket!' : '🍒 You have a cherry! Fly to the 🍯 hive!'; cb.style.background = 'rgba(200,20,50,.85)'; }
+  else if (foeC.length) { cb.style.display = 'block'; cb.textContent = `⚠️ ${foeC[0].name} has a cherry — stop them!`; cb.style.background = 'rgba(200,20,50,.85)'; }
+  else if (mateC.length) { cb.style.display = 'block'; cb.textContent = `🍒 ${mateC[0].name} has a cherry — protect them!`; cb.style.background = 'rgba(40,140,60,.85)'; }
   else cb.style.display = 'none';
-  if (C.state === 'carried' && C.carrier === player) cb.style.background = 'rgba(200,20,50,.85)';
-  // bee smell meter
+  // bee smell meter (nearest free cherry)
   const sm = $('smell'); sm.style.display = isH ? 'none' : 'block';
   if (!isH) {
-    let s = 0; if (C.state !== 'none') s = clamp(1 - hyp(C.pos.x - player.pos.x, C.pos.y - player.pos.y, C.pos.z - player.pos.z) / 42, 0, 1);
+    const fc = CHS.filter(freeCh); let s = 0, cc = null;
+    for (const c of fc) { const v = clamp(1 - hyp(c.pos.x - player.pos.x, c.pos.y - player.pos.y, c.pos.z - player.pos.z) / SP.smell, 0, 1); if (v > s) { s = v; cc = c; } }
     $('smF').style.width = (s * 100) + '%';
-    $('smLb').textContent = C.state === 'carried' ? '🍒 SMELL: they are being carried!' : '🍒 SMELL: ' + (s > .86 ? 'VERY HOT! 🔥' : s > .65 ? 'HOT' : s > .4 ? 'WARM' : 'COLD');
+    $('smLb').textContent = !fc.length ? '🍒 SMELL: nothing left to find!' : '🍒 SMELL: ' + (s > .9 ? 'VERY HOT! 🔥' : s > .72 ? 'HOT' : s > .45 ? 'WARM' : 'COLD');
   }
   // abilities
   if (hudT <= 0) {
     hudT = .12;
     const ab = $('abil');
-    if (isH) ab.innerHTML = `<div class="${player.atkCd <= 0 ? 'rd' : ''}">🏸 SWAT<br>Click / F</div><div class="${player.sprayCd <= 0 ? 'rd' : ''}">💨 SPRAY<br>${player.sprayCd > 0 ? Math.ceil(player.sprayCd) + 's' : 'Right-click / E'}</div><div class="${player.lookCd <= 0 ? 'rd' : ''}">🔭 LOOK<br>${player.lookCd > 0 ? Math.ceil(player.lookCd) + 's' : 'R'}</div>`;
+    if (isH) ab.innerHTML = `<div class="${player.atkCd <= 0 ? 'rd' : ''}">🏸 SWAT<br>Click / F</div><div class="${player.sprayCd <= 0 ? 'rd' : ''}">💨 SPRAY<br>${player.sprayCd > 0 ? Math.ceil(player.sprayCd) + 's' : 'Right-click / E'}</div>`;
     else ab.innerHTML = `<div class="${player.atkCd <= 0 ? 'rd' : ''}">🐝 STING<br>Click / F</div><div>⬆ Space<br>⬇ Shift</div>`;
-    if (TOUCH) { $('tA3').classList.toggle('cd', isH && player.sprayCd > 0); $('tA4').classList.toggle('cd', player.lookCd > 0); $('tAtk').classList.toggle('cd', player.atkCd > .1 || player.dash > 0); }
+    if (TOUCH) { $('tA3').classList.toggle('cd', isH && player.sprayCd > 0); $('tAtk').classList.toggle('cd', player.atkCd > .1 || player.dash > 0); }
     drawMini();
     $('lockHint').style.display = !TOUCH && !document.pointerLockElement && G.phase !== 'over' && !G.paused ? 'block' : 'none';
   }
-  // marker for the cherries
-  const mk = $('mark');
-  let show = C.state !== 'none' && (C.state === 'carried' ? C.carrier !== player : (C.state === 'ground' || C.state === 'falling' || (isH && KNOW.H)));
-  if (show) {
-    tmpV.copy(C.pos); tmpV.y += .4; const d = hyp(C.pos.x - player.pos.x, C.pos.z - player.pos.z);
-    const v = tmpV.clone().project(cam); const r = app.getBoundingClientRect();
+  // markers: cherries being carried (by someone else) and cherries that were just dropped
+  const r = app.getBoundingClientRect(); let mi = 0;
+  for (const c of CHS) {
+    if (!(c.state === 'carried' ? c.carrier !== player : c.dropT > 0 && freeCh(c))) continue;
+    const mk = MK[mi++]; if (!mk) break;
+    tmpV.copy(c.pos); tmpV.y += .3; const d = hyp(c.pos.x - player.pos.x, c.pos.z - player.pos.z);
+    const v = tmpV.clone().project(cam);
     let x = (v.x * .5 + .5) * r.width, y = (-v.y * .5 + .5) * r.height; const behind = v.z > 1;
     if (behind) { x = r.width - x; y = r.height - y; }
     const m = 40, inside = !behind && x > m && x < r.width - m && y > m && y < r.height - m;
@@ -1285,8 +1409,12 @@ function updHud(dt) {
     if (!inside) { let dx = x - cx, dy = y - cy; if (behind && !dx && !dy) dy = 1; const k = Math.min((cx - m) / Math.abs(dx || 1e-3), (cy - m) / Math.abs(dy || 1e-3)); x = cx + dx * k; y = cy + dy * k; }
     mk.style.display = 'flex'; mk.style.transform = `translate(${x}px,${y}px)`;
     const ar = mk.firstElementChild; ar.className = inside ? 'no' : ''; if (!inside) ar.style.transform = `rotate(${Math.atan2(y - cy, x - cx) * 180 / Math.PI + 45}deg)`;
+    const col = c.state !== 'carried' ? '#ffd23c' : c.carrier.team === player.team ? '#5be35b' : '#ff3b5c';
+    ar.style.borderTopColor = ar.style.borderRightColor = col;
     mk.lastElementChild.textContent = Math.round(d) + ' m';
-  } else mk.style.display = 'none';
+  }
+  for (; mi < MK.length; mi++) MK[mi].style.display = 'none';
+  drawSense();
   // down screen
   const dn = $('down');
   if (player.down && G.phase === 'play') { dn.classList.add('on'); dn.innerHTML = (isH ? '😵 STUNG OUT!' : '😵 SWATTED!') + `<small>Back in ${Math.ceil(player.downT)}…</small>`; }
@@ -1294,10 +1422,54 @@ function updHud(dt) {
   // first-round hint
   const ht = $('hint');
   if (G.hintT > 0 && G.phase === 'play') { G.hintT -= dt; ht.style.display = 'block';
-    ht.innerHTML = isH ? '👀 Look for the shiny 🍒 — in bushes, trees, the shed, the greenhouse… In a tree? <b>Swat the trunk</b> to shake them down! 🔭 LOOK shows them for a moment.'
-      : '👃 Watch the <b>SMELL</b> bar — it gets HOT near the cherries. Pink puffs float up from them. Sting humans to make them drop the cherries!'; }
+    ht.innerHTML = isH ? '👀 3 small 🍒 are hidden — look in bushes, trees, boxes, buckets, the shed… In a tree? <b>Swat the trunk</b>. 🐝 Bees are tiny: the <b>yellow waves</b> at the screen edge show where the buzzing comes from.'
+      : '👃 Follow the <b>pink smell</b> at the screen edge and the SMELL bar — it gets HOT near a cherry. Fly into boxes! Sting humans to make them drop cherries.'; }
   else ht.style.display = 'none';
   app.style.boxShadow = hurtT > 0 ? 'inset 0 0 80px rgba(255,0,0,.55)' : 'none'; if (hurtT > 0) hurtT -= dt;
+}
+
+/* ---------------- sound + smell around the screen edge ---------------- */
+const MK = [$('mark')]; for (let k = 1; k < SP.nCh; k++) { const c = MK[0].cloneNode(true); c.removeAttribute('id'); MK[0].parentNode.insertBefore(c, MK[0].nextSibling); MK.push(c); }
+const sense = $('sense'), sctx = sense.getContext('2d');
+function edgeAt(rel, W, H) {   // rel: angle from straight ahead, positive = to the left
+  const th = -rel, rx = W / 2 - 26, ry = H / 2 - 26; return { x: W / 2 + Math.sin(th) * rx, y: H / 2 - Math.cos(th) * ry, th };
+}
+function drawSense() {
+  const W = sense.width, H = sense.height; sctx.clearRect(0, 0, W, H);
+  if (!player || player.down || G.phase === 'count') return;
+  const yaw = camS.yaw;
+  if (player.team === 'H') {
+    // every bee you can hear: yellow sound waves on the side it comes from (red when it is diving at you)
+    for (const b of bees) {
+      if (b.down) continue; const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = hyp(dx, dz, b.pos.y - player.pos.y - 1);
+      if (d > SP.hear) continue;
+      const k = 1 - d / SP.hear, rel = angDiff(yaw, yawTo(dx, dz)), p = edgeAt(rel, W, H), atk = b.dash > 0 || (b.ai.mode === 'attack' && b.ai.foe === player && d < 6);
+      sctx.save(); sctx.translate(p.x, p.y); sctx.rotate(p.th);
+      const col = atk ? '255,70,70' : '255,214,60';
+      for (let i = 0; i < 3; i++) {
+        const ph = (G.time * 2.2 + i / 3) % 1;
+        sctx.strokeStyle = `rgba(${col},${(k * .95 * (1 - ph)).toFixed(3)})`; sctx.lineWidth = 3 + k * 4;
+        sctx.beginPath(); sctx.arc(0, 18 + ph * 14, 22 + i * 10 + k * 14, -Math.PI * .78, -Math.PI * .22); sctx.stroke();
+      }
+      if (k > .55) { sctx.font = `${Math.round(14 + k * 12)}px sans-serif`; sctx.textAlign = 'center'; sctx.globalAlpha = Math.min(1, (k - .55) * 3); sctx.fillText('🐝', 0, 30); }
+      sctx.restore();
+    }
+  } else {
+    // smell: pink clouds on the side of the nearest cherries (the further away, the fainter and wobblier)
+    const fc = CHS.filter(c => freeCh(c) || (c.state === 'carried' && c.carrier.team === 'H'));
+    for (const c of fc) {
+      const dx = c.pos.x - player.pos.x, dz = c.pos.z - player.pos.z, d = hyp(dx, dz, c.pos.y - player.pos.y);
+      if (d > SP.smell) continue;
+      const k = 1 - d / SP.smell, wob = Math.sin(G.time * .9 + c.id * 3) * (1 - k) * .5, rel = angDiff(yaw, yawTo(dx, dz)) + wob, p = edgeAt(rel, W, H);
+      sctx.save(); sctx.translate(p.x, p.y); sctx.rotate(p.th);
+      for (let i = 0; i < 4; i++) { const ph = (G.time * .7 + i / 4) % 1, rr = 10 + k * 18;
+        const gr = sctx.createRadialGradient(Math.sin(i * 2.4) * 18, 12 + ph * 26, 0, Math.sin(i * 2.4) * 18, 12 + ph * 26, rr);
+        const a = (k * k * .8 + .12) * (1 - ph); gr.addColorStop(0, `rgba(255,120,200,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,120,200,0)');
+        sctx.fillStyle = gr; sctx.beginPath(); sctx.arc(Math.sin(i * 2.4) * 18, 12 + ph * 26, rr, 0, TAU); sctx.fill(); }
+      if (k > .5) { sctx.font = `${Math.round(12 + k * 12)}px sans-serif`; sctx.textAlign = 'center'; sctx.globalAlpha = Math.min(1, (k - .5) * 3); sctx.fillText(c.state === 'carried' ? '🧑' : '🍒', 0, 34); }
+      sctx.restore();
+    }
+  }
 }
 
 /* ---------------- overlays + buttons ---------------- */
@@ -1308,7 +1480,7 @@ function togglePause(force) {
   showOv(G.paused ? 'pause' : null); buzzSet(false);
   if (G.paused && document.pointerLockElement) document.exitPointerLock();
 }
-function toMenu() { G.phase = 'menu'; G.paused = false; showOv('menu'); $('hud').classList.remove('on'); $('touch').classList.remove('on'); buzzSet(false); C.state = 'none'; if (document.pointerLockElement) document.exitPointerLock(); }
+function toMenu() { G.phase = 'menu'; G.paused = false; showOv('menu'); $('hud').classList.remove('on'); $('touch').classList.remove('on'); buzzSet(false); cam.near = .1; cam.updateProjectionMatrix(); placeCherries(); if (document.pointerLockElement) document.exitPointerLock(); }
 $('pickH').onclick = () => { ac(); startMatch('H'); if (!TOUCH) cv.requestPointerLock?.(); };
 $('pickB').onclick = () => { ac(); startMatch('B'); if (!TOUCH) cv.requestPointerLock?.(); };
 $('bResume').onclick = () => { togglePause(); if (!TOUCH) cv.requestPointerLock?.(); };
@@ -1319,14 +1491,14 @@ $('bPause').onclick = () => togglePause();
 const sndBtn = $('bSnd'); const paintSnd = () => sndBtn.textContent = SAVE.snd ? '🔊' : '🔇'; paintSnd();
 sndBtn.onclick = () => { SAVE.snd = SAVE.snd ? 0 : 1; store(); paintSnd(); if (!SAVE.snd) buzzSet(false); };
 document.querySelectorAll('.diff button[data-d]').forEach(b => { b.classList.toggle('on', +b.dataset.d === SAVE.diff); b.onclick = () => { SAVE.diff = +b.dataset.d; store(); document.querySelectorAll('.diff button[data-d]').forEach(x => x.classList.toggle('on', x === b)); }; });
-function setCtrlNote() { const CTRL = TOUCH ? (joyLeft() ? 'Left' : 'Right') + ' thumb: joystick — push where you want to go, the camera follows · other thumb: big button = swat / sting. Drag the screen to look around. Bees: ⬆ / ⬇ fly up and down.'
-  : 'WASD move · mouse look · click = swat / sting. Humans: Space jump, right-click or E spray, R look. Bees: Space up, Shift down. Esc = pause.';
+function setCtrlNote() { const CTRL = TOUCH ? (joyLeft() ? 'Left' : 'Right') + ' thumb: joystick — push where you want to go, the camera follows · other thumb: big button = swat / sting. Drag the screen to look around. Bees fly where they look, ⬆ / ⬇ up and down.'
+  : 'WASD move · mouse look · click = swat / sting. Humans: Space jump, right-click or E spray. Bees fly where they look, Space up, Shift down. Esc = pause.';
   $('ctrlNote').textContent = CTRL; $('ctrlNote2').textContent = CTRL; }
 setCtrlNote(); joySwPaint(); joyHome();
 document.addEventListener('visibilitychange', () => { if (document.hidden && (G.phase === 'play' || G.phase === 'count') && !G.paused) togglePause(true); });
 
 /* ---------------- main loop ---------------- */
-function resize() { const r = app.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); }
+function resize() { const r = app.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); sense.width = Math.round(r.width); sense.height = Math.round(r.height); cam.aspect = r.width / Math.max(1, r.height); cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 let lastT = performance.now(), menuT = 0;
 function frame(now) {
@@ -1335,17 +1507,24 @@ function frame(now) {
   if (G.phase === 'menu') { menuT += dt; G.time += dt; syncModels(dt); if (!window.__cc.freeCam) menuCam(menuT); updParts(dt); renderer.render(scene, cam); return; }
   if (!G.paused && G.phase !== 'over') { const n = dt > .03 ? 2 : 1; for (let k = 0; k < n; k++) step(dt / n); }
   syncModels(dt); updParts(dt); if (!window.__cc.freeCam) camUpdate(dt, false); updHud(dt);
-  buzzSet(player && player.team === 'B' && !player.down && !G.paused && (G.phase === 'play' || G.phase === 'count') && !G.PLAYER_AI, player && player.vel.length() > 4);
+  // buzzing: a bee player hears itself; a human hears the nearest bee from its side (louder when closer)
+  let bz = false, bf = false, bv = 1, bp = 0;
+  if (player && !player.down && !G.paused && (G.phase === 'play' || G.phase === 'count') && !G.PLAYER_AI) {
+    if (player.team === 'B') { bz = true; bf = player.vel.length() > 4; bv = .55; }
+    else { let nb = null, nd = SP.hear; for (const b of bees) { if (b.down) continue; const d = hyp(b.pos.x - player.pos.x, b.pos.y - player.pos.y - 1, b.pos.z - player.pos.z); if (d < nd) { nd = d; nb = b; } }
+      if (nb) { bz = true; bf = nb.dash > 0; bv = Math.pow(1 - nd / SP.hear, 1.6) * 1.8; bp = clamp(-Math.sin(angDiff(camS.yaw, yawTo(nb.pos.x - player.pos.x, nb.pos.z - player.pos.z))), -1, 1); } }
+  }
+  buzzSet(bz, bf, bv, bp);
   renderer.render(scene, cam);
 }
 // menu: bees buzz around the garden
 ents.forEach(place);
-C.state = 'spot'; C.spot = SPOTS[0]; C.pos.set(SPOTS[0].x, SPOTS[0].y, SPOTS[0].z);
+placeCherries();
 requestAnimationFrame(frame);
 
 /* test hook: __cc.sim(seconds) runs the game without drawing; __cc.auto = the player plays itself */
-window.__cc = { G, C, ents, SPOTS, SP, KNOW, step, startMatch, place, get player() { return player; },
-  autoMatch(side, diff = 1, maxT = 900) { SAVE.diff = diff; G.PLAYER_AI = true; startMatch(side); let t = 0; while (G.phase !== 'over' && t < maxT) { step(1 / 30); t += 1 / 30; } return { t: Math.round(t), score: { ...G.score }, rounds: G.round }; },
+window.__cc = { G, CHS, ents, SPOTS, SPOT_OK, SP, KNOW, step, startMatch, place, placeCherries, get player() { return player; },
+  autoMatch(side, diff = 1, maxT = 900) { SAVE.diff = diff; G.PLAYER_AI = true; startMatch(side); let t = 0; while (G.phase !== 'over' && t < maxT) { step(1 / 30); t += 1 / 30; } return { t: Math.round(t), score: { ...G.score } }; },
   cam, camS, renderer, scene };
 </script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================

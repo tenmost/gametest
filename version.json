@@ -1,6 +1,21 @@
 {
-  "current": "1.230.1",
+  "current": "1.231.0",
   "releases": [
+    {
+      "v": "1.231.0",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: 3 hidden cherries and tiny bees",
+      "new": [
+        "Three small cherries are hidden anywhere in the garden — even in boxes, buckets and flower pots. Nobody knows where!",
+        "The team that brings home the most cherries wins.",
+        "Bees are tiny now and you see the garden through the bee's own eyes.",
+        "Playing as a human, yellow sound waves at the screen edge show where the buzzing comes from.",
+        "Playing as a bee, pink smell clouds at the screen edge show where the cherries are.",
+        "New look for the gardeners and the little bandit bees, with red fly swatters."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.230.1",
       "game": "extraction-raid",
