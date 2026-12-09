@@ -21,8 +21,8 @@ const walk = (from: [number, number, number], to: [number, number], secs: number
 
 ok(O.dropped.length === 0, `every planned piece placed (${O.dropped.map((d) => `${d.what} @${d.x.toFixed(1)},${d.z.toFixed(1)}: ${d.why}`).join('; ') || 'none dropped'})`);
 const sites = new Set([...O.decals, ...O.things, ...O.bags, ...O.stakes].map((p) => p.site));
-ok(sites.has('mega'), `sites dressed: ${[...sites].join(', ')}`);
-ok(O.decals.length >= 10 && O.boards.length >= 4 && O.sheets.length >= 6 && O.stakes.length >= 2 && O.bags.length >= 4 && O.flags.length >= 2, `Mega Market: ${O.decals.length} paint, ${O.boards.length} boarded windows, ${O.sheets.length} sheets, ${O.stakes.length} stake rows, ${O.bags.length} sandbag walls, ${O.flags.length} flags`);
+ok(['mega', 'garage', 'petrol', 'military'].every((s) => sites.has(s)), `sites dressed: ${[...sites].join(', ')}`);
+ok(O.decals.length >= 10 && O.boards.length >= 4 && O.sheets.length >= 6 && O.stakes.length >= 2 && O.bags.length >= 4 && O.flags.length >= 2, `all sites: ${O.decals.length} paint, ${O.boards.length} boarded windows, ${O.sheets.length} sheets, ${O.stakes.length} stake rows, ${O.bags.length} sandbag walls, ${O.flags.length} flags`);
 // no two decals on the same wall overlap in the same plane
 let clash = 0;
 for (let i = 0; i < O.decals.length; i++) for (let j = i + 1; j < O.decals.length; j++) {

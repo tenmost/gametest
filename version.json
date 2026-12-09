@@ -1,6 +1,18 @@
 {
-  "current": "1.206.0",
+  "current": "1.207.0",
   "releases": [
+    {
+      "v": "1.207.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: the Red Hand took the Military Outpost",
+      "new": [
+        "✋ Red handprints are slapped over the MILITARY OUTPOST board and the old army signs — the base belongs to the Red Hand now.",
+        "🪵 Boarded windows, timbers on the doors, scrap patches and crew paint on the HQ and the command building; torn Red Hand flags on the roof, a tower and the gate.",
+        "⛺ Their living area is behind the HQ: tents, a campfire, beds and supplies, watched from a wooden lookout. More beds upstairs in the HQ."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.206.0",
       "game": "extraction-raid",

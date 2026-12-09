@@ -650,6 +650,8 @@ export function buildRaidMap(): MapData {
       [47.0, -30.2, 52.0, -24.8], [60.6, -52.0, 66.4, -46.0], [63.6, -16.0, 69.4, -5.5],
       // petrol station: cordon gaps (west + south, in + out), shop door
       [43.0, 22.6, 50.5, 29.4], [59.2, 8.0, 65.8, 14.5], [53.4, 27.5, 56.6, 31.2],
+      // military: gate (both sides), HQ bay + side door, command door
+      [-63.4, 10.0, -54.6, 19.5], [-71.6, 48.0, -63.6, 53.2], [-59.0, 63.2, -55.6, 66.2], [-52.8, 41.0, -49.6, 44.2],
     ],
     keepPts: [
       ...lootPoints.map((l) => [l.pos.x, l.pos.z, 1.2, l.pos.y] as [number, number, number, number]),

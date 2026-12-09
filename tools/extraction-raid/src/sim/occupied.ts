@@ -170,7 +170,16 @@ export function buildOccupied(ctx: OccCtx): Occupied {
     O.wallKeep.push(ax ? [x - w / 2 - 0.4, z - 0.6, x + w / 2 + 0.4, z + 0.6] : [x - 0.6, z - w / 2 - 0.4, x + 0.6, z + w / 2 + 0.4]);
   };
   /** Wall paint. (x, z) on the wall face; normal (nx, nz) outward. */
+  /** Is there a solid wall right behind this paint rectangle everywhere (no paint over doors, windows or air)? */
+  const onWall = (x: number, z: number, nx: number, nz: number, y: number, w: number, h: number) => {
+    for (const a of [-0.45, 0, 0.45]) for (const b of [-0.45, 0, 0.45]) {
+      const px = x - nx * 0.06 + -nz * a * w, pz = z - nz * 0.06 + nx * a * w, py = y + b * h;
+      if (!solids.some((q) => px > q.min.x && px < q.max.x && pz > q.min.z && pz < q.max.z && py > q.min.y && py < q.max.y)) return false;
+    }
+    return true;
+  };
   const paint = (site: string, cell: DecalCell, x: number, z: number, nx: number, nz: number, y: number, w: number, h: number, tilt = 0, off?: number) => {
+    if (!onWall(x, z, nx, nz, y, w, h)) { drop('paint ' + cell, x, z, 'no wall behind it'); return; }
     O.decals.push({ cell, x, y, z, nx, nz, w, h, tilt, off: off ?? 0.034 + (O.decals.length % 3) * 0.004, site });
     keepWall(x, z, nx, nz, w); // fresh paint: no old ivy growing over it
   };
@@ -317,6 +326,45 @@ export function buildOccupied(ctx: OccCtx): Occupied {
     flag(S, 56.6, 27.9, 5.75, 3.0, 'c_kings', 0.4); any(() => flag(S, 64.9, 19.6, 5.75, 2.6, 'c_kings', -2.4), () => flag(S, 64.6, 27.9, 5.75, 2.6, 'c_kings', 2.8));
     any(() => flag(S, 66.6, 39.6, 0, 4.2, 'c_torn', 1.2), () => flag(S, 66.4, 31.0, 0, 4.2, 'c_torn', 1.0));
     floor(S, 'g_scorch', 52.6, 24.6, 3.0, 1.7, 0.6); floor(S, 'g_scorch', 61.2, 15.4, 2.4, 1.4, -0.3);
+  }
+
+  // =================================================================================== MILITARY BASE — taken by the Red Hand
+  // The army left; a raider faction holds the outpost now: red handprints slapped over the MILITARY OUTPOST board and
+  // the old army signs, windows boarded, timbers on the doors, torn Red Hand flags on the HQ roof, a tower and the
+  // gate, crew paint on every building, and their living area in the strip behind the HQ (tents, campfire, beds,
+  // supplies) watched from a lookout post in the north-west corner.
+  {
+    const S = 'military', FZ = 13.88, HS = 52.85, HE = -58.85, HW = -75.15, HN = 67.15, CS = 43.85, CE = -44.85;
+    // outside: handprints over the MILITARY OUTPOST board (in front of it), crew paint on the fence panels
+    paint(S, 'f_hand', -68.4, FZ, 0, -1, 2.1, 3.4, 1.7, 0.08, 0.115);
+    paint(S, 'g_ours', -76.6, FZ, 0, -1, 1.9, 3.6, 1.8, -0.04, 0.06); paint(S, 'g_turnback', -49.2, FZ, 0, -1, 1.9, 3.8, 1.9, 0.05, 0.06);
+    any(() => sign(S, -66.6, 18.6, 0, 's_milx'), () => sign(S, -73.0, 21.6, 0, 's_milx'));
+    // HQ: paint, boarded windows (ground + upper), timbers on the side door
+    paint(S, 'f_hand', -73.0, HS, 0, -1, 2.0, 1.8, 0.9, 0.1); paint(S, 's_milx', -63.3, HS, 0, -1, 2.4, 1.3, 0.65, -0.03);
+    paint(S, 'g_territory', HW, 60.6, -1, 0, 2.4, 4.4, 2.2, 0.03); paint(S, 'f_hand', HW, 54.0, -1, 0, 2.8, 1.6, 0.8, -0.1);
+    paint(S, 'g_nothuman', HE, 59.7, 1, 0, 2.5, 3.0, 1.5, -0.04); paint(S, 'g_holes', HE, 54.3, 1, 0, 1.5, 1.8, 0.9, 0.06);
+    paint(S, 'f_hand', -72.7, HN, 0, 1, 2.2, 2.6, 1.3, 0.05); paint(S, 'g_keepout', -66.2, HN, 0, 1, 2.0, 4.0, 2.0, -0.03);
+    board(S, -61.5, HS, 0, -1, 1.0, 2.25, 2.2); board(S, HE, 57.0, 1, 0, 1.0, 2.25, 2.0); board(S, -73.0, HS, 0, -1, 5.3, 6.55, 2.0); board(S, HW, 56.0, -1, 0, 5.3, 6.55, 2.0);
+    O.frames.push({ x0: 63.6, x1: 65.8, z: HE, nx: 1, nz: 0, h: 2.3, off: 0.24, along: 'z', site: S });
+    sheet(S, HE, 62.4, 1, 0, 0.05, 2.3, 1.8, [1.08, 0.7, 0.5], 0.03);
+    // command building: paint, door timbers
+    paint(S, 'g_ours', -54.6, CS, 0, -1, 1.8, 4.0, 2.0, 0.04); paint(S, 'f_hand', -47.5, CS, 0, -1, 2.0, 2.4, 1.2, -0.06);
+    paint(S, 'g_tally', CE, 48.0, 1, 0, 1.3, 1.5, 0.75, 0.02);
+    O.frames.push({ x0: -52.3, x1: -50.1, z: CS, nx: 0, nz: -1, h: 2.3, off: 0.24, along: 'x', site: S });
+    // torn Red Hand flags: HQ roof, the south-east tower roof, inside the gate
+    flag(S, -73.6, 54.2, 7.7, 3.2, 'c_hand', 0.3); flag(S, -45.6, 18.4, 7.25, 2.4, 'c_hand', -0.5);
+    any(() => flag(S, -64.8, 17.4, 0, 4.4, 'c_hand', 0.9), () => flag(S, -66.0, 20.4, 0, 4.4, 'c_hand', 0.9));
+    // living area behind the HQ: tents, campfire, beds, supplies; lookout post in the north-west corner
+    thing(S, 'tent', -55.5, 69.6, 0); thing(S, 'tent', -52.4, 68.8, 0.12);
+    thing(S, 'campfire', -48.8, 69.2); thing(S, 'sleepbag', -50.9, 66.9, 0.4); thing(S, 'sleepbag', -48.6, 67.4, 0.2);
+    thing(S, 'supplies', -61.0, 68.6);
+    thing(S, 'water', -58.2, 70.4, 0.2); any(() => thing(S, 'crate', -59.6, 70.2), () => thing(S, 'crate', -60.6, 70.3));
+    any(() => post(S, -78.6, 69.0, 0), () => post(S, -78.6, 66.0, 0));
+    // upstairs in the HQ: their beds
+    const F1 = 4.3;
+    any(() => thing(S, 'mattress', -64.0, 64.8, 0, F1), () => thing(S, 'mattress', -66.5, 65.6, 0, F1), () => thing(S, 'mattress', -70.0, 65.6, 0, F1));
+    any(() => thing(S, 'sleepbag', -61.4, 60.0, Math.PI / 2, F1), () => thing(S, 'sleepbag', -61.4, 56.0, Math.PI / 2, F1));
+    floor(S, 'g_scorch', -60.4, 30.6, 2.8, 1.6, 0.2); floor(S, 'g_scorch', -50.0, 40.0, 2.2, 1.3, -0.5);
   }
   return O;
 }

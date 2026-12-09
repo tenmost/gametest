@@ -358,6 +358,13 @@ export class OccupiedView {
   constructor(scene: any, map: MapData, q: Quality) {
     if (!map.occupied) return;
     const W = map.zones.warehouse, halls: Hall[] = [[W.min.x, W.min.z, W.max.x, W.max.z, 7]];
+    // the other roofed rooms where pieces stand inside (warm even light there, not the sun)
+    const gh = map.garage?.hall, go = map.garage?.office, hq = map.military?.hq as any, cs = map.crash?.shop;
+    if (gh) halls.push([gh.x0, gh.z0, gh.x1, gh.z1, gh.eave]);
+    if (go) halls.push([go.x0, go.z0, go.x1, go.z1, go.h]);
+    if (hq) halls.push([hq.x0, hq.z0, hq.x1, hq.z1, 7.4]);
+    if (cs) halls.push([cs.x0, cs.z0, cs.x1, cs.z1, cs.h]);
+    halls.push([-57, 44, -45, 53, 3.4]); // command building
     const g = buildOccupiedGeo(map.occupied, q, halls);
     const BB = BABYLON, atlas = () => {
       const c = occupiedCanvas(), t = new BB.DynamicTexture('occ_atlas', { width: c.width, height: c.height }, scene, true);
