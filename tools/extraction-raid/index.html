@@ -24,7 +24,8 @@
   #fps.good { color: #7dff9a } #fps.ok { color: #ffd166 } #fps.bad { color: #ff6b6b }
   #ammo { bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 16px;
     background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 6px; }
-  #cross { top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); }
+  #cross { top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); transition: opacity .12s; }
+  #cross.ads { opacity: 0; }
   #cross::before, #cross::after { content: ''; position: absolute; background: rgba(255,255,255,.85); }
   #cross::before { left: 8px; top: 0; width: 2px; height: 18px; } #cross::after { top: 8px; left: 0; height: 2px; width: 18px; }
   #hitmark { top: 50%; left: 50%; width: 30px; height: 30px; transform: translate(-50%,-50%) rotate(45deg); opacity: 0; }

@@ -1485,6 +1485,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const gun = world.gunOf(me);
     if (gun) hud.setWeapon(ITEMS[gun.w.def].name, null, '', `${gun.w.mag ?? 0} / ${world.count(me, gun.ammo)}${(me.reloadT ?? -1) >= 0 ? ' · reloading' : ''}`);
     else hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
+    document.getElementById('cross')?.classList.toggle('ads', !!gun && renderer!.aimAmount > .5); // v1.232.1: no crosshair over the red dot / iron sights
     hud.setHp(me.hp);
     hud.setTimer(world.timed ? world.raidTimeLeft : null);
     if ((baseSaveT += dt) > 20) { baseSaveT = 0; commitTasks(); saveWorld(); } // v1.223.0 autosave (+ v1.224.0 task progress)

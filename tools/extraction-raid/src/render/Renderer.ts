@@ -69,6 +69,7 @@ export class Renderer {
   fx!: ImpactFX;
   private arrowLast = new Map<number, { x: number; y: number; z: number; vx: number; vy: number; vz: number; stuck: boolean; stone: boolean }>();
   private aimBlend = 0;
+  get aimAmount() { return this.aimBlend; } // v1.232.1 crosshair hides while aiming down a gun's sights
   private eyeSmooth = PLAYER.eye;
   private bob = 0;
   /** Main warehouse (textured, baked light, room culling). */

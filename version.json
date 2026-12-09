@@ -1,6 +1,16 @@
 {
-  "current": "1.232.0",
+  "current": "1.232.1",
   "releases": [
+    {
+      "v": "1.232.1",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: clean aim with the AKR-47",
+      "new": [],
+      "fixed": [
+        "The white crosshair now hides while you aim down the AKR-47's red dot or iron sights, so you only see one aiming point."
+      ]
+    },
     {
       "v": "1.232.0",
       "game": "extraction-raid",

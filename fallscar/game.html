@@ -26,7 +26,8 @@
   #fps.good { color: #7dff9a } #fps.ok { color: #ffd166 } #fps.bad { color: #ff6b6b }
   #ammo { bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 16px;
     background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 6px; }
-  #cross { top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); }
+  #cross { top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); transition: opacity .12s; }
+  #cross.ads { opacity: 0; }
   #cross::before, #cross::after { content: ''; position: absolute; background: rgba(255,255,255,.85); }
   #cross::before { left: 8px; top: 0; width: 2px; height: 18px; } #cross::after { top: 8px; left: 0; height: 2px; width: 18px; }
   #hitmark { top: 50%; left: 50%; width: 30px; height: 30px; transform: translate(-50%,-50%) rotate(45deg); opacity: 0; }
@@ -908,7 +909,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.232.0"></script>
+<script src="game.js?v=1.232.1"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.
