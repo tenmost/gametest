@@ -32,7 +32,7 @@ export interface DoorFrame { x0: number; x1: number; z: number; nx: number; nz: 
 export interface Stakes { x0: number; z0: number; x1: number; z1: number; nx: number; nz: number; h: number; seed: number; site: string }
 /** Sandbag wall: an axis-aligned block of bags (x0..x1, z0..z1), height h, standing on y. */
 export interface Bags { x0: number; z0: number; x1: number; z1: number; y: number; h: number; site: string }
-export type ThingKind = 'mattress' | 'sleepbag' | 'cot' | 'table' | 'chair' | 'bench' | 'firebarrel' | 'campfire' | 'supplies' | 'water' | 'drum' | 'tyres' | 'crate' | 'rug';
+export type ThingKind = 'tent' | 'mattress' | 'sleepbag' | 'cot' | 'table' | 'chair' | 'bench' | 'firebarrel' | 'campfire' | 'supplies' | 'water' | 'drum' | 'tyres' | 'crate' | 'rug';
 export interface Thing { k: ThingKind; x: number; z: number; y: number; yaw: number; seed: number; site: string; inside: boolean }
 export interface Sign { x: number; z: number; y: number; yaw: number; cell: DecalCell; site: string }
 export interface Flag { x: number; z: number; y: number; h: number; cell: DecalCell; yaw: number; site: string }
@@ -49,6 +49,7 @@ export interface Occupied {
 
 /** Footprint half sizes [hx, hz], height and whether it blocks (collision box). */
 export const THING: Record<ThingKind, { hx: number; hz: number; h: number; solid: boolean }> = {
+  tent: { hx: 1.15, hz: 0.9, h: 1.5, solid: true },
   mattress: { hx: 0.95, hz: 0.45, h: 0.22, solid: false },
   sleepbag: { hx: 0.95, hz: 0.38, h: 0.18, solid: false },
   cot: { hx: 0.98, hz: 0.38, h: 0.42, solid: false },
@@ -164,14 +165,16 @@ export function buildOccupied(ctx: OccCtx): Occupied {
     addBox(x - s, y + deck - 0.12, z - s, x + s, y + deck + 1.05, z + s); // deck + half walls (out of reach: 2.6 m)
     return true;
   };
-  /** Wall paint. (x, z) on the wall face; normal (nx, nz) outward. */
-  const paint = (site: string, cell: DecalCell, x: number, z: number, nx: number, nz: number, y: number, w: number, h: number, tilt = 0) =>
-    O.decals.push({ cell, x, y, z, nx, nz, w, h, tilt, off: 0.034 + (O.decals.length % 3) * 0.004, site });
-  const floor = (site: string, cell: DecalCell, x: number, z: number, w: number, h: number, yaw = 0, y = 0.022) => O.floor.push({ cell, x, z, y: y + (O.floor.length % 4) * 0.002, w, h, yaw, site });
   const keepWall = (x: number, z: number, nx: number, nz: number, w: number) => {
     const ax = Math.abs(nz) > 0.5; // wall along x
     O.wallKeep.push(ax ? [x - w / 2 - 0.4, z - 0.6, x + w / 2 + 0.4, z + 0.6] : [x - 0.6, z - w / 2 - 0.4, x + 0.6, z + w / 2 + 0.4]);
   };
+  /** Wall paint. (x, z) on the wall face; normal (nx, nz) outward. */
+  const paint = (site: string, cell: DecalCell, x: number, z: number, nx: number, nz: number, y: number, w: number, h: number, tilt = 0, off?: number) => {
+    O.decals.push({ cell, x, y, z, nx, nz, w, h, tilt, off: off ?? 0.034 + (O.decals.length % 3) * 0.004, site });
+    keepWall(x, z, nx, nz, w); // fresh paint: no old ivy growing over it
+  };
+  const floor = (site: string, cell: DecalCell, x: number, z: number, w: number, h: number, yaw = 0, y = 0.022) => O.floor.push({ cell, x, z, y: y + (O.floor.length % 4) * 0.002, w, h, yaw, site });
   const sheet = (site: string, x: number, z: number, nx: number, nz: number, y0: number, y1: number, w: number, col: [number, number, number], tilt = 0, fence = false) => {
     const off = (fence ? 0.075 : 0.16) + (O.sheets.filter((s) => Math.hypot(s.x - x, s.z - z) < 4).length % 4) * 0.022;
     O.sheets.push({ x, z, nx, nz, y0, y1, w, tilt, off, col, site, both: fence }); if (!fence) keepWall(x, z, nx, nz, w);
@@ -280,6 +283,40 @@ export function buildOccupied(ctx: OccCtx): Occupied {
     // behind the hall: the gang's campfire with a cooking pot
     any(() => thing(S, 'campfire', 58.5, -38.0), () => thing(S, 'campfire', 60.0, -38.6), () => thing(S, 'campfire', 61.6, -40.6));
     any(() => thing(S, 'sleepbag', 57.2, -40.0, 0.4), () => thing(S, 'sleepbag', 60.0, -40.4, -0.3));
+  }
+
+  // =================================================================================== PETROL STATION — quarantine, then the Scrap Kings
+  // First the government sealed the crash site (QUARANTINE / BIOHAZARD / RESTRICTED / UNKNOWN ORGANISM boards, all now
+  // dented and rusty); then a scavenger gang moved in anyway: crowns sprayed over the government signs, tents and a
+  // campfire on the forecourt (the walkways round the shop + saucer stay open), a sandbag post inside the south gap, a lookout post, flags on
+  // the canopy. The saucer, the FBI camp and the cordon openings stay exactly as they were.
+  {
+    const S = 'petrol', WX = 48.0, NZ = 40.5, EX = 63.0;
+    // government boards at the two cordon openings (outside) and round the saucer
+    sign(S, 46.9, 30.5, Math.PI / 2, 's_quarantine');
+    any(() => sign(S, 57.6, 9.3, 0, 's_quarantine'), () => sign(S, 67.6, 9.3, 0, 's_quarantine'));
+    any(() => sign(S, 68.2, 9.4, 0.12, 's_biohazard'), () => sign(S, 70.6, 9.4, 0, 's_biohazard'));
+    sign(S, 77.4, 18.8, 0, 's_organism');
+    // the gang's own board inside the west gap
+    // shop walls: printed RESTRICTED + BIOHAZARD panels, then gang paint (a crown right over the government panel)
+    paint(S, 's_restricted', EX, 36.2, 1, 0, 2.5, 2.1, 1.05, 0.02, 0.034);
+    paint(S, 'f_kings', EX, 36.7, 1, 0, 2.2, 1.5, 0.75, -0.18, 0.046);
+    paint(S, 's_biohazard', WX, 38.0, -1, 0, 2.6, 2.0, 1.0, -0.03, 0.034);
+    paint(S, 'g_kingsword', WX, 34.0, -1, 0, 2.6, 3.8, 1.9, 0.04, 0.042);
+    paint(S, 'g_ours', 51.2, NZ, 0, 1, 2.3, 3.6, 1.8, 0.05); paint(S, 'f_kings', 56.0, NZ, 0, 1, 2.5, 2.6, 1.3, -0.04); paint(S, 'g_holes', 60.4, NZ, 0, 1, 1.6, 1.8, 0.9, 0.08);
+    paint(S, 'g_nothuman', EX, 33.0, 1, 0, 1.6, 3.2, 1.6, -0.05, 0.038);
+    // gang camp on the forecourt by the pumps: two tents, a campfire with sleeping bags, their board, stolen cases by the tanker
+    thing(S, 'tent', 55.0, 24.0, 0); thing(S, 'tent', 57.6, 24.6, 0.18);
+    thing(S, 'campfire', 53.2, 27.6); thing(S, 'sleepbag', 57.9, 27.9, -0.4); thing(S, 'sleepbag', 52.0, 29.4, 0.1);
+    thing(S, 'water', 56.8, 22.4, 0.3); sign(S, 55.6, 21.9, 0.05, 'w_keepout');
+    any(() => thing(S, 'supplies', 77.6, 35.6, 0.1), () => thing(S, 'supplies', 76.8, 37.4, 0));
+    // defensive positions: a sandbag post inside the south gap, a lookout post in the north-east corner
+    bags(S, 53.0, 11.3, 55.6, 11.9);
+    post(S, 78.45, 40.0, 0);
+    // flags on the canopy top and over the camp
+    flag(S, 56.6, 27.9, 5.75, 3.0, 'c_kings', 0.4); any(() => flag(S, 64.9, 19.6, 5.75, 2.6, 'c_kings', -2.4), () => flag(S, 64.6, 27.9, 5.75, 2.6, 'c_kings', 2.8));
+    any(() => flag(S, 66.6, 39.6, 0, 4.2, 'c_torn', 1.2), () => flag(S, 66.4, 31.0, 0, 4.2, 'c_torn', 1.0));
+    floor(S, 'g_scorch', 52.6, 24.6, 3.0, 1.7, 0.6); floor(S, 'g_scorch', 61.2, 15.4, 2.4, 1.4, -0.3);
   }
   return O;
 }

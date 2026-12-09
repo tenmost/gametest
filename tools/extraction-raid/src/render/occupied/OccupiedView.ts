@@ -248,6 +248,23 @@ export function buildOccupiedGeo(O: Occupied, q: Quality, halls: Hall[] = []) {
     };
     const H = THING[T.k];
     switch (T.k) {
+      case 'tent': {
+        // A-frame canvas tent: ridge along the local length, two roof slopes, closed back, open dark front, poles + pegs
+        const TC: V[] = [[0.62, 0.72, 0.46], [0.95, 0.62, 0.36], [0.5, 0.66, 0.82]], col = TC[Math.floor(R() * TC.length)];
+        const P = (a: number, b: number, yy: number): V => { const [x, z] = L(a, b); return [x, yy, z]; };
+        const hx = 1.15, hz = 0.9, H = 1.45, C: V = [T.x, y + 0.6, T.z];
+        poly('flat', [P(-hx, -hz, y), P(hx, -hz, y), P(hx, 0, y + H), P(-hx, 0, y + H)], col, C);
+        poly('flat', [P(-hx, hz, y), P(-hx, 0, y + H), P(hx, 0, y + H), P(hx, hz, y)], mul(col, 0.88), C);
+        poly('flat', [P(-hx, -hz, y), P(-hx, 0, y + H), P(-hx, hz, y)], mul(col, 0.8), C); // back
+        // front: the canvas flaps pulled aside, the dark inside, a patch
+        poly('flat', [P(hx, -hz, y), P(hx, -hz * 0.42, y), P(hx, -0.05, y + H - 0.05)], mul(col, 0.8), C);
+        poly('flat', [P(hx, hz * 0.42, y), P(hx, hz, y), P(hx, 0.05, y + H - 0.05)], mul(col, 0.8), C);
+        poly('flat', [P(hx - 0.02, -hz * 0.42, y + 0.01), P(hx - 0.02, hz * 0.42, y + 0.01), P(hx - 0.02, 0, y + H - 0.12)], [0.16, 0.14, 0.13], C);
+        const pc: V = [1.05, 0.95, 0.6], sl = (a: number, b: number): V => { const p = P(a, b, y + H * (1 - Math.abs(b) / hz)); const nn = nrm(add(mul([-s, 0, c] as V, -H / hz), [0, 1, 0])); return add(p, mul(nn, 0.012)); };
+        poly('flat', [sl(-0.35, -0.62), sl(0.15, -0.62), sl(0.15, -0.3), sl(-0.35, -0.3)], pc, null, nrm(add(mul([-s, 0, c] as V, -H / hz), [0, 1, 0]))); // a patch on the canvas
+        for (const a of [-hx - 0.06, hx + 0.06]) { const B = P(a, 0, y), Tp = P(a, 0, y + H + 0.14); beam('wood', B, Tp, 0.05, 0.05, [0.62, 0.48, 0.34], [c, 0, s]); }
+        break;
+      }
       case 'mattress': {
         const col = R() < 0.5 ? [0.96, 0.94, 0.86] as V : [0.78, 0.88, 1.0] as V;
         tbox(-0.95, -0.45, 0.95, 0.45, y, y + 0.16, col);

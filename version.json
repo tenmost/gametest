@@ -1,6 +1,18 @@
 {
-  "current": "1.205.0",
+  "current": "1.206.0",
   "releases": [
+    {
+      "v": "1.206.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: quarantine zone — and the Scrap Kings moved in",
+      "new": [
+        "☣️ The UFO crash site shows the old government quarantine: dented QUARANTINE ZONE, BIOLOGICAL HAZARD, RESTRICTED AREA and UNKNOWN ORGANISM DETECTED signs.",
+        "👑 A scavenger gang, the Scrap Kings, camps there anyway: tents and a campfire by the pumps, crowns sprayed over the government signs, flags on the fuel canopy.",
+        "🛡️ New sandbag cover inside the south gap and a wooden lookout post in the corner. The saucer, the FBI camp and every way in stay the same."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.205.0",
       "game": "extraction-raid",
