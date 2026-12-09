@@ -410,7 +410,7 @@ const fin = (n: any, lo: number, hi: number, d = 0) => { const v = +n; return Nu
 function cleanCmd(c: any): InputCmd | null {
   if (!c || typeof c !== 'object') return null;
   const out: InputCmd = { seq: Math.round(fin(c.seq, 0, 1e9)), moveX: fin(c.moveX, -1, 1), moveZ: fin(c.moveZ, -1, 1), yaw: fin(c.yaw, -1e4, 1e4), pitch: fin(c.pitch, -1.6, 1.6), buttons: Math.round(fin(c.buttons, 0, 255)), weapon: Math.round(fin(c.weapon, 0, 3)) };
-  if (Array.isArray(c.bs) && c.bs.length === 3) out.bs = [Math.round(fin(c.bs[0], 0, 20)), c.bs[1] ? 1 : 0, Math.round(fin(c.bs[2], 0, 3))]; // build hammer setting
+  if (Array.isArray(c.bs) && c.bs.length === 3) out.bs = [Math.round(fin(c.bs[0], 0, 20)), Math.round(fin(c.bs[1], 0, 2)), Math.round(fin(c.bs[2], 0, 3))]; // build hammer setting
   const o = c.own;
   if (o && Array.isArray(o.p) && Array.isArray(o.v)) out.own = { p: [fin(o.p[0], -1e3, 1e3), fin(o.p[1], -50, 200), fin(o.p[2], -1e3, 1e3)], v: [fin(o.v[0], -40, 40), fin(o.v[1], -60, 60), fin(o.v[2], -40, 40)], c: o.c ? 1 : 0, g: o.g ? 1 : 0 };
   return out;

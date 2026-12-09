@@ -1,6 +1,17 @@
 {
-  "current": "1.230.0",
+  "current": "1.230.1",
   "releases": [
+    {
+      "v": "1.230.1",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: your axe hits again",
+      "new": [],
+      "fixed": [
+        "The axe you start with (and get after waking on your sleeping mat) did no damage to enemies. It is now a real Common axe, and old saved axes hit normally too.",
+        "Co-op friends can now choose bricks in the build hammer."
+      ]
+    },
     {
       "v": "1.230.0",
       "game": "site",

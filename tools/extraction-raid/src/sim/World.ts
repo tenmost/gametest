@@ -429,7 +429,7 @@ export class World {
       if (this.count(p, 'bolas')) this.autoQuick(p, 'bolas');
     } else {
       // Fresh starter kit: axe in the melee slot + empty basic backpack.
-      p.inv.equip.melee = { def: 'axe', qty: 1 };
+      p.inv.equip.melee = this.starterAxe(p.id); // v1.230.1: a real Common axe (a bare {def:'axe'} had no damage stat = 0 damage)
       p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
     }
     // v1.208.1: on the main map everyone starts with enough to try the build hammer (B) at once
@@ -461,6 +461,8 @@ export class World {
   /** Add an exact item instance (keeps uid/stats/durability). */
   addStack(p: PlayerState, st: ItemStack): number { return Inv.addStack(p.inv, st); }
   removeItem(p: PlayerState, def: string, qty: number): boolean { return Inv.remove(p.inv, def, qty); }
+  /** v1.230.1: the axe you get at the start / after waking on your mat = a Common axe with real stats (own rng stream). */
+  private starterAxe(pid: number) { return rollItem('axe', 'common', makeRng(this.seed ^ 0xa4e ^ (pid * 7919) ^ Math.round(this.elapsed * 1000))); }
   weaponIn(p: PlayerState, slot: number) { const s = Inv.WEAPON_SLOTS[slot]; return s ? p.inv.equip[s] : null; }
 
   /** Apply a validated inventory request (future: received from the client over the network). */
@@ -765,7 +767,7 @@ export class World {
     });
     if (p.portal) { this.events.push({ type: 'dungeonCancel', player: p.id, dungeon: p.portal.id, reason: 'You died' }); p.portal = null; }
     p.inv = Inv.newInventory(Inv.bagOf('backpack_basic'));
-    p.inv.equip.melee = { def: 'axe', qty: 1 }; p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
+    p.inv.equip.melee = this.starterAxe(p.id); p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
     const top = this.build.storageTop(bed);
     p.pos = v3(top.x, top.y + 0.1, top.z); p.prevPos = copy(p.pos); p.vel = v3();
     p.hp = PLAYER.maxHp; p.active = 2; p.extracting = null; p.useT = -1; p.tangled = false; p.cutT = -1; p.drawing = false; p.draw = 0;
@@ -1286,7 +1288,7 @@ export class World {
       return;
     }
     const zoneMul = AXE.damage[v.zone] / AXE.damage.body;
-    let dmg = stat(w, 'damage') * zoneMul * (w && isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1);
+    let dmg = (stat(w, 'damage') || AXE.damage.body) * zoneMul * (w && isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1); // stat-less (old) weapon = a plain axe
     const crit = this.rng.next() < stat(w, 'critChance');
     if (crit) dmg *= stat(w, 'critMult');
     this.damage(p.id, v.id, Math.round(dmg), v.zone, 'axe', { pen: stat(w, 'armorPen'), crit, kind: 'melee', w: w && (w.def === 'factory_hammer' || w.def === 'butcher_cleaver' || w.def === 'sledgehammer') ? 'hammer' : 'axe' });
