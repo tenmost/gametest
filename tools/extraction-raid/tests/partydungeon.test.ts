@@ -1,4 +1,4 @@
-// v1.241.0: a dungeon entrance takes the WHOLE party — every living friend must stand in it, then all go in together.
+// v1.242.0: a dungeon entrance takes the WHOLE party — every living friend must stand in it, then all go in together.
 import { buildRaidMap } from '../src/sim/mapData';
 import { DUNGEONS } from '../src/sim/dungeons';
 import { World } from '../src/sim/World';

@@ -51,7 +51,7 @@ export interface PlayerState {
   /** Extraction in progress (zone id + seconds spent), null when not extracting. */
   extracting: { id: string; t: number } | null;
   /** standing in a hidden dungeon entrance with its clue: seconds so far (v1.162.0) */
-  portal: { id: string; t: number; /** v1.241.0 ids of friends still missing */ w?: string } | null;
+  portal: { id: string; t: number; /** v1.242.0 ids of friends still missing */ w?: string } | null;
   inZone: string | null; // extract zone the player is standing in (for "locked"/"key" feedback)
   extractedAt: string | null;
   endedAt: number; // raid seconds when the player's raid ended
@@ -292,7 +292,7 @@ export class World {
     }
     const d = DUNGEONS[e.dungeon];
     if (!p.portal) { p.portal = { id: d.id, t: 0 }; this.events.push({ type: 'dungeonStart', player: p.id, dungeon: d.id, duration: d.transfer }); return; }
-    // v1.241.0 (Tarkov-like): the WHOLE party goes in together — every living friend must stand in the entrance too
+    // v1.242.0 (Tarkov-like): the WHOLE party goes in together — every living friend must stand in the entrance too
     const inE = (q: PlayerState) => q.pos.x >= e.min.x && q.pos.x <= e.max.x && q.pos.z >= e.min.z && q.pos.z <= e.max.z && q.pos.y >= e.min.y - 0.5 && q.pos.y <= e.max.y;
     const party = [...this.players.values()].filter((q) => q.status === 'alive');
     const waiting = party.filter((q) => !inE(q)).map((q) => q.id);
@@ -449,7 +449,7 @@ export class World {
 
   addPlayer(id: number, slot?: number, kit?: Inventory | null): PlayerState {
     let free = this.freeSlots();
-    if (!free.length && this.map.dungeon) free = this.map.spawns.map((x) => x.slot); // v1.241.0 a party shares the dungeon's one way in
+    if (!free.length && this.map.dungeon) free = this.map.spawns.map((x) => x.slot); // v1.242.0 a party shares the dungeon's one way in
     if (!free.length || this.players.size >= MAX_PLAYERS) throw new Error('Raid is full');
     if (slot === undefined || !free.includes(slot)) slot = this.rng.pick(free);
     const sp = this.map.spawns[slot];

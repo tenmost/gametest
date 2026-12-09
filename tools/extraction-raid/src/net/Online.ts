@@ -183,7 +183,7 @@ export class OnlineRoom {
   private joinedAt = 0;
   private reopenT = 0;
 
-  /** v1.241.0: extra 'lanes' = another game in the same room (the party's dungeon runs next to the district). */
+  /** v1.242.0: extra 'lanes' = another game in the same room (the party's dungeon runs next to the district). */
   readonly lanes = new Map<string, RoomLane>();
   lane(name: string) { let l = this.lanes.get(name); if (!l) { l = new RoomLane(this, name); this.lanes.set(name, l); } return l; }
   /** Player level (from story tasks) + logged in to joyjoy.gg — shown on the killer card. */
@@ -337,7 +337,7 @@ export class OnlineRoom {
 
   private msg(m: any) {
     if (!m || typeof m !== 'object') return;
-    if (m.ln) { if (m.to && m.to !== this.key) return; this.lanes.get(m.ln)?.onRaid?.(m); return; } // v1.241.0 a second game in the same room (party dungeon)
+    if (m.ln) { if (m.to && m.to !== this.key) return; this.lanes.get(m.ln)?.onRaid?.(m); return; } // v1.242.0 a second game in the same room (party dungeon)
     if (m.t === 'go') {
       if (this.host || !m.seats?.[this.key]) return;
       if (this.lastGo && this.lastGo.raid === m.raid) return; // repeats of the same start
@@ -354,7 +354,7 @@ export class OnlineRoom {
 
 /** What a raid session needs from the room (the room itself, or one of its lanes). */
 export type RoomLike = Pick<OnlineRoom, 'key' | 'name' | 'level' | 'acc' | 'send' | 'sendTo' | 'connectPeer'> & { onRaid: ((m: any) => void) | null; onLeave: ((key: string) => void) | null };
-/** v1.241.0: a second game over the same room + direct links: every message carries `ln`, the room hands it here. */
+/** v1.242.0: a second game over the same room + direct links: every message carries `ln`, the room hands it here. */
 export class RoomLane implements RoomLike {
   onRaid: ((m: any) => void) | null = null;
   onLeave: ((key: string) => void) | null = null;
@@ -508,7 +508,7 @@ export class HostSession implements Session {
       }
       try {
         const at = m.kit?.at; if (m.kit) delete m.kit.at;
-        const hp0 = m.kit?.hp; if (m.kit) delete m.kit.hp; // v1.241.0 party dungeon: same health as at the entrance
+        const hp0 = m.kit?.hp; if (m.kit) delete m.kit.hp; // v1.242.0 party dungeon: same health as at the entrance
         const np = this.world.addPlayer(id, seat.slot, m.kit ?? null);
         groupSpawn(this.world, np, this.go);
         if (Number.isFinite(+hp0) && +hp0 > 0) np.hp = Math.max(1, Math.min(100, +hp0));
@@ -530,7 +530,7 @@ export class HostSession implements Session {
       const n = (this.invN.get(id) ?? 0) + 1; this.invN.set(id, n);
       if (n <= 15) this.world.inventoryAction(id, m.a as InvAction); // max 15 bag actions a second
     } else if (m.t === 'leave') this.world.forfeit(id);
-    else if (m.t === 'dgl') this.world.leaveDungeon(id); // v1.241.0 a friend leaves the cleared party dungeon
+    else if (m.t === 'dgl') this.world.leaveDungeon(id); // v1.242.0 a friend leaves the cleared party dungeon
     else if (m.t === 'camp') this.world.leaveToCamp(id, true); // v1.221.0 (the guest checked for a fight itself)
     else if (m.t === 'dgback' && m.inv && typeof m.inv === 'object' && Array.isArray(m.inv.backpack) && m.inv.equip) {
       // v1.221.0: back out of a cleared dungeon (the guest's dungeon ran on its own device)
@@ -719,7 +719,7 @@ export class GuestSession implements Session {
   /** Milliseconds since the last word from the host (connection trouble when this grows). */
   silentMs() { return this.joined && !this.hostGone ? performance.now() - this.lastSnap : 0; }
 
-  /** v1.241.0: leave the cleared party dungeon (the host decides) */
+  /** v1.242.0: leave the cleared party dungeon (the host decides) */
   leaveDungeon() { this.toHost({ t: 'dgl', id: this.localId }); }
   private toHost(m: any, unreliable = false) { this.room.sendTo(this.go.host, { ...m, k: this.room.key }, unreliable); }
   private sendJoin() { this.toHost({ t: 'join', id: this.localId, n: this.room.name, lv: this.room.level, ac: this.room.acc ? 1 : 0, kit: this.kit }); }
@@ -866,7 +866,7 @@ export class GuestSession implements Session {
     }
     if (Array.isArray(m.lk)) for (const pl of m.lk) w.openPlace(pl, null);
     if (Array.isArray(m.bd)) w.build.applyWire(m.bd);
-    if (m.ev) for (const e of m.ev as SimEvent[]) { this.events.push(e); if (e.type === 'dungeonCleared' && !w.clear) w.clear = { t: e.countdown }; } // v1.241.0 party dungeon: the clear lets you leave
+    if (m.ev) for (const e of m.ev as SimEvent[]) { this.events.push(e); if (e.type === 'dungeonCleared' && !w.clear) w.clear = { t: e.countdown }; } // v1.242.0 party dungeon: the clear lets you leave
   }
 
   drainEvents() {

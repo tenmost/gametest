@@ -438,7 +438,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (ps instanceof HostSession && ps.guestsInRaid() > 0) { bgHost?.dispose(); bgHost = ps; lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000); }
     else ps.dispose();
   };
-  /** v1.241.0: the party's dungeon keeps running in the host's game while friends are still down there. */
+  /** v1.242.0: the party's dungeon keeps running in the host's game while friends are still down there. */
   let bgDg: HostSession | null = null;
   const keepOrDropDungeon = () => {
     if (session instanceof HostSession && session.world.map.dungeon && session.guestsInRaid() > 0) { bgDg?.dispose(); bgDg = session; return; }
@@ -465,7 +465,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     dropParked();
     partyChat.enable(false); room.onChat = null;
     spect = null; spectBar.show(false); clearResume();
-    if (session instanceof HostSession && session.world.map.dungeon && session.guestsInRaid() > 0) { bgDg?.dispose(); bgDg = session; } // v1.241.0 friends still in the dungeon
+    if (session instanceof HostSession && session.world.map.dungeon && session.guestsInRaid() > 0) { bgDg?.dispose(); bgDg = session; } // v1.242.0 friends still in the dungeon
     else if (session instanceof HostSession && session.guestsInRaid() > 0) {
       bgHost = session; // friends still playing: the simulation keeps running for them (no drawing)
       lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000);
@@ -516,7 +516,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const enterDungeon = async (id: string, party?: number[]) => {
     const d = DUNGEONS[id];
     if (!d || phase !== 'play' || !me) return;
-    // v1.241.0 PARTY DUNGEON: online with friends, the host runs the dungeon for everyone who went in (a second game in the same room)
+    // v1.242.0 PARTY DUNGEON: online with friends, the host runs the dungeon for everyone who went in (a second game in the same room)
     const coop = isOnline() && (party?.length ?? 0) > 1;
     const lane = coop ? room.lane('dg') : null;
     const mainGo = session instanceof HostSession ? session.go : null;
@@ -1041,7 +1041,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     closedByEsc = false;
   };
   touch.onBag = () => inv.toggle(true);
-  const leaveDg = () => { if (session instanceof GuestSession) session.leaveDungeon(); else world.leaveDungeon(me.id); }; // v1.241.0 a guest asks the host
+  const leaveDg = () => { if (session instanceof GuestSession) session.leaveDungeon(); else world.leaveDungeon(me.id); }; // v1.242.0 a guest asks the host
   hud.onLeave = () => { if (session && playing && !raidOver && world?.clear) leaveDg(); };
   inv.onCustomize = () => {
     touch.releaseAll(); touch.show(false); input.reset();
@@ -1358,7 +1358,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (bgHost) tickBg(dt); // the host's old raid for friends
-    if (bgDg) tickBgDg(dt); // v1.241.0 the party's dungeon
+    if (bgDg) tickBgDg(dt); // v1.242.0 the party's dungeon
     if (parked) tickParked(dt); // v1.221.0: the district waits (online: keeps running) while you are in a dungeon
     sound.lobbyMusic(started && !afk && phase === 'lobby' && !document.getElementById('intro')); // v1.166.0: lobby music, fades out when a raid starts
     if (phase === 'lobby' || phase === 'loading') return; // nothing to simulate or draw
@@ -1431,7 +1431,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (e.type === 'dungeonAlarm') { if (e.player === me.id) hud.message('They know you\'re here! Everyone is coming for you', 3); continue; }
       if (e.type === 'dungeonCleared') { const dgc = world.map.dungeon?.id ?? ''; if (me.status === 'alive') achieve({ k: 'dungeonClear', id: dgc, name: DUNGEONS[dgc]?.name ?? 'Hidden Dungeon' }); hud.message(`${DUNGEONS[world.map.dungeon?.id ?? '']?.short ?? 'Dungeon'} cleared! Grab the loot`, 2.5); continue; }
       if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon, e.party); return; } continue; }
-      if (e.type === 'dungeonWait') { // v1.241.0: the party goes in together
+      if (e.type === 'dungeonWait') { // v1.242.0: the party goes in together
         const nm = (id: number) => ((session as any).names?.get(id) ?? `Player ${id}`);
         const dn = DUNGEONS[e.dungeon]?.name ?? 'dungeon';
         if (e.waiting.includes(session!.localId)) hud.message(`${nm(e.player)} found the ${dn} entrance — go there so you all go in together`, 4);

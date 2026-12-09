@@ -1,4 +1,4 @@
-// v1.241.0 party dungeon (2 browsers, BroadcastChannel supabase mock, MemWorlds): run after build_site.py; needs /tmp/bench/node_modules/babylonjs.
+// v1.242.0 party dungeon (2 browsers, BroadcastChannel supabase mock, MemWorlds): run after build_site.py; needs /tmp/bench/node_modules/babylonjs.
 // v1.225.0: A plays a co-op world, B presses PLAY on the same world → B lands in A's running game.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import { spawn } from 'node:child_process';
@@ -42,7 +42,7 @@ ok(sb.cls === 'GuestSession', 'B joined as a guest (same game, not a copy)');
 ok(sa.players.length === 2, 'A sees B in its game');
 ok(sb.pieces === sa.pieces && sa.pieces === 3, 'B sees the base A has now (incl. the new piece)');
 
-// ---- v1.241.0 party dungeon: A has the factory note; both must stand in the entrance, then both go in, B joins A's dungeon
+// ---- v1.242.0 party dungeon: A has the factory note; both must stand in the entrance, then both go in, B joins A's dungeon
 await A.evaluate(() => { const w = window.__game.world; w.addItem(window.__game.me, 'factory_note', 1); });
 const ENT = await A.evaluate(() => { const e = window.__game.world.map.entrances.find((x) => x.dungeon === 'factory'); return { x: (e.min.x + e.max.x) / 2, y: e.min.y + 0.05, z: (e.min.z + e.max.z) / 2 }; });
 const holdA = (pos, id) => A.evaluate(([pos, id]) => { const w = window.__game.world; clearInterval(window['__h' + id]); window['__h' + id] = setInterval(() => { const p = w.players.get(id); if (p && p.status === 'alive') { p.pos = { ...pos }; p.prevPos = { ...pos }; p.vel = { x: 0, y: 0, z: 0 }; } }, 30); }, [pos, id]);
