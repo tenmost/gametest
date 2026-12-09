@@ -189,6 +189,7 @@ export class AudioDirector {
     if (e.type === 'doorToggled') { this.sink.play('woodKnock', { at: null, vol: 0.5 }); return; }
     if (e.type === 'gunReload' && e.player === me) { this.sink.play(e.done ? 'magIn' : 'magOut', { at: null, vol: 0.8 }); return; }
     if (e.type === 'dryFire' && e.player === me) { this.sink.play('dryClick', { at: null, vol: 0.8 }); return; }
+    if (e.type === 'gunJam' && e.player === me) { this.sink.play('dryClick', { at: null, vol: 1 }); this.sink.play('magOut', { at: null, vol: 0.5 }); return; }
     if (e.type !== 'hit' || e.owner !== me) return;
     if (e.weapon !== 'axe') return; // only axe / fist hits make a hit sound (shots don't)
     const en = w.ai.byId(e.victim), at = en ? { x: en.pos.x, y: en.pos.y + 1.2, z: en.pos.z } : null;

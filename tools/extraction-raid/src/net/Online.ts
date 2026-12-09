@@ -402,7 +402,7 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['purgeHeld', 'lockOpened', 'toolMade', 'toolRepaired', 'toolWorn', 'purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
-  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired', 'gunReload', 'dryFire', 'bulletHit']); // v1.162.0 (the factory: only the player concerned acts on them)
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired', 'gunReload', 'dryFire', 'gunJam', 'bulletHit']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 /** v1.203.0: a guest whose connection dropped keeps its body in the raid this long (it can come back). */

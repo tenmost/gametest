@@ -1206,6 +1206,11 @@ export class World {
 
   private shoot(p: PlayerState, drawn = p.draw) {
     const w = this.weaponItem(p)!, gun = ITEMS[w.def].gun, ammoDef = gun ? w.magAmmo ?? ITEMS[w.def].ammo! : ITEMS[w.def].ammo!;
+    if (gun && w.stats?.durability) { // v1.236.0: worn guns jam
+      const f = (w.dur ?? w.stats.durability) / w.stats.durability;
+      const ch = f <= 0 ? GUN.brokenJam : f < GUN.jamBelow ? GUN.jamChance : 0;
+      if (ch && this.rng.next() < ch) { p.cooldown = GUN.jamClear; this.events.push({ type: 'gunJam', player: p.id }); return; }
+    }
     // Accuracy: random spread cone (perfect accuracy = no spread). Guns add recoil bloom (less when aiming / crouched).
     let spread = (1 - stat(w, 'accuracy')) * 0.08;
     if (gun) {

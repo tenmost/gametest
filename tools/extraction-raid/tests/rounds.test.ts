@@ -31,4 +31,12 @@ console.log(`  main map: ${hp} HP rounds (${crates} crates), ${ap} AP rounds inc
 ok(hp < 600 && ap < 120, 'rounds are scarce on the main map');
 let bossHp = 0; for (const e of w.ai.enemies) if (e.type.boss || e.kind === 'miniboss') bossHp += e.loot.filter((s) => s.def === 'rounds_hp').length;
 ok(bossHp >= 3, `bosses carry HP rounds (${bossHp})`);
+// v1.236.0 jams: a fresh gun never jams, a worn one sometimes, a broken one often
+const jams = (frac: number) => {
+  let j = 0; gun.dur = Math.round(gun.stats!.durability * frac);
+  for (let i = 0; i < 400; i++) { gun.mag = 30; p.cooldown = 0; const n = w.arrows.length; (w as any).shoot(p, 1); if (w.arrows.length === n) j++; w.arrows.length = 0; if (frac > 0) gun.dur = Math.round(gun.stats!.durability * frac); }
+  w.drainEvents(); return j;
+};
+const j1 = jams(1), j2 = jams(0.2), j3 = jams(0);
+ok(j1 === 0 && j2 > 2 && j2 < 40 && j3 > j2, `jams in 400 shots: new ${j1}, worn ${j2}, broken ${j3}`);
 console.log(fails ? `${fails} FAILED` : 'all ok'); process.exit(fails ? 1 : 0);

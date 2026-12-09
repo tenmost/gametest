@@ -1,6 +1,17 @@
 {
-  "current": "1.235.0",
+  "current": "1.236.0",
   "releases": [
+    {
+      "v": "1.236.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: guns need care",
+      "new": [
+        "Guns wear out with every shot. A worn gun can jam now and then, a broken one jams a lot.",
+        "Clearing a jam takes a moment — repair your gun at a workbench to keep it firing."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.235.0",
       "game": "extraction-raid",

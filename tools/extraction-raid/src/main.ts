@@ -1431,6 +1431,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       }
       else if (e.type === 'bulletHit') { if (Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 80) renderer!.fx.bullet(e.x, e.y, e.z); }
       else if (e.type === 'dryFire' && e.player === session!.localId) hud.message('Out of rounds', 1);
+      else if (e.type === 'gunJam' && e.player === session!.localId) hud.message('Jammed! Repair your gun at a workbench', 1.6);
       else if (e.type === 'gunReload' && e.player === session!.localId && !e.done) hud.message('Reloading…', 1);
       else if (e.type === 'dropped') hud.message(`Dropped ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
       else if (e.type === 'invFail') hud.message(e.reason, 1.6);

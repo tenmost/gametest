@@ -596,6 +596,7 @@ export const LV: Dict = {
   'HP rounds': 'HP lodes',
   'Hollow-point rifle rounds. Hit hard against flesh, but steel armour stops most of them.': 'Dobgala lodes. Stipri trāpa pa miesu, bet tērauda bruņas lielāko daļu aptur.',
   'AP rounds': 'AP lodes',
+  'Jammed! Repair your gun at a workbench': 'Iesprūda! Salabo ieroci pie darbgalda',
   'Rare armour-piercing rifle rounds. A little weaker than HP rounds, but they punch through steel armour.': 'Retas bruņu caursitējas lodes. Nedaudz vājākas par HP lodēm, bet izsit cauri tērauda bruņām.',
   'Out of rounds': 'Lodes beigušās',
   'Reloading…': 'Pārlādē…',

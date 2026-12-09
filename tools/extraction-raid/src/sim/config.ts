@@ -49,7 +49,10 @@ export const GUN = { gravity: 0.12, bloomPerShot: 0.0045, bloomMax: 0.05, bloomD
   /** AP rounds hit for 75 % of an HP round but go through armour (armor.ts BULLET_ARMOR). */
   apDamage: 0.75,
   /** Bosses + mini-bosses take only x1.5 from headshots (everyone else x2.22). */
-  bossHeadMul: 1.5 };
+  bossHeadMul: 1.5,
+  /** v1.236.0: a worn gun (under jamBelow of its durability) jams now and then; clearing it takes jamClear s.
+   *  A broken gun jams much more. Repair it at a workbench. */
+  jamBelow: 0.25, jamChance: 0.03, brokenJam: 0.15, jamClear: 1.2 };
 
 // Damage per hit zone at full draw; scaled by draw power (40%..100%).
 export const DAMAGE = { head: 100, body: 45, legs: 30 };
