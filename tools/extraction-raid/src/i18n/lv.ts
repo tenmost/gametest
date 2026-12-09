@@ -1258,6 +1258,7 @@ export const LV: Dict = {
   'You woke up on your sleeping mat': 'Tu pamodies uz savas guļvietas',
   // v1.222.0 main menu
   'PLAY': 'SPĒLĒT', 'SETTINGS': 'IESTATĪJUMI', 'ABOUT': 'PAR SPĒLI', 'CONTINUE GAME': 'TURPINĀT SPĒLI', 'NEW GAME': 'JAUNA SPĒLE', 'JOIN FRIEND': 'PIEVIENOTIES DRAUGAM', 'BACK': 'ATPAKAĻ',
+  'Pick a setting on the left.': 'Izvēlies iestatījumu kreisajā pusē.',
   'SOLO': 'VIENS', 'CO-OP': 'KOPĀ', 'Just you': 'Tikai tu', 'Play with up to 3 friends — you host the world': 'Spēlē ar līdz 3 draugiem — pasaule ir tava',
   'LOOT · BUILD · SURVIVE': 'VĀC · BŪVĒ · IZDZĪVO', 'Menu': 'Izvēlne', 'Main menu': 'Galvenā izvēlne',
   'Your base · 1 piece · saved {}': (t) => `Tava bāze · 1 daļa · saglabāta ${t}`,

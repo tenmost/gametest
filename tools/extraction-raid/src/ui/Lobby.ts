@@ -85,7 +85,7 @@ export class Lobby {
   private toastT = 0;
   private confirmReset = false;
   /** Settings category (PC: list on the left, phone: tab row on top). */
-  private setTab: 'lang' | 'audio' | 'video' | 'controls' | 'story' | 'profile' = 'audio';
+  setTab: 'lang' | 'audio' | 'video' | 'controls' | 'story' | 'profile' = 'audio';
   private friendList: Friend[] | null = null;
   private friendBusy = false;
   private friendMsg = '';
@@ -99,7 +99,7 @@ export class Lobby {
   /** v1.200.0: party buttons in the start box (👥 Party, Leave party). */
   onParty: (act: string) => void = () => {};
   /** v1.222.0: ☰ back to the main menu */
-  onMenu: () => void = () => {};
+  onMenu: (view?: 'settings') => void = () => {};
   /** The FIND MATCH ONLINE + ENTER RAID buttons at the bottom of the menu (state comes from the matchmaker). */
   mmHtml: () => string = () => '<button class="lb-go start" data-act="enter">▶ Start raid</button>';
   /** Update only the match buttons (the rest of the lobby, e.g. a drag in the stash, is left alone). */
@@ -141,6 +141,7 @@ export class Lobby {
     this.el.addEventListener('input', (e) => this.input(e));
     this.el.addEventListener('keydown', (e) => { const t = e.target as HTMLElement; if (t.dataset?.fr) { e.stopPropagation(); if (e.key === 'Enter') this.friendAct('fr-add', t); } });
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('resize', () => this.fitLogo());
   }
 
   get visible() { return this.el.classList.contains('show'); }
@@ -171,7 +172,20 @@ export class Lobby {
   }
 
   // ---------------------------------------------------------------- rendering
+  /** v1.222.1: the header logo hides when it would run into the buttons (it covered "☰ Menu" on mid-size screens) */
+  private fitLogo() {
+    const lg = this.el.querySelector('.lb-logo') as HTMLElement | null, tr = this.el.querySelector('.lb-tr') as HTMLElement | null;
+    if (!lg || !tr) return;
+    lg.style.visibility = '';
+    if (!(lg as HTMLImageElement).complete) { lg.addEventListener('load', () => this.fitLogo(), { once: true }); return; }
+    const a = lg.getBoundingClientRect();
+    if (!a.width) return;
+    const hit = [tr, this.el.querySelector('.lb-prof') as HTMLElement | null].some((e) => { if (!e) return false; const b = e.getBoundingClientRect(); return b.width > 0 && a.right > b.left - 10 && a.left < b.right + 10; });
+    if (hit) lg.style.visibility = 'hidden';
+  }
+
   render() {
+    requestAnimationFrame(() => this.fitLogo());
     const p = this.p();
     const L = levelInfo(p.tasks), guest = this.isGuest();
     const nClaim = this.isGuest() ? 0 : claimable(p.tasks).length;
@@ -183,7 +197,7 @@ export class Lobby {
           <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b${guest ? '' : ' data-noi18n'}>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Not logged in' : `Level ${L.level}`}</span>
             ${guest ? '' : `<div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small>`}</div></div>
           <img class="lb-logo" src="logo-s.webp?v=3" alt="Fallscar">
-          <div class="lb-tr"><button class="lb-ico lb-menu" data-act="menu" title="Main menu">☰<b>Menu</b></button>${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
+          <div class="lb-tr"><button class="lb-ico lb-menu" data-act="menu" title="Main menu">☰<b>Menu</b></button>${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-act="menu" data-view="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
           <nav class="lb-nav">${nav('play', 'Camp')}${nav('tasks', 'Tasks')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
@@ -498,9 +512,21 @@ export class Lobby {
   }
 
   private renderSettings(p: Profile) {
-    const st = p.settings;
     const tabs = [['lang', '🌐', 'Language'], ['audio', '🔊', 'Audio'], ['video', '🖥', 'Video'], ['controls', '🎮', 'Controls'], ['story', '📜', 'Story'], ['profile', '👤', 'Profile']] as const;
     const list = tabs.map(([k, ic, t]) => `<button class="lb-stab${this.setTab === k ? ' on' : ''}" data-stab="${k}"><i>${ic}</i><span>${t}</span></button>`).join('');
+    return `<section class="lb-settings card"><nav class="lb-stabs">${list}</nav><div class="lb-spane">${this.paneHtml(p)}</div></section>`;
+  }
+
+  // v1.222.1: the main menu shows the same panes in its own side panel
+  /** Called after the settings pane's content changed by itself (friends loaded, reset asked…). */
+  onPane: (() => void) | null = null;
+  settingsPane(tab: Lobby['setTab']) { if (this.setTab !== tab) { this.setTab = tab; this.confirmReset = false; if (tab === 'profile') this.friendList = null; } return this.paneHtml(this.p()); }
+  settingsClick(e: MouseEvent) { this.click(e); this.onPane?.(); }
+  settingsInput(e: Event) { this.input(e); }
+  settingsKey(e: KeyboardEvent) { const t = e.target as HTMLElement; if (t.dataset?.fr) { e.stopPropagation(); if (e.key === 'Enter') this.friendAct('fr-add', t); } }
+
+  private paneHtml(p: Profile) {
+    const st = p.settings;
     let pane = '';
     if (this.setTab === 'lang') pane = `
       <h3>Language</h3>
@@ -525,7 +551,7 @@ export class Lobby {
       <div class="lb-set"><span>Intro</span><button class="ib" data-act="intro">▶ Watch the story intro</button></div>
       <div class="lb-set"><span>Tasks</span><button class="ib" data-sec="tasks">📜 Open the task list</button></div>`;
     else pane = this.renderProfilePane(p);
-    return `<section class="lb-settings card"><nav class="lb-stabs">${list}</nav><div class="lb-spane">${pane}</div></section>`;
+    return pane;
   }
 
   private renderProfilePane(p: Profile) {
@@ -563,6 +589,7 @@ export class Lobby {
     try { this.friendList = await this.friends.list(); } catch (e: any) { this.friendList = []; this.friendMsg = e?.message || 'Could not load friends'; }
     this.friendBusy = false;
     if (this.visible && this.section === 'settings' && this.setTab === 'profile') this.render();
+    this.onPane?.();
   }
 
   private async friendAct(act: string, t: HTMLElement) {
@@ -571,7 +598,7 @@ export class Lobby {
     this.friendBusy = true; this.friendMsg = '';
     try {
       if (act === 'fr-add') {
-        const n = (this.el.querySelector('[data-fr="name"]') as HTMLInputElement | null)?.value ?? '';
+        const n = ((t.closest('.lb-spane, #mainMenu') ?? this.el).querySelector('[data-fr="name"]') as HTMLInputElement | null)?.value ?? '';
         this.friendMsg = (await this.friends.request(n)) === 'accepted' ? `✓ You and ${n.trim()} are friends now` : `✓ Friend request sent to ${n.trim()}`;
       } else if (id && (act === 'fr-yes' || act === 'fr-no')) await this.friends.respond(id, act === 'fr-yes');
       else if (id && act === 'fr-del') await this.friends.remove(id);
@@ -579,6 +606,7 @@ export class Lobby {
     } catch (e: any) { this.friendMsg = e?.message || 'Something went wrong'; }
     this.friendBusy = false;
     this.render();
+    this.onPane?.();
   }
 
   // ---------------------------------------------------------------- interaction
@@ -587,6 +615,8 @@ export class Lobby {
     const sec = t.closest('[data-sec]') as HTMLElement | null;
     const stab = t.closest('[data-stab]') as HTMLElement | null;
     if (stab) { this.setTab = stab.dataset.stab as typeof this.setTab; this.confirmReset = false; if (this.setTab === 'profile') this.friendList = null; this.render(); return; }
+    // v1.222.1: settings live in the main menu (list on the left, the chosen pane beside it)
+    if (sec?.dataset.sec === 'settings') { this.onMenu('settings'); return; }
     if (sec) { if (sec.dataset.sec === 'settings' && this.section !== 'settings') this.friendList = null; this.section = sec.dataset.sec as Section; this.selected = null; this.placing = false; this.confirmReset = false; this.render(); return; }
     const act = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
     if (!act) return;
@@ -612,7 +642,7 @@ export class Lobby {
     if (act === 'party' || act === 'party-leave' || act === 'party-raid') { this.onParty(act); return; }
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
-    if (act === 'menu') { this.onMenu(); return; }
+    if (act === 'menu') { this.onMenu((t.closest('[data-view]') as HTMLElement | null)?.dataset.view === 'settings' ? 'settings' : undefined); return; }
     if (act === 'fs') { toggleFullscreen((m) => this.toast(m, 7000)); return; }
     if (act === 'intro') { this.onIntro(); return; }
     if (act.startsWith('fr-')) { this.friendAct(act, t); return; }

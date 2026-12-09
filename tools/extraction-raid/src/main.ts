@@ -984,9 +984,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       partyUi.show();
       setTimeout(() => (document.getElementById('ppCode') as HTMLInputElement | null)?.focus(), 60);
     },
-    settings: () => { lobby.open('settings'); lobby.show(); },
+    settingsPane: (tab) => lobby.settingsPane(tab),
+    settingsClick: (e) => lobby.settingsClick(e),
+    settingsInput: (e) => lobby.settingsInput(e),
+    settingsKey: (e) => lobby.settingsKey(e),
+    openCamp: (sec) => { lobby.open(sec as Parameters<typeof lobby.open>[0]); lobby.show(); },
   });
-  lobby.onMenu = () => { if (phase === 'lobby') menu.show(); };
+  lobby.onMenu = (view) => { if (phase === 'lobby') { menu.show(); if (view === 'settings') menu.openSettings(); } };
+  lobby.onPane = () => menu.refreshPane();
   (window as any).__menu = menu;
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your tools and supplies are safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
