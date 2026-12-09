@@ -168,7 +168,7 @@
     <div><span class="tpill">BEES vs HUMANS · TEST VERSION</span></div>
     <div class="sub">Three small sweet cherries are hidden somewhere in the garden — anywhere, even inside boxes. Nobody knows where! Find them and carry them home. The team that brings home the <b>most cherries</b> wins!</div>
     <div class="sides">
-      <button class="side h" id="pickH"><div class="ic">🧑‍🌾</div><h3>HUMANS</h3><ul><li>2 gardeners, 3 hearts each</li><li>Search everywhere — even in boxes</li><li>Hear where the tiny bees come from</li><li>Swat bees, spray them, shake trees</li></ul><span class="go">▶ PLAY AS HUMAN</span></button>
+      <button class="side h" id="pickH"><div class="ic">🧑‍🌾</div><h3>HUMANS</h3><ul><li>2 gardeners, 4 hearts that heal</li><li>Search everywhere — even in boxes</li><li>Hear where the tiny bees come from</li><li>Swat bees, spray them, shake trees</li></ul><span class="go">▶ PLAY AS HUMAN</span></button>
       <button class="side b" id="pickB"><div class="ic">🐝</div><h3>BEES</h3><ul><li>4 tiny, fast bees — see from your own eyes</li><li>Smell where the cherries are</li><li>Dash-sting the humans</li><li>One swat = out. Bring them to the hive</li></ul><span class="go">▶ PLAY AS BEE</span></button>
     </div>
     <div class="diff">COMPUTER: <button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button><button id="joySw" title="Which thumb holds the joystick"></button></div>
@@ -214,7 +214,7 @@ const V3 = THREE.Vector3;
 // nobody knows where; the team that brings home the most cherries wins (2 of 3 ends it, or the time runs out)
 const SP = { hRun: 5.3, hJump: 20.5, hGrav: 30, grav: 18, bFly: 8.4, bVert: 5, carryH: .72, carryB: .5, bush: .6,
   dash: 15, dashT: .33, swingR: 2.5, swingCd: .6, sprayR: 4.2, sprayCd: 14, bMaxY: 9.5, bCarryY: 3.4, reach: 2.7,
-  respB: 4, respH: 7, stun: .6, stingCd: 1.2, hInv: .7, hHp: 3, round: 240, need: 2, nCh: 3, bScale: .1, bR: .12, bGrab: .75, hear: 15, smell: 45, nose: 2, sniff: 1.8 };
+  respB: 4, respH: 7, stun: .6, stingCd: 1.2, hInv: 1, hHp: 4, heal: 18, round: 240, need: 2, nCh: 3, bScale: .1, bR: .12, bGrab: .75, hear: 15, smell: 45, nose: 2, sniff: 1.8 };
 const SKILL = [.45, .75, 1];
 
 /* ---------------- garden map ---------------- */
@@ -874,7 +874,7 @@ function startDash(e, dir) {
 function sting(b, h) {
   if (window.__dbg) window.__dbg.sting++;
   b.dash = 0; b.vel.copy(b.dashDir).multiplyScalar(-6); b.vel.y = 2;
-  h.hp--; h.inv = SP.hInv; h.stun = SP.stun; h.swingHit = 0; h.kx = b.dashDir.x * 7; h.kz = b.dashDir.z * 7;
+  h.hp--; h.healT = 0; h.inv = SP.hInv; h.stun = SP.stun; h.swingHit = 0; h.kx = b.dashDir.x * 7; h.kz = b.dashDir.z * 7;
   if (near(h, 24)) { SFX.sting(); puff(h.pos.x, h.pos.y + 1.3, h.pos.z, 0xffe04a, 6, 2.5, .3, .4, 0, true); }
   if (h.isPlayer) { SFX.ouch(); flashHurt(); }
   if (h.hp <= 0) knockOut(h, b);
@@ -1200,7 +1200,8 @@ function playerControl(e, dt) {
 /* ---------------- one simulation step ---------------- */
 function step(dt) {
   G.time += dt;
-  for (const e of ents) { e.atkCd -= dt; e.sprayCd -= dt; e.inv -= dt; e.stun -= dt; if (e.swing > 0) e.swing -= dt;
+  for (const e of ents) { if (e.team === 'H' && !e.down && e.hp < SP.hHp && (e.healT = (e.healT || 0) + dt) > SP.heal) { e.hp++; e.healT = 0; if (e.isPlayer) feed('💚 You got your breath back — +1 ❤️', 'h'); }
+    e.atkCd -= dt; e.sprayCd -= dt; e.inv -= dt; e.stun -= dt; if (e.swing > 0) e.swing -= dt;
     if (e.swingHit > 0) { e.swingHit -= dt; if (e.swingHit <= 0 && !e.down && G.phase === 'play') swingHit(e); } }
   if (G.phase === 'count') {
     G.t -= dt; const s = Math.ceil(G.t);

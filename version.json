@@ -1,6 +1,14 @@
 {
-  "current": "1.238.0",
+  "current": "1.238.1",
   "releases": [
+    {
+      "v": "1.238.1",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: tougher gardeners",
+      "new": ["Gardeners now have 4 hearts instead of 3.", "A gardener who isn't stung for a while gets a heart back.", "After a sting you are safe a little longer, so the bees can't sting you again right away."],
+      "fixed": []
+    },
     {
       "v": "1.238.0",
       "game": "extraction-raid",
