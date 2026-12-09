@@ -62,7 +62,7 @@ export const MINIBOSSES: { tag: string; name: string; where: string }[] = [
   { tag: 'mechanic', name: 'The Mechanic', where: 'Repair Garage' },
 ];
 /** Every boss / mini-boss tag (main map + dungeons). */
-export const BOSS_TAGS = ['mechanic', 'commander', 'butcher', 'foreman', SEWER_TAGS.boss, FREEZER_TAGS.boss];
+export const BOSS_TAGS = ['mechanic', 'scrapking', 'mason', 'commander', 'butcher', 'foreman', SEWER_TAGS.boss, FREEZER_TAGS.boss];
 
 /** Areas players can discover (entering the area during a raid). Know Your Territory asks for the first five. */
 export const AREAS: { id: string; name: string }[] = [
@@ -123,17 +123,21 @@ export type Objective =
   | { id: string; kind: 'streak'; n: number; text: string }
   /** something done in the stash (scrap parts gained, things crafted) */
   | { id: string; kind: 'lobby'; what: 'scrap' | 'craft'; n: number; text: string }
+  /** v1.219.0: something done in a raid that counts AT ONCE (no extraction needed): 'pickup:planks',
+   *  'built:found', 'builtmat:brick', 'open:petrol', 'made:crowbar', 'purge:held' … */
+  | { id: string; kind: 'live'; event: string; n?: number; text: string }
   /** the raid is extracted AND every other objective of the task is done (put it last) */
   | { id: string; kind: 'finish'; text: string };
 
-export interface Reward { stash?: number; pack?: number; crates?: string[] }
+export interface Reward { stash?: number; pack?: number; crates?: string[]; /** v1.219.0 workbench recipes learnt (tool / sentry ids) */ recipes?: string[] }
 export interface TaskDef { id: string; line: LineId; chapter: number; title: string; story: string; diff: Diff; objectives: Objective[]; reward: Reward;
   /** Only raids that START with this task active count (a raid that finishes the task before it gives it nothing). */
   fresh?: boolean }
 
 export const CHAPTERS: { n: number; title: string }[] = [
-  { n: 1, title: 'Chapter One — The Fall' },
-  { n: 2, title: 'Chapter Two — Forgotten Secrets' },
+  { n: 1, title: 'Chapter One — A Place to Stay' },
+  { n: 2, title: 'Chapter Two — The Fall' },
+  { n: 3, title: 'Chapter Three — Forgotten Secrets' },
   // Next chapters (planned): classified documents, alien research, mysterious keys, underground labs, hidden dungeons, more bosses.
 ];
 
@@ -142,38 +146,93 @@ const tierObjs = (id: string, what: string, sel: { defs?: string[]; cats?: strin
 
 type StoryDef = Omit<TaskDef, 'line' | 'diff'>;
 const STORY: StoryDef[] = [
-  { id: 'c1_first_steps', chapter: 1, title: 'First Steps',
-    story: 'The broadcasts stopped weeks ago. Out there is a dead city full of supplies — and things that want you dead. Go in, look around, and come back alive.',
-    objectives: [{ id: 'extract', kind: 'extract', text: 'Enter the map and extract alive' }], reward: { stash: 5, pack: 5 } },
-  { id: 'c1_territory', chapter: 1, title: 'Know Your Territory',
+  // ---- v1.219.0 Chapter One (Dainis): the story starts as a guide — build a base, then break into three places,
+  // each opened with a better tool you make yourself. 'live' objectives count the moment you do them.
+  { id: 'h_foundation', chapter: 1, title: 'Ground to Build On',
+    story: 'The broadcasts stopped weeks ago. If you want to last out here, you need a place of your own. Grab some wood planks — there are piles right where you start — and lay a foundation in the build area.',
+    objectives: [
+      { id: 'planks', kind: 'live', event: 'pickup:planks', text: 'Pick up wood planks' },
+      { id: 'found', kind: 'live', event: 'built:found', text: 'Build a foundation (B for the hammer, hold click)' },
+    ], reward: { stash: 5, pack: 5 } },
+  { id: 'h_walls', chapter: 1, title: 'Four Walls',
+    story: 'A floor is a start. Put walls around it, leave yourself a way in, and hang a door you can close behind you.',
+    objectives: [
+      { id: 'walls', kind: 'live', event: 'built:wall', n: 3, text: 'Build walls' },
+      { id: 'doorway', kind: 'live', event: 'built:doorway', text: 'Build a doorway' },
+      { id: 'door', kind: 'live', event: 'built:door', text: 'Hang a door in it' },
+    ], reward: { stash: 5 } },
+  { id: 'h_bench', chapter: 1, title: 'A Workbench',
+    story: 'Survivors fix things. Build a workbench inside your walls, then a material box next to it — the hammer builds straight out of it.',
+    objectives: [
+      { id: 'bench', kind: 'live', event: 'built:bench', text: 'Build a workbench' },
+      { id: 'matbox', kind: 'live', event: 'built:matbox', text: 'Build a material box' },
+    ], reward: { stash: 5 } },
+  { id: 'h_bed', chapter: 1, title: 'Somewhere to Sleep',
+    story: 'Build a sleeping mat. If something gets you out there, you wake up at home instead of losing everything. Then get out of the district alive.',
+    objectives: [
+      { id: 'bed', kind: 'live', event: 'built:bed', text: 'Build a sleeping mat' },
+      { id: 'extract', kind: 'extract', text: 'Extract alive' },
+    ], reward: { pack: 5 } },
+  { id: 'h_breakin', chapter: 1, title: 'Break In',
+    story: 'The Scrap Kings boarded up the petrol station shop and sit on a pile of planks in there. The barricade is only wood — hammer it down and take what they hoard. Their king will not like it.',
+    objectives: [
+      { id: 'open', kind: 'live', event: 'open:petrol', text: 'Break the barricade on the petrol station shop (hold the hammer on it)' },
+      { id: 'king', kind: 'killTag', tag: 'scrapking', text: 'Defeat The Scrap King' },
+      { id: 'extract', kind: 'extract', text: 'Extract alive' },
+    ], reward: { stash: 5, recipes: ['crowbar'] } },
+  { id: 'h_crowbar', chapter: 1, title: 'The Crowbar',
+    story: 'You found a page of notes in the shop: how to make a crowbar. With it you can pry open the chained gate of Warehouse 1 — the bricks are in there, guarded by The Mason. Make it at your workbench from planks and scrap (pull scrap off old cars with the hammer).',
+    objectives: [
+      { id: 'make', kind: 'live', event: 'made:crowbar', text: 'Make a crowbar at your workbench' },
+      { id: 'open', kind: 'live', event: 'open:depot1', text: 'Pry open the gate of Warehouse 1' },
+      { id: 'mason', kind: 'killTag', tag: 'mason', text: 'Defeat The Mason' },
+      { id: 'brick', kind: 'live', event: 'builtmat:brick', text: 'Build something out of bricks' },
+    ], reward: { stash: 5, recipes: ['metal_cutter'] } },
+  { id: 'h_cutter', chapter: 1, title: 'Cut Through',
+    story: 'The Mason kept plans for a metal cutter. The Grease Rats welded the garage yard shut — and the only metal sheets in the district are stacked in their hall. Make the cutter, cut the gate and take the yard from The Mechanic.',
+    objectives: [
+      { id: 'make', kind: 'live', event: 'made:metal_cutter', text: 'Make a metal cutter at your workbench' },
+      { id: 'open', kind: 'live', event: 'open:garage', text: 'Cut open a garage gate' },
+      { id: 'mechanic', kind: 'killTag', tag: 'mechanic', text: 'Defeat The Mechanic' },
+      { id: 'metal', kind: 'live', event: 'builtmat:metal', text: 'Build something out of metal' },
+    ], reward: { stash: 5, recipes: ['sentry'] } },
+  { id: 'h_defend', chapter: 1, title: 'Hold the Line',
+    story: 'The more you build and store, the sooner the raiders come for your boxes. Slow them down with spikes, block the way with barricades and let a sentry do some of the shooting.',
+    objectives: [
+      { id: 'spikes', kind: 'live', event: 'built:spikes', n: 2, text: 'Put down spike traps' },
+      { id: 'barricade', kind: 'live', event: 'built:barricade', text: 'Build a barricade' },
+      { id: 'sentry', kind: 'live', event: 'built:sentry', text: 'Build a sentry' },
+      { id: 'purge', kind: 'live', event: 'purge:held', text: 'Beat off a raider wave' },
+    ], reward: { stash: 5 } },
+  { id: 'c1_territory', chapter: 2, title: 'Know Your Territory',
     story: 'Every survivor needs to know the ground. Scout the landmarks of the district so you know where the loot — and the danger — is.',
     objectives: AREAS.map((a) => ({ id: `visit_${a.id}`, kind: 'visit' as const, area: a.id, text: `Discover the ${a.name}` })), reward: { stash: 5 } },
-  { id: 'c1_survive', chapter: 1, title: 'Learning to Survive',
+  { id: 'c1_survive', chapter: 2, title: 'Learning to Survive',
     story: 'Scavengers and bandits pick the ruins clean and shoot on sight. Thin them out and prove you can hold your own.',
     objectives: [{ id: 'kills', kind: 'kill', kinds: ['scavenger', 'bandit', 'elite'], n: 5, text: 'Eliminate regular enemies' }], reward: { crates: ['crate_common'] } },
-  { id: 'c1_military', chapter: 1, title: 'Military Secrets',
+  { id: 'c1_military', chapter: 2, title: 'Military Secrets',
     story: 'The army pulled out of the base in the north-west, but someone stayed behind. The Commander guards whatever they left. Take him down.',
     objectives: [{ id: 'commander', kind: 'killTag', tag: 'commander', text: 'Eliminate The Commander (Military Base)' }], reward: { stash: 5 } },
-  { id: 'c1_collector1', chapter: 1, title: 'Weapon Collector I',
+  { id: 'c1_collector1', chapter: 2, title: 'Weapon Collector I',
     story: 'A good Arrow Thrower can keep you alive. Find them in raids — a crate prize does not count — and bring one of each tier home.',
     objectives: tierObjs('bow', 'Extract with an Arrow Thrower', { defs: ['bow'] }), reward: { pack: 5, crates: ['crate_weapon'] } },
-  { id: 'c1_collector2', chapter: 1, title: 'Weapon Collector II',
+  { id: 'c1_collector2', chapter: 2, title: 'Weapon Collector II',
     story: 'Stone Shooters are everywhere in the district. Learn which ones are worth carrying: bring one of each tier home.',
     objectives: tierObjs('shooter', 'Extract with a Stone Shooter', { defs: ['stone_shooter'] }), reward: { stash: 5 } },
-  { id: 'c1_armor', chapter: 1, title: 'Protective Gear',
+  { id: 'c1_armor', chapter: 2, title: 'Protective Gear',
     story: 'Wood, leather or steel — armour is what keeps you breathing. Find body armour of every tier in raids.',
     objectives: tierObjs('armor', 'Extract with body armour', { cats: ['armor'] }), reward: { crates: ['crate_armor'] } },
-  { id: 'c1_helmets', chapter: 1, title: 'Head Protection',
+  { id: 'c1_helmets', chapter: 2, title: 'Head Protection',
     story: 'Headshots end raids. Find helmets of every tier and bring them back to the stash.',
     objectives: tierObjs('helmet', 'Extract with a helmet', { cats: ['helmet'] }), reward: { stash: 5 } },
-  { id: 'c1_hunter', chapter: 1, title: 'Mini-Boss Hunter',
+  { id: 'c1_hunter', chapter: 2, title: 'Mini-Boss Hunter',
     story: 'The district\'s warlords keep the best gear for themselves. Hunt every one of them down — one raid at a time is fine.',
     objectives: MINIBOSSES.map((m) => ({ id: `mb_${m.tag}`, kind: 'killTag' as const, tag: m.tag, text: `Eliminate ${m.name} (${m.where})` })), reward: { crates: ['crate_rare'] } },
-  { id: 'c1_truth', chapter: 1, title: 'The Beginning of the Truth',
+  { id: 'c1_truth', chapter: 2, title: 'The Beginning of the Truth',
     story: 'Everything points to the Mega Mart. Deep in its sealed storage, The Butcher guards what the invaders left behind. End him — and find out what really happened.',
     objectives: [{ id: 'butcher', kind: 'killTag', tag: 'butcher', text: 'Eliminate The Butcher (main building)' }], reward: { crates: ['crate_legendary'], stash: 5 } },
   // ---- Chapter Two (v1.162.0) — the factory can be found and entered without this task too
-  { id: 'c2_factory_clue', chapter: 2, title: 'Factory Clue',
+  { id: 'c2_factory_clue', chapter: 3, title: 'Factory Clue',
     story: 'Rumors suggest that an abandoned factory is hidden somewhere beyond the Construction Zone. Find the missing document, discover the entrance and investigate what remains inside.',
     objectives: [
       { id: 'note', kind: 'event', event: 'clue:factory', text: 'Find the Factory Access Note' },
@@ -184,7 +243,7 @@ const STORY: StoryDef[] = [
       { id: 'extract', kind: 'event', event: 'extract:factory', text: 'Successfully extract from the factory' },
     ], reward: { stash: 4, crates: ['crate_legendary'] } },
   // v1.164.0 — The Foreman's exclusive set; the three pieces may come home over several factory raids
-  { id: 'c2_heavy_metal', chapter: 2, title: 'Heavy Metal', fresh: true,
+  { id: 'c2_heavy_metal', chapter: 3, title: 'Heavy Metal', fresh: true,
     story: "Return to the Abandoned Factory and recover The Foreman's unique industrial weapon and protective equipment.",
     objectives: [
       { id: 'note', kind: 'event', event: 'clue:factory', text: 'Find another Factory Access Note' },
@@ -196,7 +255,7 @@ const STORY: StoryDef[] = [
       { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
     ], reward: { stash: 4, crates: ['crate_rare'] } },
   // v1.165.0 — the second dungeon
-  { id: 'c2_sewer_clue', chapter: 2, title: 'Sewer Clue',
+  { id: 'c2_sewer_clue', chapter: 3, title: 'Sewer Clue',
     story: 'A mysterious document reveals the existence of abandoned underground sewers. Discover the hidden entrance and investigate what remains beneath the streets.',
     objectives: [
       { id: 'note', kind: 'event', event: 'clue:sewers', text: 'Find the Sewer Access Note' },
@@ -206,7 +265,7 @@ const STORY: StoryDef[] = [
       { id: 'boss', kind: 'killTag', tag: SEWER_TAGS.boss, text: 'Defeat The Drainkeeper' },
       { id: 'extract', kind: 'event', event: 'extract:sewers', text: 'Successfully extract' },
     ], reward: { stash: 5 } },
-  { id: 'c2_beneath_streets', chapter: 2, title: 'Beneath the Streets', fresh: true,
+  { id: 'c2_beneath_streets', chapter: 3, title: 'Beneath the Streets', fresh: true,
     story: "The Drainkeeper wears distinctive reinforced steel equipment. Return to the Sewers and recover his protective gear.",
     objectives: [
       { id: 'note', kind: 'event', event: 'clue:sewers', text: 'Find another Sewer Access Note' },
@@ -217,7 +276,7 @@ const STORY: StoryDef[] = [
       { id: 'extract', kind: 'finish', text: 'Successfully extract with the recovered equipment' },
     ], reward: { stash: 5 } },
   // ---- the Abandoned Freezer (v1.176.0)
-  { id: 'c2_frozen_secrets', chapter: 2, title: 'Frozen Secrets',
+  { id: 'c2_frozen_secrets', chapter: 3, title: 'Frozen Secrets',
     story: 'A mysterious document reveals the existence of an abandoned industrial freezer. Investigate the frozen facility and recover a tool that could open a new escape route through the mountains.',
     objectives: [
       { id: 'note', kind: 'event', event: 'clue:freezer', text: 'Find the Freezer Access Note' },
@@ -228,7 +287,7 @@ const STORY: StoryDef[] = [
       { id: 'pick', kind: 'collect', defs: ['ice_pick'], text: 'Recover the Ice Pick' },
       { id: 'extract', kind: 'event', event: 'extract:freezer', text: 'Successfully extract from the Freezer' },
     ], reward: { stash: 5 } },
-  { id: 'c2_frozen_warrior', chapter: 2, title: 'Frozen Warrior', fresh: true,
+  { id: 'c2_frozen_warrior', chapter: 3, title: 'Frozen Warrior', fresh: true,
     story: `${FREEZER.bossName} wears distinctive reinforced winter equipment. Return to the Abandoned Freezer and recover his unique protective gear.`,
     objectives: [
       { id: 'note', kind: 'event', event: 'clue:freezer', text: 'Find another Freezer Access Note' },
@@ -417,10 +476,13 @@ export const STASH_MAX = STASH_START + TASKS.reduce((a, t) => a + (t.reward.stas
 export const stashSizeOf = (s: { claimed: string[] }) => Math.min(STASH_MAX, STASH_START + claimedSum(s, 'stash'));
 /** Backpack size earned so far: 10 + the claimed backpack rewards (max 20). */
 export const packSizeOf = (s: { claimed: string[] }) => Math.min(PACK_MAX, PACK_START + claimedSum(s, 'pack'));
+/** Names of the recipes a story task can teach (v1.219.0). */
+export const RECIPE_NAME: Record<string, string> = { crowbar: 'Crowbar', metal_cutter: 'Metal Cutter', sentry: 'Sentry' };
 export const objTarget = (o: Objective) => ('n' in o && typeof o.n === 'number' ? o.n : 1);
 export const rewardText = (r: Reward) => [
   ...(r.stash ? [`+${r.stash} stash slots`] : []),
   ...(r.pack ? [`+${r.pack} backpack slots`] : []),
+  ...(r.recipes ?? []).map((x) => `Recipe: ${RECIPE_NAME[x] ?? x}`),
   ...[...new Set(r.crates ?? [])].map((c) => { const k = (r.crates ?? []).filter((x) => x === c).length; return k > 1 ? `${k}× ${ITEMS[c].name}` : ITEMS[c].name; }),
 ].join(' · ');
 export const taskXp = (t: TaskDef) => DIFF_XP[t.diff];
@@ -558,6 +620,7 @@ function objCount(o: Objective, f: RaidFacts, found: ItemStack[], inv: Inventory
     case 'counter': return { add: f.counts?.[o.what] ?? 0 };
     case 'streak': return { add: s.streak ?? 0, best: true };
     case 'lobby': return { add: 0 };
+    case 'live': return { add: 0 }; // counted the moment it happens (applyLive)
     case 'finish': return { add: 1 }; // checked in applyRaid: only once everything else is done
   }
 }
@@ -603,6 +666,17 @@ export function applyRaid(prev: TaskState, f: RaidFacts, inv: Inventory): { stat
     }
   }
   news.xp = [xpOf({ ...newTaskState(), ...prev }), xpOf(s)];
+  return { state: s, news };
+}
+/** v1.219.0: something happened in a raid that 'live' objectives count straight away (building, breaking in). */
+export function applyLive(prev: TaskState, event: string, n = 1): { state: TaskState; news: TaskNews } {
+  const s: TaskState = { ...newTaskState(), ...JSON.parse(JSON.stringify(prev)) };
+  const news: TaskNews = { lines: [], completed: [] };
+  for (const line of LINES) {
+    const t = activeIn(s, line.id);
+    if (!t || !t.objectives.some((o) => o.kind === 'live' && o.event === event)) continue;
+    bump(s, t, news, (o) => ({ add: o.kind === 'live' && o.event === event ? n : 0 }));
+  }
   return { state: s, news };
 }
 /** A lost raid (dead / MIA / left): the extraction streak starts again. */

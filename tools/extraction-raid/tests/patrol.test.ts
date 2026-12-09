@@ -1,6 +1,6 @@
 // v1.180.0: road patrols walk the roads; area enemies chase a sniper off their area a little way; the crash-site
 // tape stops walking but not arrows or eyes.
-import { buildRaidMap } from '../src/sim/mapData';
+import { buildRaidMap, openLocks } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
 import { SIM_DT } from '../src/sim/config';
 import { ENEMY_SPAWN } from '../src/sim/ai/enemyConfig';
@@ -8,7 +8,7 @@ import { segBox } from '../src/sim/math';
 import { moveBody } from '../src/sim/physics';
 
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
-const map = buildRaidMap();
+const map = openLocks(buildRaidMap()); // the garage yard is broken open here
 const d2 = (a: any, b: any) => Math.hypot(a.x - b.x, a.z - b.z);
 let seq = 0;
 function setup(seed: number) {

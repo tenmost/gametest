@@ -13,6 +13,7 @@ import type { InvAction, Inventory, SlotRef } from './inventory';
 import { Rng, makeRng } from './rng';
 import type { Box, ExtractPoint, LootTier, MapData } from './mapData';
 import { V3, clamp, copy, forward, segBox, v3 } from './math';
+import { type Lock, type LockPlace, LOCK_PLACES, TOOL_NAME, lockCentre, openKey } from './locks';
 import { BoxGrid, isFree, moveBody } from './physics';
 import { Btn, InputCmd, PlayerSnapshot, SimEvent } from './protocol';
 import { FIRE } from './crashSite';
@@ -37,6 +38,8 @@ export interface PlayerState {
   /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
   /** Permanent unlocks brought in from the profile (v1.175.0: 'ice_pick' opens the Mountain climb extraction). */
   perma?: string[];
+  /** v1.219.0 permanent tools' wear (tool id → durability left); never lost, repaired at a workbench */
+  tools?: Record<string, number>;
   /** v1.203.0: a 4th party member uses a spawn slot of the other side but belongs to its party's side (exits). */
   side?: 'north' | 'south';
   status: 'alive' | 'extracted' | 'dead' | 'mia' | 'dungeon'; // dungeon = left the main raid for a dungeon (v1.162.0)
@@ -69,7 +72,8 @@ export type Interactable =
   | { type: 'door'; id: number; label: string }
   | { type: 'storage'; id: number; label: string }
   | { type: 'bed'; id: number; label: string }
-  | { type: 'bench'; id: number; label: string };
+  | { type: 'bench'; id: number; label: string }
+  | { type: 'lock'; id: number; label: string };
 export interface TargetState { id: number; pos: V3; yaw: number; hp: number; dead: boolean; respawnIn: number }
 export interface ArrowState {
   id: number; owner: number; pos: V3; vel: V3; age: number; stuck: boolean; dmg: number; fromEnemy: boolean;
@@ -90,7 +94,7 @@ export function humanoidHitboxes(p: V3, height: number): Hitbox[] {
 }
 
 /** Building materials every player gets in the backpack at the start of a main-map raid (v1.208.1). */
-export const START_MATS = { planks: 40, metal_sheet: 20 };
+export const START_MATS = { planks: 40 }; // v1.219.0: metal only from the locked garage
 
 export class World {
   players = new Map<number, PlayerState>();
@@ -121,6 +125,7 @@ export class World {
     this.rng = makeRng(seed);
     this.duration = this.raidTimeLeft = duration;
     this.grid = new BoxGrid(map.boxes);
+    for (const l of map.locks ?? []) this.lockBox.set(l.box, l);
     this.build = new BuildSystem(this);
     this.purge = new PurgeSystem(this);
     const t = map.targetSpawn;
@@ -353,6 +358,7 @@ export class World {
       // Gear brought in from the previous raid (extracted). Deep copy so the profile is never shared.
       p.inv = JSON.parse(JSON.stringify(kit));
       p.perma = [...(kit.perma ?? [])]; delete p.inv.perma; // permanent unlocks (v1.175.0) live on the player, not in the bag
+      p.tools = { ...((kit as any).tools ?? {}) }; delete (p.inv as any).tools; // v1.219.0 permanent tools' wear
       if (kit.quests?.length) this.spawnQuests(id, kit.quests); // v1.196.0
       delete p.inv.quests;
       if (!p.inv.equip.backpack) p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
@@ -364,8 +370,10 @@ export class World {
       p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
     }
     // v1.208.1: on the main map everyone starts with enough to try the build hammer (B) at once
-    if (this.map.materials?.length) { Inv.add(p.inv, 'planks', START_MATS.planks); Inv.add(p.inv, 'metal_sheet', START_MATS.metal_sheet); }
+    if (this.map.materials?.length) Inv.add(p.inv, 'planks', START_MATS.planks);
     this.players.set(id, p);
+    // v1.219.0: places this player has opened before stay open (for the whole party in co-op)
+    for (const l of this.map.locks ?? []) if (p.perma?.includes(openKey(l.place))) this.openPlace(l.place, null);
     this.events.push({ type: 'spawned', player: id, slot });
     return p;
   }
@@ -429,6 +437,7 @@ export class World {
       case 'boxTake': ok = this.build.boxTake(p, a.box, a.i); break;
       case 'benchRepair': ok = this.build.benchRepair(p, a.bench, a.from); break;
       case 'benchMake': ok = this.build.benchMake(p, a.bench, a.recipe); break;
+      case 'benchTool': ok = this.build.benchRepairTool(p, a.bench, a.tool as any); break;
     }
     if (ok) this.fixActiveWeapon(p);
     return ok;
@@ -716,6 +725,34 @@ export class World {
     return s ? ITEMS[s.def].weapon ?? null : null;
   }
 
+  // ---------------------------------------------------------------- v1.219.0 locked places
+  /** lock collision box → its lock */
+  lockBox = new Map<Box, Lock>();
+  /** places opened in this raid (ids of LOCK_PLACES) */
+  opened = new Set<LockPlace>();
+  isOpen(l: Lock) { return this.opened.has(l.place); }
+  /** Open every barrier of a place for good: collision out, the enemies' walk grid follows. `by` = the player who
+   *  broke in (null = already open from a profile, no event). */
+  openPlace(place: LockPlace, by: number | null) {
+    if (this.opened.has(place)) return;
+    this.opened.add(place);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const l of this.map.locks ?? []) if (l.place === place) {
+      this.grid.remove(l.box);
+      x0 = Math.min(x0, l.box.min.x); z0 = Math.min(z0, l.box.min.z); x1 = Math.max(x1, l.box.max.x); z1 = Math.max(z1, l.box.max.z);
+    }
+    if (this.ai && x0 < x1) this.ai.buildChanged(x0 - 1, z0 - 1, x1 + 1, z1 + 1);
+    if (by !== null) this.events.push({ type: 'lockOpened', player: by, place });
+  }
+  /** Can this player work on this lock? '' = yes, else why not. */
+  lockBlock(p: PlayerState, l: Lock): string {
+    const tool = LOCK_PLACES[l.place].tool;
+    if (!tool) return '';
+    if (!p.perma?.includes(tool)) return `Locked tight. You need a ${TOOL_NAME[tool]}`;
+    if ((p.tools?.[tool] ?? 0) <= 0) return `Your ${TOOL_NAME[tool]} is worn out. Repair it at a workbench`;
+    return '';
+  }
+
   /** What the player is looking at and can use. Same rule on client (prompt) and server (action). */
   findInteractable(p: PlayerState): Interactable | null {
     const e = this.eyePos(p), f = forward(p.yaw, p.pitch);
@@ -734,6 +771,10 @@ export class World {
     for (const c of this.containers) if (!c.opened) consider(c.pos, () => ({ type: 'container', id: c.id, label: c.label }));
     for (const d of this.build.doors()) consider(this.build.doorPos(d), () => ({ type: 'door', id: d.id, label: d.open ? 'Close the door' : 'Open the door' }));
     for (const b of this.build.benches()) consider(this.build.storageTop(b), () => ({ type: 'bench', id: b.id, label: 'Use the workbench (repair, make)' }));
+    for (const l of this.map.locks ?? []) if (!this.isOpen(l)) consider(lockCentre(l), () => {
+      const why = this.lockBlock(p, l), tool = LOCK_PLACES[l.place].tool;
+      return { type: 'lock', id: l.id, label: why || (tool ? `Locked. Hold the build hammer (B) on it to open it with your ${TOOL_NAME[tool]}` : 'Barricaded. Hold the build hammer (B) on it to break in') };
+    });
     for (const b of this.build.beds()) consider(this.build.storageTop(b), () => ({ type: 'bed', id: b.id, label: b.own?.includes(p.id) ? 'Your sleeping mat (you wake up here)' : 'Sleep here (make it your respawn point)' }));
     for (const b of this.build.storages()) { const c = this.build.storageTop(b); consider(c, () => ({ type: 'storage', id: b.id, label: `Open the ${PIECE_NAME[b.k].toLowerCase()} (${b.items!.filter(Boolean).length}/${b.items!.length})` })); }
     for (const b of this.breakables) if (!b.broken) consider(v3(b.pos.x, b.box.max.y, b.pos.z), () => ({ type: 'breakable', id: b.id,
@@ -749,6 +790,7 @@ export class World {
     if (it.type === 'storage') return; // the client opens the box window (StorageUI)
     if (it.type === 'bed') { this.build.claimBed(p, it.id); return; }
     if (it.type === 'bench') return; // the client opens the bench window
+    if (it.type === 'lock') { this.events.push({ type: 'invFail', player: p.id, reason: it.label }); return; }
     if (it.type === 'loot') {
       const i = this.loot.findIndex((l) => l.id === it.id);
       const l = this.loot[i];
@@ -776,7 +818,7 @@ export class World {
 
   step(dt: number, inputs: Map<number, InputCmd>) {
     this.tick++;
-    if (this.ai) this.purge.step(dt);
+    if (this.ai) { this.purge.step(dt); this.build.stepDefences(dt); }
     if (this.tick % 60 === 0 && this.loot.some((l) => l.exp !== undefined && l.exp < this.elapsed)) this.loot = this.loot.filter((l) => l.exp === undefined || l.exp >= this.elapsed); // dead players' things rot away
     if (!this.clear) this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt); // a cleared dungeon stops the clock
     if (this.raidTimeLeft === 0) {

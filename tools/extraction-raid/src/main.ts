@@ -41,6 +41,13 @@ import { AudioDirector } from './audio/AudioDirector';
 import { RaidTracker, areaAt, levelInfo, questSpawns, type WeaponClass } from './meta/tasks';
 import { spotsAt } from './sim/areas';
 import { TaskToast, TaskTracker } from './ui/TaskToast';
+import { LOCK_PLACES, TOOL_NAME, TOOLS, MAT_TOOL, type LockPlace, type ToolId } from './sim/locks';
+/** v1.219.0: the tool a material needs + its wear, for the build bar ('' = none needed). */
+function toolLine(p: { perma?: string[]; tools?: Record<string, number> } | undefined, mat: string | undefined): string {
+  const t = mat ? MAT_TOOL[mat] : null; if (!t || !p) return '';
+  if (!p.perma?.includes(t)) return `needs a ${TOOL_NAME[t]}`;
+  return `${TOOLS[t].name} ${Math.round(p.tools?.[t] ?? TOOLS[t].dur)}/${TOOLS[t].dur}`;
+}
 import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
 import { saveResume, clearResume } from './meta/ProfileService';
@@ -119,6 +126,12 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const taskTrack = new TaskTracker();
   const clueCard = new ClueCard();
   let tracker: RaidTracker | null = null, trackT = 0, hotAt = -1;
+  /** v1.219.0: a 'live' task step (accounts only, in a raid with a tracker). */
+  const liveStep = (ev: string) => {
+    if (!profiles.owner || !tracker) return;
+    const news = profiles.live(ev);
+    if (news.lines.length) { taskToast.push(news.lines); (tracker as any).state = profiles.get().tasks; trackT = 0; }
+  };
   let dgRun: DungeonRun | null = null; // server-timed dungeon run (logged in only)
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
@@ -450,6 +463,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const kit: Inventory = JSON.parse(JSON.stringify(me.inv));
     Inv.remove(kit, d.clue, 1); // the note is used up by the transfer
     if (me.perma?.length) kit.perma = [...me.perma]; // permanent unlocks stay with you
+    if (me.tools) (kit as any).tools = { ...me.tools }; // v1.219.0 tool wear
     if (profiles.owner) { const qs = questSpawns(profiles.get().tasks).filter((q) => q.where.includes(`dungeon:${id}`)); if (qs.length) kit.quests = qs; } // v1.196.0
     if (tracker) { tracker.facts.time = world.elapsed; tracker.facts.left = world.raidTimeLeft; }
     const hp = me.hp, tr = tracker;
@@ -527,6 +541,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
       const kit = r.kit ?? me.inv;
       tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
+      // v1.219.0: places already opened / tools already made count for the building story at once
+      for (const u of profiles.get().unlocks ?? []) if (u.startsWith('open:')) liveStep(u); else if (u === 'crowbar' || u === 'metal_cutter') liveStep(`made:${u}`);
       if (mode.guest) saveResume({ raidId, code: room.code, go: mode.guest });
       taskToast.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
@@ -579,7 +595,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const finishRaid = () => {
     // Settle exactly once through the profile service: keeps or loses gear.
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
-    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts });
+    const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts, ...(me.tools ? { tools: { ...me.tools } } : {}) });
     pendingResult = r.receipt ?? null;
     if (pendingResult) (pendingResult as any).killer = me.status === 'dead' ? killer : null;
     syncRoom();
@@ -883,6 +899,16 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         else if (e.type === 'pickup' && e.def === 'q_package' && hotAt < 0) hotAt = world.elapsed;
       }
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
+      // v1.219.0 locked places, tools, building guide ('live' task steps count at once)
+      { const mine = (e as any).player === session!.localId;
+        if (e.type === 'lockOpened') { profiles.addUnlock(`open:${e.place}`); liveStep(`open:${e.place}`); hud.message(`🔓 ${LOCK_PLACES[e.place as LockPlace]?.name ?? 'It'} is open — for good`, 3.5); }
+        else if (e.type === 'toolMade' && mine) { profiles.addUnlock(e.tool); liveStep(`made:${e.tool}`); hud.message(`🛠 You made a ${TOOL_NAME[e.tool as ToolId] ?? e.tool}! It is yours for good — even if you die`, 4); }
+        else if (e.type === 'toolRepaired' && mine) hud.message(`🔧 ${TOOL_NAME[e.tool as ToolId] ?? 'Tool'} repaired`, 2);
+        else if (e.type === 'toolWorn' && mine) hud.message(`Your ${TOOL_NAME[e.tool as ToolId] ?? 'tool'} is worn out — repair it at a workbench`, 3);
+        else if (e.type === 'built' && mine) { liveStep(`built:${e.kind}`); if (!isFurn(e.kind as any)) liveStep(`builtmat:${e.mat}`); }
+        else if (e.type === 'pickup' && mine && ['planks', 'bricks', 'metal_sheet'].includes(e.def)) liveStep(`pickup:${e.def}`);
+        else if (e.type === 'purgeHeld') liveStep('purge:held');
+      }
       // Dungeons (v1.162.0)
       if (e.type === 'pickup' && e.player === session!.localId && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); clueCard.show(d.id); continue; }
       if (e.type === 'dungeonStart' && e.player !== session!.localId) continue; // only the note carrier sees it
@@ -1017,7 +1043,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (prog > 0) st = { ok: true, text: `${t.salvage !== undefined ? 'Pulling apart' : t.repair !== undefined ? 'Repairing' : sp.k === 'remove' ? 'Taking down' : 'Building'}… ${Math.round(Math.min(1, prog) * 100)}%` };
         buildProg = prog;
       } else renderer!.build?.setGhost(null);
-      buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.build.matCount(me, m.item)), st, buildProg);
+      buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.build.matCount(me, m.item)), st, buildProg, toolLine(me, MATS[input.build[1]]?.m));
     }
     { // v1.215.0 purge meter
       const pb = document.getElementById('purgeBar');
@@ -1036,11 +1062,11 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const it = alive ? world.findInteractable(me) : null;
     const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;
     if (cutHint !== undefined) hud.setPrompt(cutHint ? `${isTouch() ? 'USE' : '[E]'} ${cutHint}` : null);
-    else hud.setPrompt(it ? it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' || it.type === 'storage' || it.type === 'bed' || it.type === 'bench' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else hud.setPrompt(it ? it.type === 'lock' ? `🔒 ${it.label}` : it.type === 'breakable' ? `${isTouch() ? 'ATTACK' : 'Click'} to hit · ${it.label}` : it.type === 'door' || it.type === 'storage' || it.type === 'bed' || it.type === 'bench' ? `${isTouch() ? 'USE' : '[E]'} ${it.label}` : `${isTouch() ? 'USE' : '[E]'} ${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const groundSt = it && it.type === 'loot' ? world.loot.find((l) => l.id === it.id)?.item : undefined;
     hud.setLootCard(groundSt && groundSt.stats ? lootCardHtml(groundSt, me.inv.equip) : null, groundSt?.uid ?? '');
     if (cutHint !== undefined) touch.setUse(cutHint);
-    else touch.setUse(it && it.type !== 'breakable' ? it.type === 'door' || it.type === 'storage' || it.type === 'bed' || it.type === 'bench' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
+    else touch.setUse(it && it.type !== 'breakable' && it.type !== 'lock' ? it.type === 'door' || it.type === 'storage' || it.type === 'bed' || it.type === 'bench' ? it.label : `${it.type === 'loot' ? 'Pick up' : 'Search'} ${it.label}` : null);
     const used = me.inv.backpack.filter(Boolean).length;
     hud.setCarried(isTouch() ? [] : [`TAB inventory (${used}/${me.inv.backpack.length}) · E interact · H bandage · B build`]);
     hudBar.update(me, count);

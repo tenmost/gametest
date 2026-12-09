@@ -21,6 +21,7 @@ import { TreeView } from './vegetation/TreeView';
 import { ClutterView } from './clutter/ClutterView';
 import { OccupiedView } from './occupied/OccupiedView';
 import { BuildView } from './build/BuildView';
+import { LockView } from './locks/LockView';
 import type { BuildTarget } from '../sim/buildSystem';
 import { FactoryView } from './factory/FactoryView';
 import { SewerView } from './sewers/SewerView';
@@ -155,6 +156,7 @@ export class Renderer {
   occupied!: OccupiedView;
   /** what players built (Dec 2026) + the hammer's ghost */
   build: BuildView | null = null;
+  locks: LockView | null = null;
   /** Crates / barrels you smash open for weapons + armour (v1.122.0). */
   breaks!: BreakableView;
   /** Cliff, apartment blocks, ruins, industry, skyline, mountains and sky around the playable district. */
@@ -237,6 +239,7 @@ export class Renderer {
     this.clutter = new ClutterView(this.scene, map, this.quality); // abandoned-city clutter + overgrowth (v1.139.0)
     this.occupied = new OccupiedView(this.scene, map, this.quality); // occupied territory: barricades, camps, crew paint (v1.204.0)
     this.build = new BuildView(this.scene, this.quality); // pieces players build (Dec 2026)
+    if (map.locks?.length) this.locks = new LockView(this.scene, map.locks, this.quality); // v1.219.0 barriers of the locked places
 
     // Spawn pads (neutral grey; the player's own spawn is shown in its side colour).
     const me = this.world.players.get(this.localId);
@@ -487,6 +490,7 @@ export class Renderer {
       }
       this.roomLight(dt);
       this.build?.update(w.build.pieces, w.build.rev, dt);
+      this.locks?.update((l) => w.isOpen(l));
       this.factory?.update(dt);
       this.sewers?.update(dt);
       this.freezer?.update(dt);

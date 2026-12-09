@@ -8,6 +8,7 @@ import { type EquipSlot, ITEMS, type ItemStack, newStack } from '../sim/items';
 import { rollItem } from '../sim/itemGen';
 import { RAID_AMMO } from '../sim/lootConfig';
 import { addStack } from '../sim/inventory';
+import { TOOLS, type ToolId } from '../sim/locks';
 import { type RaidFacts, type TaskNews, type TaskState, PACK_START, STASH_START, applyLobby, applyRaid, claimable, failRaid, newTaskState, packSizeOf, questSpawns, stashSizeOf, taskById } from './tasks';
 import { durabilityOf } from '../sim/armor';
 import { crateSize, isCrate, rollCrate } from './crates';
@@ -32,12 +33,14 @@ export interface Profile {
   tasks: TaskState;
   /** Permanent unlocks (v1.175.0): 'ice_pick' = carried out of a raid once → a permanent utility tool. */
   unlocks?: string[];
+  /** v1.219.0 permanent tools' wear (tool id → durability left). Never lost; repaired at a workbench in a raid. */
+  toolDur?: Record<string, number>;
   /** Short summary of the last finished raid, shown on the Camp page (v1.170.5). */
   lastRaid?: { outcome: Outcome; at: number; time: number; extract: string | null; kept: number; lost: number };
 }
 
 export type Outcome = 'extracted' | 'dead' | 'mia' | 'abandoned';
-export interface RaidReport { raidId: string; outcome: Outcome; inventory: Inventory; time: number; extract: string | null; /** Task facts (v1.158.0); used only when extracted. */ facts?: RaidFacts }
+export interface RaidReport { raidId: string; outcome: Outcome; inventory: Inventory; time: number; extract: string | null; /** Task facts (v1.158.0); used only when extracted. */ facts?: RaidFacts; /** v1.219.0 tool wear at the end (any outcome) */ tools?: Record<string, number> }
 export interface Receipt {
   raidId: string; outcome: Outcome; time: number; extract: string | null;
   kept: ItemStack[]; // equipment + supplies kept (moved to stash or still equipped)
@@ -151,6 +154,10 @@ export function startRaid(prev: Profile, raidId: string, now = Date.now()) {
   // Raid ammo: free for each ranged weapon you bring (ammo is not kept after the raid).
   const kit = clone(p.loadout);
   if (p.unlocks?.length) kit.perma = [...p.unlocks]; // permanent tools come along (not as items)
+  // v1.219.0: the permanent tools' wear rides along too (a tool you have but never used = full)
+  const tools: Record<string, number> = {};
+  for (const t of Object.keys(TOOLS) as ToolId[]) if (p.unlocks?.includes(t)) tools[t] = p.toolDur?.[t] ?? TOOLS[t].dur;
+  if (Object.keys(tools).length) (kit as any).tools = tools;
   const qs = questSpawns(p.tasks ?? newTaskState());
   if (qs.length) kit.quests = qs; // v1.196.0: courier items appear only while their task is active
   const ammo = new Set<string>();
@@ -170,7 +177,7 @@ export function settleRaid(prev: Profile, r: RaidReport) {
   const p = clone(prev);
   const receipt: Receipt = { raidId: r.raidId, outcome: r.outcome, time: r.time, extract: r.extract, kept: [], lost: [], overflow: [] };
   if (r.outcome === 'extracted') {
-    const inv = clone(r.inventory); delete inv.perma; delete inv.quests;
+    const inv = clone(r.inventory); delete inv.perma; delete inv.quests; delete (inv as any).tools;
     // 0. Permanent tools carried out unlock for good (never twice) — they don't go to the stash (v1.175.0)
     for (const def of PERMANENT_TOOLS) {
       if (![...inv.backpack, ...Object.values(inv.equip)].some((s) => s?.def === def)) continue;
@@ -212,6 +219,8 @@ export function settleRaid(prev: Profile, r: RaidReport) {
     if (r.outcome === 'dead') p.stats.died++; else p.stats.mia++;
     p.tasks = failRaid(p.tasks ?? newTaskState()); // the extraction streak starts again
   }
+  // v1.219.0: permanent tools keep their wear whatever happened (they are never lost)
+  if (r.tools) p.toolDur = { ...(p.toolDur ?? {}), ...r.tools };
   p.stats.raids++;
   p.lastRaid = { outcome: r.outcome, at: Date.now(), time: Math.round(r.time), extract: r.extract, kept: receipt.kept.length, lost: receipt.lost.length };
   p.activeRaid = null;
@@ -469,6 +478,7 @@ export function claimTask(prev: Profile, id: string) {
   if (!t || !claimable(prev.tasks).some((x) => x.id === id)) return fail(prev, 'Nothing to claim');
   const p = clone(prev);
   p.tasks.claimed = [...p.tasks.claimed, id];
+  for (const r of t.reward.recipes ?? []) if (!(p.unlocks ??= []).includes(`recipe:${r}`)) p.unlocks.push(`recipe:${r}`); // v1.219.0
   fitProfile(p); // new stash / backpack slots open first
   for (const c of t.reward.crates ?? []) {
     if (!addToStash(p.stash, c, 1)) return fail(prev, `Make room in your stash first: the ${ITEMS[c].name} needs a free slot`);

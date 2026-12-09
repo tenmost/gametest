@@ -3,7 +3,7 @@
 // a Z-brace; METAL = painted corrugated scrap sheets (teal / red / sunny yellow / sky blue) in a bolted steel frame.
 // Corner posts appear wherever walls meet, so walls never show their ends. A hurt piece gets darker. Rebuilt when the
 // World's build list changes. The hammer's ghost (green = OK, red = can't) is a separate see-through mesh.
-import { BUILD, RAMP_DIR, cellX, cellZ, edgeLine, furnBox, isEdge, isFurn, levelY, pieceBoxes, type Piece } from '../../sim/building';
+import { BUILD, FURN, RAMP_DIR, cellX, cellZ, edgeLine, furnBox, isEdge, isFurn, levelY, pieceBoxes, type Piece } from '../../sim/building';
 import type { BuildTarget } from '../../sim/buildSystem';
 import { makeKit, SUN, dot, type V, type Face } from '../toon/kit';
 import { toonMeshes } from '../toon/DepotView';
@@ -216,7 +216,7 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
       const [ax, az] = rot(x0, z0), [bx2, bz2] = rot(x1, z1);
       bbox(m, fb.cx + Math.min(ax, bx2), y + y0, fb.cz + Math.min(az, bz2), fb.cx + Math.max(ax, bx2), y + y1, fb.cz + Math.max(az, bz2), tint(col, p), bev, false);
     };
-    const f = { bench: [1.7, 0.8], matbox: [1.3, 0.85], weapbox: [1.6, 0.6], armcab: [1.1, 0.6], ammobox: [0.75, 0.45], bed: [1.95, 0.85] }[p.k as 'bench']!, hw = f[0] / 2, hd = f[1] / 2, h = fb.h;
+    const spec = FURN[p.k as keyof typeof FURN], hw = spec.w / 2, hd = spec.d / 2, h = fb.h;
     const TEAL: V = [0.45, 0.95, 1.0], OLIVE: V = [0.62, 0.76, 0.46], OLIVE_D: V = [0.45, 0.56, 0.34], CREAM: V = [1.15, 1.08, 0.92], BRASS: V = [1.3, 1.05, 0.45], BLUE: V = [0.55, 0.8, 1.2], BLUE_D: V = [0.4, 0.58, 0.9];
     if (p.k === 'bench') {
       L('planks', -hw, h - 0.08, -hd, hw, h, hd, WOOD);                                   // top
@@ -259,6 +259,31 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
       L('flat', hw - 0.42, 0.11, -hd + 0.12, hw - 0.08, 0.19, hd - 0.12, CREAM, 0.035);
       L('flat', -hw + 0.12, 0.11, -hd + 0.06, 0.28, 0.16, hd - 0.06, [0.62, 0.6, 1.2], 0.02);
       L('flat', 0.18, 0.16, -hd + 0.07, 0.28, 0.165, hd - 0.07, [0.85, 0.82, 1.3], 0.004);
+    } else if (p.k === 'spikes') { // v1.219.0 spike trap: low plank frame full of sharpened stakes
+      L('wood', -hw, 0, -hd, hw, 0.1, -hd + 0.1, WOOD_D); L('wood', -hw, 0, hd - 0.1, hw, 0.1, hd, WOOD_D);
+      L('wood', -hw, 0, -hd + 0.1, -hw + 0.1, 0.1, hd - 0.1, WOOD_D); L('wood', hw - 0.1, 0, -hd + 0.1, hw, 0.1, hd - 0.1, WOOD_D);
+      L('planks', -hw + 0.1, 0, -hd + 0.1, hw - 0.1, 0.05, hd - 0.1, WOOD, 0.01);
+      const n = 5, stepX = (2 * hw - 0.3) / (n - 1), stepZ = (2 * hd - 0.3) / (n - 1);
+      for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+        const x = -hw + 0.15 + a * stepX + ((b & 1) ? stepX * 0.25 : 0), z = -hd + 0.15 + b * stepZ, top = h - 0.1 + ((a * 7 + b * 3) % 5) * 0.025;
+        L('wood', x - 0.035, 0.05, z - 0.035, x + 0.035, top, z + 0.035, WOOD, 0.012);           // stake
+        L('flat', x - 0.018, top, z - 0.018, x + 0.018, top + 0.08, z + 0.018, CREAM, 0.006);     // pale sharpened tip
+      }
+    } else if (p.k === 'barricade') { // v1.219.0 barricade: two trestles, heavy boards, cross braces
+      for (const x of [-hw + 0.05, hw - 0.17]) { L('wood', x, 0, -hd + 0.05, x + 0.12, h, -hd + 0.17, WOOD_D); L('wood', x, 0, hd - 0.17, x + 0.12, h - 0.2, hd - 0.05, WOOD_D); L('wood', x - 0.01, 0.25, -hd + 0.06, x + 0.13, 0.33, hd - 0.06, WOOD_D, 0.01); }
+      for (let k = 0; k < 4; k++) L('planks', -hw, 0.18 + k * 0.29, -hd + 0.17, hw, 0.42 + k * 0.29, -hd + 0.25 - (k & 1) * 0.02, WOOD, 0.012);
+      for (const [y0, y1] of [[0.2, 0.55], [0.6, 0.95]]) L('wood', -0.55, y0, -hd + 0.09, 0.55, y1 * 0.5 + y0 * 0.5, -hd + 0.15, WOOD_D, 0.01);
+      L('flat', -0.05, h * 0.5, -hd + 0.07, 0.05, h * 0.5 + 0.1, -hd + 0.09, STEEL, 0.005);
+    } else if (p.k === 'sentry') { // v1.219.0 sentry: post on a crossed base, turret box, crossbow arms + arrow drum
+      L('wood', -hw, 0, -0.08, hw, 0.12, 0.08, WOOD_D); L('wood', -0.08, 0.01, -hd, 0.08, 0.135, hd, WOOD_D);
+      L('wood', -0.09, 0.13, -0.09, 0.09, h - 0.45, 0.09, WOOD_D, 0.02);
+      L('flat', -0.2, h - 0.47, -0.2, 0.2, h - 0.42, 0.2, STEEL_D, 0.01);                       // turntable
+      L('flat', -0.18, h - 0.42, -0.26, 0.18, h - 0.14, 0.22, OLIVE, 0.03);                    // turret body
+      L('flat', -0.03, h - 0.3, -hd - 0.1, 0.03, h - 0.25, -0.26, STEEL, 0.006);                // rail
+      L('wood', -hw + 0.02, h - 0.315, -0.36, hw - 0.02, h - 0.265, -0.32, WOOD, 0.01);            // prod
+      L('flat', -0.12, h - 0.14, -0.12, 0.12, h, 0.14, TEAL, 0.02);                            // drum
+      L('flat', -0.06, h - 0.2, 0.22, 0.06, h - 0.1, 0.34, STEEL_D, 0.01);                     // crank box
+      L('flat', -0.04, h - 0.42, -0.3, 0.04, h - 0.34, -0.26, BRASS, 0.006);                   // sight
     } else { // ammobox
       L('flat', -hw, 0, -hd, hw, h - 0.05, hd, OLIVE, 0.025);
       L('flat', -hw - 0.015, h - 0.08, -hd - 0.015, hw + 0.015, h, hd + 0.015, OLIVE_D, 0.015); // lid

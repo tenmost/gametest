@@ -5,6 +5,7 @@ import { rollItem } from '../sim/itemGen';
 import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency } from './economy';
 import { ITEMS, type ItemStack, newStack } from '../sim/items';
 import { isBox } from './boxes';
+import { applyLive, newTaskState } from './tasks';
 
 export interface ProfileService {
   get(): Profile;
@@ -127,6 +128,18 @@ export class LocalProfileService implements ProfileService {
     return { ok: true, items: r.items };
   }
   saveSettings(s: Profile['settings']) { this.persist({ ...this.p, settings: s }); }
+  /** v1.219.0: a permanent unlock earned during a raid (a place opened, a tool made). Saved at once. */
+  addUnlock(key: string) {
+    if (this.p.unlocks?.includes(key)) return false;
+    this.persist({ ...this.p, unlocks: [...(this.p.unlocks ?? []), key] }, true);
+    return true;
+  }
+  /** v1.219.0: a 'live' task step done in a raid (building, breaking in) — counts straight away. */
+  live(event: string, n = 1) {
+    const r = applyLive(this.p.tasks ?? newTaskState(), event, n);
+    if (r.news.lines.length) this.persist({ ...this.p, tasks: r.state }, true);
+    return r.news;
+  }
   reset() { this.persist(newProfile(), true); }
   /** Developer-only: put freshly rolled Common test gear into the stash (there is no shop). */
   devGive(defs: string[]) {

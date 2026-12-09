@@ -7,7 +7,8 @@ let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? '✓ ' :
 const map = buildRaidMap();
 const w = new World(map, 1234);
 const p = w.addPlayer(1, 2);
-w.addItem(p, 'planks', 60); w.addItem(p, 'metal_sheet', 60);
+w.addItem(p, 'planks', 60); w.addItem(p, 'metal_sheet', 60); w.addItem(p, 'scrap', 60);
+p.perma = ['crowbar', 'metal_cutter']; p.tools = { crowbar: 999, metal_cutter: 999 }; // v1.219.0: bricks + metal need the tools
 const idx = (k: string) => PIECES.findIndex((q) => q.k === k);
 let seq = 0;
 const cmd = (o: Partial<InputCmd>): InputCmd => ({ seq: ++seq, moveX: 0, moveZ: 0, yaw: p.yaw, pitch: p.pitch, buttons: 0, weapon: 3, ...o });
@@ -125,7 +126,7 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
 {
   p.hurtAt = -99;
   const ci3 = 22, cj3 = 4, X = cellX(ci3), Z = cellZ(cj3), F = BUILD.found;
-  w.addItem(p, 'planks', 60); w.addItem(p, 'metal_sheet', 40);
+  w.addItem(p, 'planks', 60); w.addItem(p, 'metal_sheet', 40); w.addItem(p, 'scrap', 20);
   for (const [a, b] of [[0, 0], [1, 0]]) { const r1 = placeAt(X + a * 4 + 2, 0, Z - 3, X + a * 4 + 2, 0, Z + 2, 'found'); ok(r1.added === 1, `foundation ${a} ${r1.why}`); }
   let r2 = placeAt(X + 2, F, Z + 2.5, X + 3, F, Z + 1, 'matbox'); ok(r2.added === 0 && /workbench/i.test(r2.why), `no box without a workbench (${r2.why})`);
   r2 = placeAt(X + 2, F, Z + 3.4, X + 1, F, Z + 1, 'bench'); ok(r2.added === 1, `workbench on a foundation ${r2.why}`);
@@ -191,16 +192,16 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   const tryKind = (kind: string) => {
     for (const sv of w.build.salvage.filter((q) => q.kind === kind)) {
       for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
-        const before = w.count(p, kind === 'car' || kind === 'truck' || kind === 'drum' ? 'metal_sheet' : 'planks');
+        const before = w.count(p, kind === 'car' || kind === 'truck' || kind === 'drum' ? 'scrap' : 'planks');
         const r = placeAt(sv.x + dx, 0, sv.z + dz, sv.x, 0.7, sv.z, 'found');
-        const after = w.count(p, kind === 'car' || kind === 'truck' || kind === 'drum' ? 'metal_sheet' : 'planks');
+        const after = w.count(p, kind === 'car' || kind === 'truck' || kind === 'drum' ? 'scrap' : 'planks');
         if (after > before && r.added === 0) return { ok: true, left: sv.left, got: after - before };
       }
     }
     return { ok: false, left: -1, got: 0 };
   };
   ok(w.build.salvage.some((q) => q.kind === 'car') && w.build.salvage.some((q) => q.kind === 'pallets'), `salvage spots on the map (${w.build.salvage.length})`);
-  const car = tryKind('car'); ok(car.ok && car.got > 0 && car.got % 5 === 0, `hammer pulls metal off a car wreck (+${car.got}, ${car.left} left)`);
+  const car = tryKind('car'); ok(car.ok && car.got > 0 && car.got % 3 === 0, `hammer pulls scrap off a car wreck (+${car.got}, ${car.left} left)`);
   const pal = tryKind('pallets'); ok(pal.ok && pal.got > 0 && pal.got % 6 === 0, `hammer pulls planks off pallets (+${pal.got})`);
 }
 
@@ -209,7 +210,7 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   p.status = 'alive'; p.hp = 100;
   const bench = [...w.build.pieces.values()].find((q) => q.k === 'bench')!;
   const c = w.build.storageTop(bench); p.pos = { x: c.x, y: BUILD.found, z: c.z - 1.3 };
-  w.addItem(p, 'planks', 20); w.addItem(p, 'metal_sheet', 20);
+  w.addItem(p, 'planks', 20); w.addItem(p, 'metal_sheet', 20); w.addItem(p, 'scrap', 20);
   p.inv.equip.armor = { def: 'steel_armor', qty: 1, rarity: 'rare', dur: 5, stats: { durability: 100 } } as any;
   ok(w.inventoryAction(1, { type: 'benchRepair', bench: bench.id, from: { kind: 'eq', slot: 'armor' } }) && p.inv.equip.armor!.dur === 100, 'workbench repairs worn armour to full');
   const a0 = w.count(p, 'arrows');

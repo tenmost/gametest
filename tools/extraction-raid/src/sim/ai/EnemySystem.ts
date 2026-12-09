@@ -1,6 +1,8 @@
 // Enemy AI framework: perception (sight + hearing), state machine, navigation, attacks, territory, loot.
 // Pure simulation (no rendering). Runs inside World.step at a fixed rate with distance-based LOD.
-import { isFurn, type Piece, pieceBoxes, pieceCentre } from '../building';
+import { DEFENCE, isFurn, type Piece, pieceBoxes, pieceCentre } from '../building';
+import { LOCK_BOSS } from '../locks';
+const RAID_GOALS: string[] = ['bench', 'matbox', 'weapbox', 'armcab', 'ammobox'];
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
@@ -56,6 +58,8 @@ export interface Enemy {
   tag?: string;
   /** Bolas (v1.181.0): seconds left tangled (slowed), and how many it still carries to throw. */
   tangleT?: number; bolas?: number;
+  /** v1.219.0: standing on a spike trap (seconds left of the slow) */
+  spikeT?: number;
   /** v1.196.0 (tasks): the last hit a player gave it (weapon class, head, distance) and how each player hit it. */
   lastHit?: { w?: string; head?: boolean; dist?: number }; hitBy?: Record<number, 'm' | 'r' | 'x'>;
 }
@@ -192,6 +196,20 @@ export class EnemySystem {
       const e = this.add(newId(), 'miniboss', p, 'military', [], mt); e.name = 'The Commander'; e.tag = 'commander';
     }
     this.spawnPatrols(newId);
+    this.spawnLocked(newId);
+  }
+
+  /** v1.219.0 LOCKED PLACES: a mini-boss behind each locked barrier (the garage keeps The Mechanic) + guards.
+   *  Spawned last, with no random draws, so every earlier spot stays the same. */
+  private spawnLocked(newId: () => number) {
+    const m = this.w.map;
+    for (const [place, b] of Object.entries(LOCK_BOSS) as [keyof typeof LOCK_BOSS, (typeof LOCK_BOSS)[keyof typeof LOCK_BOSS]][]) {
+      const t = m.territories[place === 'petrol' ? 'petrolshop' : 'depot1'];
+      if (!t) continue;
+      const p = this.nav.nearestWalkable(b.x, b.z, 2); if (!p) continue;
+      const e = this.add(newId(), 'miniboss', p, place, [], t); e.name = b.name; e.tag = b.tag;
+      for (const [gx, gz] of b.guards) { const q = this.nav.nearestWalkable(gx, gz, 2); if (q) this.add(newId(), 'bandit', q, place, [], t); }
+    }
   }
 
   /** v1.180.0 ROAD PATROLS: pairs walking along the district roads (there and back), chasing you a little way off
@@ -660,7 +678,7 @@ export class EnemySystem {
     }
     let box: Piece | null = null, bd = Infinity;
     for (const pc of B.pieces.values()) {
-      if (!isFurn(pc.k) || pc.k === 'bed') continue;
+      if (!RAID_GOALS.includes(pc.k)) continue; // storage + workbench (not mats or defences)
       const c = pieceCentre(pc), d = Math.hypot(c.x - e.pos.x, c.z - e.pos.z) + pc.l * 6; // ground boxes first
       if (d < bd) { bd = d; box = pc; }
     }
@@ -670,7 +688,7 @@ export class EnemySystem {
     // walled in or upstairs: the nearest ground piece round it (reachable first; foundations only for upstairs boxes)
     let best: number | null = null, sc = Infinity;
     for (const pc of B.pieces.values()) {
-      if (pc.l > 0 || isFurn(pc.k) || pc.k === 'floor') continue;
+      if (pc.l > 0 || (isFurn(pc.k) && pc.k !== 'barricade' && pc.k !== 'sentry') || pc.k === 'floor') continue;
       if (pc.k === 'found' && box.l === 0) continue;
       const c = pieceCentre(pc), r = Math.hypot(c.x - bc.x, c.z - bc.z);
       if (r > 9) continue;
@@ -925,6 +943,7 @@ export class EnemySystem {
   private step(e: Enemy, dx: number, dz: number): boolean {
     if (e.post) return false;
     if ((e.tangleT ?? 0) > 0) { dx *= BOLAS.npcSlow; dz *= BOLAS.npcSlow; } // bolas round the legs
+    if ((e.spikeT ?? 0) > 0) { e.spikeT! -= 1 / 60; dx *= DEFENCE.spikes.slow; dz *= DEFENCE.spikes.slow; } // v1.219.0 spike trap
     // a big body that keeps getting stuck squeezes through at the nav grid's own size (gaps the nav says are open)
     const r = Math.min(0.38 * e.type.scale, (e.stuckN ?? 0) >= 2 ? 0.42 : 9), h = this.height(e);
     const near = this.w.grid.near(e.pos.x - 2, e.pos.z - 2, e.pos.x + 2, e.pos.z + 2);
@@ -1109,7 +1128,7 @@ export class EnemySystem {
     e.tangleT = 0;
     // v1.212.0: building materials in their pockets (main map only)
     if (!this.w.map.dungeon) {
-      const MD: Partial<Record<string, [string, number, number, number]>> = { scavenger: ['planks', 0.4, 3, 6], bandit: ['metal_sheet', 0.35, 2, 4], elite: ['bricks', 0.35, 3, 6] };
+      const MD: Partial<Record<string, [string, number, number, number]>> = { scavenger: ['planks', 0.4, 3, 6], bandit: ['scrap', 0.35, 1, 3], elite: ['planks', 0.35, 4, 8] };
       const md = MD[e.kind];
       if (md && (e.raider || this.rng.next() < md[1])) items.push({ def: md[0], qty: (md[2] + Math.floor(this.rng.next() * (md[3] - md[2] + 1))) * (e.raider ? 2 : 1) }); // raiders always carry some (double)
     }

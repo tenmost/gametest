@@ -1,6 +1,24 @@
 {
-  "current": "1.218.0",
+  "current": "1.219.0",
   "releases": [
+    {
+      "v": "1.219.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Break-ins, tools you keep and base defences",
+      "new": [
+        "New story start: it walks you through building a home step by step — foundation, walls, door, workbench, material box and a sleeping mat.",
+        "Three places to break into: the boarded-up petrol station shop (any hammer), Warehouse 1's chained gate (needs a crowbar) and the welded garage gates (needs a metal cutter). Once you break in, it stays open for good.",
+        "Two new mini-bosses guard them: The Scrap King in the petrol shop and The Mason in Warehouse 1.",
+        "Bricks are now only in Warehouse 1 and metal sheets only in the repair garage. Building with bricks needs a crowbar, building with metal a metal cutter.",
+        "Crowbar and metal cutter: the story teaches you how to make them at your workbench. They are yours forever — even if you die — but they wear down and you repair them at the workbench.",
+        "Defend your base with spike traps (slow and hurt enemies), barricades and a sentry that shoots enemies on its own (the story teaches you to build it).",
+        "Pulling things off old cars and drums now gives scrap, which the workbench uses for tools and repairs."
+      ],
+      "fixed": [
+        "Enemies could slip through a thin corner of the garage fence."
+      ]
+    },
     {
       "v": "1.218.0",
       "game": "extraction-raid",

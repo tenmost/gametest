@@ -86,6 +86,8 @@ export function wallBoxes(w: GWall): Box[] {
 }
 
 /** @param hw half width of the map (east edge = hw) */
+/** v1.219.0: the two metal gates of the locked yard (along the fence). */
+export const GATE_N: [number, number] = [50.5, 55.5], GATE_W: [number, number] = [-30, -25];
 export function buildGarage(hw: number): Garage {
   const E = hw - 1.4; // east limit (same as the crash site): 79.6
   const yard: R2 = [48, -50, E, -6];
@@ -117,8 +119,7 @@ export function buildGarage(hw: number): Garage {
     { kind: 'car', x: 70.6, z: -45.0, yaw: 1.3, color: [0.4, 0.45, 0.5], rust: 1, smashed: true, stripped: { wheels: true, hood: true, door: true } }, // back yard hulk on blocks
   ];
   const props: DProp[] = [
-    { kind: 'jersey', x: 49.2, z: -6, yaw: 0 }, { kind: 'jersey', x: 56.5, z: -6, yaw: 0 }, { kind: 'jersey', x: 70, z: -6, yaw: 0 },
-    { kind: 'jersey', x: 48, z: -31, yaw: Math.PI / 2 }, { kind: 'jersey', x: 67, z: -50, yaw: 0.04 },
+
     { kind: 'dumpster', x: 76.6, z: -47.6, yaw: 0.1, color: [0.3, 0.34, 0.3] },
   ];
   const RUST: [number, number, number] = [0.55, 0.3, 0.18], BLUE: [number, number, number] = [0.22, 0.32, 0.5], RED: [number, number, number] = [0.3, 0.46, 0.3]; // v1.149.0: green (red + yellow mean 'breakable')
@@ -140,9 +141,10 @@ export function buildGarage(hw: number): Garage {
   // Fence: north (driveway 50.5-55.5, bay gate 64-69), west (gap z -30..-25), south (gap 61-66), east (office closes it).
   const [X0, Z0, X1, Z1] = yard;
   const fence: R2[] = [
-    [57.5, Z1, 64, Z1], [71, Z1, X1, Z1], // north (jersey barriers fill 48.2-50.2, 55.5-57.5, 69-71)
-    [X0, -25, X0, Z1 - 0.3], [X0, Z0, X0, -32], // west (barrier at -32..-30)
-    [X0, Z0, 61, Z0], [68, Z0, X1, Z0], // south (gap 61-66, barrier 66-68)
+    // v1.219.0 (Dainis): the yard is LOCKED — only two welded metal gates (north driveway + west), cut with the torch
+    [X0, Z1, GATE_N[0], Z1], [GATE_N[1], Z1, X1, Z1], // north (gate GATE_N)
+    [X0, GATE_W[1], X0, Z1], [X0, Z0, X0, GATE_W[0]], // west (gate GATE_W)
+    [X0, Z0, X1, Z0], // south (closed)
     [X1, Z0, X1, O.z0], [X1, O.z1, X1, Z1], // east
   ];
   const floods = [{ x: 48.7, z: -6.7, yaw: 2.4 }, { x: 79.0, z: -6.7, yaw: -2.4 }, { x: 49.0, z: -49.3, yaw: 0.8 }];
@@ -162,7 +164,9 @@ export function buildGarage(hw: number): Garage {
   for (const t of tyres) boxes.push(B(t.x - 0.36, 0, t.z - 0.36, t.x + 0.36, t.n * 0.25, t.z + 0.36));
   for (const s of stacks) boxes.push(B(s.x0, 0, s.z0, s.x1, s.h, s.z1));
   // chain-link fence: too high to jump, posts included
-  for (const [x0, z0, x1, z1] of fence) boxes.push(B(x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, 2.1, z1 + 0.05));
+  for (const [x0, z0, x1, z1] of fence) boxes.push(B(x0 - 0.1, 0, z0 - 0.1, x1 + 0.1, 2.1, z1 + 0.1));
+  // v1.219.0: solid posts where fence runs end (the 1 m AI grid slipped through thin corners)
+  for (const [x0, z0, x1, z1] of fence) for (const [x, z] of [[x0, z0], [x1, z1]]) boxes.push(B(x - 0.3, 0, z - 0.3, x + 0.3, 2.1, z + 0.3));
   for (const f of floods) boxes.push(B(f.x - 0.12, 0, f.z - 0.12, f.x + 0.12, 6.4, f.z + 0.12));
   boxes.push(B(71.9, 0, -25.8, 72.7, 1.15, -25.1), B(77.1, 0, -22.9, 77.6, 0.9, -22.4)); // compressor, office chair
   const scrap = buildScrapYard();

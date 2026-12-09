@@ -3,12 +3,12 @@ import { ENEMY_SPAWN } from '../src/sim/ai/enemyConfig';
 // warehouse to the city street; car park in front of the main entrance with vehicles, props and street lights.
 // Checks: nothing else is left outside, enemies/loot only inside the warehouse, every prop has collision and
 // doesn't cut into other things, paths stay open, the geometry is small.
-import { buildRaidMap, type Box } from '../src/sim/mapData';
+import { buildRaidMap, type Box, openLocks } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
 import { vehicleBoxes, VEH, WALK_H } from '../src/sim/district';
 import { buildDistrictGeo, DMATS } from '../src/render/district/layout';
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
-const map = buildRaidMap(), D = map.district, Z = map.zones, w = Z.warehouse;
+const map = openLocks(buildRaidMap()), D = map.district, Z = map.zones, w = Z.warehouse;
 const inWH = (p: { x: number; z: number }, m = 0) => p.x > w.min.x - 0.2 - m && p.x < w.max.x + 0.2 + m && p.z > w.min.z - 0.2 - m && p.z < w.max.z + 0.2 + m;
 const hit = (a: Box, b: Box, m = 0) => a.min.x < b.max.x + m && a.max.x > b.min.x - m && a.min.z < b.max.z + m && a.max.z > b.min.z - m && a.min.y < b.max.y && a.max.y > b.min.y;
 const doorX = (Z.doorS.min.x + Z.doorS.max.x) / 2;
@@ -163,7 +163,7 @@ void VEH;
   const walk = (x: number, z: number, mx: number, mz: number, n = 300) => { p.pos = { x, y: 0, z }; p.vel = { x: 0, y: 0, z: 0 } as any; p.yaw = 0; for (let i = 0; i < n; i++) W3.step(1 / 60, new Map([[1, { seq: seq++, moveX: mx, moveZ: mz, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); return p.pos; };
   const H = G.hall, inHall = (q: { x: number; z: number }) => q.x > H.x0 && q.x < H.x1 && q.z > H.z0 && q.z < H.z1;
   let q = walk(52.8, -1, 0, -1, 240); ok(q.z < -8, `garage: walk in from the road through the west driveway (z ${q.z.toFixed(1)})`);
-  q = walk(66.5, -1, 0, -1, 240); ok(q.z < -8, `garage: walk in through the bay gate (z ${q.z.toFixed(1)})`);
+  q = walk(66.5, -1, 0, -1, 240); ok(q.z > -6.4, `garage: v1.219.0 the old bay gate is fenced off (stopped at z ${q.z.toFixed(1)})`);
   q = walk(60.5, -9, 0, 1, 200); ok(q.z < -6.2, `garage: the chain-link fence blocks the way (stopped at z ${q.z.toFixed(1)})`);
   q = walk(68.8, -13.5, 0, -1, 140); ok(inHall(q), `garage: walk into the hall through bay 2 (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`);
   q = walk(59.2, -19, 0, -1, 160); ok(q.z < -27, `garage: walk under the pickup on the lift (z ${q.z.toFixed(1)})`);
@@ -181,7 +181,9 @@ void VEH;
   const W4 = new World(map, 6), p = W4.addPlayer(1, 0, null);
   const boss = W4.ai.enemies.find((e) => e.area === 'garage' && e.kind === 'miniboss')!;
   W4.ai.enemies = W4.ai.enemies.filter((e) => e === boss);
-  p.pos = { x: boss.pos.x + 4, y: 0, z: boss.pos.z + 2 }; p.prevPos = { ...p.pos };
+  // stand 4 m in front of him (where he looks), on a free spot
+  const spots = [0, 0.5, -0.5, 1, -1].map((d) => ({ x: boss.pos.x + Math.sin(boss.yaw + d) * 4, y: 0, z: boss.pos.z + Math.cos(boss.yaw + d) * 4 }));
+  p.pos = spots.find((s) => W4.ai.nav.walkableAt(s.x, s.z)) ?? spots[0]; p.prevPos = { ...p.pos };
   let seq = 9000, out = 0;
   for (let i = 0; i < 60 * 12; i++) { W4.step(1 / 60, new Map([[1, { seq: seq++, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 2 }]])); if (!inGar(boss.pos)) out++; if (p.hp <= 0) break; }
   ok(p.hp < 100 && out === 0, `garage: The Mechanic attacks a player in the hall and stays in the garage (player hp ${p.hp.toFixed(0)})`);

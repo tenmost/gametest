@@ -1,14 +1,15 @@
 // The World's building state (Dec 2026): placed pieces, their collision in the World's box grid, the hammer's target
 // (the same rule on the client = ghost preview and on the host = the real placement), damage, take-down + collapse,
 // doors. Pure simulation: no rendering.
-import { BENCH_MAKE, benchRepairCost, SALVAGE, SALVAGE_NOISE, PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
+import { DEFENCE, BENCH_MAKE, benchRepairCost, SALVAGE, SALVAGE_NOISE, PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
   buildable, cellOf, cellX, cellZ, edgeCells, edgeLine, edgeOk, fromWire, hpOf, isEdge, levelY, pieceBoxes, pieceCentre, slotKey, supported, toWire } from './building';
 import type { Box } from './mapData';
-import { V3, forward, segBox, v3 } from './math';
+import { V3, copy, forward, segBox, v3 } from './math';
 import type { World, PlayerState } from './World';
 import { ITEMS, type ItemStack } from './items';
 import { durabilityOf } from './armor';
 import * as Inv from './inventory';
+import { LOCK_PLACES, MAT_TOOL, TOOLS, TOOL_NAME, TOOL_WEAR, lockCentre, recipeKey, type ToolId } from './locks';
 
 /** What the hammer is set to: piece index in PIECES, material 0 wood / 1 metal, extra rotation 0..3. */
 export type BuildSel = [number, number, number];
@@ -22,6 +23,8 @@ export interface BuildTarget {
   repair?: number;
   /** a wreck / pallet the hammer would pull apart (v1.212.0) */
   salvage?: number;
+  /** v1.219.0: a locked place's barrier the hammer would break / pry / cut open */
+  lock?: number;
 }
 export interface SalvageSpot { id: number; kind: string; x: number; z: number; r: number; left: number }
 const MAT_ITEM = (m: BuildMat) => MATS.find((x) => x.m === m)!.item;
@@ -129,6 +132,8 @@ export class BuildSystem {
     const e = this.w.eyePos(p), f = forward(p.yaw, p.pitch);
     const spec = PIECES[sel[0]] ?? PIECES[1];
     const hit = rayHit(this.w, e, f, BUILD.reach);
+    const lk = hit ? this.w.lockBox.get(hit.box) : undefined;
+    if (lk && !this.w.isOpen(lk)) { const why = this.w.lockBlock(p, lk); return { ok: !why, reason: why, lock: lk.id }; }
     if (spec.k === 'remove') {
       const pc = hit ? this.pieceOfBox(hit.box) : null;
       if (!pc) return { ok: false, reason: 'Aim at something you built' };
@@ -142,6 +147,8 @@ export class BuildSystem {
       if (sv) return sv.left > 0 ? { ok: true, reason: '', salvage: sv.id } : { ok: false, reason: 'Nothing useful left on it', salvage: sv.id };
     }
     if (aimed && aimed.hp < aimed.max) {
+      const needT = isFurn(aimed.k) ? null : this.toolGate(p, aimed.m);
+      if (needT) return { ok: false, reason: needT, repair: aimed.id };
       const item = isFurn(aimed.k) ? FURN[aimed.k].recipe[0][0] : MAT_ITEM(aimed.m), need = repairCost(aimed.k), have = this.matCount(p, item);
       if (have < need) return { ok: false, reason: `Repair needs ${need} ${itemWord(item)} (you have ${have})`, repair: aimed.id };
       return { ok: true, reason: '', repair: aimed.id };
@@ -164,6 +171,7 @@ export class BuildSystem {
         const l = Math.max(0, Math.floor((Q.y - F + 0.2) / H)), [i, j] = cellOf(Q.x, Q.z);
         const q = (Q.x - cellX(i) >= C / 2 ? 1 : 0) + (Q.z - cellZ(j) >= C / 2 ? 2 : 0);
         cand = mk({ i, j, l, q, s: 0, r });
+        if (fs.ground && l === 0 && !this.slots.has(`C:${i}:${j}:0`)) cand.gnd = true; // v1.219.0 defences on bare ground
       }
       cand.items = fs.slots ? Array(fs.slots).fill(null) : undefined;
     } else if (k === 'found') {
@@ -215,7 +223,9 @@ export class BuildSystem {
     const fail = (reason: string): BuildTarget => ({ ok: false, reason, piece: c });
     if (isEdge(c.k) ? !edgeOk(c.d!, c.i, c.j) : !buildable(c.i, c.j)) return fail('Only in the build area');
     if (c.l > BUILD.maxLevel || c.l < 0) return fail('Too high');
+    if (p && !isFurn(c.k)) { const why = this.toolGate(p, c.m); if (why) return fail(why); } // v1.219.0
     if (isFurn(c.k) && FURN[c.k].bench && !this.benchNear(pieceCentre(c))) return fail('Build a workbench nearby first');
+    if (p && isFurn(c.k) && FURN[c.k].needs && !p.perma?.includes(FURN[c.k].needs!)) return fail(`Learn the ${FURN[c.k].name.toLowerCase()} recipe in the story first`);
     const key = slotKey(c);
     if (this.slots.has(key)) return fail('Something is already there');
     if (c.k === 'floor' && this.slots.has(`R:${c.i}:${c.j}:${c.l - 1}`)) return fail('A ramp is in the way');
@@ -265,7 +275,23 @@ export class BuildSystem {
     return left;
   }
   /** What one held hammer job is: a key (same key = keep going) and how long it takes. */
+  /** v1.219.0: bricks need the crowbar, metal the metal cutter (made at a workbench, never lost, but they wear). */
+  toolGate(p: PlayerState, m: BuildMat): string {
+    const tool = MAT_TOOL[m];
+    if (!tool) return '';
+    if (!p.perma?.includes(tool)) return `Building with ${matWord(m)} needs a ${TOOL_NAME[tool]}`;
+    if ((p.tools?.[tool] ?? 0) <= 0) return `Your ${TOOL_NAME[tool]} is worn out. Repair it at a workbench`;
+    return '';
+  }
+  /** Use up some of a tool's durability. */
+  wear(p: PlayerState, tool: ToolId | null, n: number) {
+    if (!tool || !p.tools || p.tools[tool] === undefined) return;
+    const was = p.tools[tool];
+    p.tools[tool] = Math.max(0, was - n);
+    if (was > 0 && p.tools[tool] === 0) this.w.pushEvent({ type: 'toolWorn', player: p.id, tool });
+  }
   private job(t: BuildTarget): { key: string; dur: number } | null {
+    if (t.lock !== undefined) { const l = this.lockOf(t.lock); return t.ok && l ? { key: 'L' + t.lock, dur: LOCK_PLACES[l.place].time } : null; }
     if (t.salvage !== undefined) return t.ok ? { key: 'V' + t.salvage, dur: SALVAGE[this.salvage[t.salvage - 1].kind].time } : null;
     if (t.repair !== undefined) return t.ok ? { key: 'P' + t.repair, dur: REPAIR.time } : null;
     if (t.target !== undefined) return { key: 'T' + t.target, dur: TAKE_DOWN_TIME };
@@ -285,12 +311,14 @@ export class BuildSystem {
     if (p.knockT <= 0) { // a knock with the hammer every ~0.45 s (animation + sound)
       p.knockT = 0.45; p.meleeCd = 0.35;
       const sv = t.salvage !== undefined ? this.salvage[t.salvage - 1] : null;
-      const c = sv ? v3(sv.x, p.pos.y + 1, sv.z) : t.piece ? pieceCentre(t.piece) : this.pieces.get(t.repair ?? t.target ?? -1) ? pieceCentre(this.pieces.get(t.repair ?? t.target!)!) : p.pos;
+      const lkc = t.lock !== undefined ? this.lockOf(t.lock) : null;
+      const c = lkc ? lockCentre(lkc) : sv ? v3(sv.x, p.pos.y + 1, sv.z) : t.piece ? pieceCentre(t.piece) : this.pieces.get(t.repair ?? t.target ?? -1) ? pieceCentre(this.pieces.get(t.repair ?? t.target!)!) : p.pos;
       if (sv) this.w.noise(c, SALVAGE_NOISE * 0.5, p.id);
       this.w.pushEvent({ type: 'knock', player: p.id, x: c.x, y: c.y, z: c.z });
     }
     if (p.buildT < (p.buildDur ?? 0)) return;
-    if (t.salvage !== undefined) this.salvageIt(p, t.salvage);
+    if (t.lock !== undefined) { const l = this.lockOf(t.lock); if (l) { this.wear(p, LOCK_PLACES[l.place].tool, TOOL_WEAR.lock); this.w.openPlace(l.place, p.id); this.w.noise(lockCentre(l), 30, p.id); } }
+    else if (t.salvage !== undefined) this.salvageIt(p, t.salvage);
     else if (t.repair !== undefined) this.repair(p, t.repair);
     else if (t.target !== undefined) this.takeDown(p, t.target);
     else this.place(p, t);
@@ -301,6 +329,7 @@ export class BuildSystem {
     if (!t.ok || !t.piece) { if (t.reason) this.w.pushEvent({ type: 'invFail', player: p.id, reason: t.reason }); return; }
     if (!this.pay(p, costOf(t.piece.k, t.piece.m))) return;
     const pc: Piece = { ...t.piece, id: this.nextId++ };
+    if (!isFurn(pc.k)) this.wear(p, MAT_TOOL[pc.m], TOOL_WEAR.build);
     if (pc.k === 'bed') { for (const b of this.beds()) b.own = (b.own ?? []).filter((x) => x !== p.id); pc.own = [p.id]; } // your newest mat is your bed
     this.addPiece(pc); this.rev++;
     this.w.pushEvent({ type: 'built', player: p.id, piece: pc.id, kind: pc.k, mat: pc.m });
@@ -313,6 +342,53 @@ export class BuildSystem {
     if (t.target !== undefined) { this.takeDown(p, t.target); return; }
     this.place(p, t);
   }
+  // ---------------------------------------------------------------- v1.219.0 defences (host / solo only)
+  private trapT = 0;
+  /** Spike traps slow + hurt enemies standing on them (and wear down); sentries shoot at enemies they can see. */
+  stepDefences(dt: number) {
+    if (!this.w.ai || !this.pieces.size) return;
+    const owner = (pc: Piece) => { const pid = (pc.own ?? []).find((id) => this.w.players.get(id)?.status === 'alive'); return pid ?? [...this.w.players.values()].find((q) => q.status === 'alive')?.id; };
+    const enemies = this.w.ai.enemies.filter((e) => e.state !== 'dead');
+    this.trapT -= dt;
+    const tick = this.trapT <= 0; if (tick) this.trapT = DEFENCE.spikes.tick;
+    for (const pc of [...this.pieces.values()]) {
+      if (pc.k === 'spikes') {
+        const f = furnBox(pc);
+        for (const e of enemies) {
+          if (Math.abs(e.pos.x - f.cx) > f.hw + 0.3 || Math.abs(e.pos.z - f.cz) > f.hd + 0.3 || e.pos.y > f.y0 + 1) continue;
+          e.spikeT = 0.35;
+          if (!tick) continue;
+          const pid = owner(pc);
+          this.w.ai.damage(e, pid !== undefined ? this.w.players.get(pid) : undefined, DEFENCE.spikes.dmg, 'legs', 'melee', 0);
+          this.damage(pc.id, DEFENCE.spikes.wear, -1);
+          if (!this.pieces.has(pc.id)) break;
+        }
+      } else if (pc.k === 'sentry') {
+        pc.cool = (pc.cool ?? 0) - dt;
+        if (pc.cool > 0) continue;
+        const f = furnBox(pc), eye = v3(f.cx, f.y0 + f.h + 0.15, f.cz);
+        let best: (typeof enemies)[0] | null = null, bd: number = DEFENCE.sentry.range;
+        for (const e of enemies) {
+          const d = Math.hypot(e.pos.x - eye.x, e.pos.z - eye.z);
+          if (d >= bd) continue;
+          const aim = v3(e.pos.x, e.pos.y + 1.1 * e.type.scale, e.pos.z);
+          if (!this.w.ai.los(eye, aim)) continue;
+          bd = d; best = e;
+        }
+        if (!best) { pc.cool = 0.4; continue; }
+        const pid = owner(pc);
+        if (pid === undefined) { pc.cool = 1; continue; }
+        pc.cool = DEFENCE.sentry.every;
+        const aim = v3(best.pos.x + best.vel.x * (bd / DEFENCE.sentry.speed), best.pos.y + 1.1 * best.type.scale, best.pos.z + best.vel.z * (bd / DEFENCE.sentry.speed));
+        const dx = aim.x - eye.x, dy = aim.y - eye.y, dz = aim.z - eye.z, L = Math.hypot(dx, dy, dz) || 1, s = DEFENCE.sentry.speed;
+        const start = v3(eye.x + dx / L * 0.7, eye.y + dy / L * 0.7, eye.z + dz / L * 0.7);
+        pc.aim = Math.atan2(dx, dz);
+        this.w.spawnArrow(pid, start, v3(dx / L * s, dy / L * s + 0.6, dz / L * s), DEFENCE.sentry.dmg, 'arrows', { origin: copy(start), gravity: 0.3, sentry: true } as any);
+        this.w.pushEvent({ type: 'sentryShot', piece: pc.id, x: eye.x, y: eye.y, z: eye.z });
+      }
+    }
+  }
+  lockOf(id: number) { return (this.w.map.locks ?? []).find((l) => l.id === id) ?? null; }
   /** Pull something apart: materials into the backpack (the rest on the floor). */
   salvageIt(p: PlayerState, id: number) {
     const sv = this.salvage[id - 1];
@@ -328,6 +404,7 @@ export class BuildSystem {
     const pc = this.pieces.get(id);
     if (!pc || pc.hp >= pc.max) return;
     if (!this.pay(p, [[isFurn(pc.k) ? FURN[pc.k].recipe[0][0] : MAT_ITEM(pc.m), repairCost(pc.k)]])) return;
+    if (!isFurn(pc.k)) this.wear(p, MAT_TOOL[pc.m], TOOL_WEAR.build);
     pc.hp = Math.min(pc.max, pc.hp + pc.max * REPAIR.share);
     this.rev++;
     this.w.pushEvent({ type: 'buildHit', piece: pc.id, hp: pc.hp, max: pc.max, by: p.id, fix: true });
@@ -455,6 +532,15 @@ export class BuildSystem {
   atBench(p: PlayerState, id: number) { const pc = this.pieces.get(id); if (!pc || pc.k !== 'bench') return null; const c = pieceCentre(pc); return Math.hypot(c.x - p.pos.x, c.z - p.pos.z) <= 3.2 && Math.abs(c.y - p.pos.y) < 3 ? pc : null; }
   /** Rarity tier 0..4 of a gear stack (for the repair price). */
   static tier(st: ItemStack) { return Math.max(0, ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(st.rarity ?? 'common')); }
+  /** v1.219.0: repair a permanent tool back to full. */
+  benchRepairTool(p: PlayerState, id: number, tool: ToolId) {
+    if (!this.atBench(p, id) || !TOOLS[tool] || !p.perma?.includes(tool)) return false;
+    if ((p.tools?.[tool] ?? 0) >= TOOLS[tool].dur) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Nothing to repair' }); return false; }
+    if (!this.pay(p, TOOLS[tool].repair)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Not enough materials' }); return false; }
+    (p.tools ??= {})[tool] = TOOLS[tool].dur;
+    this.w.pushEvent({ type: 'toolRepaired', player: p.id, tool });
+    return true;
+  }
   benchRepair(p: PlayerState, id: number, from: Inv.SlotRef) {
     if (!this.atBench(p, id)) return false;
     const st = Inv.validRef(from, p.inv) ? Inv.get(p.inv, from) : null, du = st ? durabilityOf(st) : null;
@@ -466,6 +552,16 @@ export class BuildSystem {
     return true;
   }
   benchMake(p: PlayerState, id: number, recipe: string) {
+    const tool = (TOOLS as Record<string, (typeof TOOLS)[ToolId]>)[recipe] ? recipe as ToolId : null;
+    if (tool) { // v1.219.0: a permanent tool from a learnt recipe
+      if (!this.atBench(p, id)) return false;
+      if (!p.perma?.includes(recipeKey(tool))) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'You have not learnt this recipe yet' }); return false; }
+      if (p.perma.includes(tool)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: `You already have a ${TOOL_NAME[tool]}` }); return false; }
+      if (!this.pay(p, TOOLS[tool].recipe)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Not enough materials' }); return false; }
+      p.perma.push(tool); (p.tools ??= {})[tool] = TOOLS[tool].dur;
+      this.w.pushEvent({ type: 'toolMade', player: p.id, tool });
+      return true;
+    }
     const r = BENCH_MAKE.find((x) => x.id === recipe);
     if (!r || !this.atBench(p, id)) return false;
     if (!this.pay(p, r.cost)) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Not enough materials' }); return false; }

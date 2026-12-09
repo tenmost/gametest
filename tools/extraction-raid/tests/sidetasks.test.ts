@@ -9,7 +9,7 @@ import { newInventory } from '../src/sim/inventory';
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
-ok(TASKS.length === 134 && SIDE.length === 118, `134 tasks (16 story + ${SIDE.length} side)`);
+ok(TASKS.length === 141 && SIDE.length === 118, `141 tasks (23 story + ${SIDE.length} side)`);
 ok(new Set(TASKS.map((t) => t.id)).size === TASKS.length, 'task ids are unique');
 ok(LINES.every((l) => TASKS.some((t) => t.line === l.id)), 'every line has tasks');
 ok(TASKS.every((t) => (t.reward.crates ?? []).every((c) => !!ITEMS[c])), 'every reward item exists');
@@ -22,7 +22,7 @@ let s = newTaskState();
 ok(activeTasks(s).length === LINES.length, 'every line has an active task at the start');
 // one raid moves several lines at once
 let r = applyRaid(s, facts({ kills: [{ kind: 'scavenger', w: 'axe' }, { kind: 'bandit', w: 'bow' }], exit: 'E', exitType: 'standard' }), inv);
-ok(r.state.done.includes('story_c1_first_steps') || r.state.done.includes('c1_first_steps'), 'story: First Steps done');
+ok(!r.state.done.includes('h_foundation'), 'story: building tasks only move from live events, not from a raid');
 ok(r.state.done.includes('explore_open_road'), 'explorer: Open Road (exit E) done');
 ok(r.state.done.includes('melee_axe1'), 'primitive warrior: axe kill done');
 ok(r.state.progress['scav_k5.kills'] === 1 && r.state.progress['bandit_k3.kills'] === 1, 'hunters count their own kind');
@@ -94,7 +94,7 @@ p = newProfile();
 const st = startRaid(p, 'a'); const dd = settleRaid(st.profile, { raidId: 'a', outcome: 'dead', inventory: st.kit, time: 10, extract: null, facts: facts() });
 ok(dd.ok && dd.profile.tasks.streak === 0, 'a lost raid: streak 0');
 const st2 = startRaid(dd.profile, 'b'); const ee = settleRaid(st2.profile, { raidId: 'b', outcome: 'extracted', inventory: st2.kit, time: 10, extract: 'E', facts: facts({ kills: [{ kind: 'scavenger' }] }) });
-ok(ee.ok && ee.profile.tasks.raidXp === 30 && levelInfo(ee.profile.tasks).xp >= 330, 'raid XP: +25 extract +5 kill');
+ok(ee.ok && ee.profile.tasks.raidXp === 30 && levelInfo(ee.profile.tasks).xp >= 30, 'raid XP: +25 extract +5 kill');
 ok(!!st2.kit.quests?.length, 'the raid kit carries the courier items to place');
 ok(!ee.profile.loadout.backpack.some((x) => x && ITEMS[x.def].category === 'quest'), 'task items are not kept after the raid');
 // kill events carry how the enemy died

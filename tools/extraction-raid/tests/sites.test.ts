@@ -1,9 +1,9 @@
 // v1.149.0: scrap yard round the repair garage + FBI camp round the UFO crash — solid cover, no overlaps, no
 // unreachable pockets, entrances open, red/yellow only on breakables.
-import { buildRaidMap } from '../src/sim/mapData';
+import { buildRaidMap, openLocks } from '../src/sim/mapData';
 import { World } from '../src/sim/World';
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
-const map = buildRaidMap(), G = map.garage, C = map.crash;
+const map = openLocks(buildRaidMap()), G = map.garage, C = map.crash;
 const hit = (a: any, b: any) => a.max.x > b.min.x + 0.01 && a.min.x < b.max.x - 0.01 && a.max.z > b.min.z + 0.01 && a.min.z < b.max.z - 0.01 && a.max.y > b.min.y + 0.01 && a.min.y < b.max.y - 0.01;
 for (const [name, own, area] of [['scrap yard', G.scrap.boxes, G.area], ['FBI camp', C.camp.boxes, C.area]] as const) {
   ok(own.every((b) => b.min.x >= area.min.x - 0.5 && b.max.x <= area.max.x + 0.5 && b.min.z >= area.min.z - 0.5 && b.max.z <= area.max.z + 0.5), `${name}: all ${own.length} boxes inside its area`);

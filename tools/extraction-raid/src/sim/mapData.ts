@@ -10,7 +10,8 @@ import { buildRecreation } from './recreation';
 import { buildVegetation, type Vegetation, PATHS } from './vegetation';
 import { buildClutter, type Clutter } from './clutter';
 import { buildOccupied, type Occupied } from './occupied';
-import { buildGarage, type Garage } from './garage';
+import { buildGarage, GATE_N, GATE_W, type Garage } from './garage';
+import { buildLocks, LOCK_MATS } from './locks';
 import { buildMilitary, type Military } from './military';
 import { buildDepot, type Depot } from './depot';
 import { BUILD_RECTS } from './building';
@@ -124,6 +125,8 @@ export interface MapData {
   sewers?: import('./sewers').Sewers;
   /** The Abandoned Freezer's layout (v1.175.0; drawn by render/freezer). */
   freezer?: import('./freezer').Freezer;
+  /** v1.219.0 locked places (petrol station shop, Warehouse 1, the garage yard): barriers you break / cut open. */
+  locks?: import('./locks').Lock[];
   /** Building materials lying ready at the start of a raid (Dec 2026: next to the spawns + on the road by Warehouse 2). */
   materials?: { pos: V3; def: string; qty: number }[];
   /** Rectangles the AI never walks into (v1.165.0: the sewer water channels). */
@@ -461,6 +464,11 @@ export function buildRaidMap(): MapData {
   // ---- Warehouse 2: same building + fence in the open field north of the main warehouse (gate faces east)
   const depot2 = buildDepot(2, [DEPOT2_OFF[0], DEPOT2_OFF[1]]);
   boxes.push(...depot2.boxes);
+  // ---- v1.219.0 LOCKED PLACES: the petrol shop door is barricaded, Warehouse 1 has a heavy gate, the garage yard
+  // has welded metal gates. Their boxes are normal collision until a player opens them (World.openPlace).
+  const locks = buildLocks({ shopDoor: crash.shop.door, shopZ: crash.shop.z0 + crash.shop.t / 2, depotGate: depot.gate, depotX: depot.yard[2],
+    garageNorth: GATE_N, garageZ: garage.yard[3], garageWest: GATE_W, garageX: garage.yard[0] });
+  boxes.push(...locks.map((l) => l.box));
   // Breakable crates/barrels + loose ammo in both depots (v1.122.0): free floor spots, never in a doorway path.
   for (const [di, d] of [depot, depot2].entries()) {
     const [ox, oz] = d.off;
@@ -506,12 +514,15 @@ export function buildRaidMap(): MapData {
   ([['A', -24, 71], ['B', 14, 58.6], ['C', 52, 58.6]] as [string, number, number][]).forEach(([n, x, z]) => {
     for (const [k, dx] of [[1, -1.4], [2, 1.4]] as [number, number][]) spawns.push({ slot: spawns.length, name: `${n}${k}`, side: 'south', pos: v3(x + dx, 0, z), yaw: 0 });
   });
-  // building materials ready at each spot (planks + metal sheets), and more on the road by Warehouse 2
+  // building materials: planks at each spot and on the road by Warehouse 2. v1.219.0 (Dainis): bricks ONLY behind
+  // Warehouse 1's locked gate, metal sheets ONLY inside the locked garage, and more planks inside the barricaded
+  // petrol shop. Everything comes back every raid.
   const materials: { pos: V3; def: string; qty: number }[] = [];
-  for (const [x, z] of [[-24, 71], [14, 58.6], [52, 58.6]] as [number, number][]) materials.push({ pos: v3(x - 1.2, 0, z + 2.6), def: 'planks', qty: 40 }, { pos: v3(x + 1.2, 0, z + 2.6), def: 'metal_sheet', qty: 24 });
-  for (const [x, def, qty] of [[-4, 'planks', 40], [0, 'metal_sheet', 30], [4, 'planks', 40], [8, 'metal_sheet', 30]] as [number, string, number][]) materials.push({ pos: v3(x, 0, 49.6), def, qty });
-  // v1.209.0: bricks (the strongest, slowest material) only on the construction site
-  for (const [x, z] of [[-52, -56], [-54, -60], [-50, -52]] as [number, number][]) materials.push({ pos: v3(x, 0, z), def: 'bricks', qty: 40 });
+  for (const [x, z] of [[-24, 71], [14, 58.6], [52, 58.6]] as [number, number][]) materials.push({ pos: v3(x, 0, z + 2.6), def: 'planks', qty: 40 });
+  for (const x of [-2, 6]) materials.push({ pos: v3(x, 0, 49.6), def: 'planks', qty: 40 });
+  for (const [x, z] of LOCK_MATS.petrol) materials.push({ pos: v3(x, 0, z), def: 'planks', qty: 30 });
+  for (const [x, z] of LOCK_MATS.depot1) materials.push({ pos: v3(x, 0, z), def: 'bricks', qty: 40 });
+  for (const [x, z] of LOCK_MATS.garage) materials.push({ pos: v3(x, 0, z), def: 'metal_sheet', qty: 12 });
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
@@ -585,6 +596,11 @@ export function buildRaidMap(): MapData {
     military: { center: v3((military.area.min.x + military.area.max.x) / 2, 0, (military.area.min.z + military.area.max.z) / 2), radius: 34,
       rect: { min: v3(military.area.min.x, 0, military.area.min.z), max: v3(military.area.max.x, 0, military.area.max.z) } },
     construction: { center: v3(-60, 0, -63), radius: 26, rect: construction.area, exclude: [construction.areaCut], pursue: 20 },
+    // v1.219.0 locked places' bosses stay inside
+    petrolshop: { center: v3((crash.shop.x0 + crash.shop.x1) / 2, 0, (crash.shop.z0 + crash.shop.z1) / 2), radius: 9,
+      rect: { min: v3(crash.shop.x0, 0, crash.shop.z0), max: v3(crash.shop.x1, 0, crash.shop.z1) }, pursue: 12 },
+    depot1: { center: v3((depot.yard[0] + depot.yard[2]) / 2, 0, (depot.yard[1] + depot.yard[3]) / 2), radius: 22,
+      rect: { min: v3(depot.yard[0], 0, depot.yard[1]), max: v3(depot.yard[2], 0, depot.yard[3]) }, pursue: 16 },
   };
 
   // ---- City vegetation (v1.125.0): trees in natural groups on the grass; trunks are solid (render/vegetation)
@@ -712,8 +728,14 @@ export function buildRaidMap(): MapData {
       // trigger is the floor right in front of it. The shop's boss doesn't have to be beaten first.
       { dungeon: 'freezer', min: v3(FREEZER_DOOR.x - 1.4, -0.3, FREEZER_DOOR.z - 2.4), max: v3(FREEZER_DOOR.x + 1.4, 2.2, FREEZER_DOOR.z), look: 'freezer' },
     ],
-    materials, aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
+    materials, locks, aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };
+}
+
+/** v1.219.0: the same map with every locked place already broken open (tests of the places themselves). */
+export function openLocks(map: MapData): MapData {
+  const shut = new Set((map.locks ?? []).map((l) => l.box));
+  return { ...map, boxes: map.boxes.filter((b) => !shut.has(b)), locks: [] };
 }

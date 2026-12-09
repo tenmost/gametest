@@ -19,6 +19,7 @@ import { buildFreezerGeo, buildFreezerDoorGeo } from '../src/render/freezer/Free
 import { buildMountainGeo } from '../src/render/freezer/Mountain';
 import { freezerSpec } from '../src/sim/freezer';
 import { buildPiecesGeo } from '../src/render/build/BuildView';
+import { buildLockGeo } from '../src/render/locks/LockView';
 import { hpOf, type Piece, type PieceKind, type BuildMat } from '../src/sim/building';
 /** a sample of every piece players can build (wood house + metal house, both storeys, doors open + shut, ramps) */
 const samplePieces = () => {
@@ -38,6 +39,8 @@ const samplePieces = () => {
   P('weapbox', 'wood', 28, 5, 0, { q: 2, s: 0, r: 2 }); P('weapbox', 'wood', 28, 5, 0, { q: 2, s: 1, r: 2 }); P('armcab', 'wood', 28, 5, 0, { q: 3, s: 0, r: 3 });
   P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 0, r: 0 }); P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 1, r: 0 }); P('ammobox', 'wood', 29, 5, 0, { q: 0, s: 2, r: 0 });
   P('bench', 'wood', 29, 5, 0, { q: 3, s: 0, r: 1 }); P('bed', 'wood', 29, 5, 0, { q: 1, s: 0, r: 1 }); P('bed', 'wood', 29, 5, 0, { q: 2, s: 0, r: 0 });
+  // v1.219.0 defences on bare ground
+  P('spikes', 'wood', 31, 5, 0, { q: 0, s: 0, r: 0, gnd: true }); P('barricade', 'wood', 31, 5, 0, { q: 1, s: 0, r: 1, gnd: true }); P('sentry', 'wood', 31, 5, 0, { q: 2, s: 0, r: 2, gnd: true }); P('sentry', 'wood', 31, 5, 0, { q: 3, s: 0, r: 3, gnd: true });
   return out;
 };
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -48,7 +51,7 @@ const whGeo = () => { // main warehouse racks + crates (same kit, plain light)
   return { bufs: k.bufs, faces: k.faces };
 };
 const SRC: [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>][] = [
-  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['trees + street furniture', (q) => buildTreeGeo(map.vegetation, q)], ['clutter + overgrowth', (q) => buildClutterGeo(map.clutter, q)], ['occupied territory', (q) => buildOccupiedGeo(map.occupied!, q, [[map.zones.warehouse.min.x, map.zones.warehouse.min.z, map.zones.warehouse.max.x, map.zones.warehouse.max.z, 7]])], ['abandoned factory', (q) => buildFactoryGeo(factorySpec(), q)], ['abandoned sewers', (q) => buildSewerGeo(sewerSpec(), q)], ['abandoned freezer', (q) => buildFreezerGeo(freezerSpec(), q)], ['freezer door (shop)', () => buildFreezerDoorGeo()], ['mountain climb', (q) => buildMountainGeo(map.size.d / 2, q)], ['player-built pieces', (q) => buildPiecesGeo(samplePieces(), q) as any], ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
+  ['warehouse 1', (q) => buildDepotGeo(map.depot, q)], ['warehouse 2', (q) => buildDepotGeo(map.depot2, q)], ['main warehouse props', () => whGeo()], ['construction site', (q) => buildConstructionGeo(map.construction, q)], ['trees + street furniture', (q) => buildTreeGeo(map.vegetation, q)], ['clutter + overgrowth', (q) => buildClutterGeo(map.clutter, q)], ['occupied territory', (q) => buildOccupiedGeo(map.occupied!, q, [[map.zones.warehouse.min.x, map.zones.warehouse.min.z, map.zones.warehouse.max.x, map.zones.warehouse.max.z, 7]])], ['abandoned factory', (q) => buildFactoryGeo(factorySpec(), q)], ['abandoned sewers', (q) => buildSewerGeo(sewerSpec(), q)], ['abandoned freezer', (q) => buildFreezerGeo(freezerSpec(), q)], ['freezer door (shop)', () => buildFreezerDoorGeo()], ['mountain climb', (q) => buildMountainGeo(map.size.d / 2, q)], ['player-built pieces', (q) => buildPiecesGeo(samplePieces(), q) as any], ...(map.locks ?? []).map((l) => [`lock ${l.id} (${l.look})`, (q: any) => buildLockGeo(l, q) as any] as any), ['military crates', () => { const k = militaryCrates(map.military.crates); return { bufs: k.bufs, faces: k.faces }; }],
   ...(['crate', 'barrel'] as const).map((kind) => [`breakable ${kind}`, (q: 0 | 1 | 2) => { const k = breakableGeo({ kind, tone: 'red' }, q); return { bufs: k.bufs, faces: k.faces }; }] as [string, (q: 0 | 1 | 2) => ReturnType<typeof whGeo>])];
 for (const [name, geo] of SRC) for (const q of [0, 1, 2] as const) {
   console.log(`-- ${name}`);

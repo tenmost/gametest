@@ -20,6 +20,9 @@ const ICON: Record<string, string> = {
   armcab: SVG(`<rect x="8" y="3" width="16" height="26" rx="2" fill="#5f88b8" ${OL}/><path d="M16 3 V29" stroke="#2a1c10" stroke-width="1.6"/><circle cx="14" cy="16" r="1.3" fill="#ffd36a"/><circle cx="18" cy="16" r="1.3" fill="#ffd36a"/>`),
   ammobox: SVG(`<rect x="6" y="12" width="20" height="14" rx="2" fill="#7c8a4a" ${OL}/><path d="M12 12 V8 H20 V12" fill="none" stroke="#2a1c10" stroke-width="2"/><rect x="6" y="17" width="20" height="3" fill="#e9dcc2"/>`),
   bed: SVG(`<rect x="2" y="18" width="28" height="6" rx="2" fill="#8fd6a6" ${OL}/><rect x="22" y="14" width="7" height="5" rx="2" fill="#fff3d6" ${OL}/><rect x="4" y="15" width="15" height="4" rx="1.5" fill="#9d97ff" ${OL}/>`),
+  spikes: SVG(`<rect x="3" y="22" width="26" height="5" rx="1" fill="#9a5f2a" ${OL}/><path d="M6 22 L8 9 L10 22 M12 22 L14 7 L16 22 M18 22 L20 9 L22 22 M24 22 L26 10 L28 22" fill="#e0a25a" ${OL}/>`),
+  barricade: SVG(`<path d="M7 28 V8 M25 28 V8" stroke="#2a1c10" stroke-width="4"/><path d="M7 28 V8 M25 28 V8" stroke="#9a5f2a" stroke-width="2"/><rect x="3" y="10" width="26" height="5" rx="1" fill="#e0a25a" ${OL}/><rect x="3" y="17" width="26" height="5" rx="1" fill="#d49a58" ${OL}/>`),
+  sentry: SVG(`<path d="M16 17 V27 M8 28 H24" stroke="#2a1c10" stroke-width="4"/><path d="M16 17 V27 M8 28 H24" stroke="#9a5f2a" stroke-width="2"/><rect x="9" y="10" width="14" height="8" rx="2" fill="#6f8a52" ${OL}/><path d="M3 11 Q16 5 29 11" fill="none" stroke="#2a1c10" stroke-width="3"/><path d="M3 11 Q16 5 29 11" fill="none" stroke="#d99550" stroke-width="1.6"/><circle cx="16" cy="9" r="3" fill="#5fd3e0" ${OL}/>`),
   remove: SVG(`<path d="M8 8 L24 24 M24 8 L8 24" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M8 8 L24 24 M24 8 L8 24" stroke="#e0473a" stroke-width="3" stroke-linecap="round"/>`),
 };
 export const HAMMER_ICON = SVG(`<rect x="14" y="11" width="4.5" height="19" rx="2" fill="#d98a3c" ${OL}/><path d="M6 5 H22 L26 8 L22 11 H6 Z" fill="#9fb2c4" ${OL}/><rect x="5" y="4" width="5" height="8" rx="1" fill="#6d7f90" ${OL}/>`);
@@ -60,7 +63,7 @@ export class BuildBar {
 
   /** Every frame (cheap: only touches the DOM when something changed). */
   private placeT = 0;
-  update(on: boolean, show: boolean, sel: [number, number, number], have: number[], status: { ok: boolean; text: string }, prog = 0) {
+  update(on: boolean, show: boolean, sel: [number, number, number], have: number[], status: { ok: boolean; text: string }, prog = 0, tool = '') {
     const pb = this.el.querySelector<HTMLElement>('.bbProg')!;
     pb.classList.toggle('on', on && show && prog > 0); (pb.firstElementChild as HTMLElement).style.width = `${Math.round(Math.min(1, prog) * 100)}%`;
     // the 🔨 button sits just left of the hotbar (wherever the hotbar is)
@@ -69,7 +72,7 @@ export class BuildBar {
       const hb = document.querySelector('.hud-bar') as HTMLElement | null, r = hb?.getBoundingClientRect();
       if (r && r.width) { const w = this.toggle.offsetWidth || 110; this.toggle.style.left = `${Math.min(innerWidth - w - 8, r.right + 10)}px`; void w; this.toggle.style.bottom = `${Math.max(8, innerHeight - r.bottom)}px`; this.toggle.style.height = `${Math.max(40, r.height)}px`; }
     }
-    const key = JSON.stringify([on, show, sel, have, status]);
+    const key = JSON.stringify([on, show, sel, have, status, tool]);
     if (key === this.last) return;
     this.last = key;
     document.body.classList.toggle('building', on && show);
@@ -81,12 +84,12 @@ export class BuildBar {
     this.el.querySelectorAll<HTMLElement>('.bbP').forEach((b, i) => {
       const k = PIECES[i].k, cost = k === 'remove' ? [] : costOf(k, mat.m);
       b.classList.toggle('on', i === sel[0]);
-      b.classList.toggle('poor', cost.some(([it, c]) => c > (have[MATS.findIndex((x) => x.item === it)] ?? 0)));
+      b.classList.toggle('poor', cost.some(([it, c]) => { const mi = MATS.findIndex((x) => x.item === it); return mi >= 0 && c > (have[mi] ?? 0); }));
       b.querySelector('.bbC')!.textContent = cost.map(([, c]) => c).join('+');
     });
     const mb = this.el.querySelector<HTMLElement>('.bbM')!;
     mb.className = `bbM ${mat.m}`;
-    mb.innerHTML = `<b>${mat.name}</b><i>${n}</i><small>${MATS.filter((_, i) => i !== m).map((x) => `${x.name}: ${have[MATS.indexOf(x)] ?? 0}`).join(' · ')}</small>`;
+    mb.innerHTML = `<b>${mat.name}</b><i>${n}</i><small>${tool ? `🔧 ${tool} · ` : ''}${MATS.filter((_, i) => i !== m).map((x) => `${x.name}: ${have[MATS.indexOf(x)] ?? 0}`).join(' · ')}</small>`;
     const st = this.el.querySelector<HTMLElement>('.bbStat')!;
     st.textContent = status.text; st.classList.toggle('bad', !status.ok);
   }

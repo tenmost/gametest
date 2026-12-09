@@ -110,7 +110,8 @@ function buildLocal(variant: 1 | 2): Depot {
   const [fx0, fz0, fx1, fz1] = yard, fenceH = 1.9, gate: [number, number] = [-33.2, -26.8], side: [number, number] = [-66.6, -63.4];
   const fence: R4[] = [
     [fx0, fz1, fx1, fz1], // north
-    [fx0, fz0, side[0], fz0], [side[1], fz0, fx1, fz0], // south
+    // v1.219.0: Warehouse 1 is a locked place (heavy gate, stone hammer) — its south side gap is closed
+    ...(variant === 1 ? [[fx0, fz0, fx1, fz0] as R4] : [[fx0, fz0, side[0], fz0] as R4, [side[1], fz0, fx1, fz0] as R4]), // south
     [fx0, fz0, fx0, fz1], // west
     [fx1, fz0, fx1, gate[0]], [fx1, gate[1], fx1, fz1], // east
   ];
@@ -151,7 +152,8 @@ function buildLocal(variant: 1 | 2): Depot {
   }
   // v1.154.0 (Dainis: "boxes next to fences so we can jump over"): a low + a tall crate against the fence — outside the
   // north fence (climb in) and inside the south fence (climb out)
-  for (const [x, z, dz] of [[-70.0, fz1 + 0.12 + 0.04 + L / 2, 0.3], [-60.0, fz0 + 0.12 + 0.04 + L / 2, 0.3]]) { put(x, z, L); put(x - 1.15, z + dz, S); }
+  // (v1.219.0: Warehouse 1 is locked, so it keeps only the inside steps — you can climb OUT, never in)
+  for (const [x, z, dz] of [...(variant === 1 ? [] : [[-70.0, fz1 + 0.12 + 0.04 + L / 2, 0.3]]), [-60.0, fz0 + 0.12 + 0.04 + L / 2, 0.3]]) { put(x, z, L); put(x - 1.15, z + dz, S); }
   for (const c of crates) boxes.push(B(c.x - c.s / 2, c.y, c.z - c.s / 2, c.x + c.s / 2, c.y + c.s, c.z + c.s / 2));
   for (const r of shelves) boxes.push(rackBox(r));
   for (const p of pallets) boxes.push(B(p.x - 0.6, 0, p.z - 0.5, p.x + 0.6, 0.15 * p.n, p.z + 0.5));

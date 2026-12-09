@@ -204,6 +204,13 @@ export class Minimap {
       const ds = w.deathSpots.get(me.id);
       if (ds && ds.exp > w.elapsed) { const x = f.toX(ds.x), y = f.toY(ds.z), r = 5 * d; g.strokeStyle = '#1c1030'; g.lineWidth = 4 * d; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); g.strokeStyle = '#c9a2ff'; g.lineWidth = 2.2 * d; g.stroke(); }
     }
+    // v1.219.0 locked places: a padlock on each closed barrier (gone once it's open)
+    for (const l of w.map.locks ?? []) if (!w.isOpen(l)) {
+      const cx = l.axis === 'x' ? (l.a + l.b) / 2 : l.at, cz = l.axis === 'x' ? l.at : (l.a + l.b) / 2, x = f.toX(cx), y = f.toY(cz), d = f.dpr;
+      g.lineWidth = 1.4 * d; g.strokeStyle = '#1b2230'; g.fillStyle = l.look === 'metal' ? '#9fd3e0' : l.look === 'gate' ? '#c9b49a' : '#e3a35c';
+      g.beginPath(); g.arc(x, y - 3.2 * d, 2.6 * d, Math.PI, 0); g.stroke();
+      g.fillRect(x - 4 * d, y - 3 * d, 8 * d, 6.5 * d); g.strokeRect(x - 4 * d, y - 3 * d, 8 * d, 6.5 * d);
+    }
     // building-material piles still lying on the map (v1.208.1): small plank / sheet markers
     for (const l of w.loot) if (l.def === 'planks' || l.def === 'metal_sheet' || l.def === 'bricks') {
       const x = f.toX(l.pos.x), y = f.toY(l.pos.z), r = 3.2 * f.dpr;

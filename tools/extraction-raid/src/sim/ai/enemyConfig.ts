@@ -129,6 +129,8 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
  */
 export const BOSS_TUNING: Record<string, { hp?: number; walk?: number; run?: number }> = {
   mechanic: { hp: 450, walk: 2.5, run: 5.2 },
+  scrapking: { hp: 340, walk: 2.4, run: 4.9 }, // v1.219.0 petrol station
+  mason: { hp: 480, walk: 2.4, run: 5.0 }, // v1.219.0 Warehouse 1
   commander: { hp: 520, walk: 2.5, run: 5.2 },
   butcher: { hp: 750 },
   foreman: { hp: 650, walk: 2.7, run: 5.6 },
@@ -148,7 +150,7 @@ export const ENEMY_SPAWN = {
   outdoors: false,
   scavengers: 10,
   bandits: 6,
-  crashScavengers: 4, // UFO crash site (always on; 5 → 4 in v1.180.0 for the road patrols)
+  crashScavengers: 3, // UFO crash site (5 → 4 in v1.180.0, → 3 in v1.219.0: the Scrap King + The Mason joined the map)
   /** v1.180.0 (Dainis: "they never leave their spots"): pairs walking up and down the roads (front road, east road +
    *  north branch, west road). Each = [kind, kind]; set [] to switch the patrols off. */
   roadPatrols: [['scavenger', 'scavenger'], ['bandit', 'scavenger'], ['bandit', 'bandit']] as [EnemyKind, EnemyKind][],

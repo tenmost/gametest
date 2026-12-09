@@ -38,7 +38,8 @@ export type InvAction =
   | { type: 'boxTake'; box: number; i: number }
   /** v1.213.0 workbench: repair worn gear / make arrows, stones, bolas, repair kits */
   | { type: 'benchRepair'; bench: number; from: SlotRef }
-  | { type: 'benchMake'; bench: number; recipe: string };
+  | { type: 'benchMake'; bench: number; recipe: string }
+  | { type: 'benchTool'; bench: number; tool: string };
 
 /** `size` = open backpack slots (10–20, grows with story tasks); BACKPACK_SIZE is the most a backpack can have. */
 export const newInventory = (size = BACKPACK_SIZE): Inventory => ({

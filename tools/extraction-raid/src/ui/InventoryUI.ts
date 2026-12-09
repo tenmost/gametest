@@ -7,8 +7,9 @@ import { BANDAGE, PLAYER } from '../sim/config';
 import type { PlayerState } from '../sim/World';
 import type { ItemStack } from '../sim/items';
 import { BENCH_MAKE, benchRepairCost } from '../sim/building';
+import { TOOLS, recipeKey, type ToolId } from '../sim/locks';
 import { durabilityOf } from '../sim/armor';
-const MATS3 = ['planks', 'metal_sheet', 'bricks'];
+const MATS3 = ['planks', 'metal_sheet', 'bricks', 'scrap'];
 import { Hotbar } from './Hotbar';
 import { SILHOUETTE, itemIcon, rarityColor, stackHtml, statBlockFor } from './icons';
 
@@ -58,7 +59,7 @@ export class InventoryUI {
             </div>
           </section>
           <section class="card box-card"><h3><span class="bxn"></span> <span class="bxc"></span></h3><div class="box-grid"></div><p class="bxh">Tap an item in your backpack to put it in · tap one here to take it out</p></section>
-          <section class="card bench-card"><h3>Workbench</h3><div class="bnHave"></div><h4>Repair</h4><div class="bnRep"></div><h4>Make</h4><div class="bnMake"></div></section>
+          <section class="card bench-card"><h3>Workbench</h3><div class="bnHave"></div><h4>Tools</h4><div class="bnTool"></div><h4>Repair</h4><div class="bnRep"></div><h4>Make</h4><div class="bnMake"></div></section>
           <section class="card bp-card"><h3>Backpack <span class="cap"></span></h3>
             <div class="inv-grid"></div>
           </section>
@@ -154,6 +155,7 @@ export class InventoryUI {
         e.preventDefault();
         const [kind, arg] = bb.dataset.bn!.split('|');
         if (kind === 'make') this.send({ type: 'benchMake', bench: this.bench, recipe: arg });
+        else if (kind === 'tool') this.send({ type: 'benchTool', bench: this.bench, tool: arg });
         else { const ref = parseRef(arg); if (ref) this.send({ type: 'benchRepair', bench: this.bench, from: ref }); }
         this.lastKey = ''; return;
       }
@@ -269,7 +271,7 @@ export class InventoryUI {
     if (this.bench !== null && (!bn || !bn.near)) { this.toggle(false); return; }
     const bx = this.box !== null ? this.boxSrc(this.box) : null;
     if (this.box !== null && (!bx || !bx.near)) { this.toggle(false); return; } // walked away / it was smashed
-    const key = JSON.stringify([p.inv, p.hp, p.active, Math.round(p.useT * 10), this.selected && selKey(this.selected), this.placing, bx?.items, bn ? MATS3.map((m) => bn.have(m)) : 0]);
+    const key = JSON.stringify([p.inv, p.hp, p.active, p.tools, p.perma?.length, Math.round(p.useT * 10), this.selected && selKey(this.selected), this.placing, bx?.items, bn ? MATS3.map((m) => bn.have(m)) : 0]);
     if (key === this.lastKey) return;
     this.lastKey = key;
     const r = this.root;
@@ -303,7 +305,7 @@ export class InventoryUI {
     if (bn) {
       const have = (it: string) => bn.have(it), can = (c: [string, number][]) => c.every(([it, n]) => have(it) >= n);
       const costTxt = (c: [string, number][]) => c.map(([it, n]) => `${n} ${ITEMS[it].name.toLowerCase()}`).join(' + ');
-      r.querySelector('.bnHave')!.textContent = `${ITEMS.planks.name}: ${have('planks')} · ${ITEMS.metal_sheet.name}: ${have('metal_sheet')} · ${ITEMS.bricks.name}: ${have('bricks')}`;
+      r.querySelector('.bnHave')!.textContent = `${ITEMS.planks.name}: ${have('planks')} · ${ITEMS.bricks.name}: ${have('bricks')} · ${ITEMS.metal_sheet.name}: ${have('metal_sheet')} · ${ITEMS.scrap.name}: ${have('scrap')}`;
       const worn: string[] = [];
       for (const [ref, st] of [...Object.entries(p.inv.equip).map(([k, v]) => [`eq:${k}`, v] as const), ...p.inv.backpack.map((v, i) => [`bp:${i}`, v] as const)]) {
         const du = st ? durabilityOf(st) : null;
@@ -312,6 +314,17 @@ export class InventoryUI {
         worn.push(`<div class="bnRow"><span class="ic">${itemIcon(st.def)}</span><span class="bnN">${ITEMS[st.def].name}<small>${du.cur}/${du.max} · ${costTxt(c)}</small></span><button class="ib${can(c) ? ' ok' : ' off'}" data-bn="rep|${ref}">Repair</button></div>`);
       }
       r.querySelector('.bnRep')!.innerHTML = worn.join('') || '<p class="bnEmpty">Nothing you carry is worn.</p>';
+      // v1.219.0 permanent tools: make one from a learnt recipe, or repair its wear
+      const perma = p.perma ?? [];
+      r.querySelector('.bnTool')!.innerHTML = (Object.keys(TOOLS) as ToolId[]).map((t) => {
+        const T = TOOLS[t], owned = perma.includes(t), known = perma.includes(recipeKey(t));
+        if (owned) {
+          const wear = Math.round(p.tools?.[t] ?? T.dur), full = wear >= T.dur;
+          return `<div class="bnRow"><span class="ic">${t === 'crowbar' ? '🪝' : '✂️'}</span><span class="bnN">${T.name}<small>${wear}/${T.dur}${full ? '' : ' · ' + costTxt(T.repair)}</small></span><button class="ib${!full && can(T.repair) ? ' ok' : ' off'}" data-bn="tool|${t}">Repair</button></div>`;
+        }
+        if (!known) return `<div class="bnRow locked"><span class="ic">🔒</span><span class="bnN">${T.name}<small>Learn the recipe in the story</small></span></div>`;
+        return `<div class="bnRow"><span class="ic">${t === 'crowbar' ? '🪝' : '✂️'}</span><span class="bnN">${T.name}<small>${costTxt(T.recipe)} · never lost</small></span><button class="ib${can(T.recipe) ? ' ok' : ' off'}" data-bn="make|${t}">Make</button></div>`;
+      }).join('');
       r.querySelector('.bnMake')!.innerHTML = BENCH_MAKE.map((m) => `<div class="bnRow"><span class="ic">${itemIcon(m.give[0])}</span><span class="bnN">${m.name}<small>${costTxt(m.cost)}</small></span><button class="ib${can(m.cost) ? ' ok' : ' off'}" data-bn="make|${m.id}">Make</button></div>`).join('');
     }
     if (bx) {

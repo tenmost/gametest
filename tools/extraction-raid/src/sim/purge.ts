@@ -46,7 +46,9 @@ export class PurgeSystem {
 
   step(dt: number) {
     if (this.w.map.dungeon) return;
+    const had = this.raiders.size;
     for (const id of [...this.raiders]) { const e = this.w.ai.byId(id); if (!e || e.state === 'dead') this.raiders.delete(id); }
+    if (had && !this.raiders.size && [...this.w.players.values()].some((p) => p.status === 'alive')) this.w.pushEvent({ type: 'purgeHeld' }); // v1.219.0
     if (PURGE.holdWhileAlive && this.raiders.size) return;
     const r = this.rate();
     if (r <= 0) return;

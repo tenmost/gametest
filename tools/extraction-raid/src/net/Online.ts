@@ -374,7 +374,7 @@ export interface PInfo { lv: number; acc: boolean }
 interface PSnap {
   id: number; slot: number; n: string; p: number[]; v: number[]; y: number; pt: number; c: 0 | 1; g: 0 | 1; hp: number; s: PlayerState['status'];
   d: number; dr: 0 | 1; a: number; sw: number; u: number; cd: number; mc: number; ex: PlayerState['extracting']; z: string | null;
-  xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1; /** dungeon entrance countdown (v1.162.0) */ dg?: { id: string; t: number } | null;
+  xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1; /** v1.219.0 permanent unlocks + tool wear (once a second) */ pm?: string[]; to?: Record<string, number>; /** dungeon entrance countdown (v1.162.0) */ dg?: { id: string; t: number } | null;
   /** bolas (v1.181.0): tangled, cutting seconds, throw cooldown */ tg?: 0 | 1; ct?: number; tc?: number;
   /** build hammer progress (v1.209.0): seconds held, job length */ bt?: number; bd?: number;
 }
@@ -389,11 +389,12 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
     ...(p.portal ? { dg: { id: p.portal.id, t: r2(p.portal.t) } } : {}),
     ...(p.tangled || p.throwCd > 0 ? { tg: p.tangled ? 1 : 0, ct: r2(p.cutT), tc: r2(p.throwCd) } : {}),
     ...(p.buildDur ? { bt: r2(p.buildT ?? 0), bd: r2(p.buildDur) } : {}),
+    pm: p.perma ?? [], to: p.tools ?? {},
   };
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
-const NET_EVENTS = new Set(['purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
+const NET_EVENTS = new Set(['purgeHeld', 'lockOpened', 'toolMade', 'toolRepaired', 'toolWorn', 'purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
   'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
@@ -422,7 +423,7 @@ export class HostSession implements Session {
   private cmds = new Map<number, { c: InputCmd; at: number; n: number }>();
   private keys = new Map<string, number>(); // presence key -> player id
   private sentInv = new Map<number, string>();
-  private sentLoot = new Map<number, string>(); private sentCont = ''; private sentBrk = ''; private sentBuild = -1;
+  private sentLoot = new Map<number, string>(); private sentCont = ''; private sentBrk = ''; private sentBuild = -1; private sentLocks = '';
   private snapT = 0; private fullT = 0; private goT = 0; private goAge = 0; private q = 0;
   /** Guests whose connection dropped (id → since when). */
   private gone = new Map<number, number>();
@@ -527,10 +528,12 @@ export class HostSession implements Session {
     if (full || ck !== this.sentCont) { r.co = w.containers; this.sentCont = ck; }
     const bk = w.breakables.map((b) => `${b.id}:${b.hits}`).join(',');
     if (full || bk !== this.sentBrk) { r.br = w.breakables.map((b) => [b.id, b.hits, b.broken ? 1 : 0]); this.sentBrk = bk; }
+    const lk = [...w.opened].join(',');
+    if (full || lk !== this.sentLocks) { r.lk = [...w.opened]; this.sentLocks = lk; }
     if (full || w.build.rev !== this.sentBuild) { r.bd = w.build.wire(); this.sentBuild = w.build.rev; } // what players built (Dec 2026)
     if (this.out.length) { r.ev = this.out; this.out = []; }
     const hasR = Object.keys(r).length > 1;
-    const pl = [...w.players.values()].map((p) => { const x = snapPlayer(p, this.names.get(p.id) ?? 'Player', this.info.get(p.id)); if (q % 15 && !full) { delete (x as any).n; delete x.lv; delete x.ac; } return x; }); // names + levels once a second
+    const pl = [...w.players.values()].map((p) => { const x = snapPlayer(p, this.names.get(p.id) ?? 'Player', this.info.get(p.id)); if (q % 15 && !full) { delete (x as any).n; delete x.lv; delete x.ac; delete x.pm; delete x.to; } return x; }); // names + levels once a second
     const tl = r2(w.raidTimeLeft), e = r2(w.elapsed);
     for (const [key, id] of this.keys) {
       if (id === this.localId) continue;
@@ -753,6 +756,7 @@ export class GuestSession implements Session {
       p.extracting = s.ex; p.portal = s.dg ?? null; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
       if (!(mine && p.status !== 'alive')) { p.status = s.s; p.deathCause = s.dc; }
       if (s.kb !== undefined) p.killedBy = s.kb;
+      if (s.pm) p.perma = s.pm; if (s.to) p.tools = s.to;
       p.tangled = !!s.tg; p.cutT = s.ct ?? -1; p.throwCd = s.tc ?? 0; p.buildT = s.bt ?? 0; p.buildDur = s.bd ?? 0;
     }
     for (const s of m.en as ESnap[]) {
@@ -788,6 +792,7 @@ export class GuestSession implements Session {
       b.hits = hits;
       if (broken) w.breakOpen(b);
     }
+    if (Array.isArray(m.lk)) for (const pl of m.lk) w.openPlace(pl, null);
     if (Array.isArray(m.bd)) w.build.applyWire(m.bd);
     if (m.ev) for (const e of m.ev as SimEvent[]) this.events.push(e);
   }
