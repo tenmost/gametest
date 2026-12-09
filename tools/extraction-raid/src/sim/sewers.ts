@@ -13,7 +13,7 @@ export const SEWERS = {
   /** how many of the guard posts in `guards` are used (max = the list length) */
   guards: 7,
   /** The Drainkeeper's health (The Foreman: BOSS_TUNING.foreman) */
-  bossHp: 800, // v1.198.0 (was 320)
+  bossHp: 820, // v1.198.0 (was 320)
   /** health multiplier for every guard */
   guardHp: 1,
 };

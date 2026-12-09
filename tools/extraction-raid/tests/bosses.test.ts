@@ -7,8 +7,8 @@ const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m)
 const w = new World(buildRaidMap(), 11);
 const by = (t: string) => w.ai.enemies.find((e) => e.tag === t);
 const mech = by('mechanic'), cmd = by('commander');
-ok(!!mech && mech.maxHp === 450 && mech.type.run > 4.2, `The Mechanic: ${mech?.maxHp} hp, runs ${mech?.type.run}`);
-ok(!!cmd && cmd.maxHp === 520, `The Commander: ${cmd?.maxHp} hp`);
+ok(!!mech && mech.maxHp === 660 && mech.type.run > 4.2, `The Mechanic: ${mech?.maxHp} hp, runs ${mech?.type.run}`);
+ok(!!cmd && cmd.maxHp === 660, `The Commander: ${cmd?.maxHp} hp`);
 const guards = w.ai.enemies.filter((e) => ['market', 'garage', 'military', 'storage'].includes(e.area) && e.kind !== 'scavenger' && !e.type.boss && e.kind !== 'miniboss');
 ok(guards.length > 5 && guards.every((e) => e.armor.helmet && e.armor.armor && ITEMS[e.armor.armor.def].material !== 'wood'), `${guards.length} boss-area guards wear a helmet + leather/steel armour`);
 const hp: Record<string, number> = {};

@@ -127,15 +127,20 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyType> = {
  * every boss has its own health and speed. Run speed above the player's walk (4.2) means you have to SPRINT (6.8)
  * to get away from the melee bosses. The dungeon bosses' health lives in SEWERS / FREEZER (and FACTORY_BOSS here).
  */
+/* v1.234.0: health from the balance sheet ("Fight time": magazines a solo fight should take — small 3, medium 4,
+ * big 5, extreme 6 — with boss armour that never breaks + headshots x1.5). */
 export const BOSS_TUNING: Record<string, { hp?: number; walk?: number; run?: number }> = {
-  mechanic: { hp: 450, walk: 2.5, run: 5.2 },
-  scrapking: { hp: 340, walk: 2.4, run: 4.9 }, // v1.219.0 petrol station
-  mason: { hp: 480, walk: 2.4, run: 5.0 }, // v1.219.0 Warehouse 1
-  commander: { hp: 520, walk: 2.5, run: 5.2 },
-  butcher: { hp: 750 },
-  foreman: { hp: 650, walk: 2.7, run: 5.6 },
-  drainkeeper: { walk: 2.6, run: 5.4 }, // health: SEWERS.bossHp (800)
+  mechanic: { hp: 660, walk: 2.5, run: 5.2 },
+  scrapking: { hp: 490, walk: 2.4, run: 4.9 }, // v1.219.0 petrol station
+  mason: { hp: 660, walk: 2.4, run: 5.0 }, // v1.219.0 Warehouse 1
+  commander: { hp: 660, walk: 2.5, run: 5.2 },
+  butcher: { hp: 820 },
+  foreman: { hp: 660, walk: 2.7, run: 5.6 },
+  drainkeeper: { walk: 2.6, run: 5.4 }, // health: SEWERS.bossHp
 };
+/** v1.234.0 (Dainis): boss health grows with the players fighting it — 1 / 2 / 3 / 4 players = 100 / 175 / 250 / 325 %.
+ *  Counted ONCE, when the fight starts (players alive within BOSS_SCALE.range), then locked for that fight. */
+export const BOSS_SCALE = { mul: [1, 1, 1.75, 2.5, 3.25], range: 60 };
 /** v1.198.0: guards in boss areas + dungeons wear good armour (helmet + body, leather or steel) of this rarity,
  *  and dungeon guards get this much more health. */
 export const GUARD_GEAR = {

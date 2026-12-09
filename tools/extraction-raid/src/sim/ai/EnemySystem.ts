@@ -13,7 +13,7 @@ import { moveBody } from '../physics';
 import { type Rng, makeRng } from '../rng';
 import type { PlayerState, World } from '../World';
 import { BOLAS, RAID } from '../config';
-import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_TUNING, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
+import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_SCALE, BOSS_TUNING, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
 import { SEWERS } from '../sewers';
@@ -45,6 +45,8 @@ export interface Enemy {
   stunT: number; lastHurt: number; cover: V3 | null;
   thinkAcc: number; lod: 'near' | 'mid' | 'far';
   loot: ItemStack[]; weapon: ItemStack | null; bodyId: number | null; engaged: boolean; wornDrop: number;
+  /** v1.234.0: boss health already scaled to the players in this fight (count locked). */
+  scaled?: number;
   /** Per-slot drop chance of the gear in use (overrides wornDrop) — The Foreman's exclusive set. */
   dropChance?: { weapon: number; helmet: number; armor: number };
   /** Attacks this enemy can make: its weapon's attack first, then category specials. */
@@ -534,8 +536,21 @@ export class EnemySystem {
   private setState(e: Enemy, s: AIState) {
     if (e.state === s) return;
     e.state = s; e.stateT = 0; e.path = []; e.pathGoal = null; e.lookT = 0;
-    if (s === 'chase') { e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction); if (e.target !== null) this.raiseAlarm(e.target); }
+    if (s === 'chase') { this.scaleBoss(e); e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction); if (e.target !== null) this.raiseAlarm(e.target); }
     if (s === 'return' || s === 'guard' || s === 'patrol') e.engaged = false;
+  }
+
+  /** v1.234.0: when a boss's fight starts, count the players alive near it and grow its health (locked for the fight). */
+  scaleBoss(e: Enemy) {
+    if (e.scaled || !(e.type.boss || e.kind === 'miniboss') || e.raider) return;
+    let n = 0;
+    for (const p of this.w.players.values()) if (p.status === 'alive' && d2(p.pos, e.pos) <= BOSS_SCALE.range) n++;
+    n = Math.max(1, Math.min(4, n));
+    const m = BOSS_SCALE.mul[n] ?? 1;
+    e.scaled = n;
+    if (m === 1) return;
+    const f = e.hp / e.maxHp;
+    e.maxHp = Math.round(e.maxHp * m); e.hp = Math.round(e.maxHp * f);
   }
 
   /** Dungeon alarm: everyone hunts this player (no territories, no leash, no giving up). */
@@ -1090,6 +1105,7 @@ export class EnemySystem {
   /** Player hit this enemy. Returns damage dealt after armour. */
   damage(e: Enemy, attacker: PlayerState | undefined, dmg: number, zone: HitZone, kind: DamageKind = 'projectile', pen = 0): { dealt: number; absorbed: number; killed: boolean } {
     if (e.state === 'dead') return { dealt: 0, absorbed: 0, killed: false };
+    if (attacker) this.scaleBoss(e); // a sneak attack also starts the fight
     if (e.stunT > 0) dmg = Math.round(dmg * 1.3); // punished while stunned
     const ar = applyArmor(e.armor, zone, dmg, kind, pen, { unbreakable: !!e.type.boss || e.kind === 'miniboss' }); // v1.233.0: boss armour never breaks
     e.hp = Math.max(0, e.hp - ar.damage);

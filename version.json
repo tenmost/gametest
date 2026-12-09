@@ -1,6 +1,18 @@
 {
-  "current": "1.233.0",
+  "current": "1.234.0",
   "releases": [
+    {
+      "v": "1.234.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: tougher bosses, scaled for your team",
+      "new": [
+        "Bosses have more health: a medium boss like The Foreman now takes about 4 magazines alone.",
+        "Boss health grows with the players fighting it: 2 players 175 %, 3 players 250 %, 4 players 325 %.",
+        "The count is made when the fight starts — friends far away building your base don't make the boss stronger."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.233.0",
       "game": "extraction-raid",

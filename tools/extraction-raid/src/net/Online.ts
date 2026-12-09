@@ -382,7 +382,7 @@ interface PSnap {
   /** build hammer progress (v1.209.0): seconds held, job length */ bt?: number; bd?: number;
   /** v1.221.1 death pause seconds */ dn?: number;
 }
-interface ESnap { /** v1.215.0 purge raider kind (guests create it) */ rk?: string; id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; tl?: number; at: [number, string, number, number[]] | null }
+interface ESnap { /** v1.215.0 purge raider kind (guests create it) */ rk?: string; /** v1.234.0 scaled boss max health */ mh?: number; id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; tl?: number; at: [number, string, number, number[]] | null }
 interface ASnap { id: number; o: number; p: number[]; v: number[]; s: 0 | 1; m: string; f: 0 | 1; g: number }
 
 function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
@@ -617,7 +617,7 @@ export class HostSession implements Session {
 function snapEnemy(e: any): ESnap {
   const a = e.attack, ai = a ? e.attacks.indexOf(a.def) : -1;
   return {
-    ...(e.raider ? { rk: e.kind } : {}), id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
+    ...(e.raider ? { rk: e.kind } : {}), ...(e.scaled ? { mh: e.maxHp } : {}), id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
     en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, ...((e.tangleT ?? 0) > 0 ? { tl: r2(e.tangleT!) } : {}), at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
   };
 }
@@ -808,7 +808,7 @@ export class GuestSession implements Session {
       const e = w.ai.byId(s.id) ?? (s.rk ? w.ai.spawnRaider(s.rk as any, toV(s.p), s.id) : undefined);
       if (!e) continue;
       pushSmp(this.eBuf, s.id, { t: ht, x: s.p[0], y: s.p[1], z: s.p[2], yaw: s.y, pitch: 0 });
-      e.vel = toV(s.v); e.hp = s.hp; e.state = s.st as any; e.stunT = s.su; e.target = s.tg; e.seesTarget = !!s.se; e.engaged = !!s.en; e.tangleT = s.tl ?? 0;
+      e.vel = toV(s.v); if (s.mh) e.maxHp = s.mh; e.hp = s.hp; e.state = s.st as any; e.stunT = s.su; e.target = s.tg; e.seesTarget = !!s.se; e.engaged = !!s.en; e.tangleT = s.tl ?? 0;
       if (!s.w && e.weapon) e.weapon = null;
       if (s.at && e.attacks[s.at[0]]) {
         const def = e.attacks[s.at[0]];
