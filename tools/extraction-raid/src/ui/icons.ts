@@ -47,6 +47,10 @@ export const ITEM_ICONS: Record<string, string> = {
     <rect x="12" y="29" width="24" height="5" fill="#c9a24a"/>
     <g fill="#c9a24a" stroke="#8a6a20" stroke-width="1"><rect x="13" y="10" width="5" height="15" rx="1.5"/><rect x="21.5" y="7" width="5" height="18" rx="1.5"/><rect x="30" y="11" width="5" height="14" rx="1.5"/></g>
     <g fill="#b8743a"><path d="M13 10 Q15.5 5 18 10 Z"/><path d="M21.5 7 Q24 2 26.5 7 Z"/><path d="M30 11 Q32.5 6 35 11 Z"/></g>`),
+  rounds_ap: svg(`<rect x="8" y="24" width="32" height="18" rx="3" fill="#6b3a33" stroke="#3f1f1b" stroke-width="1.5"/>
+    <rect x="12" y="29" width="24" height="5" fill="#c9a24a"/>
+    <g fill="#c9a24a" stroke="#8a6a20" stroke-width="1"><rect x="13" y="10" width="5" height="15" rx="1.5"/><rect x="21.5" y="7" width="5" height="18" rx="1.5"/><rect x="30" y="11" width="5" height="14" rx="1.5"/></g>
+    <g fill="#b8743a"><path d="M13 10 Q15.5 5 18 10 Z"/><path d="M21.5 7 Q24 2 26.5 7 Z"/><path d="M30 11 Q32.5 6 35 11 Z"/></g>`),
   stone_shooter: svg(`<path d="M10 40 L22 24" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/>
     <path d="M22 24 L14 10 M22 24 L36 14" stroke="#9a6a3c" stroke-width="4.5" stroke-linecap="round"/>
     <path d="M14 10 Q26 22 36 14" fill="none" stroke="#d8c7a0" stroke-width="2"/><circle cx="25" cy="18" r="3.5" fill="#8d8d86"/>

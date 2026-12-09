@@ -62,7 +62,7 @@ export interface PlayerState {
   /** Bolas (v1.181.0): wrapped round the legs → slow until cut off; cutT = seconds into cutting (-1 = not cutting). */
   tangled: boolean; cutT: number; throwCd: number;
   /** Firearms (Dec 2026): seconds into a reload (-1 = not reloading) and the recoil bloom that grows while firing. */
-  reloadT?: number; bloom?: number;
+  reloadT?: number; bloom?: number; /** v1.235.0 round type the running reload loads */ reloadAmmo?: string;
 }
 /** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
 export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack; /** raid time it rots away (a dead player's things) */ exp?: number }
@@ -146,6 +146,7 @@ export class World {
     this.spawnBolas();
     this.spawnClues();
     this.rebalanceLoot();
+    this.spawnRounds();
     // building materials lying ready next to the spawns and on the road by Warehouse 2 (Dec 2026)
     for (const m of this.map.materials ?? []) this.loot.push({ id: this.nextId++, def: m.def, qty: m.qty, pos: copy(m.pos), item: { def: m.def, qty: m.qty } });
     // TEST (Dec 2026, Dainis): an AKR-47 with a full magazine + HP rounds lying next to the planks, to try it at once
@@ -207,6 +208,29 @@ export class World {
         return !isArmor(st) || r.next() >= M.enemyArmorCut;
       });
       if (boss) e.loot.push({ def: 'repair_kit', qty: M.bossRepair });
+    }
+  }
+
+  /** v1.235.0: rifle rounds (LOOT_MIX.rounds) — own random stream so the rest of the raid's layout never moves. */
+  private spawnRounds() {
+    const r = makeRng((this.seed ^ 0xa770) >>> 0), R = LOOT_MIX.rounds as Record<string, [number, number, number]>;
+    const dg = !!this.map.dungeon, mil = (x: number, z: number) => !dg && areaAt(this.map, x, z) === 'military' ? (LOOT_MIX.rounds.militaryMul as number) : 1;
+    const roll = (k: string, m = 1): number => { const [c, a, b] = R[k]; return r.next() < c * m ? r.int(a, b) : 0; };
+    for (const b of this.breakables) {
+      const m = mil(b.pos.x, b.pos.z);
+      const hp = dg ? roll('dungeonHp') : b.tone === 'red' ? roll('redHp', m) : roll('crateHp', m);
+      const ap = dg ? roll('dungeonAp') : b.tone === 'red' ? roll('redAp', m) : 0;
+      if (hp) b.items.push({ def: 'rounds_hp', qty: hp });
+      if (ap) b.items.push({ def: 'rounds_ap', qty: ap });
+    }
+    if (!dg) for (const l of this.map.lootPoints) {
+      const q = roll('spotHp', mil(l.pos.x, l.pos.z));
+      if (q) { const st: ItemStack = { def: 'rounds_hp', qty: q }; this.loot.push({ id: this.nextId++, def: st.def, qty: q, pos: { x: l.pos.x + 0.3, y: l.pos.y, z: l.pos.z }, item: st }); }
+    }
+    for (const e of this.ai.enemies) if (e.type.boss || e.kind === 'miniboss') {
+      const hp = roll('bossHp'), ap = roll('bossAp');
+      if (hp) e.loot.push({ def: 'rounds_hp', qty: hp });
+      if (ap) e.loot.push({ def: 'rounds_ap', qty: ap });
     }
   }
 
@@ -678,25 +702,40 @@ export class World {
   /** Reload hook. The bow nocks arrows automatically and the axe needs none, so nothing reloads yet;
    *  weapons with magazines (e.g. a future crossbow) will implement it here. */
   /** Firearms (Dec 2026): the gun in hand (its stack + rules), or null. */
-  gunOf(p: PlayerState) { const w = this.weaponItem(p), g = w ? ITEMS[w.def].gun : undefined; return w && g ? { w, g, ammo: ITEMS[w.def].ammo! } : null; }
+  gunOf(p: PlayerState) { const w = this.weaponItem(p), g = w ? ITEMS[w.def].gun : undefined; return w && g ? { w, g, ammo: w.magAmmo ?? ITEMS[w.def].ammo! } : null; }
   /** rounds in the gun's magazine */
   magOf(p: PlayerState) { const gn = this.gunOf(p); return gn ? gn.w.mag ?? 0 : 0; }
-  canReload(p: PlayerState) { const gn = this.gunOf(p); return !!gn && (p.reloadT ?? -1) < 0 && (gn.w.mag ?? 0) < gn.g.mag && this.count(p, gn.ammo) > 0; }
+  /** v1.235.0: which round type R would load — the same type while the magazine isn't full, otherwise (or when
+   *  that type ran out) the next type you carry = R on a full magazine switches HP ⇄ AP. */
+  private reloadAmmo(p: PlayerState) {
+    const gn = this.gunOf(p);
+    if (!gn) return null;
+    const list = gn.g.ammos ?? [gn.ammo];
+    if ((gn.w.mag ?? 0) < gn.g.mag && this.count(p, gn.ammo) > 0) return gn.ammo;
+    const i = list.indexOf(gn.ammo);
+    for (let k = 1; k < list.length; k++) { const t = list[(i + k) % list.length]; if (this.count(p, t) > 0) return t; }
+    return null;
+  }
+  canReload(p: PlayerState) { return !!this.gunOf(p) && (p.reloadT ?? -1) < 0 && !!this.reloadAmmo(p); }
   private reload(p: PlayerState) {
     if (!this.canReload(p)) return;
-    p.reloadT = 0; this.cancelUse(p, 'Reloading');
+    p.reloadT = 0; p.reloadAmmo = this.reloadAmmo(p)!; this.cancelUse(p, 'Reloading');
     this.events.push({ type: 'gunReload', player: p.id, done: false });
   }
-  /** Ticks a reload; when it's done the magazine is filled from the backpack's rounds. */
+  /** Ticks a reload; when it's done the magazine is filled from the backpack's rounds (switching type puts the old
+   *  rounds back in the backpack first). */
   private stepReload(p: PlayerState, dt: number) {
     if ((p.reloadT ?? -1) < 0) return;
     const gn = this.gunOf(p);
     if (!gn) { p.reloadT = -1; return; }
     p.reloadT! += dt;
     if (p.reloadT! < gn.g.reload) return;
-    const want = gn.g.mag - (gn.w.mag ?? 0), got = Math.min(want, this.count(p, gn.ammo));
-    if (got > 0) { this.removeItem(p, gn.ammo, got); gn.w.mag = (gn.w.mag ?? 0) + got; }
-    p.reloadT = -1;
+    const t = p.reloadAmmo ?? gn.ammo;
+    if (t !== gn.ammo) { const back = gn.w.mag ?? 0; gn.w.mag = 0; if (back > 0) { const left = back - this.addItem(p, gn.ammo, back); if (left > 0) this.dropItemAt(gn.ammo, left, p.pos); } }
+    gn.w.magAmmo = t === ITEMS[gn.w.def].ammo ? undefined : t;
+    const want = gn.g.mag - (gn.w.mag ?? 0), got = Math.min(want, this.count(p, t));
+    if (got > 0) { this.removeItem(p, t, got); gn.w.mag = (gn.w.mag ?? 0) + got; }
+    p.reloadT = -1; p.reloadAmmo = undefined;
     this.events.push({ type: 'gunReload', player: p.id, done: true });
   }
 
@@ -1166,7 +1205,7 @@ export class World {
   }
 
   private shoot(p: PlayerState, drawn = p.draw) {
-    const w = this.weaponItem(p)!, ammoDef = ITEMS[w.def].ammo!, gun = ITEMS[w.def].gun;
+    const w = this.weaponItem(p)!, gun = ITEMS[w.def].gun, ammoDef = gun ? w.magAmmo ?? ITEMS[w.def].ammo! : ITEMS[w.def].ammo!;
     // Accuracy: random spread cone (perfect accuracy = no spread). Guns add recoil bloom (less when aiming / crouched).
     let spread = (1 - stat(w, 'accuracy')) * 0.08;
     if (gun) {

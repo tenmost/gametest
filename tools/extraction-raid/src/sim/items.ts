@@ -31,7 +31,7 @@ export interface ItemDef {
   ammo?: string;
   /** Firearms (Dec 2026, AKR-47 test): magazine size, seconds to reload, full-auto (hold to fire). The rounds in the
    *  magazine live on the weapon's own stack (`ItemStack.mag`); the spare rounds are ammo items in the backpack. */
-  gun?: { mag: number; reload: number; auto: boolean };
+  gun?: { mag: number; reload: number; auto: boolean; /** v1.235.0: every round type it takes (first = default) */ ammos?: string[] };
   /** Armour material (wood / leather / steel). */
   material?: Material;
   /** Visual variant (v1.164.0): 'foreman' = The Foreman's exclusive look (dark steel, yellow markings). */
@@ -103,10 +103,12 @@ export const ITEMS: Record<string, ItemDef> = {
     description: 'A mountaineering ice pick from the Abandoned Freezer. Bring it home to keep it for good: it takes a permanent tool slot and is never lost.' }),
   // ---- Firearms (Dec 2026, TEST): our own fictional rifle, AK-style look. Full-auto, 30-round magazine, R reloads.
   akr47: def({ id: 'akr47', name: 'AKR-47', short: 'AKR', category: 'weapon', maxStack: 1, color: '#7a4a2a', shape: 'rifle',
-    equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'rounds_hp', equipment: true, h: 3, gun: { mag: 30, reload: 2.4, auto: true },
-    description: 'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Uses HP rounds.' }),
+    equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'rounds_hp', equipment: true, h: 3, gun: { mag: 30, reload: 2.4, auto: true, ammos: ['rounds_hp', 'rounds_ap'] },
+    description: 'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Takes HP or AP rounds — press R with a full magazine to switch.' }),
   rounds_hp: def({ id: 'rounds_hp', name: 'HP rounds', short: 'HP', category: 'ammo', maxStack: 90, color: '#c9a24a', shape: 'rounds',
-    description: 'Hollow-point rifle rounds for the AKR-47. Hit hard against flesh.' }),
+    description: 'Hollow-point rifle rounds. Hit hard against flesh, but steel armour stops most of them.' }),
+  rounds_ap: def({ id: 'rounds_ap', name: 'AP rounds', short: 'AP', category: 'ammo', maxStack: 90, color: '#c4473a', shape: 'rounds',
+    description: 'Rare armour-piercing rifle rounds. A little weaker than HP rounds, but they punch through steel armour.' }),
   stones: def({ id: 'stones', name: 'Stones', short: 'STO', category: 'ammo', maxStack: 30, color: '#8d8d86', shape: 'stones',
     description: 'Smoothed river stones for the Stone Shooter.' }),
   // ---- Armour by material (wooden / leather / steel). Stats are rolled per item.
@@ -282,6 +284,8 @@ export interface ItemStack {
   stats?: Record<string, number>;
   /** Firearms: rounds loaded in the magazine (Dec 2026). */
   mag?: number;
+  /** v1.235.0: round type in the magazine (default = the gun's first ammo) */
+  magAmmo?: string;
   /** Came out of a reward crate: never counts for "find it in a raid" task objectives. */
   crate?: boolean;
   /** Storage box contents (v1.193.0): a box takes one stash slot and holds this many slots of one kind of item. */

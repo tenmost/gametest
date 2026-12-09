@@ -132,4 +132,12 @@ export const LOOT_MIX = {
   mapMaterialsOnly: true,
   /** bigger backpacks: hiking pack in main-map red crates; dungeon crates hide hiking packs + military rucksacks */
   mapHiking: 0.1, dungeonHiking: 0.22, dungeonMilitary: 0.14, dungeonBossMilitary: 0.5,
+  /** v1.235.0 (Dainis: "bullets must have value — found here and there, not piles of them"): rifle rounds.
+   *  [chance, min, max]. HP rounds are scarce, AP rounds rare (bosses, red crates, dungeons). Military yard x2. */
+  rounds: {
+    spotHp: [0.06, 5, 12], crateHp: [0.12, 6, 15], redHp: [0.28, 10, 20], redAp: [0.05, 4, 8],
+    militaryMul: 2,
+    dungeonHp: [0.35, 10, 25], dungeonAp: [0.15, 5, 10],
+    bossHp: [1, 15, 30], bossAp: [0.4, 6, 12],
+  } as Record<string, [number, number, number] | number>,
 };

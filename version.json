@@ -1,6 +1,18 @@
 {
-  "current": "1.234.0",
+  "current": "1.235.0",
   "releases": [
+    {
+      "v": "1.235.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: AP rounds + bullets that matter",
+      "new": [
+        "New: AP rounds — rare, a bit weaker than HP rounds, but they punch through steel armour.",
+        "Press R with a full magazine to switch between HP and AP rounds. The old rounds go back into your backpack.",
+        "Rifle rounds are now scarce: a few in crates here and there, more in the military yard, red crates and dungeons. Bosses always carry some."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.234.0",
       "game": "extraction-raid",

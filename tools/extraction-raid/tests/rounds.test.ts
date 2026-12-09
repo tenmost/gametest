@@ -1,0 +1,34 @@
+// v1.235.0: AP rounds + scarce rounds. R on a full magazine switches HP ⇄ AP (old rounds go back to the bag).
+import { buildRaidMap } from '../src/sim/mapData';
+import { World } from '../src/sim/World';
+import { Btn, type InputCmd } from '../src/sim/protocol';
+import { ITEMS } from '../src/sim/items';
+import { rollItem } from '../src/sim/itemGen';
+import { makeRng } from '../src/sim/rng';
+let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
+const map = buildRaidMap();
+const w = new World(map, 4242);
+const p = w.addPlayer(1, 0);
+const gun = rollItem('akr47', 'common', makeRng(3)); gun.mag = 30; p.inv.equip.primary = gun;
+w.addItem(p, 'rounds_hp', 20); w.addItem(p, 'rounds_ap', 12);
+let seq = 0; const c = (o: Partial<InputCmd>): InputCmd => ({ seq: ++seq, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, ...o });
+const run = (n: number, o: Partial<InputCmd> = {}) => { for (let i = 0; i < n; i++) w.step(1 / 60, new Map([[1, c(o)]])); };
+run(3);
+ok(w.gunOf(p)!.ammo === 'rounds_hp', 'starts on HP rounds');
+w.step(1 / 60, new Map([[1, c({ buttons: Btn.Reload })]])); run(Math.ceil(ITEMS.akr47.gun!.reload * 60) + 3);
+ok(w.gunOf(p)!.ammo === 'rounds_ap' && gun.mag === 12 && w.count(p, 'rounds_hp') === 50 && w.count(p, 'rounds_ap') === 0, `R on a full magazine → AP (${gun.mag} AP loaded, HP back in bag: ${w.count(p, 'rounds_hp')})`);
+// fire one AP bullet → its ammo is rounds_ap
+p.cooldown = 0; (w as any).shoot(p, 1);
+ok(w.arrows.some((a) => a.ammo === 'rounds_ap'), 'AP bullet flies');
+w.arrows.length = 0;
+w.step(1 / 60, new Map([[1, c({ buttons: Btn.Reload })]])); run(Math.ceil(ITEMS.akr47.gun!.reload * 60) + 3);
+ok(w.gunOf(p)!.ammo === 'rounds_hp' && gun.mag === 30 && w.count(p, 'rounds_ap') === 11, `R again → back to HP (${w.count(p, 'rounds_ap')} AP back in bag)`);
+// scarcity: count rounds lying on the main map (not the 3 test piles)
+let hp = 0, ap = 0, crates = 0;
+for (const l of w.loot) if (l.def === 'rounds_hp') hp += l.qty; else if (l.def === 'rounds_ap') ap += l.qty;
+for (const b of w.breakables) for (const st of b.items) { if (st.def === 'rounds_hp') { hp += st.qty; crates++; } if (st.def === 'rounds_ap') ap += st.qty; }
+console.log(`  main map: ${hp} HP rounds (${crates} crates), ${ap} AP rounds incl. test piles`);
+ok(hp < 600 && ap < 120, 'rounds are scarce on the main map');
+let bossHp = 0; for (const e of w.ai.enemies) if (e.type.boss || e.kind === 'miniboss') bossHp += e.loot.filter((s) => s.def === 'rounds_hp').length;
+ok(bossHp >= 3, `bosses carry HP rounds (${bossHp})`);
+console.log(fails ? `${fails} FAILED` : 'all ok'); process.exit(fails ? 1 : 0);

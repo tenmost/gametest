@@ -592,9 +592,11 @@ export const LV: Dict = {
 
   // ------------------------------------------------------------ items
   'Arrow Thrower': 'Bultu metējs',
-  'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Uses HP rounds.': 'Koka un tērauda automāts ar izliektu 30 ložu aptveri. Turi, lai šautu, R — pārlādēt. Jo ilgāk turi mēlīti, jo vairāk rauj uz augšu. Izmanto HP lodes.',
+  'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Takes HP or AP rounds — press R with a full magazine to switch.': 'Koka un tērauda automāts ar izliektu 30 ložu aptveri. Turi, lai šautu, R — pārlādēt. Jo ilgāk turi mēlīti, jo vairāk rauj uz augšu. Der HP un AP lodes — R ar pilnu aptveri tās samaina.',
   'HP rounds': 'HP lodes',
-  'Hollow-point rifle rounds for the AKR-47. Hit hard against flesh.': 'Dobgala lodes automātam AKR-47. Stipri trāpa pa miesu.',
+  'Hollow-point rifle rounds. Hit hard against flesh, but steel armour stops most of them.': 'Dobgala lodes. Stipri trāpa pa miesu, bet tērauda bruņas lielāko daļu aptur.',
+  'AP rounds': 'AP lodes',
+  'Rare armour-piercing rifle rounds. A little weaker than HP rounds, but they punch through steel armour.': 'Retas bruņu caursitējas lodes. Nedaudz vājākas par HP lodēm, bet izsit cauri tērauda bruņām.',
   'Out of rounds': 'Lodes beigušās',
   'Reloading…': 'Pārlādē…',
   '{} / {} · reloading': '{} / {} · pārlādē',

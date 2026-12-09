@@ -1483,7 +1483,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const ammoDef = world.ammoFor(me);
     const wIt = world.weaponItem(me);
     const gun = world.gunOf(me);
-    if (gun) hud.setWeapon(ITEMS[gun.w.def].name, null, '', `${gun.w.mag ?? 0} / ${world.count(me, gun.ammo)}${(me.reloadT ?? -1) >= 0 ? ' · reloading' : ''}`);
+    if (gun) { // v1.235.0: round type in the magazine + the other type you carry (R on a full magazine switches)
+      const other = (gun.g.ammos ?? []).filter((a) => a !== gun.ammo).map((a) => world.count(me, a) ? ` · ${ITEMS[a].short} ${world.count(me, a)}` : '').join('');
+      hud.setWeapon(ITEMS[gun.w.def].name, null, '', `${ITEMS[gun.ammo].short} ${gun.w.mag ?? 0} / ${world.count(me, gun.ammo)}${other}${(me.reloadT ?? -1) >= 0 ? ' · reloading' : ''}`);
+    }
     else hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     document.getElementById('cross')?.classList.toggle('ads', !!gun && renderer!.aimAmount > .5); // v1.232.1: no crosshair over the red dot / iron sights
     hud.setHp(me.hp);

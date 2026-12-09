@@ -531,10 +531,10 @@ export function buildRaidMap(): MapData {
   const testGuns: { pos: V3; def: string; rarity: Rarity }[] = [];
   for (const [x, z] of [[-24, 71], [14, 58.6], [52, 58.6]] as [number, number][]) {
     testGuns.push({ pos: v3(x + 1.5, 0, z + 2.6), def: 'akr47', rarity: 'rare' });
-    materials.push({ pos: v3(x + 2.5, 0, z + 2.6), def: 'rounds_hp', qty: 90 });
+    materials.push({ pos: v3(x + 2.5, 0, z + 2.6), def: 'rounds_hp', qty: 30 }); // v1.235.0: test rifles keep one spare magazine
   }
   testGuns.push({ pos: v3(2, 0, 49.6), def: 'akr47', rarity: 'legendary' });
-  for (const x of [1.2, 2.8]) materials.push({ pos: v3(x, 0, 50.7), def: 'rounds_hp', qty: 90 });
+  materials.push({ pos: v3(1.2, 0, 50.7), def: 'rounds_hp', qty: 30 }); materials.push({ pos: v3(2.8, 0, 50.7), def: 'rounds_ap', qty: 15 });
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
