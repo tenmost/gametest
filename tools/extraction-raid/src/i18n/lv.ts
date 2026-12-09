@@ -1256,4 +1256,16 @@ export const LV: Dict = {
   'Learn every corner and roof of the district.': 'Iepazīsti katru rajona stūri un jumtu.',
   'YOU DIED': 'TU NOMIRI', 'Waking up on your sleeping mat in': 'Pamodīsies uz savas guļvietas pēc', 'Your things are lying where you fell for 10 minutes.': 'Tavas mantas 10 minūtes paliek tur, kur nokriti.',
   'You woke up on your sleeping mat': 'Tu pamodies uz savas guļvietas',
+  // v1.222.0 main menu
+  'PLAY': 'SPĒLĒT', 'SETTINGS': 'IESTATĪJUMI', 'ABOUT': 'PAR SPĒLI', 'CONTINUE GAME': 'TURPINĀT SPĒLI', 'NEW GAME': 'JAUNA SPĒLE', 'JOIN FRIEND': 'PIEVIENOTIES DRAUGAM', 'BACK': 'ATPAKAĻ',
+  'SOLO': 'VIENS', 'CO-OP': 'KOPĀ', 'Just you': 'Tikai tu', 'Play with up to 3 friends — you host the world': 'Spēlē ar līdz 3 draugiem — pasaule ir tava',
+  'LOOT · BUILD · SURVIVE': 'VĀC · BŪVĒ · IZDZĪVO', 'Menu': 'Izvēlne', 'Main menu': 'Galvenā izvēlne',
+  'Your base · 1 piece · saved {}': (t) => `Tava bāze · 1 daļa · saglabāta ${t}`,
+  'Your base · {} pieces · saved {}': (n, t) => `Tava bāze · ${n} daļas · saglabāta ${t}`,
+  '{} days ago': (n) => `pirms ${n} dienām`,
+  'Starting a new game removes your saved base. Your gear, tools and tasks stay.': 'Jauna spēle izdzēš tavu saglabāto bāzi. Ekipējums, rīki un uzdevumi paliek.',
+  '⚠ Press again to start a new world. Your saved base will be gone for good.': '⚠ Spied vēlreiz, lai sāktu jaunu pasauli. Tava saglabātā bāze pazudīs uz visiem laikiem.',
+  'New world for your party: invite friends, then press START RAID.': 'Jauna pasaule tavai komandai: uzaicini draugus, tad spied SĀKT REIDU.',
+  'You are already in a party. Leave it first to join another.': 'Tu jau esi komandā. Vispirms izej no tās, lai pievienotos citai.',
+  'Type your friend\'s party code (or open their invite link) to join their world.': 'Ieraksti drauga komandas kodu (vai atver viņa ielūguma saiti), lai pievienotos viņa pasaulei.',
 };

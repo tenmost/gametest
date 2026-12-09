@@ -59,6 +59,7 @@ import * as Inv from './sim/inventory';
 import type { Inventory } from './sim/inventory';
 import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscreen } from './ui/fullscreen';
 import { StartScreen, loadImage } from './ui/StartScreen';
+import { MainMenu } from './ui/MainMenu';
 import { pausePreview, previewReady } from './render/Preview';
 import { BuildBar } from './ui/BuildBar';
 import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost, costOf, isFurn, FURN, SALVAGE } from './sim/building';
@@ -536,6 +537,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const enterRaid = async (mode: Mode = {}) => {
     if (phase !== 'lobby') return false;
     if (!stopBgHost(!mode.host && !mode.guest)) return false;
+    (window as any).__menu?.hide();
     const my = ++gen;
     phase = 'loading'; km.enabled = false; touch.enabled = false;
     let r: { ok: boolean; error?: string; kit?: Inventory; freeMelee?: boolean };
@@ -949,8 +951,46 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     } catch { wake = null; }
   }, 2000);
   start.style.display = 'none';
+  // ---- v1.222.0 MAIN MENU (Dainis's picture): PLAY → Continue Game / New Game (Solo · Co-op) / Join Friend / Back ----
+  const worldPieces = () => (profiles.get().base?.wire?.length ?? 0);
+  const menu = new MainMenu({
+    hasWorld: () => worldPieces() > 0,
+    worldInfo: () => {
+      const b = profiles.get().base, mins = b ? Math.max(0, Math.round((Date.now() - b.at) / 60000)) : 0;
+      const ago = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 2880 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
+      return worldPieces() === 1 ? `Your base · 1 piece · saved ${ago}` : `Your base · ${worldPieces()} pieces · saved ${ago}`;
+    },
+    continueGame: () => {
+      if (party.inParty && !party.isLeader) { lobby.show(); lobby.toast(`${party.leaderName()} starts the raid for the party`, 3500); return; }
+      if (party.inParty) { lobby.show(); startPartyRaid(); return; }
+      lobby.onEnterRaid();
+    },
+    newGame: (mode) => {
+      profiles.saveBase(null); // a brand-new world: the old base is gone
+      if (mode === 'solo') {
+        if (party.inParty) { party.leave(); if (room.connected) room.leave(); }
+        try { localStorage.setItem('ext_mode', 'solo'); } catch { /* ignore */ }
+        lobby.onEnterRaid(); return;
+      }
+      try { localStorage.setItem('ext_mode', 'online'); } catch { /* ignore */ }
+      lobby.show('New world for your party: invite friends, then press START RAID.');
+      if (!party.connected) party.connect();
+      partyUi.show();
+    },
+    joinFriend: () => {
+      try { localStorage.setItem('ext_mode', 'online'); } catch { /* ignore */ }
+      lobby.show(party.inParty ? 'You are already in a party. Leave it first to join another.' : 'Type your friend\'s party code (or open their invite link) to join their world.');
+      if (!party.connected) party.connect();
+      partyUi.show();
+      setTimeout(() => (document.getElementById('ppCode') as HTMLInputElement | null)?.focus(), 60);
+    },
+    settings: () => { lobby.open('settings'); lobby.show(); },
+  });
+  lobby.onMenu = () => { if (phase === 'lobby') menu.show(); };
+  (window as any).__menu = menu;
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your tools and supplies are safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
+  if (!profiles.resume) menu.show(); // the game opens on the main menu (the camp lobby stays underneath)
 
   // Newer version online? Reload from the lobby (at start and every 3 minutes while the lobby is open).
   const upd = () => checkUpdate(() => phase === 'lobby' && !bgHost && lobby.visible);

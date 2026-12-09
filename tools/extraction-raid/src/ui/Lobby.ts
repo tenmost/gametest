@@ -98,6 +98,8 @@ export class Lobby {
   onCancelOnline: () => void = () => {};
   /** v1.200.0: party buttons in the start box (👥 Party, Leave party). */
   onParty: (act: string) => void = () => {};
+  /** v1.222.0: ☰ back to the main menu */
+  onMenu: () => void = () => {};
   /** The FIND MATCH ONLINE + ENTER RAID buttons at the bottom of the menu (state comes from the matchmaker). */
   mmHtml: () => string = () => '<button class="lb-go start" data-act="enter">▶ Start raid</button>';
   /** Update only the match buttons (the rest of the lobby, e.g. a drag in the stash, is left alone). */
@@ -181,7 +183,7 @@ export class Lobby {
           <div class="lb-prof"><i class="lb-shield">${SHIELD}</i><div class="lb-pinfo"><b${guest ? '' : ' data-noi18n'}>${this.ownerName()}</b><span class="lb-lvl">${guest ? 'Not logged in' : `Level ${L.level}`}</span>
             ${guest ? '' : `<div class="lb-xp"><i style="width:${L.max ? 100 : Math.round((L.into / L.need) * 100)}%"></i></div><small>${L.max ? 'Max level' : `${L.into} / ${L.need} XP to level ${L.level + 1}`}</small>`}</div></div>
           <img class="lb-logo" src="logo-s.webp?v=3" alt="Fallscar">
-          <div class="lb-tr">${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
+          <div class="lb-tr"><button class="lb-ico lb-menu" data-act="menu" title="Main menu">☰<b>Menu</b></button>${this.saveBadge()}<button class="lb-ico lb-pad" data-act="hud" title="Change the touch button layout">${PAD_ICON}<b>Buttons</b></button>${fsUseful() ? `<button class="lb-ico lb-fs" data-act="fs" title="Full screen">${FS_ICON(isFullscreen())}</button>` : ''}<button class="lb-ico" data-act="account" title="Your joyjoy.gg account">${NAV_ICON.account}</button><button class="lb-ico" data-sec="settings" title="Settings">${NAV_ICON.settings}</button></div>
         </header>
         <div class="lb-body">
           <nav class="lb-nav">${nav('play', 'Camp')}${nav('tasks', 'Tasks')}${nav('stats', 'Statistics')}${nav('settings', 'Settings')}<div class="lb-mm">${this.mmHtml()}</div></nav>
@@ -610,6 +612,7 @@ export class Lobby {
     if (act === 'party' || act === 'party-leave' || act === 'party-raid') { this.onParty(act); return; }
     if (act === 'login' || act === 'account') { openAccountPage('login'); return; }
     if (act === 'hud') { this.onCustomizeHud(); return; }
+    if (act === 'menu') { this.onMenu(); return; }
     if (act === 'fs') { toggleFullscreen((m) => this.toast(m, 7000)); return; }
     if (act === 'intro') { this.onIntro(); return; }
     if (act.startsWith('fr-')) { this.friendAct(act, t); return; }

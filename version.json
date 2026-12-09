@@ -1,6 +1,20 @@
 {
-  "current": "1.221.2",
+  "current": "1.222.0",
   "releases": [
+    {
+      "v": "1.222.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "New main menu",
+      "new": [
+        "Fallscar now opens on a main menu: Play, Settings, About and a language switch with flags.",
+        "Play shows Continue Game (only when you have a saved world), New Game (Solo or Co-op), Join Friend and Back.",
+        "New Game starts a fresh world (it asks twice before your saved base is removed). Co-op makes you the host: invite friends and press Start raid.",
+        "Join Friend opens the party window so you can type your friend's code and play in their world.",
+        "The camp has a ☰ Menu button to go back to the main menu."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.221.2",
       "game": "extraction-raid",
