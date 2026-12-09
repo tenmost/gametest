@@ -1,6 +1,14 @@
 {
-  "current": "1.239.3",
+  "current": "1.239.4",
   "releases": [
+    {
+      "v": "1.239.4",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: long jumps",
+      "new": ["When you jump while running, your gardener flies much further forward."],
+      "fixed": []
+    },
     {
       "v": "1.239.3",
       "game": "cherry-chase",
