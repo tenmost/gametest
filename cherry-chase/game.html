@@ -109,19 +109,25 @@
   /* touch controls */
   #touch{position:absolute;inset:0;display:none;pointer-events:none}
   #touch.on{display:block}
-  #joy{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.45);display:none}
+  #joy{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.5);opacity:.75}
+  #joy.on{opacity:1;background:rgba(255,255,255,.22)}
   #joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.75)}
   .tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,30,20,.5);border:3px solid rgba(255,255,255,.7);color:#fff;
     display:flex;align-items:center;justify-content:center;flex-direction:column;font:900 11px/1 Inter,sans-serif;touch-action:none}
   .tb span{font-size:26px;line-height:1;margin-bottom:2px} .tb.dn{background:rgba(255,255,255,.45)} .tb.cd{opacity:.45}
-  #tAtk{right:3%;bottom:6%;width:96px;height:96px;background:rgba(216,31,60,.6)} #tAtk span{font-size:38px}
-  #tA2{right:calc(3% + 104px);bottom:5%;width:66px;height:66px}
-  #tA3{right:calc(3% + 14px);bottom:calc(6% + 104px);width:66px;height:66px}
-  #tA4{right:calc(3% + 92px);bottom:calc(6% + 84px);width:62px;height:62px}
+  /* joystick on the RIGHT (default): buttons on the left · #touch.L = joystick on the left, buttons on the right */
+  #tAtk{left:3%;bottom:6%;width:96px;height:96px;background:rgba(216,31,60,.6)} #tAtk span{font-size:38px}
+  #tA2{left:calc(3% + 104px);bottom:5%;width:66px;height:66px}
+  #tA3{left:calc(3% + 14px);bottom:calc(6% + 104px);width:66px;height:66px}
+  #tA4{left:calc(3% + 92px);bottom:calc(6% + 84px);width:62px;height:62px}
+  #touch.L #tAtk,#touch.L #tA2,#touch.L #tA3,#touch.L #tA4{left:auto}
+  #touch.L #tAtk{right:3%} #touch.L #tA2{right:calc(3% + 104px)} #touch.L #tA3{right:calc(3% + 14px)} #touch.L #tA4{right:calc(3% + 92px)}
+  .diff #joySw{display:none;margin-left:10px}
+  @media (pointer:coarse){ .diff #joySw{display:inline-block} #hint{bottom:auto;top:64px;font-size:12.5px;max-width:min(560px,60%)} }
   @media (pointer:coarse){ #mini{width:118px;height:118px} #topBtns{right:136px} #abil{display:none} #cross{display:none} #stat{font-size:12px} #top{font-size:22px;padding:5px 11px} }
   @media (max-height:430px){ #mini{width:96px;height:96px} #topBtns{right:114px} #smell{top:52px} }
   /* upright phones: the score bar takes the middle, so the buttons go under the map and the tip sits left of the big buttons */
-  @media (max-width:560px){ #topBtns{top:136px;right:10px} #top{font-size:19px;gap:6px;padding:5px 9px;left:10px;transform:none} #stat{top:58px;max-width:55%} #smell{top:106px} #feed{top:150px} #hint{left:10px;transform:none;max-width:calc(100% - 140px);bottom:14px;font-size:12px} }
+  @media (max-width:560px){ #topBtns{top:136px;right:10px} #top{font-size:19px;gap:6px;padding:5px 9px;left:10px;transform:none} #stat{top:58px;max-width:55%} #smell{top:106px} #feed{top:150px} #hint{left:10px;right:10px;transform:none;max-width:none;top:auto;bottom:calc(30% + 76px);font-size:12px} }
 </style>
 </head>
 <body>
@@ -163,7 +169,7 @@
       <button class="side h" id="pickH"><div class="ic">🧑‍🌾</div><h3>HUMANS</h3><ul><li>2 gardeners, 3 hearts each</li><li>Spot the cherries by sight</li><li>Swat bees, spray them, shake trees</li><li>Bring them to the picnic basket</li></ul><span class="go">▶ PLAY AS HUMAN</span></button>
       <button class="side b" id="pickB"><div class="ic">🐝</div><h3>BEES</h3><ul><li>4 bees — fly anywhere, fast</li><li>Smell the cherries (hot / cold)</li><li>Dash-sting the humans</li><li>One swat = out. Bring them to the hive</li></ul><span class="go">▶ PLAY AS BEE</span></button>
     </div>
-    <div class="diff">COMPUTER: <button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button></div>
+    <div class="diff">COMPUTER: <button data-d="0">EASY</button><button data-d="1">NORMAL</button><button data-d="2">HARD</button><button id="joySw" title="Which thumb holds the joystick"></button></div>
     <div class="note" id="ctrlNote"></div>
   </div>
   <div class="ov" id="pause">
@@ -685,7 +691,7 @@ function newRound() {
 function startMatch(side) {
   G.side = side; SAVE.side = side; store(); G.score = { H: 0, B: 0 }; G.round = 0; G.last = [];
   setupTeams(side); newRound();
-  showOv(null); $('hud').classList.add('on'); $('touch').classList.toggle('on', TOUCH); setTouchButtons();
+  showOv(null); $('hud').classList.add('on'); $('touch').classList.toggle('on', TOUCH); setTouchButtons(); joyHome();
   camS.yaw = player.team === 'H' ? 0 : player.yaw; camS.pitch = .28;
   G.phase = 'count'; G.paused = false; updScore();
 }
@@ -972,7 +978,7 @@ function botBee(e, dt) {
 /* ---------------- input ---------------- */
 const KEYS = {};
 const IN = { atk: false, alt: false, look: false, up: false, down: false, jx: 0, jz: 0 };
-const camS = { yaw: 0, pitch: .28, dist: 5.2 };
+const camS = { yaw: 0, pitch: .28, dist: 5.2, held: 0 };
 addEventListener('keydown', e => {
   if (e.repeat) { if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); return; }
   KEYS[e.code] = true; ac();
@@ -992,26 +998,51 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => { if (document.pointerLockElement !== cv) return; camS.yaw -= e.movementX * .0026; camS.pitch = clamp(camS.pitch + e.movementY * .0022, -.75, 1.1); });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && (G.phase === 'play' || G.phase === 'count') && !G.paused && !TOUCH && lockOnce) togglePause(true); if (document.pointerLockElement) lockOnce = true; });
 let lockOnce = false;
-// touch: joystick on the left half, drag anywhere else to look
-const joy = $('joy'), knob = joy.firstElementChild; let joyId = null, joyO = null, lookId = null, lookP = null;
+// touch (v1.228.0, Dainis: one thumb must steer): an always-visible joystick (right side by default, SAVE.joyL = left);
+// pushing it moves you that way and the camera turns behind you by itself; dragging on the other side still looks around
+const joy = $('joy'), knob = joy.firstElementChild; let joyId = null, joyO = null, lookId = null, lookP = null, joyBase = null, joyAng = 0;
+const joyLeft = () => !!SAVE.joyL;
+function joyHome() { const r = app.getBoundingClientRect(), x = r.width * (joyLeft() ? .17 : .83), y = r.height * .7;
+  joyO = { x, y }; joy.style.left = x + 'px'; joy.style.top = y + 'px'; knob.style.transform = ''; joy.classList.remove('on');
+  $('touch').classList.toggle('L', joyLeft()); }
+function joySwPaint() { $('joySw').textContent = '🕹️ ' + (joyLeft() ? 'LEFT' : 'RIGHT') + ' THUMB ⇄'; }
+$('joySw').addEventListener('click', e => { e.stopPropagation(); SAVE.joyL = !SAVE.joyL; store(); joySwPaint(); joyHome(); setCtrlNote(); });
+addEventListener('resize', () => { if (joyId === null) joyHome(); });
 app.addEventListener('touchstart', e => {
   ac(); if (!$('touch').classList.contains('on')) return;
   for (const t of e.changedTouches) {
     if (t.target.closest('.tb') || t.target.closest('.ib')) continue;
     const r = app.getBoundingClientRect(), x = t.clientX - r.left, y = t.clientY - r.top;
-    if (x < r.width * .42 && joyId === null && y > r.height * .3) { joyId = t.identifier; joyO = { x, y }; joy.style.left = x + 'px'; joy.style.top = y + 'px'; joy.style.display = 'block'; knob.style.transform = ''; }
+    const onJoySide = joyLeft() ? x < r.width * .45 : x > r.width * .55;
+    if (onJoySide && joyId === null && y > r.height * .3) { joyId = t.identifier;
+      // touching near the ring uses it where it is; touching elsewhere on that side moves the ring under the thumb
+      if (hyp(x - joyO.x, y - joyO.y) > 70) { joyO = { x, y }; joy.style.left = x + 'px'; joy.style.top = y + 'px'; }
+      joy.classList.add('on'); knob.style.transform = ''; joyBase = null; }
     else if (lookId === null) { lookId = t.identifier; lookP = { x: t.clientX, y: t.clientY }; }
   }
 }, { passive: true });
 app.addEventListener('touchmove', e => {
   for (const t of e.changedTouches) {
     if (t.identifier === joyId) { const r = app.getBoundingClientRect(); let dx = t.clientX - r.left - joyO.x, dy = t.clientY - r.top - joyO.y; const d = hyp(dx, dy), m = 55; if (d > m) { dx *= m / d; dy *= m / d; }
-      IN.jx = dx / m; IN.jz = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
-    else if (t.identifier === lookId) { camS.yaw -= (t.clientX - lookP.x) * .0062; camS.pitch = clamp(camS.pitch + (t.clientY - lookP.y) * .005, -.75, 1.1); lookP = { x: t.clientX, y: t.clientY }; }
+      const k = d < 8 ? 0 : 1; IN.jx = k * dx / m; IN.jz = k * dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`;
+      // the direction is fixed to the view when you start pushing (so you run in a straight line while the camera swings round);
+      // a new push (back to the middle, or turning the stick a lot) takes the new view
+      const ang = Math.atan2(dx, -dy);
+      if (!k) joyBase = null; else if (joyBase === null || Math.abs(Math.atan2(Math.sin(ang - joyAng), Math.cos(ang - joyAng))) > .9) { joyBase = camS.yaw; joyAng = ang; } }
+    else if (t.identifier === lookId) { camS.yaw -= (t.clientX - lookP.x) * .0062; camS.pitch = clamp(camS.pitch + (t.clientY - lookP.y) * .005, -.75, 1.1); if (joyBase !== null) joyBase -= (t.clientX - lookP.x) * .0062; lookP = { x: t.clientX, y: t.clientY }; camS.held = 1.2; }
   }
   if (G.phase !== 'menu' && e.cancelable) e.preventDefault();
 }, { passive: false });
-const touchEnd = e => { for (const t of e.changedTouches) { if (t.identifier === joyId) { joyId = null; IN.jx = IN.jz = 0; joy.style.display = 'none'; } if (t.identifier === lookId) lookId = null; } };
+const touchEnd = e => { for (const t of e.changedTouches) { if (t.identifier === joyId) { joyId = null; IN.jx = IN.jz = 0; joyBase = null; joyHome(); } if (t.identifier === lookId) lookId = null; } };
+// camera follows the joystick: turns toward where you run (not when running backwards, not right after you looked around by hand)
+function joyCam(dt) {
+  if (camS.held > 0) camS.held -= dt;
+  if (!TOUCH || joyId === null || lookId !== null || camS.held > 0) return;
+  const s = IN.jx, f = -IN.jz, mag = Math.min(1, hyp(s, f)); if (mag < .2) return;
+  const a = Math.atan2(s, f); if (Math.abs(a) > 2.5 || joyBase === null) return;
+  const want = joyBase - a, d = Math.atan2(Math.sin(want - camS.yaw), Math.cos(want - camS.yaw));
+  camS.yaw += d * Math.min(1, dt * 2.4 * mag);
+}
 app.addEventListener('touchend', touchEnd); app.addEventListener('touchcancel', touchEnd);
 function holdBtn(id, key) { const b = $(id);
   const on = e => { e.preventDefault(); ac(); IN[key] = true; b.classList.add('dn'); }, off = e => { e.preventDefault(); IN[key] = false; b.classList.remove('dn'); };
@@ -1035,8 +1066,9 @@ function readInput() {
     spray: h && !!(KEYS.KeyE || KEYS.KeyQ || mouseAlt || IN.alt), look: h && !!(KEYS.KeyR || IN.look) };
 }
 function playerControl(e, dt) {
-  const I = readInput(), y = camS.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y);
-  let dx = fx * I.f + rx * I.s, dz = fz * I.f + rz * I.s; const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
+  joyCam(dt); const I = readInput(), y = camS.yaw, fx = -Math.sin(y), fz = -Math.cos(y);
+  const my = (TOUCH && joyBase !== null) ? joyBase : y, mfx = -Math.sin(my), mfz = -Math.cos(my), rx = Math.cos(my), rz = -Math.sin(my);
+  let dx = mfx * I.f + rx * I.s, dz = mfz * I.f + rz * I.s; const l = hyp(dx, dz); if (l > 1) { dx /= l; dz /= l; }
   if (e.team === 'H') {
     e.yaw = y; moveHuman(e, dx, dz, I.jump, dt);
     if (I.atk && e.atkCd <= 0 && !(e.stun > 0)) doSwing(e);
@@ -1282,10 +1314,11 @@ $('bSwitch').onclick = () => { startMatch(G.side === 'H' ? 'B' : 'H'); if (!TOUC
 $('bPause').onclick = () => togglePause();
 const sndBtn = $('bSnd'); const paintSnd = () => sndBtn.textContent = SAVE.snd ? '🔊' : '🔇'; paintSnd();
 sndBtn.onclick = () => { SAVE.snd = SAVE.snd ? 0 : 1; store(); paintSnd(); if (!SAVE.snd) buzzSet(false); };
-document.querySelectorAll('.diff button').forEach(b => { b.classList.toggle('on', +b.dataset.d === SAVE.diff); b.onclick = () => { SAVE.diff = +b.dataset.d; store(); document.querySelectorAll('.diff button').forEach(x => x.classList.toggle('on', x === b)); }; });
-const CTRL = TOUCH ? 'Left thumb: move · drag on the right: look around · big button: swat / sting. Bees: ⬆ / ⬇ to fly up and down.'
+document.querySelectorAll('.diff button[data-d]').forEach(b => { b.classList.toggle('on', +b.dataset.d === SAVE.diff); b.onclick = () => { SAVE.diff = +b.dataset.d; store(); document.querySelectorAll('.diff button[data-d]').forEach(x => x.classList.toggle('on', x === b)); }; });
+function setCtrlNote() { const CTRL = TOUCH ? (joyLeft() ? 'Left' : 'Right') + ' thumb: joystick — push where you want to go, the camera follows · other thumb: big button = swat / sting. Drag the screen to look around. Bees: ⬆ / ⬇ fly up and down.'
   : 'WASD move · mouse look · click = swat / sting. Humans: Space jump, right-click or E spray, R look. Bees: Space up, Shift down. Esc = pause.';
-$('ctrlNote').textContent = CTRL; $('ctrlNote2').textContent = CTRL;
+  $('ctrlNote').textContent = CTRL; $('ctrlNote2').textContent = CTRL; }
+setCtrlNote(); joySwPaint(); joyHome();
 document.addEventListener('visibilitychange', () => { if (document.hidden && (G.phase === 'play' || G.phase === 'count') && !G.paused) togglePause(true); });
 
 /* ---------------- main loop ---------------- */
