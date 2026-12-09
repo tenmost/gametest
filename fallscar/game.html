@@ -215,7 +215,7 @@
   body.in-lobby #bossbar { display: none !important; }
 
   /* ---------- Results screen (matches mockup) ---------- */
-  #results { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(5,7,9,.78); overflow: auto;
+  #results { position: fixed; inset: 0; z-index: 62; display: none; align-items: center; justify-content: center; background: rgba(5,7,9,.78); overflow: auto;
     padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
   #results.show { display: flex; }
   .rs-card { width: min(600px, 100%); max-height: 100%; overflow: auto; background: #1d2421; border: 1px solid #34403a; border-radius: 14px; padding: 18px 20px 16px; text-align: center; }
@@ -895,18 +895,18 @@
 <div id="start">
   <h1>Paused</h1>
   <div>Supermarket district · scavenge, build, survive</div>
-  <div class="keys" style="margin-top:8px;max-width:640px">No exits and no time limit. Go back to camp whenever you are out of a fight and you keep everything you carry. Die without a sleeping mat and you lose it. Clear a hidden dungeon and you come back out at its entrance.</div>
+  <div class="keys" style="margin-top:8px;max-width:640px">No exits and no time limit. Save &amp; exit whenever you are out of a fight: next time Continue Game puts you back on this spot with everything you carry. Die without a sleeping mat and you lose it. Clear a hidden dungeon and you come back out at its entrance.</div>
   <div class="go"><span class="desk">Click to resume</span><span class="mob">Tap to resume</span></div>
-  <button id="campRaid">⛺ Back to camp (keep your gear)</button>
+  <button id="campRaid">💾 Save &amp; exit</button>
   <div id="campWhy"></div>
-  <button id="leaveRaid">Give up (lose carried gear)</button>
+  <button id="leaveRaid">Give up (you lose what you carry and start fresh)</button>
   <div class="keys desk">WASD move · Mouse look · Left mouse attack / shoot · Right mouse aim · E interact · TAB inventory · R reload · Space jump · Shift sprint · Ctrl or C crouch · 1–3 weapons · 4–7 consumables · Esc pause · B build hammer<br>No weapon? Punch! Smash open <b>yellow</b> crates and barrels (2 hits) and <b>red</b> ones (3 hits) for materials and supplies. Weapons and armour come from bosses and hidden dungeons.</div>
   <div class="keys mob">Left: joystick (push past the ring to sprint, release there to keep sprinting) · Right: swipe to look · ATTACK / tap FIRE (drag it to aim) · AIM zooms · tap hotbar slots for weapons and consumables · loot button appears near items · bag icon opens the inventory. Gather materials, build a base, and find hidden dungeons for weapons and armour.</div>
 </div>
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.222.1"></script>
+<script src="game.js?v=1.223.0"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.

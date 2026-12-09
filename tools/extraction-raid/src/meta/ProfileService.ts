@@ -5,6 +5,7 @@ import { rollItem } from '../sim/itemGen';
 import { type LobbyAction, type Profile, type RaidReport, addInstanceToStash, autoClaim, claimTask, lobbyAction, newProfile, openCrate, settleRaid, startRaid, stripCurrency, takeSupply } from './economy';
 import { ITEMS, type ItemStack, newStack } from '../sim/items';
 import { isBox } from './boxes';
+import { isCrate, rollCrate } from './crates';
 import { applyLive, newTaskState } from './tasks';
 
 export interface ProfileService {
@@ -141,6 +142,18 @@ export class LocalProfileService implements ProfileService {
   /** v1.221.2: remember the base you built (saved often during a raid, and at its end). */
   saveBase(b: { wire: unknown[]; meter: number } | null) {
     this.persist({ ...this.p, base: b ? { ...b, at: Date.now() } : undefined });
+  }
+  /** v1.223.0: no camp any more — task rewards waiting in your supplies are handed out in the world (crates opened). */
+  claimSupplies(): ItemStack[] {
+    const out: ItemStack[] = [];
+    for (const st of this.p.stash) {
+      if (!st) continue;
+      if (isCrate(st.def)) { for (let i = 0; i < st.qty; i++) out.push(...rollCrate(st.def)); }
+      else if (isBox(st.def)) out.push(...((st.box ?? []).filter(Boolean) as ItemStack[]));
+      else out.push({ ...st });
+    }
+    if (out.length || this.p.stash.some(Boolean)) this.persist({ ...this.p, stash: this.p.stash.map(() => null) }, true);
+    return out;
   }
   addUnlock(key: string) {
     if (this.p.unlocks?.includes(key)) return false;

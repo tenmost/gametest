@@ -1,6 +1,23 @@
 {
-  "current": "1.222.1",
+  "current": "1.223.0",
   "releases": [
+    {
+      "v": "1.223.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Saved worlds",
+      "new": [
+        "Saved worlds: log in and you can keep 2 named worlds. Continue Game lists them, and PLAY puts you back exactly where you stood, with everything you carried and your whole base.",
+        "Esc → Save & exit saves your world and goes back to the main menu. The game also saves by itself every 20 seconds.",
+        "Co-op worlds: play a world with friends and it shows up in their Continue list too. Whoever opens it hosts it, and everyone gets the newest save — a bigger base, your friend's spot and gear.",
+        "A world nobody plays for 7 days is deleted.",
+        "Task rewards now wait on the ground next to you when you start."
+      ],
+      "fixed": [
+        "The old camp screen is gone: Join Friend, dying and saving all go to the main menu.",
+        "Raiders now always find a way to your base, even when it is walled in."
+      ]
+    },
     {
       "v": "1.222.1",
       "game": "extraction-raid",

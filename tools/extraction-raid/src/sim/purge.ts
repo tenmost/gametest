@@ -29,6 +29,18 @@ export class PurgeSystem {
   private prog = new Map<number, [number, number]>();
   constructor(private w: World) {}
 
+  /** v1.223.0 (Dainis: "the timer hits 0 and resets, nobody comes"): raiders must stand somewhere that is joined to the
+   *  open map. Before, the spot had to reach the base CENTRE — a base closed in by walls has no way in, so every spot
+   *  failed and the meter fell back to 85 for ever. Now the reference is a point on the main road. */
+  private hubPt: V3 | null = null;
+  private hub(b: V3): V3 {
+    if (!this.hubPt) {
+      const nav = this.w.ai.nav, road = this.w.map.roads?.[0]?.pts ?? [];
+      for (const q of road) { const at = nav.nearestWalkable(q[0], q[1], 6); if (at) { this.hubPt = at; break; } }
+    }
+    return this.hubPt ?? this.w.ai.nav.nearestWalkable(b.x, b.z, 8) ?? b;
+  }
+
   /** Base centre (average of the foundations) or null when nothing is built. */
   base(): V3 | null {
     let n = 0, x = 0, z = 0;
@@ -81,7 +93,7 @@ export class PurgeSystem {
   /** A free walkable spot on a ring round the base, connected to it and away from every player. */
   private spot(b: V3, r0: number, r1: number, clear: number, seed: number): V3 | null {
     const nav = this.w.ai.nav, alive = [...this.w.players.values()].filter((p) => p.status === 'alive');
-    const hw = this.w.map.size.w / 2 - 3, hd = this.w.map.size.d / 2 - 3, goal = nav.nearestWalkable(b.x, b.z, 8) ?? b;
+    const hw = this.w.map.size.w / 2 - 3, hd = this.w.map.size.d / 2 - 3, goal = this.hub(b);
     for (let t = 0; t < 40; t++) {
       const a = seed * 1.7 + t * 2.39996, r = r0 + ((t * 7 + seed) % 10) / 10 * (r1 - r0);
       const at = v3(b.x + Math.cos(a) * r, 0, b.z + Math.sin(a) * r);
@@ -105,20 +117,38 @@ export class PurgeSystem {
     const alive = [...this.w.players.values()].filter((p) => p.status === 'alive');
     const nav = this.w.ai.nav;
     let made = 0;
-    for (let k = 0; k < kinds.length; k++) {
-      for (let tries = 0; tries < 40; tries++) {
-        const a = (k / kinds.length) * Math.PI * 2 + (tries * 2.39996), rr = P.ringMin + ((tries * 7 + k * 3) % 10) / 10 * (P.ringMax - P.ringMin);
-        const at = v3(b.x + Math.cos(a) * rr, 0, b.z + Math.sin(a) * rr);
-        const hw = this.w.map.size.w / 2 - 3, hd = this.w.map.size.d / 2 - 3;
-        if (Math.abs(at.x) > hw || Math.abs(at.z) > hd) continue;
-        if (!nav.walkableAt(at.x, at.z) || !nav.connected(at, nav.nearestWalkable(b.x, b.z, 8) ?? b)) continue;
-        if (alive.some((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < P.clearOfPlayers)) continue;
-        const e = this.w.ai.spawnRaider(kinds[k], at);
-        this.raiders.add(e.id); made++;
-        break;
+    const goal = this.hub(b), hw = this.w.map.size.w / 2 - 3, hd = this.w.map.size.d / 2 - 3;
+    // first the normal ring; if that finds nobody a spot, a wider ring with a smaller gap to the players
+    for (const [r0, r1, clear] of [[P.ringMin, P.ringMax, P.clearOfPlayers], [P.ringMin, P.ringMax + 30, 16]] as const) {
+      for (let k = made; k < kinds.length; k++) {
+        for (let tries = 0; tries < 60; tries++) {
+          const a = (k / kinds.length) * Math.PI * 2 + (tries * 2.39996), rr = r0 + ((tries * 7 + k * 3) % 10) / 10 * (r1 - r0);
+          const at = v3(b.x + Math.cos(a) * rr, 0, b.z + Math.sin(a) * rr);
+          if (Math.abs(at.x) > hw || Math.abs(at.z) > hd) continue;
+          if (!nav.walkableAt(at.x, at.z) || !nav.connected(at, goal)) continue;
+          if (alive.some((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < clear)) continue;
+          const e = this.w.ai.spawnRaider(kinds[k], at);
+          this.raiders.add(e.id); made++;
+          break;
+        }
+      }
+      if (made) break;
+    }
+    // last resort: points along the roads, out of the players' sight, joined to the open map
+    if (!made) {
+      const pts = (this.w.map.roads ?? []).flatMap((r) => r.pts).sort((p1, p2) => Math.hypot(p1[0] - b.x, p1[1] - b.z) - Math.hypot(p2[0] - b.x, p2[1] - b.z));
+      for (const q of pts) {
+        if (made >= kinds.length) break;
+        const at = nav.nearestWalkable(q[0], q[1], 6);
+        if (!at || !nav.connected(at, goal)) continue;
+        if (alive.some((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < 25)) continue;
+        for (let k = made; k < kinds.length && made < kinds.length; k++) {
+          const e = this.w.ai.spawnRaider(kinds[k], v3(at.x + (k % 3) * 1.2, 0, at.z + Math.floor(k / 3) * 1.2));
+          this.raiders.add(e.id); made++;
+        }
       }
     }
-    if (!made) { this.meter = 85; this.waves--; return; } // v1.221.2: nowhere to send them from right now: try again soon, no false alarm
+    if (!made) { console.warn('[purge] no spot for raiders round', b); this.meter = 85; this.waves--; return; } // v1.221.2: nowhere to send them from right now: try again soon, no false alarm
     this.w.pushEvent({ type: 'purge', count: made, x: b.x, z: b.z, wave: this.waves });
   }
 }

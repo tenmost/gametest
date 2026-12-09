@@ -38,6 +38,7 @@ import { prewarmSky } from './render/surroundings/Surroundings';
 import { applyHudLayout, sanitizeLayout } from './ui/hudLayout';
 import { Sound } from './audio/Sound';
 import { AudioDirector } from './audio/AudioDirector';
+import { MemWorlds, Worlds, type WorldData, type WorldMe } from './meta/worlds';
 import { RaidTracker, REWARD_VIEW, areaAt, levelInfo, questSpawns, type WeaponClass } from './meta/tasks';
 import { ECON } from './meta/economy';
 REWARD_VIEW.noStash = ECON.noStash; // v1.220.0
@@ -311,7 +312,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       done(phase === 'lobby' ? 'The raid could not start. Try again.' : '');
     } catch { done('The raid could not start. Try again.'); }
   };
-  const partyUi = new PartyUI(party, () => phase === 'lobby' && lobby.visible);
+  const partyUi = new PartyUI(party, () => phase === 'lobby');
   partyUi.onAccept = () => {};
   partyUi.account = !!acct.account;
   lobby.onParty = (act) => {
@@ -425,6 +426,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     ps.drainEvents();
   };
   const teardown = () => {
+    cur = null; curData = null; // v1.223.0: the next game picks its world again
     document.getElementById('deathPause')?.classList.remove('on'); // (no 'woke up' message after the raid)
     dropParked();
     partyChat.enable(false); room.onChat = null;
@@ -494,7 +496,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (document.pointerLockElement) document.exitPointerLock();
     loading.showDungeon(d.name, d.tagline, d.pic, d.diff, DIFF_COL[d.diff]);
     await frame();
-    saveBase();
+    saveWorld();
     // v1.221.0: the district is parked (not thrown away): you come back out at this entrance when the dungeon is done
     parked = { session: session!, dg: id };
     spect = null; spectBar.show(false);
@@ -551,6 +553,23 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (!r.ok) { phase = 'lobby'; lobby.show(r.error); if (mode.host || mode.guest) room.leave(); return false; }
       if (!profiles.owner) delete r.kit!.quests; // guests play no tasks: no courier items for them
     }
+    // v1.223.0: what you carry comes from your place in the world (when you have one)
+    let guestAt: WorldMe | null = null;
+    if (mode.guest && !mode.resume) {
+      cur = null; curData = null;
+      const wid = mode.guest.wid;
+      if (wid && worlds) {
+        try { const j = await worlds.join(wid); cur = { id: j.id, name: j.name }; guestAt = j.me ?? null; }
+        catch (err) { console.warn('could not join the saved world', err); }
+      }
+    }
+    const entry = mode.guest ? guestAt : curData?.me ?? null;
+    if (entry?.inv && r.kit && !mode.resume) {
+      const k: any = { ...JSON.parse(JSON.stringify(entry.inv)), perma: r.kit.perma, quests: r.kit.quests };
+      if (entry.tools) k.tools = { ...entry.tools };
+      if (mode.guest) k.at = { x: entry.x, y: entry.y, z: entry.z, yaw: entry.yaw, hp: entry.hp };
+      r.kit = k;
+    }
     hotAt = -1;
     results.hide(); mmUi.paint(false);
     loading.show(); lobby.hide();
@@ -565,8 +584,11 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         : new LocalSession(map, r.kit!);
       room.setBusy(!!(mode.host || mode.guest));
       await prepareWorld(step);
-      const hadBase = !mode.guest && !mode.resume && loadBase();
-      if (hadBase) setTimeout(() => hud.message(world.build.bedOf(me.id) ? 'You wake up on your sleeping mat — your base is where you left it' : 'Your base is where you left it', 5), 1200);
+      const hadBase = !mode.guest && !mode.resume && loadWorld();
+      if (mode.guest && guestAt) { me.hp = Math.max(1, Math.min(100, guestAt.hp ?? 100)); }
+      if (hadBase) setTimeout(() => hud.message(cur ? `${cur.name}: everything is where you left it` : 'Your base is where you left it', 5), 1200);
+      if (!mode.resume) handOutSupplies();
+      if (!cur && !mode.guest) setTimeout(() => hud.message(worlds ? 'This world is not saved' : 'Not logged in: this world will not be saved', 5), 6500);
       raidOver = false; pendingResult = null; killer = null; settledEarly = false;
       setParty(mode.host ?? mode.guest ?? null);
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
@@ -623,31 +645,75 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     }
   };
 
-  // ---- v1.221.2 YOUR BASE IS KEPT (Dainis: "I logged in and my base is gone"): the pieces you built on the main map
-  // (with what is in the boxes) + the purge meter are saved in your profile and built again at the next raid you host.
-  let baseSaveT = 0;
-  const ownBase = () => !!session && !(session instanceof GuestSession) && !!world && !world.map.dungeon;
-  const saveBase = () => {
-    if (!ownBase()) return;
-    const me1 = session!.localId;
-    const wire = world.build.wire().map((w: any[]) => { if (w.length > 14 && Array.isArray(w[14])) { w = [...w]; w[14] = (w[14] as number[]).includes(me1) ? [1] : []; } return w; });
-    profiles.saveBase(wire.length ? { wire, meter: Math.round(world.purge.meter * 10) / 10 } : null);
+  // ---- v1.223.0 SAVED WORLDS (Dainis): a world = your base + where every player stands + what they carry, saved on the
+  // server under a name (2 per player, deleted 7 days after the last save). Logged-in players only. Whoever opens a
+  // co-op world hosts it; each player saves its own place + gear, the host also saves the base. Autosave every 20 s,
+  // and Esc → Save & exit.
+  const worlds: Worlds | null = acct.account ? new Worlds(acct.account.client)
+    : /^(localhost|127\.)/.test(location.hostname) && qs.get('mockworlds') === '1' ? new MemWorlds() : null;
+  /** the world being played (null = not saved: a guest, or the server is unreachable) */
+  let cur: { id: string; name: string } | null = null;
+  /** what the server had when the world was opened (applied once the map is built) */
+  let curData: { data: WorldData; me: WorldMe | null } | null = null;
+  let baseSaveT = 0, saving: Promise<void> | null = null, lastSaveErr = '';
+  const myEntry = (): WorldMe | null => {
+    if (!me || me.status !== 'alive' || !world || world.map.dungeon) return null;
+    const inv1: any = JSON.parse(JSON.stringify(me.inv)); delete inv1.quests; delete inv1.perma; delete inv1.at;
+    return { x: r2(me.pos.x), y: r2(me.pos.y), z: r2(me.pos.z), yaw: r2(me.yaw), hp: Math.max(1, Math.round(me.hp)), inv: inv1, ...(me.tools ? { tools: { ...me.tools } } : {}), at: Date.now() };
   };
-  const loadBase = () => {
-    const b = profiles.get().base;
-    if (!b?.wire?.length || !ownBase()) return false;
-    const me1 = session!.localId;
+  function r2(v: number) { return Math.round(v * 100) / 100; }
+  /** Save the world now. `entry` = my place (undefined = take it from the game, null = I have none: start fresh). */
+  const saveWorld = (entry?: WorldMe | null): Promise<void> => {
+    if (!worlds || !cur || !session) return Promise.resolve();
+    const w = cur, e = entry === undefined ? myEntry() : entry;
+    if (entry === undefined && !e && me?.status === 'alive') return Promise.resolve(); // in a dungeon: the main world waits
+    let job: Promise<unknown>;
+    if (session instanceof GuestSession) job = worlds.saveMe(w.id, e);
+    else if (!world.map.dungeon) {
+      const me1 = session.localId;
+      const wire = world.build.wire().map((x: any[]) => { if (x.length > 14 && Array.isArray(x[14])) { x = [...x]; x[14] = (x[14] as number[]).includes(me1) ? [1] : []; } return x; });
+      job = worlds.save(w.id, wire, Math.round(world.purge.meter * 10) / 10, e);
+    } else return Promise.resolve();
+    const p = (saving ?? Promise.resolve()).then(() => job).then(() => { lastSaveErr = ''; }, (err) => { lastSaveErr = err instanceof Error ? err.message : 'Could not save'; console.warn('world save failed', err); });
+    saving = p.finally(() => { if (saving === p) saving = null; }) as Promise<void>;
+    return p;
+  };
+  /** Build the opened world's base and put me where I was (else on my sleeping mat). */
+  const loadWorld = () => {
+    const c = curData; curData = null;
+    if (!c || !session || session instanceof GuestSession) return false;
+    const me1 = session.localId;
     try {
-      world.build.applyWire((b.wire as any[]).map((w: any[]) => { if (w.length > 14 && Array.isArray(w[14])) { w = [...w]; w[14] = (w[14] as number[]).includes(1) ? [me1] : []; } return w; }) as any);
-      world.purge.meter = Math.max(0, Math.min(99, +b.meter || 0));
-      // start the raid on your sleeping mat if you have one
-      const bed = world.build.bedOf(me1);
-      if (bed) { const t = world.build.storageTop(bed); me.pos = { x: t.x, y: t.y + 0.1, z: t.z }; me.prevPos = { ...me.pos }; }
-      return world.build.pieces.size > 0;
-    } catch (err) { console.error('base load failed', err); return false; }
+      if (c.data.wire?.length) world.build.applyWire((c.data.wire as any[]).map((x: any[]) => { if (x.length > 14 && Array.isArray(x[14])) { x = [...x]; x[14] = (x[14] as number[]).includes(1) ? [me1] : []; } return x; }) as any);
+      world.purge.meter = Math.max(0, Math.min(99, +(c.data.meter ?? 0) || 0));
+      placeMe(c.me);
+      return world.build.pieces.size > 0 || !!c.me;
+    } catch (err) { console.error('world load failed', err); return false; }
   };
+  const placeMe = (e: WorldMe | null) => {
+    if (e && Number.isFinite(e.x) && Number.isFinite(e.z)) {
+      me.pos = { x: e.x, y: (e.y ?? 0) + 0.05, z: e.z }; me.prevPos = { ...me.pos }; me.yaw = e.yaw ?? me.yaw; input.yaw = me.yaw;
+      me.hp = Math.max(1, Math.min(100, e.hp ?? 100));
+      return;
+    }
+    const bed = world.build.bedOf(me.id);
+    if (bed) { const t = world.build.storageTop(bed); me.pos = { x: t.x, y: t.y + 0.1, z: t.z }; me.prevPos = { ...me.pos }; }
+  };
+  /** Task rewards (old camp supplies) are put on the ground next to you. */
+  const handOutSupplies = () => {
+    if (!profiles.owner || !world || world.map.dungeon) return;
+    const items = profiles.claimSupplies();
+    for (const it of items) world.dropStackAt(it, me.pos);
+    if (items.length) setTimeout(() => hud.message(`🎁 Your task rewards are on the ground next to you (${items.length})`, 6), 2500);
+  };
+  /** my place at the moment I pressed Save & exit (the status is 'extracted' after that) */
+  let exitEntry: WorldMe | null | undefined;
   const finishRaid = () => {
-    saveBase();
+    // v1.223.0: save the world one last time. Saved & exited = my place + gear stay; died for good / gave up = I start
+    // fresh next time (the base stays).
+    if (me?.status === 'extracted' && !world?.map.dungeon) saveWorld(exitEntry ?? null);
+    else if (me && me.status !== 'extracted' && !world?.map.dungeon) saveWorld(null);
+    exitEntry = undefined;
     // Settle exactly once through the profile service: keeps or loses gear.
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
     const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts, ...(me.tools ? { tools: { ...me.tools } } : {}) });
@@ -719,6 +785,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const endRaid = async (outcome: string) => {
     if (outcome === 'extracted' && world.map.dungeon && parked) { returnToMain(); return; } // v1.221.0
     phase = 'ending';
+    const wName = cur?.name ?? null; // (teardown forgets the world)
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -743,16 +810,18 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const receipt = pendingResult;
     if (outcome === 'extracted') {
       loading.showReturn();
-      loading.set(0.15, 'Saving your loot…');
+      loading.set(0.15, wName ? `Saving ${wName}…` : 'Leaving the world…');
       teardown(); // the raid is gone the moment the return screen covers it
       await wait(500);
       loading.set(0.55, tracker || profiles.owner ? 'Confirming task progress…' : 'Saving your gear…');
-      const [, , dg] = await Promise.all([acct.cloud?.waitIdle(5000), wait(900), runP ? Promise.race([runP, wait(5000).then(() => null)]) : null]);
+      const [, , dg] = await Promise.all([acct.cloud?.waitIdle(5000), wait(900), runP ? Promise.race([runP, wait(5000).then(() => null)]) : null, saving ? Promise.race([saving, wait(8000)]) : null]);
       if (receipt && dg) (receipt as any).dgRun = { ...dg, name: dgName };
       loading.set(1, 'Done');
       await loading.minTime(1800);
-      lobby.open('play'); lobby.show();
       loading.hide();
+      menu.show('main');
+      menu.note(!wName ? (worlds ? 'Left the world (it was not saved).' : 'Left the world. Log in on joyjoy.gg to save worlds.') : lastSaveErr ? `⚠ Saving failed: ${lastSaveErr}` : `💾 ${wName} is saved — Continue Game puts you back on that spot.`, 7000);
+      return; // (no results card: you simply saved)
     } else {
       await wait(1300); // short pause so the moment registers (the frozen raid stays on screen, silent)
       teardown();
@@ -778,12 +847,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   });
   // v1.221.0: no exits any more — back to camp with your gear whenever you are out of a fight
   const campWhy = document.getElementById('campWhy')!;
+  // v1.223.0 (Dainis: "camp doesn't exist — save the game and continue from that spot next time"): Save & exit
   document.getElementById('campRaid')!.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!session || me.status !== 'alive') return;
+    const entry = myEntry();
     const why = session.leaveToCamp();
-    campWhy.textContent = why ? tr(why) : '';
-    if (!why) { start.style.display = 'none'; playing = true; }
+    campWhy.textContent = why ? tr(why.replace("can't leave", "can't save")) : '';
+    if (!why) { exitEntry = entry; start.style.display = 'none'; playing = true; }
   });
   const pause = () => {
     if (raidOver) return;
@@ -817,7 +888,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);
     const seats: GoMsg['seats'] = {}, pl: Record<string, string> = {};
     keys.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i], sd: side }; pl[k] = room.key; });
-    const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats, pl };
+    const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats, pl, ...(cur ? { wid: cur.id } : {}) };
     enterRaid({ host: go });
   }
   function clickToPlay() {
@@ -905,9 +976,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // v1.203.0 MOBILE / HOST LIFECYCLE: the host's device runs the raid for its friends, so (1) ask before the tab
   // closes or reloads, (2) keep the screen awake while a raid runs, (3) tell the host once at the start.
   const hostingFriends = () => (session instanceof HostSession && session.guestsInRaid() > 0) || (!!bgHost && bgHost.guestsInRaid() > 0);
-  window.addEventListener('pagehide', () => { if (phase === 'play') saveBase(); });
+  window.addEventListener('pagehide', () => { if (phase === 'play') saveWorld(); });
   window.addEventListener('beforeunload', (e) => {
-    if (phase === 'play') saveBase();
+    if (phase === 'play') saveWorld();
     if (hostingFriends() || (phase === 'play' && session && me?.status === 'alive')) { e.preventDefault(); (e as any).returnValue = ''; }
   });
   // v1.203.0 DEVELOPER NETWORK PANEL (?net=1, remembered; ?net=0 hides): link type, ping, traffic, snapshot rate.
@@ -951,49 +1022,84 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     } catch { wake = null; }
   }, 2000);
   start.style.display = 'none';
-  // ---- v1.222.0 MAIN MENU (Dainis's picture): PLAY → Continue Game / New Game (Solo · Co-op) / Join Friend / Back ----
-  const worldPieces = () => (profiles.get().base?.wire?.length ?? 0);
+  // ---- v1.222.0 MAIN MENU → v1.223.0 the ONLY screen outside the game (the old camp page is never shown) ----
+  /** open a saved world on the server, ready for enterRaid */
+  const openWorld = async (id: string) => {
+    if (!worlds) return 'Log in on joyjoy.gg to play saved worlds.';
+    try { const g = await worlds.get(id); cur = { id: g.id, name: g.name }; curData = { data: g.data ?? {}, me: g.me ?? null }; return null; }
+    catch (err) { return err instanceof Error ? err.message : 'Could not open the world'; }
+  };
+  /** the old one-base save (before saved worlds) becomes your first world */
+  const migrateOldBase = async (L: Awaited<ReturnType<Worlds['list']>>) => {
+    const b = profiles.get().base;
+    if (!worlds || L.worlds.length || !b?.wire?.length) return false;
+    try { const c = await worlds.create('My base'); await worlds.save(c.id, b.wire, b.meter ?? 0, null); profiles.saveBase(null); return true; } catch { return false; }
+  };
+  const playSolo = async () => {
+    if (party.inParty) { party.leave(); if (room.connected) await room.leave(); }
+    try { localStorage.setItem('ext_mode', 'solo'); } catch { /* ignore */ }
+    lobby.onEnterRaid();
+  };
+  const partyMode = (msg: string) => {
+    try { localStorage.setItem('ext_mode', 'online'); } catch { /* ignore */ }
+    if (!party.connected) party.connect();
+    menu.show('main'); menu.note(msg, 9000);
+    partyUi.show();
+  };
   const menu = new MainMenu({
-    hasWorld: () => worldPieces() > 0,
-    worldInfo: () => {
-      const b = profiles.get().base, mins = b ? Math.max(0, Math.round((Date.now() - b.at) / 60000)) : 0;
-      const ago = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 2880 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
-      return worldPieces() === 1 ? `Your base · 1 piece · saved ${ago}` : `Your base · ${worldPieces()} pieces · saved ${ago}`;
+    listWorlds: async () => {
+      if (!worlds) return null;
+      let L = await worlds.list();
+      if (await migrateOldBase(L)) L = await worlds.list();
+      return L;
     },
-    continueGame: () => {
-      if (party.inParty && !party.isLeader) { lobby.show(); lobby.toast(`${party.leaderName()} starts the raid for the party`, 3500); return; }
-      if (party.inParty) { lobby.show(); startPartyRaid(); return; }
-      lobby.onEnterRaid();
+    playWorld: async (id, friends) => {
+      const err = await openWorld(id);
+      if (err) { menu.show('play'); menu.note(err); return; }
+      if (friends) { partyMode(`${cur!.name}: invite your friends (party code), then press ▶ START at the bottom.`); return; }
+      playSolo();
     },
-    newGame: (mode) => {
-      profiles.saveBase(null); // a brand-new world: the old base is gone
-      if (mode === 'solo') {
-        if (party.inParty) { party.leave(); if (room.connected) room.leave(); }
-        try { localStorage.setItem('ext_mode', 'solo'); } catch { /* ignore */ }
-        lobby.onEnterRaid(); return;
+    deleteWorld: async (id) => { try { await worlds?.remove(id); if (cur?.id === id) cur = null; return null; } catch (err) { return err instanceof Error ? err.message : 'Could not delete it'; } },
+    newGame: async (mode, name) => {
+      cur = null; curData = null;
+      if (worlds) {
+        try { const c = await worlds.create(name); cur = { id: c.id, name: c.name }; curData = { data: {}, me: null }; }
+        catch (err) { return err instanceof Error ? err.message : 'Could not make the world'; }
       }
-      try { localStorage.setItem('ext_mode', 'online'); } catch { /* ignore */ }
-      lobby.show('New world for your party: invite friends, then press START RAID.');
-      if (!party.connected) party.connect();
-      partyUi.show();
+      if (mode === 'solo') { menu.hide(); playSolo(); return null; }
+      partyMode(`${cur ? cur.name : 'New world'}: invite your friends (party code), then press ▶ START at the bottom.`);
+      return null;
     },
     joinFriend: () => {
-      try { localStorage.setItem('ext_mode', 'online'); } catch { /* ignore */ }
-      lobby.show(party.inParty ? 'You are already in a party. Leave it first to join another.' : 'Type your friend\'s party code (or open their invite link) to join their world.');
-      if (!party.connected) party.connect();
-      partyUi.show();
+      if (party.inParty && !party.isLeader) { partyMode(`You are in ${party.leaderName()}'s party — they start the game.`); return; }
+      cur = null; curData = null;
+      partyMode('Type your friend\'s party code (or open their invite link). The game starts when they press START.');
       setTimeout(() => (document.getElementById('ppCode') as HTMLInputElement | null)?.focus(), 60);
     },
+    party: () => {
+      if (!party.inParty) return null;
+      const names = party.members.map((m) => m.n || 'Player');
+      const leader = party.isLeader, more = party.others().length > 0;
+      return { names, leader, canStart: leader && more && !partyLaunch,
+        wait: partyLaunch ? (mmUi.partyWait || 'Starting…') : leader ? (!more ? 'invite friends to start' : cur ? `world: ${cur.name}` : 'new world') : `${party.leaderName()} starts the game` };
+    },
+    partyStart: () => { menu.hide(); startPartyRaid(); },
+    partyOpen: () => { if (!party.connected) party.connect(); partyUi.show(); },
+    partyLeave: () => { party.leave(); if (room.connected && phase === 'lobby') room.leave(); },
     settingsPane: (tab) => lobby.settingsPane(tab),
     settingsClick: (e) => lobby.settingsClick(e),
     settingsInput: (e) => lobby.settingsInput(e),
     settingsKey: (e) => lobby.settingsKey(e),
-    openCamp: (sec) => { lobby.open(sec as Parameters<typeof lobby.open>[0]); lobby.show(); },
+    openCamp: () => {},
   });
+  // v1.223.0: the old camp page never shows — everything that used to open it opens the main menu (with the message)
+  lobby.show = ((msg?: string) => { lobby.hide(); if (phase === 'lobby') { results.hide(); if (!menu.visible) menu.show('main'); if (msg) menu.note(msg, 7000); } }) as typeof lobby.show;
+  lobby.toast = ((t: string, ms = 3200) => { if (phase === 'lobby') menu.note(t, ms); else hud.message(t, Math.max(2, ms / 1000)); }) as typeof lobby.toast;
+  setInterval(() => { if (menu.visible) menu.paintBar(); }, 500);
   lobby.onMenu = (view) => { if (phase === 'lobby') { menu.show(); if (view === 'settings') menu.openSettings(); } };
   lobby.onPane = () => menu.refreshPane();
   (window as any).__menu = menu;
-  lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your tools and supplies are safe.'
+  lobby.show(acct.note ? acct.note : profiles.abandoned ? 'The game closed without Save & exit. Continue Game puts you back where it last autosaved (every 20 s).'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
   if (!profiles.resume) menu.show(); // the game opens on the main menu (the camp lobby stays underneath)
 
@@ -1189,7 +1295,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     hud.setHp(me.hp);
     hud.setTimer(world.timed ? world.raidTimeLeft : null);
-    if ((baseSaveT += dt) > 20) { baseSaveT = 0; saveBase(); } // v1.221.2
+    if ((baseSaveT += dt) > 20) { baseSaveT = 0; saveWorld(); } // v1.223.0 autosave
     const chips: [string, string][] = [];
     if (me.useT >= 0) chips.push(['heal', `Bandaging ${(BANDAGE.duration - me.useT).toFixed(1)}s`]);
     if (me.tangled) chips.push(['tangle', me.cutT >= 0 ? `Cutting free ${(BOLAS.cutTime - me.cutT).toFixed(1)}s` : 'Tangled: slowed']);

@@ -33,5 +33,17 @@ ok(d1 < dSpawn - 10, `they close in (${dSpawn.toFixed(0)} → ${d1.toFixed(0)} m
 for (const e of raiders) { e.hp = 0; e.state = 'dead'; }
 for (let t = 0; t < 60; t++) w.step(1 / 60, new Map());
 ok(w.purge.raiders.size === 0 && w.purge.meter > 0, 'beaten wave: the meter fills again');
+// v1.223.0: a base closed in by walls (no way in) still gets raiders
+{
+  const w2 = new World(buildRaidMap(), 9), p2 = w2.addPlayer(1);
+  let k = 1; const Q = (kk: Piece['k'], i: number, j: number, o: Partial<Piece> = {}): Piece => ({ id: k++, k: kk, m: 'wood', i, j, l: 0, hp: hpOf(kk, 'wood'), max: hpOf(kk, 'wood'), ...o });
+  const ps: Piece[] = [Q('found', 14, 6)];
+  for (let r = 0; r < 4; r++) ps.push(Q('wall', 14, 6, { r }));
+  w2.build.applyWire(ps.map(toWire));
+  p2.pos = { x: cellX(14) + 2, y: 0.4, z: cellZ(6) + 2 };
+  const n1 = w2.ai.enemies.length;
+  w2.purge.meter = 99.999; w2.step(1 / 60, new Map());
+  ok(w2.ai.enemies.length - n1 >= PURGE.wave && w2.purge.meter < 5, `walled-in base: a wave of ${w2.ai.enemies.length - n1} still comes (meter ${w2.purge.meter.toFixed(0)})`);
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

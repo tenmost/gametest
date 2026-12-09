@@ -154,7 +154,9 @@ export interface Member { key: string; name: string; host: boolean; busy: boolea
 /** What the host tells everyone when a raid starts. */
 export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host: string; seats: Record<string, { id: number; slot: number; /** v1.203.0: the party's side (a 4th player spawns on a slot of the other side) */ sd?: 'north' | 'south' }>;
   /** v1.200.0: party leader of every seated player (a solo player = itself). Missing = old host: all start by the host. */
-  pl?: Record<string, string> }
+  pl?: Record<string, string>;
+  /** v1.223.0: the saved world this raid plays in (guests join it so it shows in their Continue list) */
+  wid?: string }
 
 // ------------------------------------------------------------------ room (lobby + transport)
 export class OnlineRoom {
@@ -459,7 +461,17 @@ export class HostSession implements Session {
         if (performance.now() - (this.relink.get(id) ?? -1e9) > 5000) { this.relink.set(id, performance.now()); this.room.connectPeer(k, true); }
         return;
       }
-      try { groupSpawn(this.world, this.world.addPlayer(id, seat.slot, m.kit ?? null), this.go); this.names.set(id, String(m.n ?? 'Player').slice(0, 24)); this.info.set(id, { lv: Math.max(1, Math.min(99, Math.round(+m.lv || 1))), acc: !!m.ac }); this.fullT = 99; } catch { /* full / bad slot */ }
+      try {
+        const at = m.kit?.at; if (m.kit) delete m.kit.at;
+        const np = this.world.addPlayer(id, seat.slot, m.kit ?? null);
+        groupSpawn(this.world, np, this.go);
+        // v1.223.0: a friend coming back into a saved co-op world stands where it saved
+        if (at && Number.isFinite(+at.x) && Number.isFinite(+at.z) && Math.abs(+at.x) < 400 && Math.abs(+at.z) < 400) {
+          np.pos = { x: +at.x, y: Math.max(0, Math.min(30, +at.y || 0)) + 0.05, z: +at.z }; np.prevPos = { ...np.pos };
+          if (Number.isFinite(+at.yaw)) np.yaw = +at.yaw;
+          if (Number.isFinite(+at.hp)) np.hp = Math.max(1, Math.min(100, +at.hp));
+        }
+        this.names.set(id, String(m.n ?? 'Player').slice(0, 24)); this.info.set(id, { lv: Math.max(1, Math.min(99, Math.round(+m.lv || 1))), acc: !!m.ac }); this.fullT = 99; } catch { /* full / bad slot */ }
       return;
     }
     if (!p) return;
