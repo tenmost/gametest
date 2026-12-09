@@ -25,6 +25,8 @@ import { PurgeSystem } from './purge';
 import { PIECES } from './building';
 /** v1.221.0: 'no clock' on the main map (≈ 31 years) */
 const UNTIMED = 1e9;
+/** v1.221.1 (Dainis): seconds of 'You died' before you wake up on your sleeping mat */
+export const RESPAWN_PAUSE = 3;
 
 export interface PlayerState {
   id: number; slot: number; pos: V3; prevPos: V3; vel: V3; yaw: number; pitch: number;
@@ -37,6 +39,7 @@ export interface PlayerState {
   meleeCd: number;
   /** v1.209.0 build hammer: seconds held on the current job, its length, its key, next knock; last time hurt (raid s) */
   buildT?: number; buildDur?: number; buildKey?: string; knockT?: number; hurtAt?: number;
+  /** v1.221.1: seconds left of the death pause after a sleeping-mat respawn (frozen, safe, screen shows 'You died') */ downT?: number;
   /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
   /** Permanent unlocks brought in from the profile (v1.175.0: 'ice_pick' opens the Mountain climb extraction). */
   perma?: string[];
@@ -682,7 +685,7 @@ export class World {
   }
   /** Damage to a player from any source; armour on the hit zone absorbs part of it. */
   damagePlayer(p: PlayerState, dmg: number, zone: HitZone, from: number, fromName: string, kind: DamageKind = 'projectile', pen = 0, crit = false) {
-    if (p.status !== 'alive') return;
+    if (p.status !== 'alive' || (p.downT ?? 0) > 0) return;
     const ar = applyArmor(p.inv.equip, zone, dmg, kind, pen);
     p.hp = Math.max(0, p.hp - ar.damage);
     this.cancelUse(p, 'Took damage');
@@ -767,6 +770,7 @@ export class World {
     p.pos = v3(top.x, top.y + 0.1, top.z); p.prevPos = copy(p.pos); p.vel = v3();
     p.hp = PLAYER.maxHp; p.active = 2; p.extracting = null; p.useT = -1; p.tangled = false; p.cutT = -1; p.drawing = false; p.draw = 0;
     p.buildT = 0; p.buildKey = ''; p.hurtAt = this.elapsed;
+    p.downT = RESPAWN_PAUSE; // v1.221.1: a short 'You died' pause before you wake up (no instant teleport)
     const cause = p.deathCause ?? 'Killed'; p.deathCause = null;
     if (stacks.length) this.deathSpots.set(p.id, { x: at.x, z: at.z, exp });
     this.events.push({ type: 'respawned', player: p.id, x: at.x, y: at.y, z: at.z, cause });
@@ -908,6 +912,7 @@ export class World {
     for (const p of this.players.values()) {
       p.prevPos = copy(p.pos);
       if (p.status !== 'alive') continue;
+      if ((p.downT ?? 0) > 0) { p.downT = Math.max(0, p.downT! - dt); p.vel = v3(); continue; } // v1.221.1 death pause: frozen, safe
       const cmd = inputs.get(p.id);
       if (cmd) this.applyInput(p, cmd, dt);
       this.burn(p, dt);

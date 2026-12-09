@@ -1254,4 +1254,6 @@ export const LV: Dict = {
   'The district raid ended while you were in the dungeon — you made it home with your loot.': 'Rajona reids beidzās, kamēr biji slēptajā vietā — tu tiki mājās ar savu laupījumu.',
   'The district could not load again. You are back at camp with your loot.': 'Rajonu neizdevās ielādēt vēlreiz. Tu esi atpakaļ nometnē ar savu laupījumu.',
   'Learn every corner and roof of the district.': 'Iepazīsti katru rajona stūri un jumtu.',
+  'YOU DIED': 'TU NOMIRI', 'Waking up on your sleeping mat in': 'Pamodīsies uz savas guļvietas pēc', 'Your things are lying where you fell for 10 minutes.': 'Tavas mantas 10 minūtes paliek tur, kur nokriti.',
+  'You woke up on your sleeping mat': 'Tu pamodies uz savas guļvietas',
 };

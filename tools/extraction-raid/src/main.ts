@@ -424,6 +424,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     ps.drainEvents();
   };
   const teardown = () => {
+    document.getElementById('deathPause')?.classList.remove('on'); // (no 'woke up' message after the raid)
     dropParked();
     partyChat.enable(false); room.onChat = null;
     spect = null; spectBar.show(false); clearResume();
@@ -949,6 +950,18 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     h.drainEvents();
     if (h.guestsInRaid() === 0) { h.dispose(); bgHost = null; room.setBusy(false); if (room.connected) room.leave(); }
   };
+  // v1.221.1 (Dainis): a 3-second 'YOU DIED' screen before you wake up on your sleeping mat, so the death is clear
+  const dpEl = document.getElementById('deathPause')!;
+  let dpCause = '';
+  const deathPause = (left: number) => {
+    if (left > 0) {
+      if (!dpEl.classList.contains('on')) { dpEl.classList.add('on'); (dpEl.querySelector('.dpC') as HTMLElement).textContent = dpCause ? tr(dpCause) : ''; }
+      (dpEl.querySelector('i') as HTMLElement).textContent = String(Math.max(1, Math.ceil(left)));
+    } else if (dpEl.classList.contains('on')) {
+      dpEl.classList.remove('on'); dpCause = '';
+      hud.message('You woke up on your sleeping mat', 3);
+    }
+  };
   let workMs = 0;
   engine.runRenderLoop(() => {
     const t0 = performance.now();
@@ -962,9 +975,11 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (session instanceof HostSession) { session.update(dt, () => input.buildCmd(), () => input.consumed()); session.drainEvents(); }
       renderer.scene.render(); return;
     }
-    const alive = me.status === 'alive';
+    const down = (me.downT ?? 0) > 0; // v1.221.1 death pause before the sleeping-mat respawn
+    const alive = me.status === 'alive' && !down;
     km.enabled = playing && alive;
     touch.enabled = playing && !inv.open && !hudEditor.open && alive;
+    deathPause(down ? me.downT! : 0);
     // Keep the requested weapon slot in step with the server (e.g. after dropping the weapon in hand).
     if (input.weapon === 3 && (world.map.dungeon || !alive)) input.toggleHammer(); // no building in dungeons
     if (input.weapon !== 3 && !world.weaponIn(me, input.weapon)) input.weapon = me.active === 3 ? 2 : me.active;
@@ -1039,7 +1054,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'purge') hud.message(`🌙 RAIDERS ARE COMING! ${e.count} of them, from all sides — defend your base!`, 5);
       else if (e.type === 'buildHit' && !e.fix && world.ai.byId(e.by) && performance.now() - baseWarn > 8000) { baseWarn = performance.now(); hud.message('⚠️ Enemies are smashing your base!', 2.5); }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
-      else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); hud.message(`You died (${e.cause}) — you woke up on your sleeping mat. Your things are lying where you fell for 10 minutes.`, 5); input.weapon = 2; }
+      else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); dpCause = e.cause; input.reset(); input.weapon = 2; if (inv.open) inv.toggle(false); }
       else if (e.type === 'salvaged' && e.player === session!.localId) hud.message(`+${e.qty} ${e.item === 'metal_sheet' ? 'metal sheets' : 'planks'} (${SALVAGE[e.kind]?.name ?? ''})`, 1.4);
       else if (e.type === 'bedSet' && e.player === session!.localId) hud.message('This is your sleeping mat now: you wake up here if you die', 2.5);
       else if (e.type === 'built') hud.message(`Built: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind} (${e.mat})`, 0.9);

@@ -180,6 +180,12 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   const one = dropped[0]; one.exp = w.elapsed - 1;
   for (let i = 0; i < 61; i++) w.step(1 / 60, new Map());
   ok(!w.loot.includes(one), 'they rot away after a while');
+  // v1.221.1: a 3-second death pause first — frozen and safe
+  ok((p.downT ?? 0) > 1.5, `death pause running (${(p.downT ?? 0).toFixed(1)} s left)`);
+  const hp0 = p.hp; w.damagePlayer(p, 50, 'body', -1, 'Test'); ok(p.hp === hp0, 'nothing hurts you during the pause');
+  const pz = { ...p.pos }; w.step(1 / 60, new Map([[p.id, { moveX: 0, moveZ: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 2 } as any]])); ok(Math.hypot(p.pos.x - pz.x, p.pos.z - pz.z) < 0.001, 'you cannot move during the pause');
+  for (let i = 0; i < 60 * 3; i++) w.step(1 / 60, new Map());
+  ok(!((p.downT ?? 0) > 0), 'after 3 s you are up again');
   // the mat gone = a normal death
   w.build.damage(bed!.id, 9999, 0);
   w.damagePlayer(p, 9999, 'head', -1, 'Test');

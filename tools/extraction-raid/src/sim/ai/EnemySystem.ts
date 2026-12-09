@@ -513,7 +513,7 @@ export class EnemySystem {
   // ------------------------------------------------------------------ update
   update(dt: number) {
     this.pathsThisTick = 0;
-    const players = [...this.w.players.values()].filter((p) => p.status === 'alive');
+    const players = [...this.w.players.values()].filter((p) => p.status === 'alive' && !((p.downT ?? 0) > 0)); // (v1.221.1: not during the death pause)
     for (const e of this.enemies) {
       if (e.state === 'dead') continue;
       e.prevPos = copy(e.pos);
