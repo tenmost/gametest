@@ -34,6 +34,8 @@ export interface Enemy {
   path: V3[]; pathI: number; pathGoal: V3 | null; stuckT: number; lastPos: V3; stuckN?: number;
   /** v1.214.0: the player-built piece it is smashing its way through */
   siege?: number | null;
+  /** v1.215.0: sent by the purge (hunts players, no leash) */
+  raider?: boolean;
   attack: EnemyAttack | null; cds: Record<string, number>;
   stunT: number; lastHurt: number; cover: V3 | null;
   thinkAcc: number; lod: 'near' | 'mid' | 'far';
@@ -367,6 +369,12 @@ export class EnemySystem {
     }
   }
 
+  /** v1.215.0 purge raider: no territory, never gives up, always knows where the nearest player is. */
+  spawnRaider(kind: EnemyKind, pos: V3, id = 7000 + this.enemies.length): Enemy {
+    const e = this.add(id, kind, pos, 'purge', [pos], null);
+    e.raider = true; e.name = 'Raider'; e.awareness = 1.2;
+    return e;
+  }
   /** Tests / tools: put one enemy of a kind at a spot (standing guard there). */
   spawnAt(kind: EnemyKind, pos: V3): Enemy { return this.add(5000 + this.enemies.length, kind, pos, 'test', [pos], null); }
 
@@ -526,7 +534,7 @@ export class EnemySystem {
     return !e.territory || inTerritory(e.territory, p, margin);
   }
   private leashOk(e: Enemy, p: V3) {
-    if (this.hunt !== null) return true; // dungeon alarm: they follow you anywhere
+    if (this.hunt !== null || e.raider) return true; // dungeon alarm / purge raiders: they follow you anywhere
     // v1.180.0: an area's enemies may chase a little way out of it (Territory.pursue) — no more safe sniping from the road
     return e.territory ? this.inTerritory(e, p, e.territory.pursue ?? 0) : d2(p, e.home) <= e.type.leash;
   }
@@ -565,6 +573,11 @@ export class EnemySystem {
         e.target = h.id; e.lastKnown = copy(h.pos); e.lastSeen = now; e.awareness = 1.2;
         if (e.state !== 'chase') this.setState(e, 'chase');
       }
+    }
+    if (e.raider) { // purge: always knows where the nearest living player is
+      let best: PlayerState | null = null, bd = Infinity;
+      for (const p of this.w.players.values()) if (p.status === 'alive') { const d = d2(p.pos, e.pos); if (d < bd) { bd = d; best = p; } }
+      if (best) { e.target = best.id; e.lastKnown = copy(best.pos); e.lastSeen = now; e.awareness = 1.2; if (e.state !== 'chase') this.setState(e, 'chase'); }
     }
     const target = e.target !== null ? this.w.players.get(e.target) : undefined;
     if (target && target.status !== 'alive') { e.target = null; this.setState(e, 'return'); }
@@ -1031,7 +1044,7 @@ export class EnemySystem {
       }
       // Cowardly categories run for cover when badly hurt.
       const flee = e.type.combat.fleeHp;
-      if (flee && this.hunt === null && e.hp < e.maxHp * flee && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
+      if (flee && this.hunt === null && !e.raider && e.hp < e.maxHp * flee && e.state !== 'retreat') { e.cover = null; e.attack = null; this.setState(e, 'retreat'); return { dealt: ar.damage, absorbed: ar.absorbed, killed: false }; }
       if (e.state !== 'retreat') this.setState(e, 'chase');
     }
     return { dealt: ar.damage, absorbed: ar.absorbed, killed: false };

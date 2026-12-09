@@ -1,6 +1,18 @@
 {
-  "current": "1.214.0",
+  "current": "1.215.0",
   "releases": [
+    {
+      "v": "1.215.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: the purge — raiders come for your base",
+      "new": [
+        "🌙 THE PURGE: once you have a base, a meter under the raid timer counts down to the next raider wave. The more materials in your material boxes and the bigger the base, the sooner they come (about 19 minutes for a bare base, about 5 with 180 materials stored).",
+        "🧟 A wave of 3 to 8 raiders appears out of sight round your base. They always know where you are, never give up and smash through walls and doors to reach you. Later waves are bigger.",
+        "⏸️ The meter stops while a wave is alive: beat them and it starts again."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.214.0",
       "game": "extraction-raid",

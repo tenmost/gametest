@@ -378,7 +378,7 @@ interface PSnap {
   /** bolas (v1.181.0): tangled, cutting seconds, throw cooldown */ tg?: 0 | 1; ct?: number; tc?: number;
   /** build hammer progress (v1.209.0): seconds held, job length */ bt?: number; bd?: number;
 }
-interface ESnap { id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; tl?: number; at: [number, string, number, number[]] | null }
+interface ESnap { /** v1.215.0 purge raider kind (guests create it) */ rk?: string; id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; tl?: number; at: [number, string, number, number[]] | null }
 interface ASnap { id: number; o: number; p: number[]; v: number[]; s: 0 | 1; m: string; f: 0 | 1; g: number }
 
 function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
@@ -393,7 +393,7 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
-const NET_EVENTS = new Set(['knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
+const NET_EVENTS = new Set(['purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
   'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
@@ -546,7 +546,7 @@ export class HostSession implements Session {
       }
       const ar = w.arrows.filter((a) => Math.hypot(a.pos.x - g.pos.x, a.pos.z - g.pos.z) < 130)
         .map((a): ASnap => ({ id: a.id, o: a.owner, p: vv(a.pos), v: vv(a.vel), s: a.stuck ? 1 : 0, m: a.ammo ?? 'arrows', f: a.fromEnemy ? 1 : 0, g: a.gravity ?? 1 }));
-      this.room.sendTo(key, { t: 's', q, e, tl, pl, en, ar }, true);
+      this.room.sendTo(key, { t: 's', q, e, tl, pg: r2(w.purge.meter), pl, en, ar }, true);
     }
   }
 
@@ -569,7 +569,7 @@ export class HostSession implements Session {
 function snapEnemy(e: any): ESnap {
   const a = e.attack, ai = a ? e.attacks.indexOf(a.def) : -1;
   return {
-    id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
+    ...(e.raider ? { rk: e.kind } : {}), id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
     en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, ...((e.tangleT ?? 0) > 0 ? { tl: r2(e.tangleT!) } : {}), at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
   };
 }
@@ -726,6 +726,7 @@ export class GuestSession implements Session {
     const w = this.world;
     this.lastSnap = performance.now();
     w.raidTimeLeft = m.tl;
+    if (typeof m.pg === 'number') w.purge.meter = m.pg;
     const ht = +m.e || 0;
     this.latestT = Math.max(this.latestT, ht);
     for (const s of m.pl as PSnap[]) {
@@ -755,7 +756,7 @@ export class GuestSession implements Session {
       p.tangled = !!s.tg; p.cutT = s.ct ?? -1; p.throwCd = s.tc ?? 0; p.buildT = s.bt ?? 0; p.buildDur = s.bd ?? 0;
     }
     for (const s of m.en as ESnap[]) {
-      const e = w.ai.byId(s.id);
+      const e = w.ai.byId(s.id) ?? (s.rk ? w.ai.spawnRaider(s.rk as any, toV(s.p), s.id) : undefined);
       if (!e) continue;
       pushSmp(this.eBuf, s.id, { t: ht, x: s.p[0], y: s.p[1], z: s.p[2], yaw: s.y, pitch: 0 });
       e.vel = toV(s.v); e.hp = s.hp; e.state = s.st as any; e.stunT = s.su; e.target = s.tg; e.seesTarget = !!s.se; e.engaged = !!s.en; e.tangleT = s.tl ?? 0;

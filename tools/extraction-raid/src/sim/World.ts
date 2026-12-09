@@ -20,6 +20,7 @@ import { DUNGEONS } from './dungeons';
 import { areaAt } from './areas';
 import { CORPSE_TIME, PIECE_NAME } from './building';
 import { BuildSystem } from './buildSystem';
+import { PurgeSystem } from './purge';
 import { PIECES } from './building';
 
 export interface PlayerState {
@@ -110,6 +111,8 @@ export class World {
   readonly grid: BoxGrid;
   /** Pieces players built (Dec 2026, sim/buildSystem). */
   readonly build: BuildSystem;
+  /** v1.215.0: raider waves drawn by your base */
+  readonly purge: PurgeSystem;
   ai!: EnemySystem;
   private nextId = 1000;
   private rng: Rng;
@@ -119,6 +122,7 @@ export class World {
     this.duration = this.raidTimeLeft = duration;
     this.grid = new BoxGrid(map.boxes);
     this.build = new BuildSystem(this);
+    this.purge = new PurgeSystem(this);
     const t = map.targetSpawn;
     if (RAID.practiceTarget) this.targets.push({ id: this.nextId++, pos: copy(t.pos), yaw: t.yaw, hp: TARGET.maxHp, dead: false, respawnIn: 0 });
     this.spawnLoot();
@@ -772,6 +776,7 @@ export class World {
 
   step(dt: number, inputs: Map<number, InputCmd>) {
     this.tick++;
+    if (this.ai) this.purge.step(dt);
     if (this.tick % 60 === 0 && this.loot.some((l) => l.exp !== undefined && l.exp < this.elapsed)) this.loot = this.loot.filter((l) => l.exp === undefined || l.exp >= this.elapsed); // dead players' things rot away
     if (!this.clear) this.raidTimeLeft = Math.max(0, this.raidTimeLeft - dt); // a cleared dungeon stops the clock
     if (this.raidTimeLeft === 0) {

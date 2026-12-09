@@ -78,8 +78,8 @@ export class EnemyViews {
   sync(alpha: number, dt: number, cam: { x: number; z: number }, seen?: (e: Enemy) => boolean) {
     this.n++;
     for (const e of this.world.ai.enemies) {
-      const v = this.views.get(e.id);
-      if (!v) continue;
+      let v = this.views.get(e.id);
+      if (!v) { this.build(e); v = this.views.get(e.id); if (!v) continue; } // v1.215.0: purge raiders arrive mid-raid
       const ch = v.ch, root = ch.rig.root;
       const dist = Math.hypot(e.pos.x - cam.x, e.pos.z - cam.z);
       const visible = dist < this.far && (!seen || seen(e));

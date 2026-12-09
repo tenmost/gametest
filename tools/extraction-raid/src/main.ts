@@ -915,6 +915,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
         hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
       }
+      else if (e.type === 'purge') hud.message(`🌙 RAIDERS ARE COMING! ${e.count} of them, from all sides — defend your base!`, 5);
       else if (e.type === 'buildHit' && !e.fix && world.ai.byId(e.by) && performance.now() - baseWarn > 8000) { baseWarn = performance.now(); hud.message('⚠️ Enemies are smashing your base!', 2.5); }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
       else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); hud.message(`You died (${e.cause}) — you woke up on your sleeping mat. Your things are lying where you fell for 10 minutes.`, 5); input.weapon = 2; }
@@ -1017,6 +1018,20 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         buildProg = prog;
       } else renderer!.build?.setGhost(null);
       buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.build.matCount(me, m.item)), st, buildProg);
+    }
+    { // v1.215.0 purge meter
+      const pb = document.getElementById('purgeBar');
+      if (pb) {
+        const r = world.purge.rate(), on = !!session && !world.map.dungeon && r > 0 && playing && !raidOver;
+        pb.classList.toggle('on', on);
+        if (on) {
+          const eta = (100 - world.purge.meter) / r, mm = Math.floor(eta / 60), ss = Math.floor(eta % 60);
+          const busy = world.purge.raiders.size > 0;
+          (pb.querySelector('.pgT') as HTMLElement).textContent = busy ? 'Raiders attacking!' : `Raiders in ~${mm}:${String(ss).padStart(2, '0')}`;
+          (pb.querySelector('.pgB i') as HTMLElement).style.width = `${Math.min(100, world.purge.meter)}%`;
+          pb.classList.toggle('hot', busy || world.purge.meter > 85);
+        }
+      }
     }
     const it = alive ? world.findInteractable(me) : null;
     const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;
