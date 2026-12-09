@@ -1139,7 +1139,7 @@ export const LV: Dict = {
   '{} planks + {} metal sheets back': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')} atpakaļ`,
   // v1.213.0: workbench window
   'Use the workbench (repair, make)': 'Izmantot darbgaldu (labot, taisīt)', 'Repair': 'Labot', 'Make': 'Taisīt', 'Nothing you carry is worn.': 'Nekas no tā, kas tev ir, nav nolietots.',
-  '15 arrows': '15 bultas', '15 stones': '15 akmeņi', 'Nothing to repair': 'Nav ko labot', 'Not enough materials': 'Nepietiek materiālu',
+  'Nothing to repair': 'Nav ko labot', 'Not enough materials': 'Nepietiek materiālu',
   'Wood planks: {} · Metal sheets: {} · Bricks: {}': 'Koka dēļi: {} · Metāla loksnes: {} · Ķieģeļi: {}',
   // v1.212.0: salvage
   'Car wreck': 'Auto vraks', 'Truck wreck': 'Kravas auto vraks', 'Pallets': 'Paletes', 'Wooden crate': 'Koka kaste', 'Old drum': 'Veca muca',
