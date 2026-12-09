@@ -5,22 +5,24 @@ import type { Inventory } from '../sim/inventory';
 
 /** One player's place in a world: where they stand and what they carry. */
 export interface WorldMe { x: number; y: number; z: number; yaw: number; hp: number; inv: Inventory; tools?: Record<string, number>; at: number }
-export interface WorldInfo { id: string; name: string; mine: boolean; owner: string; members: string[]; pieces: number; updated_at: string; expires_at: string; /** v1.225.0: a friend is playing it right now */ live?: WorldLive | null }
+export interface WorldInfo { id: string; name: string; mine: boolean; owner: string; members: string[]; pieces: number; updated_at: string; expires_at: string; /** v1.225.0: a friend is playing it right now */ live?: WorldLive | null; /** v1.226.0 made as co-op / has friends */ coop?: boolean; /** v1.226.0 a friend added me to it */ invited_by?: string | null }
 /** v1.225.0: the running game of a world (room code + who hosts it) */
 export interface WorldLive { code: string; by: string }
 export interface WorldData { wire?: unknown[]; meter?: number; ppl?: Record<string, WorldMe> }
-export interface WorldGot { id: string; name: string; mine: boolean; data: WorldData; me: WorldMe | null; members?: number; live?: WorldLive | null }
+export interface WorldGot { id: string; name: string; mine: boolean; data: WorldData; me: WorldMe | null; members?: number; live?: WorldLive | null; coop?: boolean }
 export interface WorldList { slots: number; days: number; worlds: WorldInfo[] }
 
 export class Worlds {
   constructor(private client: any) {}
   private async call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     const { data, error } = await this.client.rpc(fn, args);
-    if (error) throw new Error(String(error.message || 'Could not reach the server').replace(/^.*?:\s*(?=You|World|This)/, ''));
+    if (error) throw new Error(String(error.message || 'Could not reach the server').replace(/^.*?:\s*(?=You|World|This|Only|Player)/, ''));
     return data as T;
   }
   list() { return this.call<WorldList>('ext_world_list'); }
-  create(name: string) { return this.call<{ id: string; name: string }>('ext_world_create', { p_name: name }); }
+  create(name: string, coop = false) { return this.call<{ id: string; name: string }>('ext_world_create', { p_name: name, p_coop: coop }); }
+  /** v1.226.0: put one of my joyjoy.gg friends into this world (it shows in their list) */
+  invite(id: string, friend: string) { return this.call<{ ok: boolean; already?: boolean }>('ext_world_invite', { p_id: id, p_friend: friend }); }
   get(id: string) { return this.call<WorldGot>('ext_world_get', { p_id: id }); }
   /** v1.225.0: claim / keep (heartbeat) / end (code null) the live game. ok false = a friend already plays it: join `live`. */
   live(id: string, code: string | null) { return this.call<{ ok: boolean; live?: WorldLive }>('ext_world_live', { p_id: id, p_code: code }); }
@@ -53,12 +55,13 @@ export class MemWorlds extends Worlds {
   private put() { localStorage.setItem('ext_mockworlds', JSON.stringify(this.db)); }
   private one(id: string) { const w = this.db.worlds.find((x) => x.id === id); if (!w) throw new Error('World not found'); return w; }
   async list() {
-    return { slots: 2, days: 7, worlds: this.db.worlds.map(({ data, uid, ...w }) => ({ ...w, live: this.liveOf(w.id), pieces: data.wire?.length ?? 0, expires_at: new Date(Date.parse(w.updated_at) + 7 * 864e5).toISOString() })) };
+    return { slots: 5, days: 7, worlds: this.db.worlds.map(({ data, uid, ...w }) => ({ ...w, live: this.liveOf(w.id), coop: !!w.coop || w.members.length > 1, pieces: data.wire?.length ?? 0, expires_at: new Date(Date.parse(w.updated_at) + 7 * 864e5).toISOString() })) };
   }
-  async create(name: string) {
-    if (this.db.worlds.length >= 2) throw new Error('You already have 2 saved worlds. Delete one first.');
+  async invite(id: string, friend: string) { const w = this.one(id); if (!w.members.includes(friend)) { if (w.members.length >= 4) throw new Error('This world is full (4 players)'); w.members.push(friend); } w.coop = true; this.put(); return { ok: true }; }
+  async create(name: string, coop = false) {
+    if (this.db.worlds.length >= 5) throw new Error('You already have 5 saved worlds. Delete one first.');
     const now = new Date().toISOString(), id = Math.random().toString(36).slice(2);
-    this.db.worlds.unshift({ id, name: name.slice(0, 28) || 'My world', mine: true, owner: 'You', members: ['You'], pieces: 0, updated_at: now, expires_at: now, data: {}, uid: this.uid });
+    this.db.worlds.unshift({ id, name: name.slice(0, 28) || 'My world', mine: true, owner: 'You', members: ['You'], pieces: 0, updated_at: now, expires_at: now, data: {}, uid: this.uid, coop });
     this.put(); return { id, name };
   }
   private tab = (() => { try { let t = sessionStorage.getItem('ext_mocktab'); if (!t) { t = Math.random().toString(36).slice(2, 8); sessionStorage.setItem('ext_mocktab', t); } return t; } catch { return 'tab'; } })();
@@ -72,7 +75,7 @@ export class MemWorlds extends Worlds {
     if (code) L[id] = { code, by: 'Friend', at: Date.now(), tab: this.tab }; else if (L[id]?.tab === this.tab) delete L[id];
     localStorage.setItem('ext_mocklive', JSON.stringify(L)); return { ok: true };
   }
-  async get(id: string) { const w = this.one(id); return { id, name: w.name, mine: true, data: w.data, me: w.data.ppl?.[this.uid] ?? null, members: w.members.length, live: this.liveOf(id) }; }
+  async get(id: string) { const w = this.one(id); return { id, name: w.name, mine: true, data: w.data, me: w.data.ppl?.[this.uid] ?? null, members: w.members.length, live: this.liveOf(id), coop: !!w.coop || w.members.length > 1 }; }
   async join(id: string) { const w = this.one(id); return { id, name: w.name, me: w.data.ppl?.[this.uid] ?? null }; }
   async save(id: string, wire: unknown[], meter: number, me: WorldMe | null) {
     const w = this.one(id); w.data = { ...w.data, wire, meter, ppl: { ...(w.data.ppl ?? {}) } };

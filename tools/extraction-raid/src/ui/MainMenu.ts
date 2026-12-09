@@ -55,6 +55,28 @@ const CSS = `
 #mainMenu .ib.warn{background:linear-gradient(#e2574a,#a8302a);border-color:#ff9b8a;box-shadow:0 3px 0 #5e1612}
 #mainMenu .mm-side .lb-set>.ib,#mainMenu .mm-side .mm-x{align-self:flex-start}
 #mainMenu .mm-side .lb-row{display:flex;gap:8px;flex-wrap:wrap}
+#mainMenu .mm-fr{position:absolute;left:14px;bottom:14px;width:min(270px,40vw);display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:16px;border:3px solid #d9a85a;background:linear-gradient(rgba(52,38,25,.95),rgba(28,20,13,.95));box-shadow:0 5px 0 #140d07,0 10px 24px rgba(0,0,0,.5);font:600 13px/1.35 system-ui,sans-serif;z-index:1;max-height:46vh;overflow:auto}
+#mainMenu .mm-fr:empty{display:none}
+#mainMenu .mm-fr .fh{font:400 19px/1 'Lilita One',system-ui,sans-serif;color:#e6b660;display:flex;justify-content:space-between;align-items:baseline}
+#mainMenu .mm-fr .fh small{font:700 12px system-ui,sans-serif;color:#9be07a}
+#mainMenu .mm-fr p{margin:0;color:#e9dcc2}#mainMenu .mm-fr>.ib{width:100%;font-size:13px;min-height:34px;padding:2px 8px}#mainMenu .mm-fp{min-height:28px;padding:0 10px}
+#mainMenu .mm-err{color:#ffb4a8!important}
+#mainMenu .mm-fi{display:flex;align-items:center;gap:8px;padding:3px 0}
+#mainMenu .mm-fi b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fbf0d8}
+#mainMenu .mm-fi small{color:#d9c7a5;font-size:12px}
+#mainMenu .dot{width:10px;height:10px;border-radius:50%;background:#6b5a46;flex:none}#mainMenu .dot.on{background:#5fe06a;box-shadow:0 0 8px #5fe06a}
+#mainMenu .mm-inv .mm-fi{border-bottom:1px solid rgba(217,168,90,.25)}
+#mainMenu .mm-coop{width:100%;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;border:3px solid #d9a85a;background:linear-gradient(rgba(52,38,25,.95),rgba(28,20,13,.95));font:600 14px/1.35 system-ui,sans-serif;max-height:34vh;overflow:auto}
+#mainMenu .mm-coop .fh{font:400 20px/1 'Lilita One',system-ui,sans-serif;color:#e6b660;display:flex;justify-content:space-between}
+#mainMenu .mm-coop .fh small{font:700 13px system-ui,sans-serif;color:#9be07a}
+#mainMenu .mm-coop p{margin:0;color:#e9dcc2}#mainMenu .mm-coop .ib:disabled{opacity:.45;cursor:default}
+#mainMenu .mm-share{height:auto!important;padding:8px 14px;font-size:clamp(17px,2.6vh,24px)!important;margin-top:4px}
+#mainMenu .mm-ok{color:#9be07a!important}
+#mainMenu .mm-pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:3}
+#mainMenu .mm-pop.on{display:flex}
+#mainMenu .mm-popin{width:min(420px,90vw);padding:20px 22px;border-radius:18px;border:3px solid #ffe08a;background:linear-gradient(rgba(60,45,31,.98),rgba(33,24,16,.98));box-shadow:0 8px 0 #140d07,0 0 30px rgba(255,190,80,.35);font:700 16px/1.45 system-ui,sans-serif;text-align:center;animation:mmSlide .22s ease-out}
+#mainMenu .mm-popin p{margin:0 0 14px}#mainMenu .mm-popin .lb-row{justify-content:center}
+@media (max-width:900px),(max-height:620px){#mainMenu .mm-fr{position:static;width:min(560px,92vw);margin:0 auto 12px;max-height:none}#mainMenu{flex-direction:column;justify-content:flex-start}#mainMenu .mm-in{margin-top:auto}#mainMenu .mm-fr{margin-bottom:auto}}
 @media (max-width:700px){
   #mainMenu .mm-in.set{flex-direction:column;align-items:stretch}
   #mainMenu .mm-col{width:100%}
@@ -81,7 +103,7 @@ const CSS = `
 #mainMenu .mm-msg{font:700 14px/1.35 system-ui,sans-serif;background:rgba(20,13,7,.92);border:2px solid #e6b660;color:#fbf0d8;border-radius:12px;padding:8px 14px;text-align:center}
 `;
 
-type View = 'main' | 'play' | 'new' | 'about' | 'settings' | 'worlds';
+type View = 'main' | 'play' | 'new' | 'about' | 'settings' | 'worlds' | 'coop';
 type Tab = 'lang' | 'audio' | 'video' | 'controls' | 'story' | 'profile';
 const TABS: [Tab, string, string][] = [['lang', '🌐', 'Language'], ['audio', '🔊', 'Audio'], ['video', '🖥', 'Video'], ['controls', '🎮', 'Controls'], ['story', '📜', 'Story'], ['profile', '👤', 'Profile']];
 /** Flag pictures (emoji flags don't show on Windows). */
@@ -95,7 +117,17 @@ export interface MenuHooks {
   playWorld: (id: string, friends: boolean) => void;
   deleteWorld: (id: string) => Promise<string | null>;
   newGame: (mode: 'solo' | 'coop', name: string) => Promise<string | null>;
-  joinFriend: () => void;
+  /** v1.226.0 friends box: my joyjoy.gg friends, who is in Fallscar now */
+  friends: () => { acc: boolean; online: { n: string; st: string }[]; all: string[]; err?: string };
+  /** share the game with my invite link (a friend who opens it becomes my friend) */
+  share: () => void;
+  /** put a friend into one of my worlds */
+  inviteWorld: (id: string, friend: string) => Promise<string | null>;
+  login: () => void;
+  /** v1.226.0 CO-OP screen: share "come play in my world" (the world is made first if needed) */
+  shareWorld: (name: string) => Promise<string | null>;
+  /** make (or use the shared) co-op world, put the picked friends in it and start hosting it */
+  startCoop: (name: string, invite: string[]) => Promise<string | null>;
   /** party line under the menu: who is with you; the leader may start */
   party: () => { names: string[]; leader: boolean; wait: string; canStart: boolean } | null;
   partyStart: () => void;
@@ -133,11 +165,11 @@ export class MainMenu {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       e.preventDefault();
       if (this.view === 'settings' && this.tab && innerWidth <= 700) { this.tab = null; this.render(); return; }
-      this.go(this.view === 'new' ? 'play' : 'main');
+      this.go(this.view === 'coop' ? 'new' : this.view === 'new' ? 'play' : 'main');
     });
   }
   get visible() { return this.el.classList.contains('show'); }
-  show(view: View = 'main') { this.view = view; this.sure = false; this.el.classList.add('show'); this.render(); if (view === 'play' || view === 'worlds' || view === 'new') this.reload(); }
+  show(view: View = 'main') { this.view = view; this.sure = false; this.el.classList.add('show'); this.render(); if (view === 'play' || view === 'worlds' || view === 'new' || view === 'coop') this.reload(); }
   /** a short message at the bottom of the menu (what just happened) */
   note(t: string, ms = 6000) {
     this.msg = t; clearTimeout(this.noteT); this.paintBar();
@@ -172,6 +204,47 @@ export class MainMenu {
     side.innerHTML = this.h.settingsPane(this.tab);
   }
 
+  /** v1.226.0: world panel — invite one of my friends into this world */
+  private inviting = false; private invMsg = ''; private invBusy = '';
+  private inviteHtml(w: { id: string; members: string[] }) {
+    const f = this.h.friends();
+    if (!f.acc) return '';
+    if (!this.inviting) return `<button class="mm-b ok" data-mm="winv"><i>👥</i><span class="t">INVITE A FRIEND<small>${w.members.length >= 4 ? 'This world is full (4 players)' : 'They can join this world any time'}</small></span></button>`;
+    const on = new Set(f.online.map((x) => x.n.toLowerCase())), have = new Set(w.members.map((m) => m.toLowerCase()));
+    const list = f.all.filter((n) => !have.has(n.toLowerCase())).sort((a, b) => (on.has(b.toLowerCase()) ? 1 : 0) - (on.has(a.toLowerCase()) ? 1 : 0));
+    const rows = list.map((n) => `<div class="mm-fi"><span class="dot${on.has(n.toLowerCase()) ? ' on' : ''}"></span><b data-noi18n>${escH(n)}</b><button class="ib on" data-mm="winvf" data-id="${w.id}" data-f="${escH(n)}">${this.invBusy === n ? '…' : 'Invite'}</button></div>`).join('');
+    return `<div class="lb-set mm-inv"><span>Invite a friend</span>${w.members.length >= 4 ? '<span class="lb-note">This world is full (4 players).</span>' : rows || '<span class="lb-note">No friends to invite yet. Share the game — whoever joins with your link becomes your friend.</span>'}
+      ${this.invMsg ? `<span class="lb-note mm-ok">${escH(this.invMsg)}</span>` : ''}
+      <div class="lb-row"><button class="ib" data-mm="share">📣 Share the game</button><button class="ib" data-mm="addf">➕ Add by name</button><button class="ib" data-mm="winvx">Close</button></div></div>`;
+  }
+  /** friends box (left side of the menu) */
+  paintFriends() {
+    const box = this.el.querySelector('.mm-fr') as HTMLElement | null;
+    if (!box) return;
+    const f = this.h.friends();
+    let h = '';
+    if (this.view === 'coop' || this.view === 'about') h = '';
+    else if (!f.acc) h = `<div class="fh">👥 FRIENDS</div><p>Log in on joyjoy.gg to play with friends and keep your worlds.</p><button class="ib on" data-mm="login">LOG IN</button><button class="ib" data-mm="share">📣 Share the game</button>`;
+    else {
+      const rows = f.online.map((x) => `<div class="mm-fi"><span class="dot on"></span><b data-noi18n>${escH(x.n)}</b><small>${x.st === 'raid' ? 'playing' : 'in the menu'}</small><button class="ib on mm-fp" data-mm="fplay" data-f="${escH(x.n)}">Play</button></div>`).join('');
+      h = `<div class="fh">👥 FRIENDS <small>${f.online.length ? `${f.online.length} online` : `${f.all.length} total`}</small></div>`
+        + (rows || `<p>${f.all.length ? 'None of your friends is online right now.' : 'No friends yet — share the game and play together!'}</p>`)
+        + (f.err ? `<p class="mm-err">${escH(f.err)}</p>` : '')
+        + `<button class="ib on" data-mm="share">📣 Invite friends to Fallscar</button><button class="ib" data-mm="addf">➕ Add a friend by name</button>`;
+    }
+    if (box.innerHTML !== h) box.innerHTML = h;
+  }
+  /** a friend added me to a world / invited me with a link */
+  private popup: { text: string; id?: string; login?: boolean } | null = null;
+  invitePop(text: string, id?: string, login = false) { this.popup = { text, id, login }; this.paintPop(); }
+  private paintPop() {
+    const el = this.el.querySelector('.mm-pop') as HTMLElement | null;
+    if (!el) return;
+    const p = this.popup;
+    el.innerHTML = p ? `<div class="mm-popin"><p>${escH(p.text)}</p><div class="lb-row">${p.id ? `<button class="ib on" data-mm="popplay" data-id="${p.id}">▶ PLAY</button>` : ''}${p.login ? '<button class="ib on" data-mm="login">LOG IN / SIGN UP</button>' : ''}<button class="ib" data-mm="popx">${p.id || p.login ? 'Later' : 'OK'}</button></div></div>` : '';
+    el.classList.toggle('on', !!p);
+  }
+
   private render() {
     const L = lang();
     const langs = `<div class="mm-lang"><span class="g">🌐</span>${LANGS.map((l) => `<button class="${L === l.id ? 'on' : ''}" data-mm="lang" data-lang="${l.id}" data-noi18n><i>${FLAG[l.id] ?? l.flag}</i><span>${l.name}</span></button>`).join('')}</div>`;
@@ -191,28 +264,29 @@ export class MainMenu {
       const L = this.list, n = L ? L.worlds.length : 0;
       const sub = L === undefined ? 'Loading your saved worlds…' : L === null ? 'Log in on joyjoy.gg to save worlds' : n ? (n === 1 ? '1 saved world' : `${n} saved worlds`) : 'No saved worlds yet';
       body = head + b('continue', '▶', 'CONTINUE GAME', n ? 'main' : 'off', sub)
-        + b('new', '✚', 'NEW GAME', n ? '' : 'main') + b('join', '🤝', 'JOIN FRIEND') + b('back', '◀', 'BACK');
+        + b('new', '✚', 'NEW GAME', n ? '' : 'main') + b('back', '◀', 'BACK');
     } else if (this.view === 'worlds') {
       const L = this.list;
       const rows = !L ? '' : L.worlds.map((w) => {
-        const who = w.members.length > 1 ? `Co-op · ${w.members.map(escH).join(', ')}` : 'Solo';
-        return `<button class="mm-b mm-w${this.pick === w.id ? ' on' : ''}" data-mm="wpick" data-id="${w.id}"><i>${w.members.length > 1 ? '👥' : '🏕'}</i><span class="t"><span data-noi18n>${escH(w.name)}</span><small>${w.live ? `🟢 ${escH(w.live.by)} is playing now` : `${who} · ${w.pieces === 1 ? '1 piece' : `${w.pieces} pieces`}`}</small></span></button>`;
+        const co = w.coop || w.members.length > 1;
+        const who = co ? (w.members.length > 1 ? `Co-op · ${w.members.map(escH).join(', ')}` : 'Co-op · invite friends') : 'Solo';
+        return `<button class="mm-b mm-w${this.pick === w.id ? ' on' : ''}" data-mm="wpick" data-id="${w.id}"><i>${co ? '👥' : '🏕'}</i><span class="t"><span data-noi18n>${escH(w.name)}</span><small>${w.live ? `🟢 ${escH(w.live.by)} is playing now` : `${who} · ${w.pieces === 1 ? '1 piece' : `${w.pieces} pieces`}`}</small></span></button>`;
       }).join('');
       const col = `<div class="mm-col"><div class="mm-h">SAVED WORLDS</div>${L === undefined ? '<div class="mm-note">Loading…</div>' : rows || '<div class="mm-note">No saved worlds yet.</div>'}${b('backplay', '◀', 'BACK')}</div>`;
       const w = L?.worlds.find((x) => x.id === this.pick);
       const dl = w ? daysLeft(w.expires_at) : 0;
       const side = w ? `<div class="mm-side"><button class="ib mm-x" data-mm="wback">◀ Worlds</button><div class="lb-spane">
           <h3 data-noi18n>${escH(w.name)}</h3>
-          <div class="lb-set"><span>Players</span><b data-noi18n>${w.members.map(escH).join(', ')}</b><span class="lb-note">${w.mine ? 'You made this world.' : 'A friend\'s world you played in together.'} When one of you plays it, the others who press PLAY join that same game.</span></div>
+          <div class="lb-set"><span>Players</span><b data-noi18n>${w.members.map(escH).join(', ')}</b><span class="lb-note">${w.mine ? 'You made this world.' : (w.invited_by ? `${escH(w.invited_by)} invited you.` : 'A friend\'s world.')} When one of you plays it, the others who press PLAY join that same game.</span></div>
           ${w.live ? `<div class="lb-set"><span>Now</span><b>🟢 <span data-noi18n>${escH(w.live.by)}</span> is playing</b><span class="lb-note">PLAY takes you into their game.</span></div>` : ''}
           <div class="lb-set"><span>Base</span><b>${w.pieces === 1 ? '1 piece' : `${w.pieces} pieces`}</b></div>
           <div class="lb-set"><span>Last saved</span><b>${ago(w.updated_at)}</b><span class="lb-note">${dl === 1 ? 'Deleted in 1 day if nobody plays it.' : `Deleted in ${dl} days if nobody plays it.`}</span></div>
           <button class="mm-b main" data-mm="wplay" data-id="${w.id}"><i>▶</i><span class="t">${w.live ? 'JOIN THE GAME' : 'PLAY'}</span></button>
-          ${w.live ? '' : `<button class="mm-b ok" data-mm="wplayf" data-id="${w.id}"><i>👥</i><span class="t">PLAY WITH FRIENDS<small>you host it, they join with your party code</small></span></button>`}
+          ${this.inviteHtml(w)}
           <button class="ib warn mm-del" data-mm="wdel" data-id="${w.id}">${this.sure ? (w.mine ? '⚠ Press again: delete this world for good' : '⚠ Press again: leave this world') : w.mine ? '🗑 Delete world' : '🚪 Leave world'}</button>
         </div></div>` : '<div class="mm-hint">Pick a world on the left.</div>';
-      this.el.innerHTML = `<div class="mm-bg"></div><div class="mm-in set${w ? ' open' : ''}">${col}${side}</div><div class="mm-bar"></div>`;
-      this.paintBar();
+      this.el.innerHTML = `<div class="mm-bg"></div><div class="mm-in set${w ? ' open' : ''}">${col}${side}</div><div class="mm-pop"></div><div class="mm-bar"></div>`;
+      this.paintBar(); this.paintPop();
       return;
     } else if (this.view === 'new') {
       const L = this.list, mine = L ? L.worlds.filter((w) => w.mine).length : 0, full = !!L && mine >= L.slots;
@@ -221,21 +295,35 @@ export class MainMenu {
           : L === undefined ? '<div class="mm-note">Checking your save slots…</div>'
           : full ? `<div class="mm-note">⚠ All ${L.slots} save slots are used. Delete a world in Continue Game first.</div>`
           : `<div class="mm-note">Save slot ${mine + 1} of ${L.slots}. Worlds nobody plays for ${L.days} days are deleted.</div>`)
-        + (L ? `<input class="mm-name" maxlength="28" placeholder="World name" value="${escH(this.newName)}" data-noi18n>` : '')
+        + (L ? `<input class="mm-name" maxlength="28" placeholder="World name" value="${escH(this.newName)}">` : '')
         + b('solo', '👤', 'SOLO', full ? 'off' : 'main', 'Just you')
-        + b('coop', '👥', 'CO-OP', full ? 'off' : 'ok', 'Play with up to 3 friends — you host the world')
+        + b('coop', '👥', 'CO-OP', full ? 'off' : 'ok', 'Up to 4 players — invite friends from Continue Game')
         + b('backplay', '◀', 'BACK');
+    } else if (this.view === 'coop') {
+      const f = this.h.friends(), on = new Set(f.online.map((x) => x.n.toLowerCase()));
+      const list = [...f.all].sort((a, b2) => (on.has(b2.toLowerCase()) ? 1 : 0) - (on.has(a.toLowerCase()) ? 1 : 0) || a.localeCompare(b2));
+      const rows = list.map((n) => { const p = this.picked.has(n), o = on.has(n.toLowerCase());
+        return `<div class="mm-fi"><span class="dot${o ? ' on' : ''}"></span><b data-noi18n>${escH(n)}</b><small>${o ? 'online' : ''}</small><button class="ib${p ? ' on' : ''}" data-mm="pick" data-f="${escH(n)}" ${!p && this.picked.size >= 3 ? 'disabled' : ''}>${p ? '✓ Invited' : 'Invite'}</button></div>`; }).join('');
+      body = `<div class="mm-h">CO-OP WORLD</div>`
+        + `<input class="mm-name" maxlength="28" placeholder="World name" value="${escH(this.newName)}">`
+        + `<div class="mm-coop"><div class="fh">👥 PLAY WITH FRIENDS <small>${this.picked.size}/3</small></div>`
+        + (rows || '<p>No friends on your list yet. Share the link below — whoever opens it comes straight into your world and becomes your friend.</p>')
+        + `</div><button class="mm-b ok mm-share" data-mm="cshare"><i>📣</i><span class="t">SHARE AN INVITE<small>Discord, WhatsApp, Messenger… “Come play in my world!”</small></span></button>`
+        + b('cstart', '▶', 'START', 'main', this.picked.size ? `with ${[...this.picked].join(', ')}` : 'Friends can join later too')
+        + b('backnew', '◀', 'BACK');
     } else {
       body = head + `<div class="mm-about"><p><b>Fallscar</b> is a survival game set in an abandoned district after the invasion.</p>`
         + `<p>Gather planks, bricks and metal, <b>build a base</b> and hold it when the raiders come. Break into locked places to learn new tools, and find hidden notes that lead to <b>dungeons</b> full of the best weapons and armour.</p>`
-        + `<p>There are no exits and no clock. Press Esc → Save &amp; exit when you are out of a fight: your base, where you stand and everything you carry wait for you in your saved world (logged-in players, 2 worlds each, kept 7 days after the last play).</p>`
+        + `<p>There are no exits and no clock. Press Esc → Save &amp; exit when you are out of a fight: your base, where you stand and everything you carry wait for you in your saved world (logged-in players, 5 worlds each, kept 7 days after the last play).</p>`
         + `<p>Play alone or with up to 3 friends. Made by two brothers in Latvia for joyjoy.gg — this is a test version and things will change.</p></div>`
         + b('back', '◀', 'BACK');
     }
-    this.el.innerHTML = `<div class="mm-bg"></div>${langs}<div class="mm-in">${body}</div><div class="mm-bar"></div>`;
-    this.paintBar();
+    this.el.innerHTML = `<div class="mm-bg"></div>${langs}<div class="mm-in">${body}</div><div class="mm-fr"></div><div class="mm-pop"></div><div class="mm-bar"></div>`;
+    this.paintBar(); this.paintFriends(); this.paintPop();
   }
   private newName = '';
+  private picked = new Set<string>();
+  private keepName() { const i = this.el.querySelector('.mm-name') as HTMLInputElement | null; if (i) this.newName = i.value.trim(); }
 
   private click(e: Event) {
     const t = (e.target as HTMLElement).closest('[data-mm]') as HTMLElement | null;
@@ -261,7 +349,7 @@ export class MainMenu {
     if (a === 'tab') { this.tab = t.dataset.tab as Tab; this.render(); return; }
     if (a === 'tabs') { this.tab = null; this.render(); return; }
     if (a === 'continue') { if (this.list?.worlds.length) { this.view = 'worlds'; this.sure = false; this.pick = this.pick ?? (innerWidth > 700 ? this.list.worlds[0].id : null); this.render(); } else if (this.list === null) this.note('Log in on joyjoy.gg to save worlds and continue them later.'); return; }
-    if (a === 'wpick') { this.pick = t.dataset.id!; this.sure = false; this.render(); return; }
+    if (a === 'wpick') { this.pick = t.dataset.id!; this.sure = false; this.inviting = false; this.invMsg = ''; this.render(); return; }
     if (a === 'wback') { this.pick = null; this.render(); return; }
     if (a === 'wplay' || a === 'wplayf') { this.hide(); this.h.playWorld(t.dataset.id!, a === 'wplayf'); return; }
     if (a === 'wdel') {
@@ -270,7 +358,33 @@ export class MainMenu {
       this.h.deleteWorld(t.dataset.id!).then((err) => { this.busy = false; this.sure = false; this.pick = null; if (err) this.note(err); this.reload(); });
       return;
     }
-    if (a === 'join') { this.hide(); this.h.joinFriend(); return; }
+    if (a === 'winv') { this.inviting = true; this.invMsg = ''; this.render(); return; }
+    if (a === 'winvx') { this.inviting = false; this.invMsg = ''; this.render(); return; }
+    if (a === 'winvf') {
+      const f = t.dataset.f!, id = t.dataset.id!;
+      if (this.invBusy) return; this.invBusy = f; this.render();
+      this.h.inviteWorld(id, f).then((err) => { this.invBusy = ''; this.invMsg = err ?? `${f} can now open this world from Continue Game.`; this.reload(); });
+      return;
+    }
+    if (a === 'share') { this.h.share(); return; }
+    if (a === 'pick') { const f = t.dataset.f!; if (this.picked.has(f)) this.picked.delete(f); else if (this.picked.size < 3) this.picked.add(f); this.keepName(); this.render(); return; }
+    if (a === 'fplay') { this.picked.clear(); this.picked.add(t.dataset.f!); this.newName = ''; this.go('coop'); this.reload(); return; }
+    if (a === 'backnew') { this.keepName(); this.go('new'); this.reload(); return; }
+    if (a === 'cshare') { if (this.busy) return; this.keepName(); this.busy = true; this.h.shareWorld(this.newName || 'Co-op world').then((err) => { this.busy = false; if (err) this.note(err); }); return; }
+    if (a === 'cstart') {
+      if (this.busy) return; this.keepName(); this.busy = true;
+      this.h.startCoop(this.newName || 'Co-op world', [...this.picked]).then((err) => { this.busy = false; if (err) { this.show('coop'); this.note(err); } else { this.newName = ''; this.picked.clear(); } });
+      return;
+    }
+    if (a === 'addf') { this.view = 'settings'; this.tab = 'profile'; this.render(); return; }
+    if (a === 'login') { this.h.login(); return; }
+    if (a === 'popx') { this.popup = null; this.paintPop(); return; }
+    if (a === 'popplay') { const id = t.dataset.id!; this.popup = null; this.hide(); this.h.playWorld(id, false); return; }
+    if (a === 'coop' && this.view === 'new' && this.list !== null) {
+      if (t.classList.contains('off')) return;
+      this.newName = (this.el.querySelector('.mm-name') as HTMLInputElement | null)?.value.trim() ?? '';
+      this.picked.clear(); this.go('coop'); return;
+    }
     if (a === 'solo' || a === 'coop') {
       if (t.classList.contains('off') || this.busy) return;
       this.newName = (this.el.querySelector('.mm-name') as HTMLInputElement | null)?.value.trim() ?? '';

@@ -5,7 +5,7 @@ export interface Friend { id: string; status: 'pending' | 'accepted'; incoming: 
 
 const nice = (m: string) => /Profile missing/i.test(m) ? 'Your account needs a player name first: set one on joyjoy.gg (open RPS Rivals once).'
   : /Player not found/i.test(m) ? 'No joyjoy.gg player with that name.'
-  : /Sign in/i.test(m) ? 'Log in to add friends.' : m;
+  : /Sign in|Not logged/i.test(m) ? 'Log in to add friends.' : /Invite not found/i.test(m) ? 'That invite link does not work any more.' : m;
 
 export class Friends {
   constructor(private client: any, readonly myName: string) {}
@@ -27,4 +27,14 @@ export class Friends {
   }
   async respond(id: string, accept: boolean) { await this.rpc('sd_friend_respond', { p_id: id, p_accept: accept }); }
   async remove(id: string) { await this.rpc('sd_friend_remove', { p_id: id }); }
+  /** v1.226.0: make sure this joyjoy.gg account has a player name for the friend list (first game on the site) */
+  async ensureProfile() { try { await this.client.rpc('sd_init_player_profile', { p_username: this.myName }); } catch { /* name taken / invalid: friends stay off */ } }
+  /** my personal invite code (the share link) */
+  async inviteCode(): Promise<string> { return String(await this.rpc('ext_invite_code')); }
+  /** I opened a friend's share link: we are friends now (and in their world, if the link was for one).
+   *  name '' = it was my own link. */
+  async useInvite(code: string, world?: string): Promise<{ name: string; world: { id: string; name: string } | null }> {
+    const r: any = await this.rpc('ext_invite_use', { p_code: code, p_world: world || null });
+    return { name: r?.self ? '' : String(r?.name ?? ''), world: r?.world ?? null };
+  }
 }

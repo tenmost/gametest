@@ -53,6 +53,7 @@ function toolLine(p: { perma?: string[]; tools?: Record<string, number> } | unde
 }
 import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
+import { SB_KEY, SB_URL } from './meta/account';
 import { saveResume, clearResume } from './meta/ProfileService';
 import { RaidLoading } from './ui/RaidLoading';
 import { DIFF_COL, DUNGEONS, dungeonByClue } from './sim/dungeons';
@@ -271,14 +272,19 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (err && phase === 'lobby') lobby.toast(err, 3500);
   };
   // Friends list → party (only friends are shown in the camp list; names never travel in public presence).
+  let friendNames: string[] = [], friendErr = '', profileMade = false;
   const loadFriends = async () => {
     if (!acct.account) { party.setFriends(null, []); return; }
     try {
-      const list = await new Friends(acct.account.client, acct.account.name).list();
-      party.setFriends(acct.account.name, list.filter((f) => f.status === 'accepted').map((f) => f.name));
-    } catch { party.setFriends(acct.account.name, []); }
+      const fr = new Friends(acct.account.client, acct.account.name);
+      if (!profileMade) { profileMade = true; await fr.ensureProfile(); } // v1.226.0: a joyjoy.gg name for the friend list
+      const list = await fr.list();
+      friendNames = list.filter((f) => f.status === 'accepted').map((f) => f.name); friendErr = '';
+      party.setFriends(acct.account.name, friendNames);
+    } catch (err) { friendErr = err instanceof Error ? err.message : ''; party.setFriends(acct.account.name, []); }
+    if ((window as any).__menu?.visible) (window as any).__menu.paintFriends();
   };
-  loadFriends(); setInterval(() => { if (phase === 'lobby') loadFriends(); }, 60000);
+  loadFriends(); setInterval(() => { if (phase === 'lobby') loadFriends(); }, 30000);
   // ?party=CODE invite link: join that party once the camp channel is up.
   const partyLink = cleanCode(qs.get('party') ?? '');
   if (partyLink.length === 5) {
@@ -325,7 +331,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (!party.connected) party.connect();
     partyUi.show();
   };
-  party.onUpdate = () => { partyUi.paint(); };
+  party.onUpdate = () => { partyUi.paint(); (window as any).__menu?.paintFriends(); };
   setInterval(() => {
     party.setStatus(phase !== 'lobby' ? 'raid' : partyLaunch || (party.inParty && !party.isLeader && party.mirror?.st === 'host') ? 'search' : 'camp');
     partyUi.paint();
@@ -1099,10 +1105,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   start.style.display = 'none';
   // ---- v1.222.0 MAIN MENU → v1.223.0 the ONLY screen outside the game (the old camp page is never shown) ----
   /** open a saved world on the server, ready for enterRaid */
-  let curLive: { code: string; by: string } | null = null, curMembers = 1;
+  let curLive: { code: string; by: string } | null = null, curMembers = 1, curCoop = false;
   const openWorld = async (id: string) => {
     if (!worlds) return 'Log in on joyjoy.gg to play saved worlds.';
-    try { const g = await worlds.get(id); cur = { id: g.id, name: g.name }; curData = { data: g.data ?? {}, me: g.me ?? null }; curLive = g.live ?? null; curMembers = g.members ?? 1; return null; }
+    try { const g = await worlds.get(id); cur = { id: g.id, name: g.name }; curData = { data: g.data ?? {}, me: g.me ?? null }; curLive = g.live ?? null; curMembers = g.members ?? 1; curCoop = !!g.coop || curMembers > 1 || !!(g.data as any)?.coop; return null; }
     catch (err) { return err instanceof Error ? err.message : 'Could not open the world'; }
   };
   /** the old one-base save (before saved worlds) becomes your first world */
@@ -1134,27 +1140,43 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (err) { menu.show('play'); menu.note(err); return; }
       if (qs.has('livetest')) console.log('[live] open', JSON.stringify({ curLive, curMembers }));
       if (curLive) { menu.hide(); joinLive(curLive); return; } // v1.225.0: a friend plays it right now → into their game
-      if (friends) { partyMode(`${cur!.name}: invite your friends (party code), then press ▶ START at the bottom.`); return; }
-      if (curMembers > 1 || (worlds instanceof MemWorlds && qs.has('livetest'))) { hostAlone(); return; } // co-op world: friends can drop in
+      if (friends || curCoop || (worlds instanceof MemWorlds && qs.has('livetest'))) { hostAlone(); return; } // co-op world: friends can drop in (v1.226.0: no party / code)
       playSolo();
     },
     deleteWorld: async (id) => { try { await worlds?.remove(id); if (cur?.id === id) cur = null; return null; } catch (err) { return err instanceof Error ? err.message : 'Could not delete it'; } },
     newGame: async (mode, name) => {
       cur = null; curData = null;
       if (worlds) {
-        try { const c = await worlds.create(name); cur = { id: c.id, name: c.name }; curData = { data: {}, me: null }; }
+        try { const c = await worlds.create(name, mode === 'coop'); cur = { id: c.id, name: c.name }; curData = { data: {}, me: null }; }
         catch (err) { return err instanceof Error ? err.message : 'Could not make the world'; }
       }
       if (mode === 'solo') { menu.hide(); playSolo(); return null; }
-      partyMode(`${cur ? cur.name : 'New world'}: invite your friends (party code), then press ▶ START at the bottom.`);
+      // v1.226.0: a co-op world is simply hosted; friends are invited from the world's window (Continue Game)
+      if (worlds) { curLive = null; menu.hide(); hostAlone(); return null; }
+      partyMode('Not logged in: give your friend your party code, then press ▶ START at the bottom.'); // guests have no friend list
       return null;
     },
-    joinFriend: () => {
-      if (party.inParty && !party.isLeader) { partyMode(`You are in ${party.leaderName()}'s party — they start the game.`); return; }
-      cur = null; curData = null;
-      partyMode('Type your friend\'s party code (or open their invite link). The game starts when they press START.');
-      setTimeout(() => (document.getElementById('ppCode') as HTMLInputElement | null)?.focus(), 60);
+    friends: () => ({ acc: !!acct.account, online: party.players.map((x) => ({ n: x.n, st: x.st })), all: friendNames, err: friendErr }),
+    share: () => { shareGame(); },
+    shareWorld: async (name) => {
+      if (!worlds || !acct.account) { shareGame(); return null; }
+      if (!coopDraft) { try { coopDraft = await worlds.create(name, true); } catch (err) { return err instanceof Error ? err.message : 'Could not make the world'; } }
+      await shareGame(coopDraft);
+      return null;
     },
+    startCoop: async (name, invite) => {
+      if (!worlds) { partyMode('Not logged in: give your friend your party code, then press ▶ START at the bottom.'); return null; }
+      let w = coopDraft; coopDraft = null;
+      if (!w) { try { w = await worlds.create(name, true); } catch (err) { return err instanceof Error ? err.message : 'Could not make the world'; } }
+      const failed: string[] = [];
+      for (const f of invite) { try { await worlds.invite(w.id, f); } catch { failed.push(f); } }
+      cur = { id: w.id, name: w.name }; curData = { data: { coop: true } as any, me: null }; curLive = null; curCoop = true;
+      menu.hide(); hostAlone();
+      if (failed.length) setTimeout(() => menu.note(`Could not invite: ${failed.join(', ')}`, 6000), 500);
+      return null;
+    },
+    inviteWorld: async (id, f) => { try { await worlds?.invite(id, f); return null; } catch (err) { return err instanceof Error ? err.message : 'Could not invite'; } },
+    login: () => { const u = '/account/?tab=register'; try { (window.top ?? window).location.href = u; } catch { location.href = u; } },
     party: () => {
       if (!party.inParty) return null;
       const names = party.members.map((m) => m.n || 'Player');
@@ -1175,6 +1197,66 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   lobby.show = ((msg?: string) => { lobby.hide(); if (phase === 'lobby') { results.hide(); if (!menu.visible) menu.show('main'); if (msg) menu.note(msg, 7000); } }) as typeof lobby.show;
   lobby.toast = ((t: string, ms = 3200) => { if (phase === 'lobby') menu.note(t, ms); else hud.message(t, Math.max(2, ms / 1000)); }) as typeof lobby.toast;
   setInterval(() => { if (menu.visible) menu.paintBar(); }, 500);
+  // ---- v1.226.0 FRIENDS WITHOUT CODES (Dainis: "share the game; whoever comes with my link is my friend; invite a
+  // friend into a world from its window"). Share link = /fallscar/?f=<my code>; opening it (logged in) = friends at once.
+  let myCode = '';
+  let coopDraft: { id: string; name: string } | null = null; // the co-op world made when SHARE was pressed before START
+  const GAME_URL = 'https://www.joyjoy.gg/fallscar/';
+  const shareGame = async (world?: { id: string; name: string }) => {
+    let url = GAME_URL;
+    if (acct.account) { try { if (!myCode) myCode = await new Friends(acct.account.client, acct.account.name).inviteCode(); url += `?f=${myCode}${world ? `&w=${world.id}` : ''}`; } catch { /* plain link */ } }
+    const text = world ? `Come play Fallscar with me in my world “${world.name}”! We build a base together and survive the raids. Free in your browser:`
+      : acct.account ? 'Come play Fallscar with me! Build a base and survive the raids together. Free in your browser:' : 'Play Fallscar — a free survival game on joyjoy.gg:';
+    if (navigator.share) { try { await navigator.share({ title: 'Fallscar', text, url }); return; } catch (err) { if ((err as Error)?.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); menu.note(`Link copied! Paste it on Discord, WhatsApp, Facebook… ${url}`, 10000); }
+    catch { window.prompt('Copy this link and send it to your friends:', url); }
+  };
+  const fLink = (qs.get('f') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+  const wLink = (qs.get('w') ?? '').toLowerCase();
+  if (fLink.length === 7) {
+    try {
+      localStorage.setItem('ext_fcode', fLink);
+      if (/^[0-9a-f-]{36}$/.test(wLink)) localStorage.setItem('ext_fworld', wLink); else localStorage.removeItem('ext_fworld');
+      history.replaceState(null, '', location.pathname + location.search.replace(/[?&](f|w)=[^&]*/g, '').replace(/^&/, '?') + location.hash);
+    } catch { /* ignore */ }
+  }
+  const useFriendLink = async () => {
+    let c = ''; try { c = localStorage.getItem('ext_fcode') ?? ''; } catch { /* ignore */ }
+    if (!c) return;
+    if (acct.account) {
+      try {
+        const fr = new Friends(acct.account.client, acct.account.name);
+        if (!profileMade) { profileMade = true; await fr.ensureProfile(); }
+        let wid = ''; try { wid = localStorage.getItem('ext_fworld') ?? ''; } catch { /* ignore */ }
+        const r = await fr.useInvite(c, wid || undefined);
+        try { localStorage.removeItem('ext_fcode'); localStorage.removeItem('ext_fworld'); } catch { /* ignore */ }
+        if (r.world) { const k = JSON.parse(localStorage.getItem('ext_known_w') ?? '[]'); k.push(r.world.id); localStorage.setItem('ext_known_w', JSON.stringify(k)); }
+        if (r.name && r.world) menu.invitePop(`🎉 You and ${r.name} are friends now! Join their world “${r.world.name}”?`, r.world.id);
+        else if (r.name) menu.invitePop(`🎉 You and ${r.name} are friends now! Make a co-op world and invite them — or wait, they can invite you into theirs.`);
+        if (r.name) loadFriends();
+      } catch (err) {
+        const m = err instanceof Error ? err.message : '';
+        if (/does not work/.test(m)) { try { localStorage.removeItem('ext_fcode'); } catch { /* ignore */ } }
+        menu.note(m || 'Could not use the invite link', 8000);
+      }
+      return;
+    }
+    let n = '';
+    try { const r = await fetch(`${SB_URL}/rest/v1/rpc/ext_invite_owner`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) }); if (r.ok) n = String((await r.json()) ?? ''); } catch { /* ignore */ }
+    menu.invitePop(`${n || 'A friend'} invited you to Fallscar! Log in or make a free joyjoy.gg account — then come back and you two are friends.`, undefined, true);
+  };
+  setTimeout(useFriendLink, 1500);
+  // A friend put me into one of their worlds → a pop-up in the menu (checked every 15 s while the menu is open)
+  setInterval(async () => {
+    if (!worlds || !acct.account || phase !== 'lobby' || !menu.visible) return;
+    try {
+      const L = await worlds.list();
+      let known: string[] | null = null; try { known = JSON.parse(localStorage.getItem('ext_known_w') ?? 'null'); } catch { /* ignore */ }
+      const k = new Set(known ?? []);
+      for (const w of L.worlds) if (!k.has(w.id)) { k.add(w.id); if (known && !w.mine) menu.invitePop(`${w.invited_by || w.owner} invited you into the world “${w.name}”.${w.live ? ' They are playing right now!' : ''}`, w.id); }
+      localStorage.setItem('ext_known_w', JSON.stringify([...k].slice(-60)));
+    } catch { /* ignore */ }
+  }, 15000);
   lobby.onMenu = (view) => { if (phase === 'lobby') { menu.show(); if (view === 'settings') menu.openSettings(); } };
   lobby.onPane = () => menu.refreshPane();
   (window as any).__menu = menu;
