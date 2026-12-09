@@ -1,6 +1,14 @@
 {
-  "current": "1.240.2",
+  "current": "1.240.3",
   "releases": [
+    {
+      "v": "1.240.3",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Cherry Chase: quick side dodge",
+      "new": ["Playing as a bee: flying left or right is now much faster, so you can dodge a swatter."],
+      "fixed": []
+    },
     {
       "v": "1.240.2",
       "game": "cherry-chase",

@@ -214,7 +214,7 @@ const V3 = THREE.Vector3;
 /* ---------------- tuning ---------------- */
 // v1.231.0 (Dainis): tiny bees (bScale = model size, a bee is ~14 cm), 3 small cherries hidden anywhere (even in boxes),
 // nobody knows where; the team that brings home the most cherries wins (2 of 3 ends it, or the time runs out)
-const SP = { hRun: 6.8, hJump: 20.5, hGrav: 30, airFwd: 1.7, grav: 18, bFly: 8.4, bVert: 5, carryH: .72, carryB: .5, bush: .6,
+const SP = { hRun: 6.8, hJump: 20.5, hGrav: 30, airFwd: 1.7, grav: 18, bFly: 8.4, bSide: 1.6, bVert: 5, carryH: .72, carryB: .5, bush: .6,
   dash: 15, dashT: .33, lockR: 15, lockSp: 18, lockT: 1.15, lockTurn: 4, swingR: 2.5, swingCd: .6, sprayR: 4.2, sprayCd: 14, bMaxY: 9.5, bCarryY: 3.4, reach: 2.7,
   respB: 4, respH: 7, stun: .6, stingCd: 1.2, hInv: 1, hHp: 4, heal: 18, round: 240, need: 2, nCh: 3, bScale: .1, bR: .12, bGrab: .75, hear: 15, smell: 45, nose: 2, sniff: 1.8 };
 const SKILL = [.45, .75, 1];
@@ -1238,7 +1238,9 @@ function playerControl(e, dt) {
       else startDash(e, best || aim);
     }
     // seen from the bee's own eyes: flying forward goes where you look (up or down too)
-    moveBee(e, dx * Math.cos(camS.pitch * .6), dz * Math.cos(camS.pitch * .6), clamp((I.up ? 1 : 0) - (I.down ? 1 : 0) - I.f * Math.sin(camS.pitch) * 1.4, -1, 1), dt);
+    // dodging sideways (A/D, joystick left/right) is faster than flying forward
+    const ln = Math.max(1, hyp(I.f, I.s)), sk = (SP.bSide - 1) * I.s / ln;
+    moveBee(e, dx * Math.cos(camS.pitch * .6) + rx * sk, dz * Math.cos(camS.pitch * .6) + rz * sk, clamp((I.up ? 1 : 0) - (I.down ? 1 : 0) - I.f * Math.sin(camS.pitch) * 1.4, -1, 1), dt);
   }
 }
 
