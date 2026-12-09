@@ -1,6 +1,16 @@
 {
-  "current": "1.242.1",
+  "current": "1.242.2",
   "releases": [
+    {
+      "v": "1.242.2",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "Bigger fly swatter",
+      "new": [
+        "Cherry Chase: the gardener's swatter is bigger — it reaches further (about 3.4 m) and hits bees in a wider area in front of you"
+      ],
+      "fixed": []
+    },
     {
       "v": "1.242.1",
       "game": "cherry-chase",
