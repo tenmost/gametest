@@ -596,6 +596,8 @@ export const LV: Dict = {
   'HP rounds': 'HP lodes',
   'Hollow-point rifle rounds. Hit hard against flesh, but steel armour stops most of them.': 'Dobgala lodes. Stipri trāpa pa miesu, bet tērauda bruņas lielāko daļu aptur.',
   'AP rounds': 'AP lodes',
+  'Light carbine with a sliding stock. A little weaker than the AKR-47, but faster, steadier and more accurate. Takes HP or AP rounds — press R with a full magazine to switch.': 'Viegla karabīne ar bīdāmu plecu balstu. Nedaudz vājāka par AKR-47, bet ātrāka, stabilāka un precīzāka. Der HP un AP lodes — R ar pilnu aptveri tās samaina.',
+  'Bolt-action sniper rifle with a scope. One heavy shot at a time, 5-round magazine. Aim to look through the scope. Takes HP or AP rounds — press R with a full magazine to switch.': 'Snaipera šautene ar slīdslēdzi un tēmēkli. Pa vienam spēcīgam šāvienam, aptverē 5 lodes. Tēmē, lai skatītos caur tēmēkli. Der HP un AP lodes — R ar pilnu aptveri tās samaina.',
   'Jammed! Repair your gun at a workbench': 'Iesprūda! Salabo ieroci pie darbgalda',
   'Rare armour-piercing rifle rounds. A little weaker than HP rounds, but they punch through steel armour.': 'Retas bruņu caursitējas lodes. Nedaudz vājākas par HP lodēm, bet izsit cauri tērauda bruņām.',
   'Out of rounds': 'Lodes beigušās',

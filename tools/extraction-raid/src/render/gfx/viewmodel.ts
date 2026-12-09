@@ -7,7 +7,7 @@
 //    turns one notch and the next arrow appears on the rail when it is ready to fire again.
 import { Geo } from './geo';
 import { T, atlasMaterial } from './atlas';
-import { buildWeapon, buildHammerGeo, PIVOTS, AKR_SIGHT_Y, AKR_IRON_Y, type WeaponId } from './weapons';
+import { buildWeapon, buildHammerGeo, PIVOTS, AKR_IRON_Y, GUN_SIGHT, GUN_IDS, type WeaponId } from './weapons';
 import { gearOf } from './character';
 import { RARITY_ACCENT, tierOf } from './outfits';
 import type { ItemStack } from '../../sim/items';
@@ -111,8 +111,9 @@ export class FirstPerson {
       this.armR = arm(false); this.armL = arm(true);
       return;
     }
-    const hammer = s.weapon.def === 'factory_hammer', gun = s.weapon.def === 'akr47', id: WeaponId = hammer ? 'hammer' : gun ? 'akr47' : s.kind === 'shooter' ? 'stone_shooter' : s.kind;
-    this.hammer = hammer; this.gun = gun; this.sightY = tierOf(s.weapon.rarity) >= 4 ? AKR_SIGHT_Y : AKR_IRON_Y;
+    const hammer = s.weapon.def === 'factory_hammer', gun = GUN_IDS.includes(s.weapon.def as WeaponId), id: WeaponId = hammer ? 'hammer' : gun ? s.weapon.def as WeaponId : s.kind === 'shooter' ? 'stone_shooter' : s.kind;
+    const sights = GUN_SIGHT[id];
+    this.hammer = hammer; this.gun = gun; this.sightY = sights ? sights[tierOf(s.weapon.rarity) >= 4 ? 1 : 0] : AKR_IRON_Y;
     const tier = tierOf(s.weapon.rarity);
     const mat = atlasMaterial(sc, 'w' + tier, GLOW[tier]);
     const base = atlasMaterial(sc);
@@ -253,5 +254,7 @@ export class FirstPerson {
   }
   /** Test hook: current fire animation state. */
   debug() { return { spinV: this.spinV, kick: this.kick, lever: this.leverK, key: this.key }; }
+  /** v1.237.0: hidden while looking through a scope */
+  setHidden(h: boolean) { this.root.setEnabled(!h); }
   dispose() { this.clear(); this.root.dispose(); }
 }

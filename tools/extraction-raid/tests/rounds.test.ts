@@ -39,4 +39,14 @@ const jams = (frac: number) => {
 };
 const j1 = jams(1), j2 = jams(0.2), j3 = jams(0);
 ok(j1 === 0 && j2 > 2 && j2 < 40 && j3 > j2, `jams in 400 shots: new ${j1}, worn ${j2}, broken ${j3}`);
+// v1.237.0: SR-98 fires one shot per press (bolt action), the ARX-4 is full-auto; both take HP + AP
+{
+  const sr = rollItem('sr98', 'common', makeRng(5)); sr.mag = 5; p.inv.equip.primary = sr; p.active = 0; p.cooldown = 0; p.reloadT = -1; w.arrows.length = 0;
+  for (let i = 0; i < 120; i++) w.step(1 / 60, new Map([[1, c({ buttons: Btn.Fire })]]));
+  ok(5 - (sr.mag ?? 0) === 1, `SR-98 holding fire = one shot (${5 - (sr.mag ?? 0)})`);
+  ok(ITEMS.sr98.gun!.scope === true && ITEMS.sr98.gun!.ammos!.includes('rounds_ap'), 'SR-98 has a scope + takes AP');
+  const ax = rollItem('arx4', 'common', makeRng(6)); ax.mag = 30; p.inv.equip.primary = ax; p.cooldown = 0;
+  for (let i = 0; i < 60; i++) w.step(1 / 60, new Map([[1, c({ buttons: Btn.Fire })]]));
+  ok(30 - (ax.mag ?? 0) >= 9, `ARX-4 full-auto (${30 - (ax.mag ?? 0)} shots in 1 s)`);
+}
 console.log(fails ? `${fails} FAILED` : 'all ok'); process.exit(fails ? 1 : 0);

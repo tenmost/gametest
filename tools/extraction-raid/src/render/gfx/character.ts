@@ -26,7 +26,7 @@ export function weaponIdOf(st: ItemStack | null | undefined): WeaponId | null {
   const w = ITEMS[st.def]?.weapon;
   if (st.def === 'factory_hammer') return 'hammer';
   if (st.def === 'butcher_cleaver') return 'cleaver';
-  if (st.def === 'akr47') return 'akr47';
+  if (st.def === 'akr47' || st.def === 'arx4' || st.def === 'sr98') return st.def as WeaponId;
   return w === 'axe' ? 'axe' : w === 'bow' ? 'bow' : w === 'shooter' ? 'stone_shooter' : null;
 }
 
@@ -38,6 +38,8 @@ const HOLD: Record<WeaponId, { hand: 'handL' | 'handR'; p: [number, number, numb
   hammer: { hand: 'handR', p: [0, -0.06, 0.0], r: [Math.PI / 2, 0, 0] }, // two-handed: held low, head forward-up
   cleaver: { hand: 'handR', p: [0, -0.08, 0.0], r: [Math.PI / 2, 0, 0] },
   akr47: { hand: 'handR', p: [0, -0.08, 0.02], r: [Math.PI / 2, 0, 0] }, // held like the throwers (pistol grip in the right hand)
+  arx4: { hand: 'handR', p: [0, -0.08, 0.03], r: [Math.PI / 2, 0, 0] },
+  sr98: { hand: 'handR', p: [0, -0.08, 0.0], r: [Math.PI / 2, 0, 0] },
 };
 
 export class CharacterView {

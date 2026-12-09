@@ -448,6 +448,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const teardown = () => {
     cur = null; curData = null; // v1.223.0: the next game picks its world again
     document.getElementById('deathPause')?.classList.remove('on'); // (no 'woke up' message after the raid)
+    document.getElementById('scope')?.classList.remove('on');
     dropParked();
     partyChat.enable(false); room.onChat = null;
     spect = null; spectBar.show(false); clearResume();
@@ -1490,6 +1491,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     }
     else hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     document.getElementById('cross')?.classList.toggle('ads', !!gun && renderer!.aimAmount > .5); // v1.232.1: no crosshair over the red dot / iron sights
+    document.getElementById('scope')?.classList.toggle('on', renderer!.scoped); // v1.237.0 SR-98 scope
     hud.setHp(me.hp);
     hud.setTimer(world.timed ? world.raidTimeLeft : null);
     if ((baseSaveT += dt) > 20) { baseSaveT = 0; commitTasks(); saveWorld(); } // v1.223.0 autosave (+ v1.224.0 task progress)

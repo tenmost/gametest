@@ -26,6 +26,16 @@
     background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 6px; }
   #cross { top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); transition: opacity .12s; }
   #cross.ads { opacity: 0; }
+  /* v1.237.0 SR-98 scope: black around a round lens, thin cross-hairs with a gap, a soft lens tint */
+  #scope { position: fixed; inset: 0; pointer-events: none; z-index: 6; display: none;
+    background: radial-gradient(circle at 50% 50%, rgba(120,170,200,.06) 0, rgba(0,0,0,0) min(38vw,40vh), #050607 calc(min(38vw,40vh) + 2px)); }
+  #scope.on { display: block; }
+  #scope::before, #scope::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(10,10,12,.9); }
+  #scope::before { width: min(76vw,80vh); height: 2px; transform: translate(-50%,-50%);
+    -webkit-mask: linear-gradient(90deg,#000 0 46%,transparent 46% 54%,#000 54% 100%); mask: linear-gradient(90deg,#000 0 46%,transparent 46% 54%,#000 54% 100%); }
+  #scope::after { width: 2px; height: min(76vw,80vh); transform: translate(-50%,-50%);
+    -webkit-mask: linear-gradient(180deg,#000 0 46%,transparent 46% 54%,#000 54% 100%); mask: linear-gradient(180deg,#000 0 46%,transparent 46% 54%,#000 54% 100%); }
+  #scope i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #e03a2a; box-shadow: 0 0 4px #ff5a3a; }
   #cross::before, #cross::after { content: ''; position: absolute; background: rgba(255,255,255,.85); }
   #cross::before { left: 8px; top: 0; width: 2px; height: 18px; } #cross::after { top: 8px; left: 0; height: 2px; width: 18px; }
   #hitmark { top: 50%; left: 50%; width: 30px; height: 30px; transform: translate(-50%,-50%) rotate(45deg); opacity: 0; }
@@ -871,6 +881,7 @@
 <div class="hud" id="dmgdir"><i></i></div>
 <div class="hud" id="exbar"><div class="exb-row"><span class="exb-t"></span><span class="exb-s"></span></div><div class="exb-track"><div class="exb-fill"></div></div><div class="exb-hint">Stay inside the zone</div></div>
 <div class="hud" id="cross"></div>
+<div id="scope"><i></i></div>
 <div class="hud" id="hitmark"></div>
 <div class="hud" id="draw"><div id="drawFill"></div></div>
 <div class="hud" id="msg"></div>

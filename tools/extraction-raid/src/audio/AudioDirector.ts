@@ -16,7 +16,7 @@ export const SURFACES = ['grass', 'dirt', 'leaves', 'woodtwigs', 'concrete', 'ro
 export type Surface = typeof SURFACES[number];
 export type Gait = 'walk' | 'run' | 'scuff';
 export type SfxName =
-  | 'step' | 'scuff' | 'swing' | 'heavySwing' | 'fireArrow' | 'fireStone' | 'fireRifle' | 'magOut' | 'magIn' | 'dryClick'
+  | 'step' | 'scuff' | 'swing' | 'heavySwing' | 'fireArrow' | 'fireStone' | 'fireRifle' | 'fireSniper' | 'magOut' | 'magIn' | 'dryClick'
   | 'fleshHit' | 'armourHit' | 'woodKnock' | 'woodBreak' | 'growl' | 'laugh';
 /** Where a sound comes from: null = in your head (your own body). */
 export interface SoundAt { x: number; y: number; z: number }
@@ -286,7 +286,7 @@ export class AudioDirector {
       if (quiet || a.stuck) continue;
       const own = a.owner === meId;
       if (a.ammo === 'bolas') { if (own || !far(a.pos, 25)) S.play('swing', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.9 : 1 }); continue; } // v1.181.0: a whirling throw, no shot
-      if (own || !far(a.pos, a.ammo?.startsWith('rounds_') ? HEAR.shot * 2.2 : HEAR.shot)) S.play(a.ammo?.startsWith('rounds_') ? 'fireRifle' : (a.ammo ?? 'arrows') === 'stones' ? 'fireStone' : 'fireArrow', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.8 : 1 });
+      if (own || !far(a.pos, a.ammo?.startsWith('rounds_') ? HEAR.shot * 2.2 : HEAR.shot)) S.play(a.ammo?.startsWith('rounds_') ? (Math.hypot(a.vel.x, a.vel.y, a.vel.z) > 380 ? 'fireSniper' : 'fireRifle') : (a.ammo ?? 'arrows') === 'stones' ? 'fireStone' : 'fireArrow', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.8 : 1 });
     }
     for (const id of [...this.ar]) if (!seen.has(id)) this.ar.delete(id);
 

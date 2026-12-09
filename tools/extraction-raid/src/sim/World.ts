@@ -1218,7 +1218,7 @@ export class World {
       const sp = Math.hypot(p.vel.x, p.vel.z);
       const mv = !p.grounded ? GUN.airMul : sp > PLAYER.walk + 0.4 ? GUN.sprintMul : sp > 1.2 ? GUN.moveMul : 1;
       spread = (spread + (p.bloom ?? 0)) * aim * cr * mv;
-      p.bloom = Math.min(GUN.bloomMax, (p.bloom ?? 0) + GUN.bloomPerShot);
+      p.bloom = Math.min(GUN.bloomMax * Math.max(1, (gun.kick ?? 1) / 3), (p.bloom ?? 0) + GUN.bloomPerShot * (gun.kick ?? 1));
     }
     const yaw = p.yaw + (this.rng.next() - 0.5) * 2 * spread, pitch = p.pitch + (this.rng.next() - 0.5) * spread;
     const f = forward(yaw, pitch);

@@ -69,6 +69,8 @@ export class Renderer {
   fx!: ImpactFX;
   private arrowLast = new Map<number, { x: number; y: number; z: number; vx: number; vy: number; vz: number; stuck: boolean; stone: boolean }>();
   private aimBlend = 0;
+  /** v1.237.0: looking through a sniper scope (viewmodel hidden, scope overlay shown) */
+  scoped = false;
   get aimAmount() { return this.aimBlend; } // v1.232.1 crosshair hides while aiming down a gun's sights
   private eyeSmooth = PLAYER.eye;
   private bob = 0;
@@ -381,7 +383,7 @@ export class Renderer {
     const tier = tierOf(rarity), sc = this.scene;
     const mat = atlasMaterial(sc, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]);
     if (d.weapon) {
-      const id = def === 'factory_hammer' ? 'hammer' : def === 'butcher_cleaver' ? 'cleaver' : def === 'akr47' ? 'akr47' : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
+      const id = def === 'factory_hammer' ? 'hammer' : def === 'butcher_cleaver' ? 'cleaver' : def === 'akr47' || def === 'arx4' || def === 'sr98' ? def : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
       t = weaponSolid(id as any, tier).toMesh('lt_' + key, sc, mat);
       const ranged = d.weapon === 'shooter' || d.weapon === 'bow';
       t.rotation.set(ranged || id === 'hammer' ? 0 : Math.PI / 2, 0, ranged ? 0 : Math.PI / 2); // lie flat
@@ -517,9 +519,12 @@ export class Renderer {
 
       const weapon = w.activeWeapon(me);
       // Aim (right mouse / AIM button): zoom in, strongest with the bow.
-      const fovTarget = aiming && weapon ? (weapon === 'axe' ? AIM.meleeFov : AIM.bowFov) : AIM.hipFov;
+      const gg = w.gunOf(me)?.g; // v1.237.0: every gun has its own zoom; the SR-98 looks through a scope
+      const fovTarget = aiming && weapon ? (gg?.zoom ?? (weapon === 'axe' ? AIM.meleeFov : AIM.bowFov)) : AIM.hipFov;
       this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 12);
       this.aimBlend += ((aiming && (weapon === 'bow' || weapon === 'shooter') ? 1 : 0) - this.aimBlend) * Math.min(1, dt * 12);
+      this.scoped = !!gg?.scope && this.aimBlend > 0.85;
+      this.fp.setHidden(this.scoped);
       const wst = w.weaponIn(me, me.active), building = me.active === 3;
       this.fp.update({
         weapon: wst, armor: me.inv.equip.armor, kind: building ? 'build' : weapon, draw: me.draw,

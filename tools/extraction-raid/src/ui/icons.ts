@@ -43,6 +43,20 @@ export const ITEM_ICONS: Record<string, string> = {
     <path d="M28 19 L38 9" stroke="#6a6e74" stroke-width="1.6"/>
     <path d="M21 29 Q26 36 31 38 L34 34 Q29 32 25 26 Z" fill="#4a4038" stroke="#2a241f" stroke-width="1"/>
     <path d="M16 33 l-2 7" stroke="#6a3a1e" stroke-width="4" stroke-linecap="round"/>`),
+  arx4: svg(`<path d="M4 40 L13 31 L17 35 L8 44 Z" fill="#6f7a52" stroke="#3f4630" stroke-width="1.2"/>
+    <path d="M12 33 L28 18" stroke="#2f3236" stroke-width="7" stroke-linecap="round"/>
+    <path d="M27 19 L36 10" stroke="#6f7a52" stroke-width="6" stroke-linecap="round"/>
+    <path d="M35 11 L45 2" stroke="#3a3d42" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M17 24 L26 15 L29 18" stroke="#55595f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M21 29 L27 36 L30 33 L25 26 Z" fill="#3a3a3e" stroke="#1f1f22" stroke-width="1"/>
+    <path d="M15 32 l-2 7" stroke="#3f4630" stroke-width="4" stroke-linecap="round"/>`),
+  sr98: svg(`<path d="M3 42 L16 30 L20 33 L7 45 Z" fill="#5a6448" stroke="#363c2a" stroke-width="1.2"/>
+    <path d="M15 31 L29 18" stroke="#5a6448" stroke-width="6" stroke-linecap="round"/>
+    <path d="M27 20 L46 2" stroke="#3a3d42" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M16 23 L30 10" stroke="#2a2b30" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="30.5" cy="9.5" r="3.4" fill="#2a2b30"/><circle cx="30.5" cy="9.5" r="1.6" fill="#4a8ad0"/>
+    <path d="M22 28 l3 3" stroke="#d0d4d8" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M24 26 L28 30 L30 28 L26 24 Z" fill="#3a3a3e"/>`),
   rounds_hp: svg(`<rect x="8" y="24" width="32" height="18" rx="3" fill="#5b6b4a" stroke="#3b4730" stroke-width="1.5"/>
     <rect x="12" y="29" width="24" height="5" fill="#c9a24a"/>
     <g fill="#c9a24a" stroke="#8a6a20" stroke-width="1"><rect x="13" y="10" width="5" height="15" rx="1.5"/><rect x="21.5" y="7" width="5" height="18" rx="1.5"/><rect x="30" y="11" width="5" height="14" rx="1.5"/></g>

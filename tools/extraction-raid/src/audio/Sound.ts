@@ -305,9 +305,9 @@ export class Sound implements SoundSink {
     if (!c || (c.state !== 'running' && !this.offline) || !this.master) return;
     if ((name === 'growl' || name === 'laugh') && !this.voicesOn) return;
     const vol = o.vol ?? 1, heavy = o.heavy ?? 0, t = c.currentTime + 0.005;
-    const range = o.range ?? (name === 'fireRifle' ? 140 : name === 'fireArrow' || name === 'fireStone' ? 60 : name === 'growl' ? 55 : name === 'laugh' ? 38 : name === 'step' || name === 'scuff' ? (heavy > 0.5 ? 40 : 26) : 34);
+    const range = o.range ?? (name === 'fireRifle' ? 140 : name === 'fireSniper' ? 200 : name === 'fireArrow' || name === 'fireStone' ? 60 : name === 'growl' ? 55 : name === 'laugh' ? 38 : name === 'step' || name === 'scuff' ? (heavy > 0.5 ? 40 : 26) : 34);
     // how long this sound keeps a slot (the old fixed 2.6 s let a few walking people fill all 48 slots, so steps were dropped)
-    const hold = name === 'step' || name === 'scuff' || name === 'fireRifle' ? 400 : name === 'growl' || name === 'laugh' ? 3000 : 900;
+    const hold = name === 'step' || name === 'scuff' || name === 'fireRifle' ? 400 : name === 'fireSniper' ? 1200 : name === 'growl' || name === 'laugh' ? 3000 : 900;
     const d = this.out(o.at, vol, range, hold);
     if (!d) return;
     const R = Math.random;
@@ -333,6 +333,12 @@ export class Sound implements SoundSink {
         this.osc(d, t, 0.11, { f0: 120 + R() * 25, f1: 45, g: 1.1 });
         this.nz(d, t + 0.005, 0.22, { type: 'lowpass', f0: 2400, f1: 250, g: 0.75 });
         this.nz(d, t + 0.02, 0.03, { f0: 4200, q: 4, g: 0.2 }); // the bolt clack
+        return;
+      case 'fireSniper': // SR-98 (v1.237.0): heavy crack, deep boom, long rolling tail, then the bolt is worked
+        this.nz(d, t, 0.05, { type: 'highpass', f0: 1500, g: 1.3 });
+        this.osc(d, t, 0.22, { f0: 90 + R() * 15, f1: 32, g: 1.3 });
+        this.nz(d, t + 0.01, 0.6, { type: 'lowpass', f0: 1800, f1: 120, g: 0.85 });
+        this.nz(d, t + 0.55, 0.05, { f0: 2600, q: 5, g: 0.35 }); this.nz(d, t + 0.72, 0.05, { f0: 3200, q: 5, g: 0.35 });
         return;
       case 'magOut': this.nz(d, t, 0.03, { f0: 2400, q: 5, g: 0.5 }); this.osc(d, t, 0.06, { f0: 420, f1: 300, g: 0.3 }); this.nz(d, t + 0.18, 0.04, { type: 'lowpass', f0: 900, g: 0.3 }); return;
       case 'magIn': this.nz(d, t, 0.035, { f0: 1800, q: 4, g: 0.6 }); this.osc(d, t, 0.05, { f0: 300, f1: 220, g: 0.4 }); this.nz(d, t + 0.16, 0.03, { f0: 3400, q: 6, g: 0.5 }); this.nz(d, t + 0.22, 0.03, { f0: 2800, q: 6, g: 0.45 }); return;

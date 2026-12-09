@@ -36,6 +36,11 @@ export const STAT_RANGES: Record<string, StatRanges> = {
   stone_shooter: { core: { damage: [28, 43], fireDelay: [0.7, 1.0], velocity: [45, 56], accuracy: [0.84, 0.96], range: [30, 48], durability: [60, 140] },
     bonus: { ...WEAPON_BONUS } },
   // AKR-47 (Dec 2026, TEST): ~10 shots a second. Rarity = a bit more damage, faster fire, steadier aim, longer reach.
+  // v1.237.0 carbine: less damage, faster + steadier; sniper: one heavy, very accurate, long-range shot
+  arx4: { core: { damage: [15, 21], fireDelay: [0.075, 0.095], velocity: [230, 270], accuracy: [0.9, 0.97], range: [50, 75], durability: [400, 600] },
+    bonus: { ...WEAPON_BONUS } },
+  sr98: { core: { damage: [85, 110], fireDelay: [1.3, 1.6], velocity: [420, 480], accuracy: [0.975, 0.995], range: [120, 180], durability: [250, 400] },
+    bonus: { ...WEAPON_BONUS } },
   akr47: { core: { damage: [17, 24], fireDelay: [0.09, 0.115], velocity: [200, 240], accuracy: [0.86, 0.95], range: [40, 65], durability: [350, 550] },
     bonus: { ...WEAPON_BONUS } },
   // The Foreman's hammer (v1.164.0): bigger hits, slower swing (its base swing is already slower, see MELEE in config).

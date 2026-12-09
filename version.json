@@ -1,6 +1,19 @@
 {
-  "current": "1.236.0",
+  "current": "1.237.0",
   "releases": [
+    {
+      "v": "1.237.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: ARX-4 carbine + SR-98 sniper",
+      "new": [
+        "New gun: ARX-4 — a light carbine. A bit weaker than the AKR-47, but faster, steadier and more accurate.",
+        "New gun: SR-98 — a bolt-action sniper rifle. One heavy shot at a time, 5-round magazine, aim to look through the scope.",
+        "Every rarity of the new guns has its own attachments: sling, foregrip, flash hider or suppressor, and a special sight on legendary ones.",
+        "To try them: both lie on the road next to the AKR-47 test rifle."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.236.0",
       "game": "extraction-raid",

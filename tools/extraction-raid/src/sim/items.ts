@@ -31,7 +31,8 @@ export interface ItemDef {
   ammo?: string;
   /** Firearms (Dec 2026, AKR-47 test): magazine size, seconds to reload, full-auto (hold to fire). The rounds in the
    *  magazine live on the weapon's own stack (`ItemStack.mag`); the spare rounds are ammo items in the backpack. */
-  gun?: { mag: number; reload: number; auto: boolean; /** v1.235.0: every round type it takes (first = default) */ ammos?: string[] };
+  gun?: { mag: number; reload: number; auto: boolean; /** v1.235.0: every round type it takes (first = default) */ ammos?: string[];
+    /** v1.237.0: recoil per shot (x GUN.bloomPerShot), camera FOV when aiming, scope overlay when aiming */ kick?: number; zoom?: number; scope?: boolean };
   /** Armour material (wood / leather / steel). */
   material?: Material;
   /** Visual variant (v1.164.0): 'foreman' = The Foreman's exclusive look (dark steel, yellow markings). */
@@ -105,6 +106,12 @@ export const ITEMS: Record<string, ItemDef> = {
   akr47: def({ id: 'akr47', name: 'AKR-47', short: 'AKR', category: 'weapon', maxStack: 1, color: '#7a4a2a', shape: 'rifle',
     equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'rounds_hp', equipment: true, h: 3, gun: { mag: 30, reload: 2.4, auto: true, ammos: ['rounds_hp', 'rounds_ap'] },
     description: 'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Takes HP or AP rounds — press R with a full magazine to switch.' }),
+  arx4: def({ id: 'arx4', name: 'ARX-4', short: 'ARX', category: 'weapon', maxStack: 1, color: '#6f7a52', shape: 'rifle',
+    equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'rounds_hp', equipment: true, h: 3, gun: { mag: 30, reload: 2.1, auto: true, ammos: ['rounds_hp', 'rounds_ap'], kick: 0.75, zoom: 0.68 },
+    description: 'Light carbine with a sliding stock. A little weaker than the AKR-47, but faster, steadier and more accurate. Takes HP or AP rounds — press R with a full magazine to switch.' }),
+  sr98: def({ id: 'sr98', name: 'SR-98', short: 'SR', category: 'weapon', maxStack: 1, color: '#5a6448', shape: 'rifle',
+    equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'rounds_hp', equipment: true, h: 3, gun: { mag: 5, reload: 3.2, auto: false, ammos: ['rounds_hp', 'rounds_ap'], kick: 9, zoom: 0.26, scope: true },
+    description: 'Bolt-action sniper rifle with a scope. One heavy shot at a time, 5-round magazine. Aim to look through the scope. Takes HP or AP rounds — press R with a full magazine to switch.' }),
   rounds_hp: def({ id: 'rounds_hp', name: 'HP rounds', short: 'HP', category: 'ammo', maxStack: 90, color: '#c9a24a', shape: 'rounds',
     description: 'Hollow-point rifle rounds. Hit hard against flesh, but steel armour stops most of them.' }),
   rounds_ap: def({ id: 'rounds_ap', name: 'AP rounds', short: 'AP', category: 'ammo', maxStack: 90, color: '#c4473a', shape: 'rounds',

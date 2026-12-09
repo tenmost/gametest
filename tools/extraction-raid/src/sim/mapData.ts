@@ -534,6 +534,7 @@ export function buildRaidMap(): MapData {
     materials.push({ pos: v3(x + 2.5, 0, z + 2.6), def: 'rounds_hp', qty: 30 }); // v1.235.0: test rifles keep one spare magazine
   }
   testGuns.push({ pos: v3(2, 0, 49.6), def: 'akr47', rarity: 'legendary' });
+  testGuns.push({ pos: v3(4.3, 0, 49.6), def: 'arx4', rarity: 'legendary' }, { pos: v3(-0.3, 0, 49.6), def: 'sr98', rarity: 'legendary' }); // v1.237.0 test the new guns
   materials.push({ pos: v3(1.2, 0, 50.7), def: 'rounds_hp', qty: 30 }); materials.push({ pos: v3(2.8, 0, 50.7), def: 'rounds_ap', qty: 15 });
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
