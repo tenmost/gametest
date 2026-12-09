@@ -592,6 +592,12 @@ export const LV: Dict = {
 
   // ------------------------------------------------------------ items
   'Arrow Thrower': 'Bultu metējs',
+  'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Uses HP rounds.': 'Koka un tērauda automāts ar izliektu 30 ložu aptveri. Turi, lai šautu, R — pārlādēt. Jo ilgāk turi mēlīti, jo vairāk rauj uz augšu. Izmanto HP lodes.',
+  'HP rounds': 'HP lodes',
+  'Hollow-point rifle rounds for the AKR-47. Hit hard against flesh.': 'Dobgala lodes automātam AKR-47. Stipri trāpa pa miesu.',
+  'Out of rounds': 'Lodes beigušās',
+  'Reloading…': 'Pārlādē…',
+  '{} / {} · reloading': '{} / {} · pārlādē',
   'Handmade crossbow with a revolving arrow drum. Tap to shoot. Hits harder than the Stone Shooter, a little slower between shots. Uses arrows.': 'Pašdarināts arbalets ar rotējošu bultu cilindru. Pieskaries, lai šautu. Sit stiprāk nekā Akmeņu šāvējs, bet šauj nedaudz lēnāk. Izmanto bultas.',
   'Stone Shooter': 'Akmeņu šāvējs',
   'Handmade wooden launcher with a twisted-sinew band. Tap to shoot. Quicker between shots than the Arrow Thrower, slightly less punch. Uses stones.': 'Pašdarināts koka metējs ar savītu cīpslu atsperi. Pieskaries, lai šautu. Šauj ātrāk nekā Bultu metējs, bet nedaudz vājāk. Izmanto akmeņus.',

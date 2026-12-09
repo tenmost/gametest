@@ -41,6 +41,10 @@ export const BOW = {
 
 export const TARGET = { maxHp: 100, respawn: 3 };
 
+/** Firearms (Dec 2026, AKR-47 test). Bullets are very fast projectiles (one segment per tick, so nothing is skipped).
+ *  Recoil "bloom" adds spread per shot and fades when you stop; aiming and crouching tighten it. Loud: enemies hear it far away. */
+export const GUN = { gravity: 0.12, bloomPerShot: 0.0045, bloomMax: 0.05, bloomDecay: 0.09, aimMul: 0.55, crouchMul: 0.8, noise: 40 };
+
 // Damage per hit zone at full draw; scaled by draw power (40%..100%).
 export const DAMAGE = { head: 100, body: 45, legs: 30 };
 

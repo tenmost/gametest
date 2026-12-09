@@ -16,7 +16,7 @@ export const SURFACES = ['grass', 'dirt', 'leaves', 'woodtwigs', 'concrete', 'ro
 export type Surface = typeof SURFACES[number];
 export type Gait = 'walk' | 'run' | 'scuff';
 export type SfxName =
-  | 'step' | 'scuff' | 'swing' | 'heavySwing' | 'fireArrow' | 'fireStone'
+  | 'step' | 'scuff' | 'swing' | 'heavySwing' | 'fireArrow' | 'fireStone' | 'fireRifle' | 'magOut' | 'magIn' | 'dryClick'
   | 'fleshHit' | 'armourHit' | 'woodKnock' | 'woodBreak' | 'growl' | 'laugh';
 /** Where a sound comes from: null = in your head (your own body). */
 export interface SoundAt { x: number; y: number; z: number }
@@ -187,6 +187,8 @@ export class AudioDirector {
     if (e.type === 'buildHit') { if (e.by === me) this.sink.play('woodKnock', { at: null, vol: 0.7 }); return; }
     if (e.type === 'buildGone') { this.sink.play('woodBreak', { at: { x: e.x, y: e.y, z: e.z }, vol: 1 }); return; }
     if (e.type === 'doorToggled') { this.sink.play('woodKnock', { at: null, vol: 0.5 }); return; }
+    if (e.type === 'gunReload' && e.player === me) { this.sink.play(e.done ? 'magIn' : 'magOut', { at: null, vol: 0.8 }); return; }
+    if (e.type === 'dryFire' && e.player === me) { this.sink.play('dryClick', { at: null, vol: 0.8 }); return; }
     if (e.type !== 'hit' || e.owner !== me) return;
     if (e.weapon !== 'axe') return; // only axe / fist hits make a hit sound (shots don't)
     const en = w.ai.byId(e.victim), at = en ? { x: en.pos.x, y: en.pos.y + 1.2, z: en.pos.z } : null;
@@ -283,7 +285,7 @@ export class AudioDirector {
       if (quiet || a.stuck) continue;
       const own = a.owner === meId;
       if (a.ammo === 'bolas') { if (own || !far(a.pos, 25)) S.play('swing', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.9 : 1 }); continue; } // v1.181.0: a whirling throw, no shot
-      if (own || !far(a.pos, HEAR.shot)) S.play((a.ammo ?? 'arrows') === 'stones' ? 'fireStone' : 'fireArrow', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.8 : 1 });
+      if (own || !far(a.pos, a.ammo?.startsWith('rounds_') ? HEAR.shot * 2.2 : HEAR.shot)) S.play(a.ammo?.startsWith('rounds_') ? 'fireRifle' : (a.ammo ?? 'arrows') === 'stones' ? 'fireStone' : 'fireArrow', { at: own ? null : { x: a.pos.x, y: a.pos.y, z: a.pos.z }, vol: own ? 0.8 : 1 });
     }
     for (const id of [...this.ar]) if (!seen.has(id)) this.ar.delete(id);
 

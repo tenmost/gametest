@@ -35,6 +35,18 @@ export const ITEM_ICONS: Record<string, string> = {
     <rect x="5" y="31" width="38" height="5" rx="2" fill="#d99f00"/><rect x="22" y="15" width="4" height="16" fill="#d99f00"/>`),
   vest: svg(`<path d="M15 7 L21 7 L24 12 L27 7 L33 7 L39 14 L37 42 L11 42 L9 14 Z" fill="#5b6b4a" stroke="#3b4730" stroke-width="1.5"/>
     <rect x="15" y="22" width="18" height="3" fill="#8a9a74"/><rect x="15" y="30" width="18" height="3" fill="#8a9a74"/>`),
+  // AKR-47 (Dec 2026): diagonal rifle, wooden stock + handguard, dark steel receiver, curved magazine, barrel to the top right.
+  akr47: svg(`<path d="M5 41 L14 33 L17 37 L9 44 Z" fill="#a85f2e" stroke="#6a3a1e" stroke-width="1.2"/>
+    <path d="M13 34 L27 21" stroke="#4c5056" stroke-width="7" stroke-linecap="round"/>
+    <path d="M26 22 L35 13" stroke="#a85f2e" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M34 14 L44 4" stroke="#3a3d42" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M28 19 L38 9" stroke="#6a6e74" stroke-width="1.6"/>
+    <path d="M21 29 Q26 36 31 38 L34 34 Q29 32 25 26 Z" fill="#4a4038" stroke="#2a241f" stroke-width="1"/>
+    <path d="M16 33 l-2 7" stroke="#6a3a1e" stroke-width="4" stroke-linecap="round"/>`),
+  rounds_hp: svg(`<rect x="8" y="24" width="32" height="18" rx="3" fill="#5b6b4a" stroke="#3b4730" stroke-width="1.5"/>
+    <rect x="12" y="29" width="24" height="5" fill="#c9a24a"/>
+    <g fill="#c9a24a" stroke="#8a6a20" stroke-width="1"><rect x="13" y="10" width="5" height="15" rx="1.5"/><rect x="21.5" y="7" width="5" height="18" rx="1.5"/><rect x="30" y="11" width="5" height="14" rx="1.5"/></g>
+    <g fill="#b8743a"><path d="M13 10 Q15.5 5 18 10 Z"/><path d="M21.5 7 Q24 2 26.5 7 Z"/><path d="M30 11 Q32.5 6 35 11 Z"/></g>`),
   stone_shooter: svg(`<path d="M10 40 L22 24" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/>
     <path d="M22 24 L14 10 M22 24 L36 14" stroke="#9a6a3c" stroke-width="4.5" stroke-linecap="round"/>
     <path d="M14 10 Q26 22 36 14" fill="none" stroke="#d8c7a0" stroke-width="2"/><circle cx="25" cy="18" r="3.5" fill="#8d8d86"/>

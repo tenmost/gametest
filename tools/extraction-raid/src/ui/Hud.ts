@@ -22,8 +22,8 @@ export class Hud {
     this.fps.textContent = `${fps.toFixed(0)} FPS${work !== undefined ? ` · ${work.toFixed(1)} ms` : ''} · ${res}% res · WebGL${gl}`;
     this.fps.className = fps >= 55 ? 'good' : fps >= 40 ? 'ok' : 'bad';
   }
-  setWeapon(name: string, arrows: number | null, label = 'Arrows') {
-    const t = arrows === null ? name : `${name} · ${label} ${arrows}`;
+  setWeapon(name: string, arrows: number | null, label = 'Arrows', mag?: string) {
+    const t = mag !== undefined ? `${name} · ${mag}` : arrows === null ? name : `${name} · ${label} ${arrows}`;
     if (this.ammo.textContent !== t) this.ammo.textContent = t;
   }
   setHp(hp: number) {

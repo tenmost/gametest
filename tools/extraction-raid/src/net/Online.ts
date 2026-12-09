@@ -377,6 +377,7 @@ interface PSnap {
   id: number; slot: number; n: string; p: number[]; v: number[]; y: number; pt: number; c: 0 | 1; g: 0 | 1; hp: number; s: PlayerState['status'];
   d: number; dr: 0 | 1; a: number; sw: number; u: number; cd: number; mc: number; ex: PlayerState['extracting']; z: string | null;
   xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1; /** v1.219.0 permanent unlocks + tool wear (once a second) */ pm?: string[]; to?: Record<string, number>; /** dungeon entrance countdown (v1.162.0) */ dg?: { id: string; t: number } | null;
+  /** firearms: seconds into a reload */ rl?: number;
   /** bolas (v1.181.0): tangled, cutting seconds, throw cooldown */ tg?: 0 | 1; ct?: number; tc?: number;
   /** build hammer progress (v1.209.0): seconds held, job length */ bt?: number; bd?: number;
   /** v1.221.1 death pause seconds */ dn?: number;
@@ -394,13 +395,14 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
     ...(p.tangled || p.throwCd > 0 ? { tg: p.tangled ? 1 : 0, ct: r2(p.cutT), tc: r2(p.throwCd) } : {}),
     ...(p.buildDur ? { bt: r2(p.buildT ?? 0), bd: r2(p.buildDur) } : {}),
     pm: p.perma ?? [], to: p.tools ?? {},
+    ...((p.reloadT ?? -1) >= 0 ? { rl: r2(p.reloadT!) } : {}),
   };
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['purgeHeld', 'lockOpened', 'toolMade', 'toolRepaired', 'toolWorn', 'purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
-  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired', 'gunReload', 'dryFire', 'bulletHit']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 /** v1.203.0: a guest whose connection dropped keeps its body in the raid this long (it can come back). */
@@ -795,7 +797,7 @@ export class GuestSession implements Session {
         pushSmp(this.pBuf, s.id, { t: ht, x: s.p[0], y: s.p[1], z: s.p[2], yaw: s.y, pitch: s.pt });
         p.vel = toV(s.v); p.crouch = !!s.c; p.grounded = !!s.g;
       }
-      p.hp = s.hp; p.draw = s.d; p.drawing = !!s.dr; p.active = s.a; p.swingT = s.sw; p.useT = s.u; p.cooldown = s.cd; p.meleeCd = s.mc;
+      p.hp = s.hp; p.reloadT = s.rl ?? -1; p.draw = s.d; p.drawing = !!s.dr; p.active = s.a; p.swingT = s.sw; p.useT = s.u; p.cooldown = s.cd; p.meleeCd = s.mc;
       p.extracting = s.ex; p.portal = s.dg ?? null; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
       if (!(mine && p.status !== 'alive')) { p.status = s.s; p.deathCause = s.dc; }
       if (s.kb !== undefined) p.killedBy = s.kb;

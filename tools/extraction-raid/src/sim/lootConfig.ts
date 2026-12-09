@@ -35,6 +35,9 @@ export const STAT_RANGES: Record<string, StatRanges> = {
     bonus: { ...WEAPON_BONUS } },
   stone_shooter: { core: { damage: [28, 43], fireDelay: [0.7, 1.0], velocity: [45, 56], accuracy: [0.84, 0.96], range: [30, 48], durability: [60, 140] },
     bonus: { ...WEAPON_BONUS } },
+  // AKR-47 (Dec 2026, TEST): ~10 shots a second. Rarity = a bit more damage, faster fire, steadier aim, longer reach.
+  akr47: { core: { damage: [17, 24], fireDelay: [0.09, 0.115], velocity: [200, 240], accuracy: [0.86, 0.95], range: [40, 65], durability: [350, 550] },
+    bonus: { ...WEAPON_BONUS } },
   // The Foreman's hammer (v1.164.0): bigger hits, slower swing (its base swing is already slower, see MELEE in config).
   factory_hammer: { core: { damage: [50, 72], speed: [0.85, 1.05], recovery: [0.85, 1.15], durability: [140, 240] }, bonus: { ...WEAPON_BONUS } },
   // The Butcher's cleaver (v1.175.0): boss-only, never drops — big slow chops.

@@ -7,7 +7,7 @@
 //    turns one notch and the next arrow appears on the rail when it is ready to fire again.
 import { Geo } from './geo';
 import { T, atlasMaterial } from './atlas';
-import { buildWeapon, buildHammerGeo, PIVOTS, type WeaponId } from './weapons';
+import { buildWeapon, buildHammerGeo, PIVOTS, AKR_SIGHT_Y, AKR_IRON_Y, type WeaponId } from './weapons';
 import { gearOf } from './character';
 import { RARITY_ACCENT, tierOf } from './outfits';
 import type { ItemStack } from '../../sim/items';
@@ -57,6 +57,7 @@ export interface FPState {
   kind: 'axe' | 'bow' | 'shooter' | 'build' | null;
   draw: number; swing: number; // swing 0..1 (1 = idle)
   cooldown: number; hasAmmo: boolean; aim: number; bobY: number; dt: number;
+  /** firearms: 0..1 through a reload, -1 when not reloading */ reload?: number;
 }
 
 export class FirstPerson {
@@ -66,6 +67,7 @@ export class FirstPerson {
   private armR: any = null; private armL: any = null; private arrow: any = null;
   private spinV = 0; private spinA = 0; private kick = 0; private leverK = 0; private prevCd = 0;
   private drum = 0; private drumT = 0; private hammer = false; private idleT = 0;
+  private gun = false; private sightY = AKR_IRON_Y; private flash: any = null; private flashT = 0; private kickYaw = 0; private recoil = 0;
 
   constructor(private scene: any, camera: any, private layer: number, private arrowTemplate: any, private keyLight?: any) {
     this.root = new BABYLON.TransformNode('fpRoot', scene);
@@ -82,7 +84,7 @@ export class FirstPerson {
     if (this.keyLight) this.keyLight.includedOnlyMeshes = this.keyLight.includedOnlyMeshes.filter((m: any) => !this.meshes.includes(m));
     for (const m of this.meshes) m.dispose();
     for (const n of [this.w, this.armR, this.armL]) n?.dispose();
-    this.meshes = []; this.w = this.spin = this.lever = this.armR = this.armL = this.arrow = null;
+    this.meshes = []; this.w = this.spin = this.lever = this.armR = this.armL = this.arrow = this.flash = null;
   }
 
   private rebuild(s: FPState) {
@@ -109,8 +111,8 @@ export class FirstPerson {
       this.armR = arm(false); this.armL = arm(true);
       return;
     }
-    const hammer = s.weapon.def === 'factory_hammer', id: WeaponId = hammer ? 'hammer' : s.kind === 'shooter' ? 'stone_shooter' : s.kind;
-    this.hammer = hammer;
+    const hammer = s.weapon.def === 'factory_hammer', gun = s.weapon.def === 'akr47', id: WeaponId = hammer ? 'hammer' : gun ? 'akr47' : s.kind === 'shooter' ? 'stone_shooter' : s.kind;
+    this.hammer = hammer; this.gun = gun; this.sightY = tierOf(s.weapon.rarity) >= 4 ? AKR_SIGHT_Y : AKR_IRON_Y;
     const tier = tierOf(s.weapon.rarity);
     const mat = atlasMaterial(sc, 'w' + tier, GLOW[tier]);
     const base = atlasMaterial(sc);
@@ -120,6 +122,12 @@ export class FirstPerson {
     const pv = PIVOTS[id];
     if (p.spin && pv) { this.spin = this.add(p.spin.toMesh('fpSpin', sc, mat)); this.spin.parent = this.w; this.spin.position.set(...pv.spin); }
     if (p.lever && pv) { this.lever = this.add(p.lever.toMesh('fpLever', sc, mat)); this.lever.parent = this.w; this.lever.position.set(...pv.lever); }
+    if (gun && pv) { // muzzle flash: a small glowing star, shown for a moment after each shot
+      const f = new Geo();
+      f.ball(0.05, 0.05, 0.16, { p: [0, 0, 0.09] }, { c: '#ffe08a', t: T.GLOW }, { seg: 6 });
+      for (const r of [0, Math.PI / 3, -Math.PI / 3]) f.box(0.016, 0.2, 0.016, { p: [0, 0, 0.04], r: [0, 0, r] }, { c: '#ffb43a', t: T.GLOW });
+      this.flash = this.add(f.toMesh('fpFlash', sc, mat)); this.flash.parent = this.w; this.flash.position.set(...pv.muzzle); this.flash.isVisible = false;
+    }
     if (s.kind === 'bow') { // the next arrow lies in the groove (tip at the front, scaled to the weapon)
       this.arrow = this.add(this.arrowTemplate.clone('fpArrow')); this.arrow.isVisible = true; this.arrow.parent = this.w;
       this.arrow.position.set(0, 0.135, 0.5); this.arrow.scaling.setAll(0.55);
@@ -134,6 +142,9 @@ export class FirstPerson {
     if (hammer) { // two hands on the haft: right low on the grip, left up near the second wrap
       this.place(this.armR, [0, -0.02, 0], [0.35, -0.55, -0.75]);
       this.place(this.armL, [0, 0.42, 0], [-0.55, -0.45, -0.7]);
+    } else if (gun) { // right hand on the pistol grip, left hand under the handguard
+      this.place(this.armR, [0, -0.06, -0.035], [0.3, -0.55, -0.8]);
+      this.place(this.armL, [0, 0.02, 0.31], [-0.6, -0.55, -0.6]);
     } else if (s.kind === 'axe') {
       this.place(this.armR, [0, -0.03, 0], [0.25, -0.6, -0.75]);
       this.armL.setEnabled(false);
@@ -191,6 +202,29 @@ export class FirstPerson {
       w.position.set(0.3 - 0.14 * strike, -0.33 + bob + (t < 0.25 ? 0.06 * ease(t / 0.25) : 0), 0.5);
       w.rotation.set(rx, -0.35, 0.3 + 0.4 * strike);
       w.scaling.setAll(0.6);
+    } else if (this.gun) {
+      // RIFLE (Dec 2026): each shot kicks the gun back + up with a little sideways jitter and flashes the muzzle;
+      // aiming brings the sight to the middle of the view; a reload tilts the gun, drops the magazine and puts a new one in.
+      const fired = s.cooldown > this.prevCd + 0.01;
+      this.prevCd = s.cooldown;
+      this.kick = Math.max(0, this.kick - dt * 14);
+      this.recoil = Math.max(0, this.recoil - dt * 2.2);
+      this.flashT -= dt;
+      if (fired) { this.kick = 1; this.flashT = 0.06; this.kickYaw = (Math.random() - 0.5) * 0.05; this.recoil = Math.min(1, this.recoil + 0.18); } // after the fade, so a slow frame still shows it
+      if (this.flash) { this.flash.isVisible = this.flashT > 0; this.flash.rotation.z = Math.random() * Math.PI; this.flash.scaling.setAll(0.8 + Math.random() * 0.5); }
+      const k = ease(s.aim), r = s.reload ?? -1, rl = r < 0 ? 0 : Math.sin(Math.min(1, r) * Math.PI);
+      const kb = this.kick * this.kick, sway = Math.sin(this.idleT * 1.4) * 0.006 * (1 - k);
+      this.idleT += dt;
+      const SC = 0.62;
+      w.position.set(lerp(0.2, 0, k) + sway, lerp(-0.235, -this.sightY * SC, k) + bob * (1 - k * 0.7) - 0.02 * rl, lerp(0.47, 0.3, k) - kb * 0.04 - this.recoil * 0.015);
+      w.rotation.set(lerp(0.02, 0, k) - kb * 0.06 - this.recoil * 0.05 + 0.18 * rl, lerp(-0.05, 0, k) + this.kickYaw * kb, lerp(-0.06, 0, k) - 0.32 * rl);
+      w.scaling.setAll(SC);
+      if (this.lever) { // magazine: out and down between 15 % and 45 % of the reload, a new one comes up 55 %–85 %
+        const out = r < 0 ? 0 : r < 0.15 ? 0 : r < 0.45 ? ease((r - 0.15) / 0.3) : r < 0.55 ? 1 : 1 - ease((r - 0.55) / 0.3);
+        this.lever.position.set(0, 0.032 - 0.32 * out, 0.13 - 0.04 * out);
+        this.lever.rotation.x = 0.4 * out;
+        this.lever.isVisible = out < 0.98;
+      }
     } else {
       const k = Math.max(Math.min(1, s.draw * 2), s.aim);
       const fired = s.cooldown > this.prevCd + 0.01;

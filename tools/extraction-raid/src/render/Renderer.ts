@@ -57,6 +57,7 @@ export class Renderer {
   private arrowMeshes = new Map<number, any>();
   private targets = new Map<number, { node: any; bar: any; fall: number; flash: number; mat: any }>();
   private stoneTemplate: any;
+  private tracerTemplate: any;
   private lootTemplates = new Map<string, any>();
   private lootMeshes = new Map<number, any>();
   private containerMeshes = new Map<number, any>();
@@ -127,6 +128,7 @@ export class Renderer {
     this.buildMap(world.map);
     this.buildArrowTemplate();
     this.buildStoneTemplate();
+    this.buildTracerTemplate();
     this.fp = new FirstPerson(scene, cam, VIEWMODEL_LAYER, this.arrowTemplate, this.keyLight);
     for (const id of Object.keys(ITEMS)) this.lootTemplates.set(id, this.buildLootTemplate(id));
     this.keyLight.includedOnlyMeshes.push(...[...this.lootTemplates.values()]);
@@ -334,6 +336,18 @@ export class Renderer {
     this.arrowTemplate.isPickable = false;
   }
 
+  /** Firearms (Dec 2026): a bullet is drawn as a thin glowing tracer streak (tip at the origin, trailing back along −Z). */
+  private buildTracerTemplate() {
+    const BB = B();
+    const t = BB.MeshBuilder.CreateBox('tracer', { width: 0.018, height: 0.018, depth: 1.1 }, this.scene);
+    t.position.z = -0.55; t.bakeCurrentTransformIntoVertices();
+    const m = new BB.StandardMaterial('tracerMat', this.scene);
+    m.emissiveColor = new BB.Color3(1, 0.86, 0.45); m.diffuseColor = BB.Color3.Black(); m.specularColor = BB.Color3.Black();
+    m.disableLighting = true; m.fogEnabled = false;
+    t.material = m; t.isVisible = false; t.isPickable = false;
+    this.tracerTemplate = t;
+  }
+
   private buildStoneTemplate() {
     const BB = B();
     void BB;
@@ -366,7 +380,7 @@ export class Renderer {
     const tier = tierOf(rarity), sc = this.scene;
     const mat = atlasMaterial(sc, 'w' + tier, ['#ffffff', '#7dff8a', '#6cb4ff', '#c78cff', '#ffcf5a'][tier]);
     if (d.weapon) {
-      const id = def === 'factory_hammer' ? 'hammer' : def === 'butcher_cleaver' ? 'cleaver' : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
+      const id = def === 'factory_hammer' ? 'hammer' : def === 'butcher_cleaver' ? 'cleaver' : def === 'akr47' ? 'akr47' : d.weapon === 'shooter' ? 'stone_shooter' : d.weapon;
       t = weaponSolid(id as any, tier).toMesh('lt_' + key, sc, mat);
       const ranged = d.weapon === 'shooter' || d.weapon === 'bow';
       t.rotation.set(ranged || id === 'hammer' ? 0 : Math.PI / 2, 0, ranged ? 0 : Math.PI / 2); // lie flat
@@ -426,6 +440,11 @@ export class Renderer {
         break;
       }
       case 'arrows': for (const o of [-0.03, 0, 0.03]) cy(0.02, 0.7, o, 0.02, 0, Math.PI / 2); break;
+      case 'rounds': { // a little ammo box with a few brass rounds standing on top
+        bx(0.2, 0.09, 0.13, 0, 0.045, 0);
+        for (const [x, z] of [[-0.05, -0.02], [0, 0.02], [0.05, -0.01]]) cy(0.014, 0.06, x, 0.12, z);
+        break;
+      }
       case 'bolas': for (let i = 0; i < 3; i++) { // three weights on cords, lying flat
         const a = (i / 3) * Math.PI * 2;
         const c = cy(0.014, 0.27, Math.sin(a) * 0.14, 0.012, Math.cos(a) * 0.14, Math.PI / 2); c.rotation.y = a;
@@ -505,6 +524,7 @@ export class Renderer {
         weapon: wst, armor: me.inv.equip.armor, kind: building ? 'build' : weapon, draw: me.draw,
         swing: building ? (me.meleeCd > 0 ? 1 - me.meleeCd / 0.35 : 1) : me.swingT < 0 ? 1 : me.swingT / meleeSpec(wst?.def).swingTime, cooldown: me.cooldown,
         hasAmmo: w.count(me, weapon === 'shooter' ? 'stones' : 'arrows') > 0, aim: this.aimBlend, bobY, dt,
+        reload: (me.reloadT ?? -1) >= 0 ? (me.reloadT ?? 0) / (w.gunOf(me)?.g.reload ?? 1) : -1,
       });
     }
 
@@ -513,7 +533,7 @@ export class Renderer {
     for (const a of w.arrows) {
       seen.add(a.id);
       let m = this.arrowMeshes.get(a.id);
-      if (!m) { m = (a.ammo === 'stones' ? this.stoneTemplate : a.ammo === 'bolas' ? bolasTemplates(this.scene).fly : this.arrowTemplate).createInstance(`a${a.id}`); m.isPickable = false; this.arrowMeshes.set(a.id, m); }
+      if (!m) { m = (a.ammo === 'stones' ? this.stoneTemplate : a.ammo === 'bolas' ? bolasTemplates(this.scene).fly : a.ammo?.startsWith('rounds_') ? this.tracerTemplate : this.arrowTemplate).createInstance(`a${a.id}`); m.isPickable = false; this.arrowMeshes.set(a.id, m); }
       if (a.ammo === 'bolas') { m.position.set(a.pos.x, a.pos.y, a.pos.z); m.rotation.set(0.25, (performance.now() / 1000) * 17 + a.id, 0.1); } // spins flat in flight
       else this.orientArrow(m, a);
     }

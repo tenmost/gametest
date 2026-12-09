@@ -1,6 +1,6 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 6 players.
-import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, FRIENDLY_FIRE, PLAYER, TARGET } from './config';
+import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, FRIENDLY_FIRE, GUN, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_MIX, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
@@ -61,6 +61,8 @@ export interface PlayerState {
   stepAcc: number; // distance walked since the last footstep noise
   /** Bolas (v1.181.0): wrapped round the legs → slow until cut off; cutT = seconds into cutting (-1 = not cutting). */
   tangled: boolean; cutT: number; throwCd: number;
+  /** Firearms (Dec 2026): seconds into a reload (-1 = not reloading) and the recoil bloom that grows while firing. */
+  reloadT?: number; bloom?: number;
 }
 /** Loose loot. `item` is the full instance (equipment keeps its uid/stats/durability). */
 export interface LootState { id: number; def: string; qty: number; pos: V3; dur?: number; item?: ItemStack; /** raid time it rots away (a dead player's things) */ exp?: number }
@@ -146,6 +148,12 @@ export class World {
     this.rebalanceLoot();
     // building materials lying ready next to the spawns and on the road by Warehouse 2 (Dec 2026)
     for (const m of this.map.materials ?? []) this.loot.push({ id: this.nextId++, def: m.def, qty: m.qty, pos: copy(m.pos), item: { def: m.def, qty: m.qty } });
+    // TEST (Dec 2026, Dainis): an AKR-47 with a full magazine + HP rounds lying next to the planks, to try it at once
+    const gr = makeRng(seed ^ 0x47a6);
+    for (const g of this.map.testGuns ?? []) {
+      const it = rollItem(g.def, g.rarity, gr); it.mag = ITEMS[g.def].gun?.mag ?? 0;
+      this.loot.push({ id: this.nextId++, def: g.def, qty: 1, pos: copy(g.pos), dur: it.dur, item: it });
+    }
   }
 
   /** v1.196.0: less armour, more scrap / ammo / repair kits (LOOT_MIX). Own random stream: the raid layout stays the same. */
@@ -669,8 +677,28 @@ export class World {
 
   /** Reload hook. The bow nocks arrows automatically and the axe needs none, so nothing reloads yet;
    *  weapons with magazines (e.g. a future crossbow) will implement it here. */
-  canReload(p: PlayerState) { return false && !!p; }
-  private reload(p: PlayerState) { if (!this.canReload(p)) return; }
+  /** Firearms (Dec 2026): the gun in hand (its stack + rules), or null. */
+  gunOf(p: PlayerState) { const w = this.weaponItem(p), g = w ? ITEMS[w.def].gun : undefined; return w && g ? { w, g, ammo: ITEMS[w.def].ammo! } : null; }
+  /** rounds in the gun's magazine */
+  magOf(p: PlayerState) { const gn = this.gunOf(p); return gn ? gn.w.mag ?? 0 : 0; }
+  canReload(p: PlayerState) { const gn = this.gunOf(p); return !!gn && (p.reloadT ?? -1) < 0 && (gn.w.mag ?? 0) < gn.g.mag && this.count(p, gn.ammo) > 0; }
+  private reload(p: PlayerState) {
+    if (!this.canReload(p)) return;
+    p.reloadT = 0; this.cancelUse(p, 'Reloading');
+    this.events.push({ type: 'gunReload', player: p.id, done: false });
+  }
+  /** Ticks a reload; when it's done the magazine is filled from the backpack's rounds. */
+  private stepReload(p: PlayerState, dt: number) {
+    if ((p.reloadT ?? -1) < 0) return;
+    const gn = this.gunOf(p);
+    if (!gn) { p.reloadT = -1; return; }
+    p.reloadT! += dt;
+    if (p.reloadT! < gn.g.reload) return;
+    const want = gn.g.mag - (gn.w.mag ?? 0), got = Math.min(want, this.count(p, gn.ammo));
+    if (got > 0) { this.removeItem(p, gn.ammo, got); gn.w.mag = (gn.w.mag ?? 0) + got; }
+    p.reloadT = -1;
+    this.events.push({ type: 'gunReload', player: p.id, done: true });
+  }
 
   // ---- Hooks used by the AI ----------------------------------------------------------------
   pushEvent(e: SimEvent) { this.events.push(e); }
@@ -1051,7 +1079,7 @@ export class World {
     // Weapon selection (only slots that hold a weapon).
     const want = cmd.weapon === 1 || cmd.weapon === 2 || cmd.weapon === 3 ? cmd.weapon : 0;
     if (want !== p.active && (want === 3 || this.weaponIn(p, want)) && p.swingT < 0) {
-      p.active = want; p.drawing = false; p.draw = 0;
+      p.active = want; p.drawing = false; p.draw = 0; p.reloadT = -1;
     }
     p.throwCd = Math.max(0, p.throwCd - dt);
     if (p.tangled) {
@@ -1097,7 +1125,16 @@ export class World {
     // full-auto), then wait the weapon's rolled "time between shots".
     const ammoDef = this.ammoFor(p);
     p.drawing = false; p.draw = 0;
-    if (ammoDef && (pressed & Btn.Fire) && p.cooldown === 0 && this.count(p, ammoDef) > 0) this.shoot(p, 1);
+    const gn = this.gunOf(p);
+    p.bloom = Math.max(0, (p.bloom ?? 0) - dt * GUN.bloomDecay);
+    if (gn) { // Firearms (Dec 2026): magazine, full-auto while held, R / empty trigger = reload
+      this.stepReload(p, dt);
+      const trig = gn.g.auto ? (held & Btn.Fire) !== 0 : (pressed & Btn.Fire) !== 0;
+      if ((p.reloadT ?? -1) < 0 && trig && p.cooldown === 0 && p.useT < 0) {
+        if ((gn.w.mag ?? 0) > 0) this.shoot(p, 1);
+        else if (pressed & Btn.Fire) { if (this.canReload(p)) this.reload(p); else { this.events.push({ type: 'dryFire', player: p.id }); p.cooldown = 0.25; } }
+      }
+    } else if (ammoDef && (pressed & Btn.Fire) && p.cooldown === 0 && this.count(p, ammoDef) > 0) this.shoot(p, 1);
 
     // Pick up stuck arrows by walking over them.
     for (let i = this.arrows.length - 1; i >= 0; i--) {
@@ -1129,9 +1166,14 @@ export class World {
   }
 
   private shoot(p: PlayerState, drawn = p.draw) {
-    const w = this.weaponItem(p)!, ammoDef = ITEMS[w.def].ammo!;
-    // Accuracy: random spread cone (perfect accuracy = no spread).
-    const spread = (1 - stat(w, 'accuracy')) * 0.08;
+    const w = this.weaponItem(p)!, ammoDef = ITEMS[w.def].ammo!, gun = ITEMS[w.def].gun;
+    // Accuracy: random spread cone (perfect accuracy = no spread). Guns add recoil bloom (less when aiming / crouched).
+    let spread = (1 - stat(w, 'accuracy')) * 0.08;
+    if (gun) {
+      const aim = (p.prevButtons & Btn.Aim) ? GUN.aimMul : 1, cr = p.crouch ? GUN.crouchMul : 1;
+      spread = (spread + (p.bloom ?? 0)) * aim * cr;
+      p.bloom = Math.min(GUN.bloomMax, (p.bloom ?? 0) + GUN.bloomPerShot);
+    }
     const yaw = p.yaw + (this.rng.next() - 0.5) * 2 * spread, pitch = p.pitch + (this.rng.next() - 0.5) * spread;
     const f = forward(yaw, pitch);
     const power = 0.35 + 0.65 * drawn * drawn;
@@ -1141,12 +1183,13 @@ export class World {
     const a: ArrowState = {
       id: this.nextId++, owner: p.id, age: 0, stuck: false, fromEnemy: false, ammo: ammoDef,
       dmg: stat(w, 'damage') * (isBroken(w) ? BROKEN_WEAPON_DAMAGE : 1), power, origin: copy(e), range: stat(w, 'range'),
-      crit: stat(w, 'critChance'), critMult: stat(w, 'critMult'), pen: stat(w, 'armorPen'), gravity: ammoDef === 'stones' ? 1.15 : 1,
+      crit: stat(w, 'critChance'), critMult: stat(w, 'critMult'), pen: stat(w, 'armorPen'), gravity: gun ? GUN.gravity : ammoDef === 'stones' ? 1.15 : 1,
       pos: v3(e.x + f.x * 0.4, e.y + f.y * 0.4, e.z + f.z * 0.4),
       vel: v3(f.x * speed, f.y * speed, f.z * speed),
     };
     this.arrows.push(a);
-    this.removeItem(p, ammoDef, 1);
+    if (gun) { w.mag = Math.max(0, (w.mag ?? 0) - 1); this.noise(p.pos, GUN.noise, p.id); }
+    else this.removeItem(p, ammoDef, 1);
     p.cooldown = stat(w, 'fireDelay');
     this.wearWeapon(p);
     this.events.push({ type: 'arrowFired', owner: p.id, arrow: a.id, power: drawn });
@@ -1202,8 +1245,9 @@ export class World {
         const pc = this.build.pieceOfBox(worldBox);
         if (pc) this.build.damage(pc.id, Math.max(1, Math.round(a.dmg * 0.25)), a.owner);
       }
+      const bullet = !!a.ammo?.startsWith('rounds_');
       if (brk) {
-        brk.items.push({ def: a.ammo ?? 'arrows', qty: 1 });
+        if (!bullet) brk.items.push({ def: a.ammo ?? 'arrows', qty: 1 });
         this.hitBreakable(brk, a.owner);
         this.arrows.splice(i, 1);
         continue;
@@ -1227,7 +1271,11 @@ export class World {
         if (a.origin && a.range) { const dist = Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z); if (dist > a.range) dmg *= Math.max(0.5, 1 - (dist - a.range) / a.range); }
         const crit = !!a.crit && this.rng.next() < a.crit;
         if (crit) dmg *= a.critMult ?? 1.5;
-        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: 'projectile', w: a.ammo === 'stones' ? 'shooter' : 'bow', dist: a.origin ? Math.round(Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z)) : undefined });
+        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: 'projectile', w: a.ammo === 'stones' || bullet ? 'shooter' : 'bow', dist: a.origin ? Math.round(Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z)) : undefined });
+        this.arrows.splice(i, 1);
+      } else if (worldT <= 1 && bullet) { // a bullet hitting the world: sparks + dust, then it's gone (nothing to pick up)
+        this.events.push({ type: 'bulletHit', owner: a.owner, x: a.pos.x + d.x * worldT, y: a.pos.y + d.y * worldT, z: a.pos.z + d.z * worldT });
+        if (!a.fromEnemy) this.noise(a.pos, NOISE.arrowImpact, a.owner);
         this.arrows.splice(i, 1);
       } else if (worldT <= 1) {
         const dl = Math.hypot(d.x, d.y, d.z) || 1;

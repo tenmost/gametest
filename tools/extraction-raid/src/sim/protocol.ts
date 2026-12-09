@@ -29,6 +29,10 @@ export type SimEvent =
   | { type: 'melee'; owner: number }
   | { type: 'hit'; owner: number; victim: number; damage: number; zone: 'head' | 'body' | 'legs'; killed: boolean; weapon: 'axe' | 'bow'; absorbed?: number; crit?: boolean }
   | { type: 'arrowStuck'; arrow: number }
+  /** Firearms (Dec 2026): a reload started / finished, an empty click, a bullet hitting the world */
+  | { type: 'gunReload'; player: number; done: boolean }
+  | { type: 'dryFire'; player: number }
+  | { type: 'bulletHit'; owner: number; x: number; y: number; z: number }
   | { type: 'pickup'; player: number; def: string; qty: number }
   | { type: 'containerOpened'; player: number; container: number; count: number }
   | { type: 'breakableHit'; player: number; id: number; hits: number; max: number }

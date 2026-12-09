@@ -1,6 +1,7 @@
 // Map data types + the raid map built from the user's layout sketch (360 × 450 units, north at the top).
 // Pure collision/gameplay data: the renderer builds meshes from it and a future server can load it unchanged.
 import { V3, v3 } from './math';
+import type { Rarity } from './items';
 import { isFree } from './physics';
 import { buildCrashSite, CANOPY_TH, type CrashSite } from './crashSite';
 import { buildConstruction, type Construction } from './construction';
@@ -129,6 +130,8 @@ export interface MapData {
   locks?: import('./locks').Lock[];
   /** Building materials lying ready at the start of a raid (Dec 2026: next to the spawns + on the road by Warehouse 2). */
   materials?: { pos: V3; def: string; qty: number }[];
+  /** TEST (Dec 2026): guns lying ready at the start (rolled with a full magazine) — next to the plank piles. */
+  testGuns?: { pos: V3; def: string; rarity: Rarity }[];
   /** Rectangles the AI never walks into (v1.165.0: the sewer water channels). */
   aiBlock?: Rect[];
 }
@@ -523,6 +526,15 @@ export function buildRaidMap(): MapData {
   for (const [x, z] of LOCK_MATS.petrol) materials.push({ pos: v3(x, 0, z), def: 'planks', qty: 30 });
   for (const [x, z] of LOCK_MATS.depot1) materials.push({ pos: v3(x, 0, z), def: 'bricks', qty: 40 });
   for (const [x, z] of LOCK_MATS.garage) materials.push({ pos: v3(x, 0, z), def: 'metal_sheet', qty: 12 });
+  // TEST (Dec 2026, Dainis: "put it by the planks on the road so I can pick it up and shoot at once"): an AKR-47 with a
+  // full magazine + HP rounds next to every plank pile at the spawns and between the two piles on the road.
+  const testGuns: { pos: V3; def: string; rarity: Rarity }[] = [];
+  for (const [x, z] of [[-24, 71], [14, 58.6], [52, 58.6]] as [number, number][]) {
+    testGuns.push({ pos: v3(x + 1.5, 0, z + 2.6), def: 'akr47', rarity: 'rare' });
+    materials.push({ pos: v3(x + 2.5, 0, z + 2.6), def: 'rounds_hp', qty: 90 });
+  }
+  testGuns.push({ pos: v3(2, 0, 49.6), def: 'akr47', rarity: 'legendary' });
+  for (const x of [1.2, 2.8]) materials.push({ pos: v3(x, 0, 50.7), def: 'rounds_hp', qty: 90 });
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around
@@ -728,7 +740,7 @@ export function buildRaidMap(): MapData {
       // trigger is the floor right in front of it. The shop's boss doesn't have to be beaten first.
       { dungeon: 'freezer', min: v3(FREEZER_DOOR.x - 1.4, -0.3, FREEZER_DOOR.z - 2.4), max: v3(FREEZER_DOOR.x + 1.4, 2.2, FREEZER_DOOR.z), look: 'freezer' },
     ],
-    materials, locks, aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
+    materials, testGuns, locks, aiAnchors, territories, coverPoints, ramps, zones, district, crash, garage, military, construction, heli, vegetation, clutter, occupied, park, rec, depot, depot2, whProps,
     name: 'Supermarket district', size: { w: W, d: D }, boxes, spawns, extracts, areas, roads, containers, lootPoints,
     targetSpawn: { pos: v3(X(196), 0, Z(302)), yaw: 0 },
   };

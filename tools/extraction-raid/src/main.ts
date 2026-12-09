@@ -1429,6 +1429,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         renderer!.fx.stone(e.x, e.y, e.z, { x: 0, y: 2, z: 0 }, 1.4);
         hud.message(e.how === 'collapsed' ? `${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? 'A piece'} lost its support and came down` : e.how === 'broken' ? `${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? 'A piece'} was smashed` : `Took down: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind}`, 1.6);
       }
+      else if (e.type === 'bulletHit') { if (Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 80) renderer!.fx.bullet(e.x, e.y, e.z); }
+      else if (e.type === 'dryFire' && e.player === session!.localId) hud.message('Out of rounds', 1);
+      else if (e.type === 'gunReload' && e.player === session!.localId && !e.done) hud.message('Reloading…', 1);
       else if (e.type === 'dropped') hud.message(`Dropped ${ITEMS[e.def].name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, 1.0);
       else if (e.type === 'invFail') hud.message(e.reason, 1.6);
       else if (e.type === 'useStarted') hud.message(e.def === 'bolas' ? 'Cutting the bolas off…' : 'Bandaging…', 1.0);
@@ -1479,7 +1482,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const weapon = world.activeWeapon(me);
     const ammoDef = world.ammoFor(me);
     const wIt = world.weaponItem(me);
-    hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
+    const gun = world.gunOf(me);
+    if (gun) hud.setWeapon(ITEMS[gun.w.def].name, null, '', `${gun.w.mag ?? 0} / ${world.count(me, gun.ammo)}${(me.reloadT ?? -1) >= 0 ? ' · reloading' : ''}`);
+    else hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     hud.setHp(me.hp);
     hud.setTimer(world.timed ? world.raidTimeLeft : null);
     if ((baseSaveT += dt) > 20) { baseSaveT = 0; commitTasks(); saveWorld(); } // v1.223.0 autosave (+ v1.224.0 task progress)

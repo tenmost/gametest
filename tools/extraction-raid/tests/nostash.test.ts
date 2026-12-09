@@ -68,7 +68,7 @@ let gear = 0, mats = 0, hiking = 0, regGear = 0;
 for (let s = 0; s < 8; s++) {
   const w = new World(map, 500 + s);
   for (const b of w.breakables) for (const it of b.items) { if (it.uid && !ITEMS[it.def].exclusive) gear++; if (['planks', 'scrap', 'bricks', 'metal_sheet'].includes(it.def)) mats++; if (it.def === 'backpack_hiking') hiking++; }
-  for (const l of w.loot) if (l.item?.uid) gear++;
+  for (const l of w.loot) if (l.item?.uid && l.def !== 'akr47') gear++; // the AKR-47 test rifles by the planks are on purpose (Dec 2026)
   for (const e of w.ai.enemies) if (!e.type.boss && e.kind !== 'miniboss') { if (e.loot.some((x) => x.uid) || e.wornDrop > 0) regGear++; }
 }
 ok(gear === 0 && mats > 100, `main map crates + loose spots: no weapons / armour, ${mats} material stacks in 8 raids`);

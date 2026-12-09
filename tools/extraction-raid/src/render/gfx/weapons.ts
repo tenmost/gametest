@@ -9,7 +9,7 @@
 import { Geo, type V3, shade } from './geo';
 import { T } from './atlas';
 
-export type WeaponId = 'axe' | 'bow' | 'stone_shooter' | 'hammer' | 'cleaver';
+export type WeaponId = 'axe' | 'bow' | 'stone_shooter' | 'hammer' | 'cleaver' | 'akr47';
 export interface WeaponParts { body: Geo; spin?: Geo; lever?: Geo }
 
 const TIER = {
@@ -26,6 +26,7 @@ export function buildWeapon(id: WeaponId, tier: number): WeaponParts {
   if (id === 'hammer') return { body: hammer(tier) };
   if (id === 'cleaver') return { body: cleaver(tier) };
   if (id === 'bow') return arrowThrower(tier);
+  if (id === 'akr47') return akr47(tier);
   return thrower(tier);
 }
 
@@ -261,11 +262,79 @@ function thrower(t: number): WeaponParts {
   lever.ball(0.02, 0.02, 0.02, { p: [0.01, 0.1, 0] }, { c: dark, t: T.WOOD }, { seg: 6 });
   return { body: g, spin, lever };
 }
+// ---------------------------------------------------------------- AKR-47 (Dec 2026, TEST — our own fictional rifle)
+// AK-style silhouette in our cartoon look: dark steel receiver, warm wooden stock / pistol grip / handguard, a gas tube
+// over the barrel, front sight post, and a CURVED magazine (the `lever` part, so it can drop out on a reload).
+// Grip at the origin, +Z = muzzle, bore at y 0.075. Rarity = attachments: 1 sling, 2 + vertical foregrip,
+// 3 + muzzle brake + top rail, 4 (legendary) + red-dot sight, gold trims and a glow strip.
+export const AKR_SIGHT_Y = 0.178; // centre of the red dot (aimed pose lines this up with the eye)
+export const AKR_IRON_Y = 0.15; // top of the iron sights (rarities without the red dot)
+function akr47(t: number): WeaponParts {
+  const g = new Geo(), wood = ['#b06a34', '#a85f2e', '#9a542a', '#7a3f26', '#8a3a1e'][t], dwood = shade(wood, 0.72);
+  const steel = ['#4c5056', '#4a5058', '#465260', '#4a4a62', '#3c3c42'][t], dsteel = shade(steel, 0.7), hi = shade(steel, 1.35);
+  const trim = t >= 4 ? '#e0b040' : TIER.trim[t], strap = TIER.grip[t];
+  // receiver + dust cover + rear trunnion
+  g.box(0.052, 0.085, 0.3, { p: [0, 0.07, 0.05] }, { c: steel, t: T.METAL }, { bev: 0.012 });
+  g.box(0.047, 0.032, 0.27, { p: [0, 0.124, 0.04] }, { c: hi, t: T.METAL }, { bev: 0.014, top: [0.85, 0.95] });
+  g.box(0.012, 0.014, 0.05, { p: [0.032, 0.09, 0.1] }, { c: dsteel, t: T.METAL }, { bev: 0.004 }); // charging handle
+  g.box(0.006, 0.05, 0.08, { p: [0.029, 0.07, -0.02] }, { c: dsteel, t: T.METAL }, { bev: 0.002 }); // selector
+  // pistol grip + trigger + guard
+  g.box(0.042, 0.13, 0.055, { p: [0, -0.035, -0.02], r: [-0.32, 0, 0] }, { c: dwood, t: T.WOOD, uv: [1, 2] }, { bev: 0.014 });
+  g.box(0.008, 0.035, 0.012, { p: [0, 0.005, 0.035], r: [0.25, 0, 0] }, { c: dsteel, t: T.METAL }, { bev: 0.003 });
+  g.box(0.012, 0.01, 0.085, { p: [0, -0.012, 0.04] }, { c: dsteel, t: T.METAL }, { bev: 0.003 });
+  // wooden stock (profile in z/y, grain runs along it) + rubber butt plate
+  const stock: [number, number][] = [[-0.09, 0.115], [-0.26, 0.1], [-0.43, 0.088], [-0.44, -0.045], [-0.41, -0.06], [-0.24, 0.0], [-0.1, 0.03]];
+  g.extrude(stock, 0.044, { p: [0, 0, 0], r: [0, -Math.PI / 2, 0] }, { c: wood, t: T.WOOD }, { bev: 0.01 });
+  g.box(0.05, 0.145, 0.018, { p: [0, 0.022, -0.445], r: [0.08, 0, 0] }, { c: '#2a2a2c', t: T.LEATHER }, { bev: 0.006 });
+  // handguard (lower + upper wood), gas tube, barrel, front sight, muzzle
+  g.box(0.056, 0.05, 0.2, { p: [0, 0.058, 0.3] }, { c: wood, t: T.WOOD }, { bev: 0.016 });
+  g.box(0.046, 0.03, 0.16, { p: [0, 0.112, 0.3] }, { c: wood, t: T.WOOD }, { bev: 0.012 });
+  for (const z of [0.205, 0.398]) g.box(0.06, 0.07, 0.016, { p: [0, 0.075, z] }, { c: t >= 4 ? trim : dsteel, t: T.METAL }, { bev: 0.004 }); // retainers
+  g.cyl(0.011, 0.011, 0.25, { p: [0, 0.13, 0.33], r: [Math.PI / 2, 0, 0] }, { c: steel, t: T.METAL }, { sides: 8 });
+  g.cyl(0.012, 0.011, 0.34, { p: [0, 0.075, 0.55], r: [Math.PI / 2, 0, 0] }, { c: dsteel, t: T.METAL }, { sides: 8 });
+  g.box(0.022, 0.04, 0.032, { p: [0, 0.098, 0.61] }, { c: steel, t: T.METAL }, { bev: 0.006 }); // front sight block
+  g.box(0.005, 0.03, 0.005, { p: [0, 0.13, 0.615] }, { c: dsteel, t: T.METAL });
+  g.box(0.032, 0.018, 0.04, { p: [0, 0.142, 0.19] }, { c: steel, t: T.METAL }, { bev: 0.005 }); // rear sight
+  if (t >= 3) { // muzzle brake with ports + top rail with ribs
+    g.cyl(0.021, 0.021, 0.075, { p: [0, 0.075, 0.74], r: [Math.PI / 2, 0, 0] }, { c: dsteel, t: T.METAL }, { sides: 8 });
+    for (const z of [0.725, 0.755]) for (const s of [-1, 1]) g.box(0.006, 0.012, 0.014, { p: [s * 0.02, 0.075, z] }, { c: '#15161a' });
+    g.box(0.03, 0.012, 0.2, { p: [0, 0.146, 0.03] }, { c: dsteel, t: T.METAL }, { bev: 0.003 });
+    for (let k = 0; k < 7; k++) g.box(0.034, 0.006, 0.01, { p: [0, 0.153, -0.05 + k * 0.027] }, { c: steel, t: T.METAL }, { bev: 0.002 });
+  } else g.cyl(0.016, 0.015, 0.05, { p: [0, 0.075, 0.735], r: [Math.PI / 2, 0, 0] }, { c: dsteel, t: T.METAL }, { sides: 8 });
+  if (t >= 1) { // sling: swivels + a strap hanging under the gun
+    for (const [y, z] of [[-0.05, -0.36], [0.03, 0.4]] as [number, number][]) g.box(0.01, 0.02, 0.02, { p: [-0.03, y, z] }, { c: dsteel, t: T.METAL }, { bev: 0.003 });
+    g.tube([[-0.034, -0.05, -0.36], [-0.036, -0.13, -0.12], [-0.036, -0.12, 0.15], [-0.034, 0.03, 0.4]], [0.007, 0.007, 0.007, 0.007], {}, { c: strap, t: T.CLOTH }, { sides: 4 });
+  }
+  if (t >= 2) { // vertical foregrip
+    g.cyl(0.019, 0.017, 0.095, { p: [0, -0.012, 0.32] }, { c: '#2c2d31', t: T.WRAP }, { sides: 8 });
+    g.box(0.03, 0.012, 0.04, { p: [0, 0.03, 0.32] }, { c: dsteel, t: T.METAL }, { bev: 0.003 });
+  }
+  if (t >= 4) { // red dot sight on the rail, gold trims, a glowing strip on the handguard
+    g.box(0.034, 0.016, 0.06, { p: [0, 0.16, 0.06] }, { c: '#26272b', t: T.METAL }, { bev: 0.004 });
+    // an OPEN tube (ring of slats, so you look through it when aiming), gold rims, and the red dot floating in the middle
+    for (let k = 0; k < 10; k++) { const an = (k / 10) * Math.PI * 2, R = 0.029;
+      g.box(0.019, 0.006, 0.07, { p: [Math.cos(an) * R, AKR_SIGHT_Y + Math.sin(an) * R, 0.06], r: [0, 0, an + Math.PI / 2] }, { c: '#2c2d33', t: T.METAL }, { bev: 0.002 });
+      for (const z of [0.024, 0.096]) g.box(0.02, 0.007, 0.008, { p: [Math.cos(an) * (R + 0.003), AKR_SIGHT_Y + Math.sin(an) * (R + 0.003), z], r: [0, 0, an + Math.PI / 2] }, { c: trim, t: T.METAL }, { bev: 0.002 }); }
+    g.box(0.008, 0.026, 0.05, { p: [0, AKR_SIGHT_Y - 0.023, 0.06] }, { c: '#26272b', t: T.METAL }, { bev: 0.002 }); // mount under the tube
+    g.ball(0.0035, 0.0035, 0.001, { p: [0, AKR_SIGHT_Y, 0.096] }, { c: '#ff2a2a', t: T.GLOW }, { seg: 6 });
+    g.box(0.006, 0.006, 0.15, { p: [0.029, 0.06, 0.3] }, { c: TIER.glow[t], t: T.GLOW });
+    g.box(0.054, 0.012, 0.03, { p: [0, 0.098, -0.4] }, { c: trim, t: T.METAL }, { bev: 0.004 });
+  } else if (t >= 1) g.box(0.006, 0.02, 0.05, { p: [0.029, 0.06, 0.3] }, { c: TIER.grip[t], t: T.CLOTH }, { bev: 0.002 }); // painted badge
+  // ---- LEVER = the curved magazine (pivot at its top, so a reload can drop it out)
+  const lever = new Geo(), magC = ['#4a4038', '#4c3f34', '#3f4652', '#463d54', '#3a3530'][t];
+  const mag: [number, number][] = [[-0.03, 0], [0.04, 0], [0.075, -0.09], [0.13, -0.19], [0.065, -0.225], [0.012, -0.12], [-0.02, -0.04]];
+  lever.extrude(mag, 0.036, { p: [0, 0, 0], r: [0, -Math.PI / 2, 0] }, { c: magC, t: T.METAL }, { bev: 0.006 });
+  for (const [z, y] of [[0.035, -0.07], [0.07, -0.14]] as [number, number][]) lever.box(0.038, 0.008, 0.05, { p: [0, y, z], r: [-0.55, 0, 0] }, { c: shade(magC, 1.25), t: T.METAL }, { bev: 0.002 }); // ribs
+  lever.box(0.03, 0.006, 0.04, { p: [0, 0.004, 0.005] }, { c: '#c9a24a', t: T.METAL }, { bev: 0.002 }); // top round
+  return { body: g, lever };
+}
+export const AKR_PIVOTS = { spin: [0, 0, 0] as V3, lever: [0, 0.032, 0.13] as V3, muzzle: [0, 0.075, 0.78] as V3 };
+
 /** Where the animated parts sit on the body. Stone Thrower: gear wheels spin around X; Arrow Thrower: the drum
  *  turns around Z (one notch per shot), the crank wheel around X. */
 export const THROWER_PIVOTS = { spin: [0, -0.06, 0.115] as V3, lever: [0.085, 0.09, 0.0] as V3, muzzle: [0, 0.1, 0.57] as V3 };
 export const ARROW_PIVOTS = { spin: [0, 0.205, 0.18] as V3, lever: [0.065, 0.06, 0.02] as V3, muzzle: [0, 0.125, 0.5] as V3 };
-export const PIVOTS: Partial<Record<WeaponId, { spin: V3; lever: V3; muzzle: V3 }>> = { stone_shooter: THROWER_PIVOTS, bow: ARROW_PIVOTS };
+export const PIVOTS: Partial<Record<WeaponId, { spin: V3; lever: V3; muzzle: V3 }>> = { stone_shooter: THROWER_PIVOTS, bow: ARROW_PIVOTS, akr47: AKR_PIVOTS };
 
 /** Merge parts into one geometry (held by NPCs / loot: no moving parts needed). */
 export function weaponSolid(id: WeaponId, tier: number): Geo {

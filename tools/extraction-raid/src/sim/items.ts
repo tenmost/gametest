@@ -1,5 +1,5 @@
 // Item registry. Pure data shared by world loot, inventory, future server and economy.
-export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer' | 'pick' | 'bolas';
+export type ItemShape = 'crate' | 'bow' | 'arrows' | 'axe' | 'box' | 'cyl' | 'gem' | 'shooter' | 'stones' | 'helm' | 'plate' | 'note' | 'hammer' | 'pick' | 'bolas' | 'rifle' | 'rounds';
 export type Material = 'wood' | 'leather' | 'steel';
 export type EquipSlot = 'primary' | 'secondary' | 'melee' | 'helmet' | 'armor' | 'backpack';
 
@@ -29,6 +29,9 @@ export interface ItemDef {
   weapon?: 'axe' | 'bow' | 'shooter';
   /** Ranged weapons: which ammo item they use. */
   ammo?: string;
+  /** Firearms (Dec 2026, AKR-47 test): magazine size, seconds to reload, full-auto (hold to fire). The rounds in the
+   *  magazine live on the weapon's own stack (`ItemStack.mag`); the spare rounds are ammo items in the backpack. */
+  gun?: { mag: number; reload: number; auto: boolean };
   /** Armour material (wood / leather / steel). */
   material?: Material;
   /** Visual variant (v1.164.0): 'foreman' = The Foreman's exclusive look (dark steel, yellow markings). */
@@ -98,6 +101,12 @@ export const ITEMS: Record<string, ItemDef> = {
   // ---- Permanent tools (v1.175.0): carried OUT of a raid they unlock for good (profile.unlocks) instead of going to the stash.
   ice_pick: def({ id: 'ice_pick', name: 'Ice Pick', short: 'ICE', category: 'tool', maxStack: 1, color: '#9fd8ff', shape: 'pick', rarity: 'legendary',
     description: 'A mountaineering ice pick from the Abandoned Freezer. Bring it home to keep it for good: it takes a permanent tool slot and is never lost.' }),
+  // ---- Firearms (Dec 2026, TEST): our own fictional rifle, AK-style look. Full-auto, 30-round magazine, R reloads.
+  akr47: def({ id: 'akr47', name: 'AKR-47', short: 'AKR', category: 'weapon', maxStack: 1, color: '#7a4a2a', shape: 'rifle',
+    equip: ['primary', 'secondary'], weapon: 'shooter', ammo: 'rounds_hp', equipment: true, h: 3, gun: { mag: 30, reload: 2.4, auto: true },
+    description: 'Wood-and-steel assault rifle with a curved 30-round magazine. Hold to fire, R to reload. Kicks harder the longer you hold the trigger. Uses HP rounds.' }),
+  rounds_hp: def({ id: 'rounds_hp', name: 'HP rounds', short: 'HP', category: 'ammo', maxStack: 90, color: '#c9a24a', shape: 'rounds',
+    description: 'Hollow-point rifle rounds for the AKR-47. Hit hard against flesh.' }),
   stones: def({ id: 'stones', name: 'Stones', short: 'STO', category: 'ammo', maxStack: 30, color: '#8d8d86', shape: 'stones',
     description: 'Smoothed river stones for the Stone Shooter.' }),
   // ---- Armour by material (wooden / leather / steel). Stats are rolled per item.
@@ -271,6 +280,8 @@ export interface ItemStack {
   uid?: string;
   rarity?: Rarity;
   stats?: Record<string, number>;
+  /** Firearms: rounds loaded in the magazine (Dec 2026). */
+  mag?: number;
   /** Came out of a reward crate: never counts for "find it in a raid" task objectives. */
   crate?: boolean;
   /** Storage box contents (v1.193.0): a box takes one stash slot and holds this many slots of one kind of item. */

@@ -56,6 +56,19 @@ export class ImpactFX {
     p.t = 0; p.life = 0.6; p.s0 = 0.4 * big; p.m.position.set(x + bx * 0.05, y, z + bz * 0.05); p.m.setEnabled(true);
   }
 
+  /** Firearms (Dec 2026): a bullet hits the world — a few small chips and a little dust puff. */
+  bullet(x: number, y: number, z: number) {
+    for (let i = 0; i < 3; i++) {
+      const c = this.chips[this.ci++ % this.chips.length];
+      const a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 1.6;
+      c.vx = Math.cos(a) * sp; c.vz = Math.sin(a) * sp; c.vy = 1 + Math.random() * 1.8;
+      c.t = 0.4 + Math.random() * 0.3; c.spin = (Math.random() - 0.5) * 20;
+      c.m.position.set(x, y, z); c.m.scaling.setAll(0.45 + Math.random() * 0.4); c.m.setEnabled(true);
+    }
+    const p = this.puffs[this.pi++ % this.puffs.length];
+    p.t = 0; p.life = 0.4; p.s0 = 0.15; p.m.position.set(x, y, z); p.m.setEnabled(true);
+  }
+
   update(dt: number) {
     for (const c of this.chips) {
       if (c.t <= 0) continue;
