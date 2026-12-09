@@ -120,6 +120,8 @@
   #tA4{right:calc(3% + 92px);bottom:calc(6% + 84px);width:62px;height:62px}
   @media (pointer:coarse){ #mini{width:118px;height:118px} #topBtns{right:136px} #abil{display:none} #cross{display:none} #stat{font-size:12px} #top{font-size:22px;padding:5px 11px} }
   @media (max-height:430px){ #mini{width:96px;height:96px} #topBtns{right:114px} #smell{top:52px} }
+  /* upright phones: the score bar takes the middle, so the buttons go under the map and the tip sits left of the big buttons */
+  @media (max-width:560px){ #topBtns{top:136px;right:10px} #top{font-size:19px;gap:6px;padding:5px 9px;left:10px;transform:none} #stat{top:58px;max-width:55%} #smell{top:106px} #feed{top:150px} #hint{left:10px;transform:none;max-width:calc(100% - 140px);bottom:14px;font-size:12px} }
 </style>
 </head>
 <body>
