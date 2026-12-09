@@ -188,6 +188,7 @@ export class AudioDirector {
     if (e.type === 'buildGone') { this.sink.play('woodBreak', { at: { x: e.x, y: e.y, z: e.z }, vol: 1 }); return; }
     if (e.type === 'doorToggled') { this.sink.play('woodKnock', { at: null, vol: 0.5 }); return; }
     if (e.type === 'gunReload' && e.player === me) { this.sink.play(e.done ? 'magIn' : 'magOut', { at: null, vol: 0.8 }); return; }
+    if (e.type === 'enemyReload') { const en = w.ai.enemies.find((x) => x.id === e.enemy), pl = w.players.get(me); if (en && (!pl || Math.hypot(en.pos.x - pl.pos.x, en.pos.z - pl.pos.z) < 40)) this.sink.play('magOut', { at: { x: en.pos.x, y: en.pos.y, z: en.pos.z }, vol: 1 }); return; }
     if (e.type === 'dryFire' && e.player === me) { this.sink.play('dryClick', { at: null, vol: 0.8 }); return; }
     if (e.type === 'gunJam' && e.player === me) { this.sink.play('dryClick', { at: null, vol: 1 }); this.sink.play('magOut', { at: null, vol: 0.5 }); return; }
     if (e.type !== 'hit' || e.owner !== me) return;
@@ -261,6 +262,8 @@ export class AudioDirector {
           const k = e.attack.def.kind, ph = e.attack.phase;
           if (big && (k === 'slam' || k === 'charge') && ph === 'windup') this.growl(e, t, dist, 'attack', true);
           if (ph === 'active' && dist < HEAR.swing + 8 && (k === 'melee' || k === 'charge')) S.play(big ? 'heavySwing' : 'swing', { at, vol: 1, heavy: big ? 1 : 0 });
+          // v1.238.0: you HEAR a rifle gunner get ready (a bolt being worked) before the burst
+          if (e.attack.def.gun && ph === 'windup' && dist < 45) S.play('magIn', { at, vol: 1 });
         }
         if (big) {
           if (e.hp < t.hp - 0.5 && e.hp > 0 && this.rnd() < 0.35) this.growl(e, t, dist, 'hurt');

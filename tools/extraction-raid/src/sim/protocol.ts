@@ -33,6 +33,7 @@ export type SimEvent =
   | { type: 'gunReload'; player: number; done: boolean }
   | { type: 'dryFire'; player: number }
   | { type: 'gunJam'; player: number }
+  | { type: 'enemyReload'; enemy: number }
   | { type: 'bulletHit'; owner: number; x: number; y: number; z: number }
   | { type: 'pickup'; player: number; def: string; qty: number }
   | { type: 'containerOpened'; player: number; container: number; count: number }

@@ -6,7 +6,7 @@ import { Btn, type InputCmd } from '../src/sim/protocol';
 import { ITEMS } from '../src/sim/items';
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 const map = buildRaidMap();
-ok((map.testGuns ?? []).length === 4, `4 test rifles on the map (${map.testGuns?.length})`);
+ok((map.testGuns ?? []).length === 6, `6 test rifles on the map (${map.testGuns?.length})`);
 const w = new World(map, 4321);
 const guns = w.loot.filter((l) => l.def === 'akr47');
 ok(guns.length === 4 && guns.every((g) => g.item?.mag === 30 && !!g.item?.stats?.damage), 'rifles lie with a full magazine + rolled stats');

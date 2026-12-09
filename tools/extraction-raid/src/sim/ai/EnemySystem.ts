@@ -13,7 +13,7 @@ import { moveBody } from '../physics';
 import { type Rng, makeRng } from '../rng';
 import type { PlayerState, World } from '../World';
 import { BOLAS, RAID } from '../config';
-import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_SCALE, BOSS_TUNING, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
+import { AI_LOD, type AttackDef, BOLAS_ATTACK, BOSS_SCALE, BOSS_TUNING, NPC_GUN, ENEMY_SPAWN, GUARD_GEAR, ENEMY_TYPES, type EnemyKind, type EnemyType, TERRITORY, preferredRange, weaponAttack } from './enemyConfig';
 import { navFor, type NavGrid } from './nav';
 import { inTerritory, type Territory } from '../mapData';
 import { SEWERS } from '../sewers';
@@ -47,6 +47,8 @@ export interface Enemy {
   loot: ItemStack[]; weapon: ItemStack | null; bodyId: number | null; engaged: boolean; wornDrop: number;
   /** v1.234.0: boss health already scaled to the players in this fight (count locked). */
   scaled?: number;
+  /** v1.238.0 rifle gunners: rounds left in the magazine; the first burst of each fight is a warning */
+  gunMag?: number; warned?: boolean;
   /** Per-slot drop chance of the gear in use (overrides wornDrop) — The Foreman's exclusive set. */
   dropChance?: { weapon: number; helmet: number; armor: number };
   /** Attacks this enemy can make: its weapon's attack first, then category specials. */
@@ -91,7 +93,7 @@ export class EnemySystem {
   height(e: Enemy) { return 1.8 * e.type.scale; }
 
   // ------------------------------------------------------------------ spawning
-  spawnAll(newId: () => number) { this.spawnInner(newId); this.toughen(); }
+  spawnAll(newId: () => number) { this.spawnInner(newId); this.toughen(); this.armGunners(); }
   private spawnInner(newId: () => number) {
     const m = this.w.map, r = this.rng;
     if (m.dungeon && m.factory) return this.spawnFactory(newId);
@@ -376,6 +378,26 @@ export class EnemySystem {
       e.armor[slot] = st;
     }
   }
+  /** v1.238.0: rifles for every elite, the military yard's bandits and 1 in 5 other bandits (NPC_GUN.arm). Own random
+   *  stream so the rest of the raid stays the same; they carry a few rounds and sometimes drop the rifle. */
+  private armGunners() {
+    const r = makeRng((this.w.seed ^ 0x6a2e) >>> 0);
+    for (const e of this.enemies) {
+      if (e.raider || e.post || (e.kind !== 'bandit' && e.kind !== 'elite')) continue;
+      const ch = e.kind === 'elite' ? NPC_GUN.arm.elite : e.area === 'military' ? NPC_GUN.arm.militaryBandit : NPC_GUN.arm.bandit;
+      if (r.next() >= ch) continue;
+      const list = NPC_GUN.guns[e.kind];
+      let x = r.next() * list.reduce((t, g) => t + g[1], 0);
+      const def = (list.find((g) => (x -= g[1]) <= 0) ?? list[0])[0];
+      const gun = rollItem(def, rollRarity(NPC_GUN.rarity[e.kind], r), r);
+      gun.mag = ITEMS[def].gun!.mag;
+      this.equipWeapon(e, gun);
+      const [a, b] = NPC_GUN.rounds[e.kind];
+      e.loot = e.loot.filter((st) => st.def !== 'arrows' && st.def !== 'stones');
+      e.loot.push({ def: 'rounds_hp', qty: r.int(a, b) });
+      if (r.next() < NPC_GUN.gunDrop[e.kind]) e.loot.push(gun);
+    }
+  }
   /** After spawning: boss health/speed + guard armour (+ dungeon guard health). */
   private toughen() {
     const r = makeRng((this.w.seed ^ 0x6a4d) >>> 0), dg = this.w.map.dungeon;
@@ -439,7 +461,7 @@ export class EnemySystem {
       path: [], pathI: 0, pathGoal: null, stuckT: 0, lastPos: copy(pos),
       attack: null, cds: {}, stunT: 0, lastHurt: -99, cover: null, thinkAcc: r.next() * 0.5, lod: 'far',
       loot: loot.filter((st) => !ITEMS[st.def].legacy), weapon, bodyId: null, engaged: false, wornDrop,
-      attacks: [weaponAttack(type, weapon), ...type.special], prefRange: preferredRange(type, weapon),
+      attacks: [weaponAttack(type, weapon, kind), ...type.special], prefRange: preferredRange(type, weapon),
       reactUntil: 0, noFireUntil: 0, firingSpot: null, strafeDir: r.next() < 0.5 ? 1 : -1, strafeT: 0,
     });
     return this.enemies[this.enemies.length - 1];
@@ -448,7 +470,8 @@ export class EnemySystem {
   /** Give an enemy a different weapon (tests / dev tools); its attacks follow the weapon. */
   equipWeapon(e: Enemy, weapon: ItemStack) {
     e.weapon = weapon;
-    e.attacks = [weaponAttack(e.type, weapon), ...e.type.special, ...((e.bolas ?? 0) > 0 ? [BOLAS_ATTACK] : [])];
+    e.attacks = [weaponAttack(e.type, weapon, e.kind), ...e.type.special, ...((e.bolas ?? 0) > 0 ? [BOLAS_ATTACK] : [])];
+    if (ITEMS[weapon.def].gun) e.gunMag = NPC_GUN.mag;
     e.prefRange = preferredRange(e.type, weapon);
     e.attack = null; e.cds = {};
   }
@@ -536,8 +559,8 @@ export class EnemySystem {
   private setState(e: Enemy, s: AIState) {
     if (e.state === s) return;
     e.state = s; e.stateT = 0; e.path = []; e.pathGoal = null; e.lookT = 0;
-    if (s === 'chase') { this.scaleBoss(e); e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction); if (e.target !== null) this.raiseAlarm(e.target); }
-    if (s === 'return' || s === 'guard' || s === 'patrol') e.engaged = false;
+    if (s === 'chase') { this.scaleBoss(e); e.engaged = true; e.reactUntil = Math.max(e.reactUntil, this.w.elapsed + e.type.combat.reaction + (e.gunMag !== undefined ? NPC_GUN.react[e.kind] ?? 1 : 0)); if (e.target !== null) this.raiseAlarm(e.target); }
+    if (s === 'return' || s === 'guard' || s === 'patrol') { e.engaged = false; e.warned = false; }
   }
 
   /** v1.234.0: when a boss's fight starts, count the players alive near it and grow its health (locked for the fight). */
@@ -1024,7 +1047,10 @@ export class EnemySystem {
     if (a.phase === 'recovery' && a.t >= def.recovery) this.endAttack(e);
   }
   private endAttack(e: Enemy) {
-    if (e.attack) e.cds[e.attack.def.id] = this.w.elapsed + e.attack.def.cooldown;
+    if (e.attack) {
+      const d = e.attack.def, extra = d.gun ? this.rng.next() * (NPC_GUN.cooldown[1] - NPC_GUN.cooldown[0]) : 0;
+      e.cds[d.id] = Math.max(e.cds[d.id] ?? -99, this.w.elapsed + d.cooldown + extra);
+    }
     e.attack = null;
   }
 
@@ -1064,7 +1090,7 @@ export class EnemySystem {
 
   private fire(e: Enemy, a: EnemyAttack, target?: PlayerState) {
     const def = a.def, c = e.type.combat;
-    a.shotsLeft--; a.shotT = 0.16;
+    a.shotsLeft--; a.shotT = def.burstGap ?? 0.16;
     const eye = v3(e.pos.x, e.pos.y + EYE * e.type.scale, e.pos.z);
     const alive = target && target.status === 'alive';
     // Final check at release: don't loose a shot into a wall / crate; go find a clear line instead.
@@ -1075,9 +1101,14 @@ export class EnemySystem {
     const dist = d2(e.pos, aim), tt = dist / s;
     const tv = alive ? target!.vel : v3();
     const tx = aim.x + tv.x * tt * c.lead, tz = aim.z + tv.z * tt * c.lead, ty = aim.y + 1.25;
-    const yaw = Math.atan2(tx - eye.x, tz - eye.z) + (this.rng.next() - 0.5) * 2 * def.spread!;
+    let spread = def.spread!;
+    if (def.gun) { // v1.238.0: fair gunners — first burst of a fight goes wide; a moving / jumping target is harder to hit
+      if (!e.warned) spread *= NPC_GUN.warnSpread;
+      if (alive) { const sp = Math.hypot(target!.vel.x, target!.vel.z); spread *= !target!.grounded ? NPC_GUN.moveMul.air : sp > 5 ? NPC_GUN.moveMul.sprint : sp > 1.2 ? NPC_GUN.moveMul.walk : 1; }
+    }
+    const yaw = Math.atan2(tx - eye.x, tz - eye.z) + (this.rng.next() - 0.5) * 2 * spread;
     const horiz = Math.hypot(tx - eye.x, tz - eye.z);
-    let pitch = Math.atan2(ty - eye.y, horiz) + (this.rng.next() - 0.5) * def.spread!;
+    let pitch = Math.atan2(ty - eye.y, horiz) + (this.rng.next() - 0.5) * spread;
     pitch += Math.atan((g * horiz) / (2 * s * s)); // compensate projectile drop
     e.yaw = yaw;
     const ammo = def.ammo ?? (e.weapon?.def === 'stone_shooter' ? 'stones' : 'arrows');
@@ -1086,6 +1117,13 @@ export class EnemySystem {
       { origin: copy(eye), range: def.effRange, crit: def.critChance, critMult: def.critMult, pen: def.pen, gravity: def.gravity });
     if (def.fromWeapon) this.wearWeapon(e);
     if (ammo === 'bolas') e.bolas = Math.max(0, (e.bolas ?? 0) - 1);
+    if (def.gun) { // magazine: out of rounds = a reload pause you can rush them in
+      if (a.shotsLeft <= 0) e.warned = true;
+      e.gunMag = (e.gunMag ?? NPC_GUN.mag) - 1;
+      if (e.gunMag <= 0) { a.shotsLeft = 0; e.gunMag = NPC_GUN.mag; e.cds[def.id] = this.w.elapsed + NPC_GUN.reload; this.w.pushEvent({ type: 'enemyReload', enemy: e.id }); }
+      this.w.noise(e.pos, 40, e.id);
+      return;
+    }
     this.w.noise(e.pos, 14, e.id);
   }
 
@@ -1094,7 +1132,7 @@ export class EnemySystem {
     const w = e.weapon;
     if (!w || w.dur === undefined || w.dur <= 0) return;
     w.dur = Math.max(0, w.dur - 1);
-    if (w.dur === 0) e.attacks[0] = { ...weaponAttack(e.type, w) };
+    if (w.dur === 0) e.attacks[0] = { ...weaponAttack(e.type, w, e.kind) };
   }
 
   private hitPlayer(e: Enemy, p: PlayerState, dmg: number, zone: HitZone, kind: DamageKind, pen = 0, crit = false) {

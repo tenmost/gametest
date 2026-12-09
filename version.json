@@ -1,6 +1,14 @@
 {
-  "current": "1.237.1",
+  "current": "1.238.0",
   "releases": [
+    {
+      "v": "1.238.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: enemies with rifles",
+      "new": ["Elites, the soldiers in the military yard and some bandits now carry AKR-47 and ARX-4 rifles.", "They play fair: you hear them get ready, their first burst usually misses, they shoot short bursts and have to reload.", "Running, jumping and staying far away make you much harder to hit. Their bullets do less damage than yours.", "Rifle enemies carry a few rounds, and sometimes their rifle drops."],
+      "fixed": []
+    },
     {
       "v": "1.237.1",
       "game": "cherry-chase",

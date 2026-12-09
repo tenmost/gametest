@@ -202,7 +202,7 @@ for (const kind of KINDS) {
   const { w, e } = setup(31, kind);
   w.addPlayer(2, 2);
   const steel = rollItem('steel_armor', 'epic', makeRng(9)), helm = rollItem('steel_helmet', 'rare', makeRng(10));
-  e.armor = { helmet: helm, armor: steel };
+  e.armor = { helmet: helm, armor: steel }; e.scaled = 1; // v1.234.0 scaling off here
   const hp0 = e.hp, dur0 = steel.dur!;
   const prot = protectionOf(steel, 'projectile', 0);
   (w as any).damage(2, e.id, 40, 'body', 'bow', { kind: 'projectile' });

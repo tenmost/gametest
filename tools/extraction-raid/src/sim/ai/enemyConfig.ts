@@ -22,6 +22,8 @@ export interface AttackDef {
   weight: number; // preference when several attacks are possible
   // Set on attacks built from the enemy's real weapon:
   fromWeapon?: boolean; ammo?: string; critChance?: number; critMult?: number; pen?: number; effRange?: number; gravity?: number;
+  /** v1.238.0 NPC guns: seconds between the bullets of one burst */
+  burstGap?: number; gun?: boolean;
 }
 
 /**
@@ -199,8 +201,47 @@ export const weaponSpread = (accuracy: number) => (1 - accuracy) * 0.08;
  *    effective range, crit and penetration. Stones fly with a little more drop than arrows.
  * The category profile scales damage (players have 100 HP), aim, reaction and tempo.
  */
-export function weaponAttack(type: EnemyType, weapon: ItemStack): AttackDef {
+/**
+ * v1.238.0 (balance sheet "NPC gunners"): enemies with rifles play FAIR — they need a moment to react, you HEAR them
+ * get ready (a bolt being worked), their first burst of a fight goes wide (warning shots), they fire short bursts
+ * with pauses, miss more at range and when you run, have to reload, and their bullets do ~60–70 % of yours.
+ */
+export const NPC_GUN = {
+  dmg: { scavenger: 0.5, bandit: 0.6, elite: 0.7, miniboss: 0.6, boss: 0.6 } as Record<string, number>,
+  spread: { scavenger: 0.07, bandit: 0.055, elite: 0.04, miniboss: 0.045, boss: 0.045 } as Record<string, number>,
+  burst: { scavenger: 2, bandit: 3, elite: 4, miniboss: 4, boss: 4 } as Record<string, number>,
+  /** extra seconds after spotting you before a gunner may shoot */
+  react: { scavenger: 1.4, bandit: 1.2, elite: 0.9, miniboss: 0.8, boss: 0.8 } as Record<string, number>,
+  windup: 0.55, cooldown: [1.2, 1.6] as [number, number], burstGapMul: 1.7,
+  /** the first burst of a fight is aimed this much wider (warning shots) */
+  warnSpread: 3,
+  /** your movement makes you harder to hit: walking / sprinting / in the air */
+  moveMul: { walk: 1.43, sprint: 2, air: 2 },
+  mag: 30, reload: 2.5,
+  /** who carries a rifle: every elite, bandits in the military yard (not tower sentries), 1 in 5 other bandits */
+  arm: { bandit: 0.2, militaryBandit: 1, elite: 1 },
+  guns: { bandit: [['akr47', 3], ['arx4', 1]], elite: [['akr47', 2], ['arx4', 2]] } as Record<string, [string, number][]>,
+  rarity: { bandit: { common: 55, uncommon: 35, rare: 10, epic: 0, legendary: 0 }, elite: { common: 20, uncommon: 45, rare: 30, epic: 5, legendary: 0 } } as Record<string, Record<'common' | 'uncommon' | 'rare' | 'epic' | 'legendary', number>>,
+  /** rounds in their pockets [min, max] + chance their rifle drops when they die */
+  rounds: { bandit: [5, 12], elite: [10, 20] } as Record<string, [number, number]>,
+  gunDrop: { bandit: 0.1, elite: 0.2 } as Record<string, number>,
+};
+
+export function weaponAttack(type: EnemyType, weapon: ItemStack, kind?: EnemyKind): AttackDef {
   const c = type.combat, d = ITEMS[weapon.def];
+  if (d.gun) { // v1.238.0 NPC rifle: short bursts (NPC_GUN)
+    const k = kind ?? 'bandit', fd = stat(weapon, 'fireDelay') || 0.1;
+    return {
+      fromWeapon: true, gun: true, critChance: 0, critMult: 1, pen: 0, weight: 3, id: 'weapon', kind: 'ranged', label: 'Rifle burst',
+      ammo: 'rounds_hp', gravity: 0.12,
+      windup: NPC_GUN.windup * c.windupMul, recovery: 0.3 * c.tempo,
+      cooldown: (NPC_GUN.cooldown[0] + Math.random() * 0) * c.tempo, // (+ a random part per burst, see EnemySystem)
+      damage: Math.round((stat(weapon, 'damage') || 20) * (NPC_GUN.dmg[k] ?? 0.6) * (isBroken(weapon) ? BROKEN_WEAPON_DAMAGE : 1)),
+      projSpeed: stat(weapon, 'velocity') || 200, spread: NPC_GUN.spread[k] ?? 0.055,
+      projectiles: d.gun.auto ? NPC_GUN.burst[k] ?? 3 : 1, burstGap: fd * NPC_GUN.burstGapMul,
+      effRange: stat(weapon, 'range') || 50, range: Math.min(type.sight, (stat(weapon, 'range') || 50) * 1.1), minRange: 1.5,
+    };
+  }
   const broken = isBroken(weapon) ? BROKEN_WEAPON_DAMAGE : 1;
   const speed = stat(weapon, 'speed') || 1, recovery = stat(weapon, 'recovery') || 1;
   const common = { fromWeapon: true, critChance: stat(weapon, 'critChance'), critMult: stat(weapon, 'critMult'), pen: stat(weapon, 'armorPen'), weight: 3 };
