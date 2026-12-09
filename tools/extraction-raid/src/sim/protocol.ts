@@ -60,7 +60,8 @@ export type SimEvent =
   | { type: 'enemyTangled'; enemy: number; time: number; by: number }
   // Building (Dec 2026)
   | { type: 'built'; player: number; piece: number; kind: string; mat: string }
-  | { type: 'buildHit'; piece: number; hp: number; max: number; by: number }
+  | { type: 'buildHit'; piece: number; hp: number; max: number; by: number; fix?: boolean }
+  | { type: 'knock'; player: number; x: number; y: number; z: number }
   | { type: 'buildGone'; piece: number; kind: string; mat: string; x: number; y: number; z: number; how: 'broken' | 'removed' | 'collapsed'; by: number }
   | { type: 'doorToggled'; player: number; piece: number; open: boolean }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }

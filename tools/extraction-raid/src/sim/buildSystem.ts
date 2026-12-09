@@ -1,7 +1,7 @@
 // The World's building state (Dec 2026): placed pieces, their collision in the World's box grid, the hammer's target
 // (the same rule on the client = ghost preview and on the host = the real placement), damage, take-down + collapse,
 // doors. Pure simulation: no rendering.
-import { BUILD, COST, MATS, PIECES, REFUND, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
+import { BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
   buildable, cellOf, cellX, cellZ, edgeCells, edgeLine, edgeOk, fromWire, hpOf, isEdge, levelY, pieceBoxes, pieceCentre, slotKey, supported, toWire } from './building';
 import type { Box } from './mapData';
 import { V3, forward, segBox, v3 } from './math';
@@ -15,7 +15,11 @@ export interface BuildTarget {
   piece?: Piece;
   /** the existing piece aimed at (take-down mode) */
   target?: number;
+  /** a hurt piece the hammer would repair (v1.209.0) */
+  repair?: number;
 }
+const MAT_ITEM = (m: BuildMat) => MATS.find((x) => x.m === m)!.item;
+export const matWord = (m: BuildMat) => (m === 'metal' ? 'metal sheets' : m === 'brick' ? 'bricks' : 'planks');
 
 export function rayHit(w: World, e: V3, f: V3, R: number) {
   const d = v3(f.x * R, f.y * R, f.z * R);
@@ -93,7 +97,14 @@ export class BuildSystem {
       if (!pc) return { ok: false, reason: 'Aim at something you built' };
       return { ok: true, reason: '', target: pc.id };
     }
-    const k = spec.k as PieceKind, m: BuildMat = sel[1] ? 'metal' : 'wood';
+    // aiming at something built that is hurt = repair it (works in a fight too)
+    const aimed = hit ? this.pieceOfBox(hit.box) : null;
+    if (aimed && aimed.hp < aimed.max) {
+      const need = repairCost(aimed.k), have = this.w.count(p, MAT_ITEM(aimed.m));
+      if (have < need) return { ok: false, reason: `Repair needs ${need} ${matWord(aimed.m)} (you have ${have})`, repair: aimed.id };
+      return { ok: true, reason: '', repair: aimed.id };
+    }
+    const k = spec.k as PieceKind, m: BuildMat = (MATS[sel[1]] ?? MATS[0]).m;
     const C = BUILD.cell, H = BUILD.storey, F = BUILD.found;
     // the aimed point: where the look hits something, else 4.5 m in front of you
     const P = hit ? hit.P : v3(e.x + f.x * 4.5, e.y + f.y * 4.5, e.z + f.z * 4.5);
@@ -174,23 +185,76 @@ export class BuildSystem {
       for (const en of this.w.ai?.enemies ?? []) if (en.state !== 'dead' && inside(en.pos.x, en.pos.y, en.pos.z, 0.38 * en.type.scale, 1.8 * en.type.scale)) return fail('Someone is standing there');
     }
     if (p) {
-      const item = MATS.find((x) => x.m === c.m)!.item, have = this.w.count(p, item), need = COST[c.k];
-      if (have < need) return fail(`Needs ${need} ${c.m === 'metal' ? 'metal sheets' : 'planks'} (you have ${have})`);
+      const item = MAT_ITEM(c.m), have = this.w.count(p, item), need = COST[c.k];
+      if (have < need) return fail(`Needs ${need} ${matWord(c.m)} (you have ${have})`);
+      const lock = this.combatLock(p);
+      if (lock > 0) return fail(`Can't build while fighting (${Math.ceil(lock)} s)`);
     }
     return { ok: true, reason: '', piece: c };
   }
 
   // ---------------------------------------------------------------- actions (host / solo only)
-  place(p: PlayerState, sel: BuildSel) {
-    const t = this.target(p, sel);
-    if (t.target !== undefined) { this.takeDown(p, t.target); return; }
+  /** Seconds until this player may build NEW pieces (0 = free): hurt recently, or an enemy is hunting them nearby. */
+  combatLock(p: PlayerState) {
+    let left = Math.max(0, (p.hurtAt ?? -99) + COMBAT_LOCK.hurt - this.w.elapsed);
+    for (const e of this.w.ai?.enemies ?? []) {
+      if (e.state !== 'chase' || e.target !== p.id) continue;
+      if (Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < COMBAT_LOCK.range) { left = Math.max(left, 3); break; }
+    }
+    return left;
+  }
+  /** What one held hammer job is: a key (same key = keep going) and how long it takes. */
+  private job(t: BuildTarget): { key: string; dur: number } | null {
+    if (t.repair !== undefined) return t.ok ? { key: 'P' + t.repair, dur: REPAIR.time } : null;
+    if (t.target !== undefined) return { key: 'T' + t.target, dur: TAKE_DOWN_TIME };
+    if (t.ok && t.piece) return { key: slotKey(t.piece) + ':' + t.piece.m + ':' + (t.piece.r ?? ''), dur: buildTime(t.piece.k, t.piece.m) };
+    return null;
+  }
+  /** v1.209.0: the hammer is HELD on a spot: the piece goes up when the time is full. Let go, look away, move or get
+   *  hit = it starts again. Called every tick while the hammer is out. */
+  work(p: PlayerState, sel: BuildSel, held: boolean, pressed: boolean, dt: number) {
+    const stop = () => { p.buildT = 0; p.buildDur = 0; p.buildKey = ''; };
+    if (!held) { stop(); return; }
+    const t = this.target(p, sel), j = this.job(t);
+    if (!j) { if (pressed && t.reason) this.w.pushEvent({ type: 'invFail', player: p.id, reason: t.reason }); stop(); return; }
+    if (j.key !== p.buildKey) { p.buildKey = j.key; p.buildT = 0; p.buildDur = j.dur; p.knockT = 0; }
+    p.buildT = (p.buildT ?? 0) + dt;
+    p.knockT = (p.knockT ?? 0) - dt;
+    if (p.knockT <= 0) { // a knock with the hammer every ~0.45 s (animation + sound)
+      p.knockT = 0.45; p.meleeCd = 0.35;
+      const c = t.piece ? pieceCentre(t.piece) : this.pieces.get(t.repair ?? t.target ?? -1) ? pieceCentre(this.pieces.get(t.repair ?? t.target!)!) : p.pos;
+      this.w.pushEvent({ type: 'knock', player: p.id, x: c.x, y: c.y, z: c.z });
+    }
+    if (p.buildT < (p.buildDur ?? 0)) return;
+    if (t.repair !== undefined) this.repair(p, t.repair);
+    else if (t.target !== undefined) this.takeDown(p, t.target);
+    else this.place(p, t);
+    stop();
+  }
+  /** Place a checked piece (pays the materials). */
+  place(p: PlayerState, t: BuildTarget) {
     if (!t.ok || !t.piece) { if (t.reason) this.w.pushEvent({ type: 'invFail', player: p.id, reason: t.reason }); return; }
-    const item = MATS.find((x) => x.m === t.piece!.m)!.item;
-    if (!this.w.removeItem(p, item, COST[t.piece.k])) return;
+    if (!this.w.removeItem(p, MAT_ITEM(t.piece.m), COST[t.piece.k])) return;
     const pc: Piece = { ...t.piece, id: this.nextId++ };
     this.addPiece(pc); this.rev++;
     this.w.pushEvent({ type: 'built', player: p.id, piece: pc.id, kind: pc.k, mat: pc.m });
     this.w.noise(pieceCentre(pc), 14, p.id);
+  }
+  /** Old one-click placement (tests): aim + place at once, no time, no combat lock. */
+  placeNow(p: PlayerState, sel: BuildSel) {
+    const t = this.target(p, sel);
+    if (t.repair !== undefined) { this.repair(p, t.repair); return; }
+    if (t.target !== undefined) { this.takeDown(p, t.target); return; }
+    this.place(p, t);
+  }
+  /** Repair: +REPAIR.share of full health for repairCost materials. */
+  repair(p: PlayerState, id: number) {
+    const pc = this.pieces.get(id);
+    if (!pc || pc.hp >= pc.max) return;
+    if (!this.w.removeItem(p, MAT_ITEM(pc.m), repairCost(pc.k))) return;
+    pc.hp = Math.min(pc.max, pc.hp + pc.max * REPAIR.share);
+    this.rev++;
+    this.w.pushEvent({ type: 'buildHit', piece: pc.id, hp: pc.hp, max: pc.max, by: p.id, fix: true });
   }
   /** Take down your own building with the hammer: half the materials back, and whatever stood on it comes down too. */
   takeDown(p: PlayerState, id: number) {
@@ -200,7 +264,7 @@ export class BuildSystem {
     if (Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) > BUILD.reach + 2) { this.w.pushEvent({ type: 'invFail', player: p.id, reason: 'Too far away' }); return; }
     const back = Math.floor(COST[pc.k] * REFUND * (pc.hp / pc.max));
     if (back > 0) {
-      const item = MATS.find((x) => x.m === pc.m)!.item, got = this.w.addItem(p, item, back);
+      const item = MAT_ITEM(pc.m), got = this.w.addItem(p, item, back);
       if (got < back) this.w.dropItemAt(item, back - got, c);
     }
     this.destroy(pc, p.id, 'removed');

@@ -510,6 +510,8 @@ export function buildRaidMap(): MapData {
   const materials: { pos: V3; def: string; qty: number }[] = [];
   for (const [x, z] of [[-24, 71], [14, 58.6], [52, 58.6]] as [number, number][]) materials.push({ pos: v3(x - 1.2, 0, z + 2.6), def: 'planks', qty: 40 }, { pos: v3(x + 1.2, 0, z + 2.6), def: 'metal_sheet', qty: 24 });
   for (const [x, def, qty] of [[-4, 'planks', 40], [0, 'metal_sheet', 30], [4, 'planks', 40], [8, 'metal_sheet', 30]] as [number, string, number][]) materials.push({ pos: v3(x, 0, 49.6), def, qty });
+  // v1.209.0: bricks (the strongest, slowest material) only on the construction site
+  for (const [x, z] of [[-52, -56], [-54, -60], [-50, -52]] as [number, number][]) materials.push({ pos: v3(x, 0, z), def: 'bricks', qty: 40 });
 
   // ---- Extractions: open zones (posts + coloured floor, drawn by the renderer). v1.123.0 (Dainis): extraction C
   // is deleted (the construction site stands there) and the plain block walls, roofs and red cover blocks around

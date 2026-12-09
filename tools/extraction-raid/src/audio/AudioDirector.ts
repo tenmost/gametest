@@ -182,6 +182,7 @@ export class AudioDirector {
   event(e: SimEvent, me: number, w: World) {
     // building (Dec 2026): a hammer knock when you place a piece, a crash when one breaks / falls / is taken down
     if (e.type === 'built') { this.sink.play('woodKnock', { at: null, vol: 1 }); return; }
+    if (e.type === 'knock') { this.sink.play('woodKnock', { at: e.player === me ? null : { x: e.x, y: e.y, z: e.z }, vol: e.player === me ? 0.45 : 0.6 }); return; }
     if (e.type === 'buildHit') { if (e.by === me) this.sink.play('woodKnock', { at: null, vol: 0.7 }); return; }
     if (e.type === 'buildGone') { this.sink.play('woodBreak', { at: { x: e.x, y: e.y, z: e.z }, vol: 1 }); return; }
     if (e.type === 'doorToggled') { this.sink.play('woodKnock', { at: null, vol: 0.5 }); return; }

@@ -1,5 +1,5 @@
 // BUILD BAR (Dec 2026): shown while the build hammer is out (B, or the 🔨 button). A row of pieces (tap/click or the
-// mouse wheel), wood ⇄ metal with how much you carry (F), turn (R, for the ramp) and a status line that says what a
+// mouse wheel), wood → metal → brick with how much you carry (F), turn (R, for the ramp) and a status line that says what a
 // click will do — or why it can't (red). When the hammer is put away only the small 🔨 button stays.
 import { COST, MATS, PIECES } from '../sim/building';
 
@@ -31,8 +31,8 @@ export class BuildBar {
   constructor() {
     this.el = document.createElement('div');
     this.el.id = 'buildBar';
-    this.el.innerHTML = `<div class="bbStat"></div><div class="bbRow">${PIECES.map((p, i) => `<button class="bbP" data-i="${i}" title="${p.name}">${ICON[p.k]}<span class="bbN">${p.name.split(' / ')[0]}</span><span class="bbC"></span></button>`).join('')}
-      <span class="bbSep"></span><button class="bbM" data-mat="1"></button><button class="bbT" title="Turn (R)">↻</button></div><div class="bbKeys">Wheel: piece · F: wood / metal · R: turn the ramp · B: put the hammer away</div>`;
+    this.el.innerHTML = `<div class="bbStat"></div><div class="bbProg"><i></i></div><div class="bbRow">${PIECES.map((p, i) => `<button class="bbP" data-i="${i}" title="${p.name}">${ICON[p.k]}<span class="bbN">${p.name.split(' / ')[0]}</span><span class="bbC"></span></button>`).join('')}
+      <span class="bbSep"></span><button class="bbM" data-mat="1"></button><button class="bbT" title="Turn (R)">↻</button></div><div class="bbKeys">Hold click: build · Wheel: piece · F: wood / metal / brick · R: turn the ramp · B: put the hammer away</div>`;
     document.body.appendChild(this.el);
     this.toggle = document.createElement('button');
     this.toggle.id = 'buildBtn';
@@ -54,7 +54,9 @@ export class BuildBar {
 
   /** Every frame (cheap: only touches the DOM when something changed). */
   private placeT = 0;
-  update(on: boolean, show: boolean, sel: [number, number, number], have: [number, number], status: { ok: boolean; text: string }) {
+  update(on: boolean, show: boolean, sel: [number, number, number], have: number[], status: { ok: boolean; text: string }, prog = 0) {
+    const pb = this.el.querySelector<HTMLElement>('.bbProg')!;
+    pb.classList.toggle('on', on && show && prog > 0); (pb.firstElementChild as HTMLElement).style.width = `${Math.round(Math.min(1, prog) * 100)}%`;
     // the 🔨 button sits just left of the hotbar (wherever the hotbar is)
     if (show && --this.placeT <= 0) {
       this.placeT = 30;
@@ -78,7 +80,7 @@ export class BuildBar {
     });
     const mb = this.el.querySelector<HTMLElement>('.bbM')!;
     mb.className = `bbM ${mat.m}`;
-    mb.innerHTML = `<b>${mat.name}</b><i>${n}</i><small>${m ? 'Wood' : 'Metal'}: ${have[m ? 0 : 1]}</small>`;
+    mb.innerHTML = `<b>${mat.name}</b><i>${n}</i><small>${MATS.filter((_, i) => i !== m).map((x) => `${x.name}: ${have[MATS.indexOf(x)] ?? 0}`).join(' · ')}</small>`;
     const st = this.el.querySelector<HTMLElement>('.bbStat')!;
     st.textContent = status.text; st.classList.toggle('bad', !status.ok);
   }

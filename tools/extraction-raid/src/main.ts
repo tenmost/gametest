@@ -52,7 +52,8 @@ import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscre
 import { StartScreen, loadImage } from './ui/StartScreen';
 import { pausePreview, previewReady } from './render/Preview';
 import { BuildBar } from './ui/BuildBar';
-import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD } from './sim/building';
+import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost } from './sim/building';
+import { matWord } from './sim/buildSystem';
 
 declare const BABYLON: any;
 declare const __EXT_V__: string;
@@ -205,7 +206,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // ---- Build hammer (Dec 2026): B / the 🔨 button; wheel or tap = piece, F = wood / metal, R = turn the ramp
   const buildBar = new BuildBar();
   buildBar.onPick = (i) => { input.build[0] = i; };
-  buildBar.onMat = () => { input.build[1] = input.build[1] ? 0 : 1; };
+  buildBar.onMat = () => { input.build[1] = (input.build[1] + 1) % 3; };
   buildBar.onTurn = () => { input.build[2] = (input.build[2] + 1) & 3; };
   buildBar.onToggle = () => { if (session && me?.status === 'alive' && !world.map.dungeon) input.toggleHammer(); };
   input.wheel = (dir) => { if (input.weapon === 3) input.build[0] = (input.build[0] + dir + PIECES.length) % PIECES.length; else input.toggleWeapon(dir); };
@@ -903,7 +904,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
         hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
       }
-      else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
+      else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
       else if (e.type === 'built') hud.message(`Built: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind} (${e.mat})`, 0.9);
       else if (e.type === 'buildGone' && Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 30) {
         renderer!.fx.stone(e.x, e.y, e.z, { x: 0, y: 2, z: 0 }, 1.4);
@@ -979,19 +980,25 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     // build bar + the hammer's ghost
     {
       const canBuild = alive && !world.map.dungeon && !raidOver;
-      let st = { ok: true, text: '' };
+      let st = { ok: true, text: '' }, buildProg = 0;
       if (building) {
         const t = world.build.target(me, input.build), sp = PIECES[input.build[0]];
         renderer!.build?.setGhost(t, world.build.pieces);
-        if (sp.k === 'remove') {
+        const prog = me.buildDur ? (me.buildT ?? 0) / me.buildDur : 0, hold = isTouch() ? 'hold BUILD' : 'hold click';
+        if (t.repair !== undefined) {
+          const pc = world.build.pieces.get(t.repair);
+          st = pc ? { ok: t.ok, text: t.ok ? `Repair ${PIECE_NAME[pc.k]} · ${Math.ceil(pc.hp)}/${pc.max} · ${repairCost(pc.k)} ${matWord(pc.m)} · ${hold}` : t.reason } : { ok: false, text: t.reason };
+        } else if (sp.k === 'remove') {
           const pc = t.target !== undefined ? world.build.pieces.get(t.target) : null;
-          st = pc ? { ok: true, text: `Take down ${PIECE_NAME[pc.k]} (${pc.m}) · ${Math.ceil(pc.hp)}/${pc.max} · ${Math.floor(COST[pc.k] * REFUND * (pc.hp / pc.max))} back` } : { ok: false, text: t.reason };
+          st = pc ? { ok: true, text: `Take down ${PIECE_NAME[pc.k]} (${pc.m}) · ${Math.ceil(pc.hp)}/${pc.max} · ${Math.floor(COST[pc.k] * REFUND * (pc.hp / pc.max))} back · ${hold}` } : { ok: false, text: t.reason };
         } else {
           const mat = MATS[input.build[1]], k = sp.k as keyof typeof COST;
-          st = t.ok ? { ok: true, text: `${sp.name} · ${COST[k]} ${mat.m === 'metal' ? 'metal sheets' : 'planks'} · ${isTouch() ? 'tap BUILD' : 'click'} to build` } : { ok: false, text: t.reason || 'Aim at the ground in the build area' };
+          st = t.ok ? { ok: true, text: `${sp.name} · ${COST[k]} ${matWord(mat.m)} · ${hold} (${buildTime(k, mat.m).toFixed(1)} s)` } : { ok: false, text: t.reason || 'Aim at the ground in the build area' };
         }
+        if (prog > 0) st = { ok: true, text: `${t.repair !== undefined ? 'Repairing' : sp.k === 'remove' ? 'Taking down' : 'Building'}… ${Math.round(Math.min(1, prog) * 100)}%` };
+        buildProg = prog;
       } else renderer!.build?.setGhost(null);
-      buildBar.update(building, canBuild && !inv.open && playing, input.build, [world.count(me, MATS[0].item), world.count(me, MATS[1].item)], st);
+      buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.count(me, m.item)), st, buildProg);
     }
     const it = alive ? world.findInteractable(me) : null;
     const cutHint = alive && me.tangled ? (me.cutT >= 0 ? null : 'Cut the bolas off (2 s)') : undefined;

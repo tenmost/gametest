@@ -1,6 +1,20 @@
 {
-  "current": "1.208.0",
+  "current": "1.209.0",
   "releases": [
+    {
+      "v": "1.209.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: hammering takes time, repairs and bricks",
+      "new": [
+        "🔨 Building now takes time: HOLD the mouse button (or BUILD) on a spot and the piece goes up after a few seconds of hammering. Let go, look away or get hit and it starts again.",
+        "⚔️ No new pieces in the middle of a fight: when you've just been hit, or an enemy is hunting you nearby, you have to wait a few seconds.",
+        "🛠️ Repairs: hold the hammer on a damaged piece to fix a quarter of it at a time, for a few materials. This works during a fight too.",
+        "🧱 Bricks — the third material. The strongest (four times wood) and the slowest to build. Find them on the construction site. F now switches wood → metal → brick.",
+        "🪵 You start every raid with 40 planks and 20 metal sheets in your backpack, the material piles are big and easy to see, and the minimap shows where they lie."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.208.0",
       "game": "extraction-raid",

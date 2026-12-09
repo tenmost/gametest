@@ -138,7 +138,7 @@ const ST = EXTRACT_TYPES.standard, BU = EXTRACT_TYPES.bunker;
   ok(s2.world.count(p2, 'watch') === 1 && s2.world.count(p2, 'arrows') === 12 && p2.inv.equip.primary?.def === 'bow', 'extracted kit is carried into the next raid');
   const s3 = new LocalSession(map, null);
   const p3 = s3.world.players.get(1)!;
-  ok(p3.inv.backpack.every((x) => !x) && p3.inv.equip.melee?.def === 'axe' && !p3.inv.equip.primary, 'after death/timeout: fresh axe + empty backpack');
+  ok(p3.inv.backpack.every((x) => !x || x.def === 'planks' || x.def === 'metal_sheet') && p3.inv.equip.melee?.def === 'axe' && !p3.inv.equip.primary, 'after death/timeout: fresh axe + only the starting building materials');
 }
 
 // ---------- Combat still works on the new map ----------

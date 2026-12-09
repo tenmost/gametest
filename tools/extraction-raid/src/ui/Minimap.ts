@@ -197,6 +197,12 @@ export class Minimap {
       }
       g.stroke();
     }
+    // building-material piles still lying on the map (v1.208.1): small plank / sheet markers
+    for (const l of w.loot) if (l.def === 'planks' || l.def === 'metal_sheet' || l.def === 'bricks') {
+      const x = f.toX(l.pos.x), y = f.toY(l.pos.z), r = 3.2 * f.dpr;
+      g.fillStyle = l.def === 'planks' ? '#e3a35c' : l.def === 'bricks' ? '#e0664c' : '#a9cde3'; g.strokeStyle = '#2a1a0c'; g.lineWidth = f.dpr;
+      g.fillRect(x - r, y - r * 0.6, r * 2, r * 1.2); g.strokeRect(x - r, y - r * 0.6, r * 2, r * 1.2);
+    }
     // Own extraction points, status colour + shape + short label.
     const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.min(59, Math.ceil(sec % 60))).padStart(2, '0')}`;
     const d = f.dpr, pulse = 0.5 + 0.5 * Math.sin(this.t * 5);

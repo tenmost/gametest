@@ -28,7 +28,7 @@ export const BUILD = {
 } as const;
 
 export type PieceKind = 'found' | 'wall' | 'doorway' | 'window' | 'floor' | 'ramp' | 'door';
-export type BuildMat = 'wood' | 'metal';
+export type BuildMat = 'wood' | 'metal' | 'brick';
 /** Edge direction: 'x' = an edge running along x (south edge of cell i,j), 'z' = along z (west edge of cell i,j). */
 export type EdgeDir = 'x' | 'z';
 export interface Piece {
@@ -49,10 +49,21 @@ export const PIECES: { k: PieceKind | 'remove'; name: string; icon: string }[] =
 export const MATS: { m: BuildMat; item: string; name: string }[] = [
   { m: 'wood', item: 'planks', name: 'Wood' },
   { m: 'metal', item: 'metal_sheet', name: 'Metal' },
+  { m: 'brick', item: 'bricks', name: 'Brick' },
 ];
+/** v1.209.0: building takes time — hold the hammer on the spot (seconds, by material; foundations ×1.5, doors ×0.6). */
+export const BUILD_TIME: Record<BuildMat, number> = { wood: 2.0, metal: 2.6, brick: 3.4 };
+export const buildTime = (k: PieceKind, m: BuildMat) => BUILD_TIME[m] * (k === 'found' ? 1.5 : k === 'door' ? 0.6 : 1);
+/** Taking a piece down with the hammer (hold). */
+export const TAKE_DOWN_TIME = 1.5;
+/** Repairing: hold the hammer on a hurt piece — every REPAIR.time s it gets REPAIR.share of its health back for REPAIR.cost of its full price. */
+export const REPAIR = { time: 1.8, share: 0.25, cost: 0.25 };
+/** Hurt, or an enemy hunting you nearby = no NEW pieces for this many seconds (repairs still work). */
+export const COMBAT_LOCK = { hurt: 10, range: 30 };
+export const repairCost = (k: PieceKind) => Math.max(1, Math.ceil(COST[k] * REPAIR.cost));
 export const COST: Record<PieceKind, number> = { found: 8, wall: 4, doorway: 3, window: 3, floor: 4, ramp: 4, door: 3 };
 const HP_WOOD: Record<PieceKind, number> = { found: 1000, wall: 500, doorway: 400, window: 400, floor: 400, ramp: 400, door: 300 };
-export const hpOf = (k: PieceKind, m: BuildMat) => Math.round(HP_WOOD[k] * (m === 'metal' ? 2.5 : 1));
+export const hpOf = (k: PieceKind, m: BuildMat) => Math.round(HP_WOOD[k] * (m === 'metal' ? 2.5 : m === 'brick' ? 4 : 1));
 /** Share of the materials you get back when you take a piece down with the hammer. */
 export const REFUND = 0.5;
 export const PIECE_NAME: Record<PieceKind, string> = { found: 'Foundation', wall: 'Wall', doorway: 'Doorway', window: 'Window wall', floor: 'Floor', ramp: 'Ramp', door: 'Door' };
@@ -181,12 +192,14 @@ export function supported(pieces: Iterable<Piece>): Set<number> {
 
 /** Wire format for online (host → guests): [id, kind, mat, i, j, l, dir, rot, hp, max, open]. */
 export type PieceWire = [number, number, number, number, number, number, number, number, number, number, number];
+const MATK: BuildMat[] = ['wood', 'metal', 'brick'];
 const KINDS: PieceKind[] = ['found', 'wall', 'doorway', 'window', 'floor', 'ramp', 'door'];
-export const toWire = (p: Piece): PieceWire => [p.id, KINDS.indexOf(p.k), p.m === 'metal' ? 1 : 0, p.i, p.j, p.l, p.d === 'z' ? 1 : 0, p.r ?? 0, Math.round(p.hp), p.max, p.open ? 1 : 0];
+export const toWire = (p: Piece): PieceWire => [p.id, KINDS.indexOf(p.k), MATK.indexOf(p.m), p.i, p.j, p.l, p.d === 'z' ? 1 : 0, p.r ?? 0, Math.round(p.hp), p.max, p.open ? 1 : 0];
 export function fromWire(w: PieceWire): Piece | null {
   const k = KINDS[w[1]];
   if (!k || !Number.isFinite(w[0])) return null;
   const p: Piece = { id: w[0], k, m: w[2] ? 'metal' : 'wood', i: w[3] | 0, j: w[4] | 0, l: w[5] | 0, hp: +w[8] || 0, max: +w[9] || 1 };
+  p.m = MATK[w[2] | 0] ?? 'wood';
   if (isEdge(k)) p.d = w[6] ? 'z' : 'x';
   if (k === 'ramp') p.r = (w[7] | 0) & 3;
   if (k === 'door') p.open = !!w[10];

@@ -1,7 +1,7 @@
 // Base building (Dec 2026): placing pieces from the hammer's aim, support + collapse, doors, damage, walking up a ramp.
 import { buildRaidMap } from '../src/sim/mapData';
-import { World } from '../src/sim/World';
-import { BUILD, cellX, cellZ, levelY, PIECES } from '../src/sim/building';
+import { World, START_MATS } from '../src/sim/World';
+import { BUILD, BUILD_TIME, REPAIR, buildTime, hpOf, cellX, cellZ, levelY, PIECES } from '../src/sim/building';
 import { Btn, type InputCmd } from '../src/sim/protocol';
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 const map = buildRaidMap();
@@ -18,8 +18,15 @@ const placeAt = (x: number, y: number, z: number, tx: number, ty: number, tz: nu
   const yaw = Math.atan2(dx, dz), pitch = -Math.atan2(dy, Math.hypot(dx, dz));
   const n0 = w.build.pieces.size;
   w.step(1 / 60, new Map([[1, cmd({ yaw, pitch, buttons: 0, bs: [idx(k), mat, rot] })]]));
-  w.step(1 / 60, new Map([[1, cmd({ yaw, pitch, buttons: Btn.Fire, bs: [idx(k), mat, rot] })]]));
-  const ev = w.drainEvents().filter((e) => e.type === 'invFail').map((e: any) => e.reason);
+  // v1.209.0: hold the hammer until the piece is up (or it refuses)
+  const ev: string[] = [];
+  for (let s = 0; s < 60 * 7; s++) {
+    p.pos = { x, y, z }; p.vel = { x: 0, y: 0, z: 0 };
+    w.step(1 / 60, new Map([[1, cmd({ yaw, pitch, buttons: Btn.Fire, bs: [idx(k), mat, rot] })]]));
+    ev.push(...w.drainEvents().filter((e) => e.type === 'invFail').map((e: any) => e.reason));
+    if (ev.length || w.build.pieces.size !== n0) break;
+  }
+  w.step(1 / 60, new Map([[1, cmd({ yaw, pitch, buttons: 0, bs: [idx(k), mat, rot] })]]));
   return { added: w.build.pieces.size - n0, why: ev.join('; ') };
 };
 // cell (10, 5): x -38+40 = 2..6, z 56+20 = 76..80
@@ -27,7 +34,7 @@ const ci = 10, cj = 5, x0 = cellX(ci), z0 = cellZ(cj), C = BUILD.cell;
 ok(w.build.pieces.size === 0, 'starts empty');
 let r = placeAt(x0 + 2, 0, z0 - 3, x0 + 2, 0, z0 + 2, 'found'); ok(r.added === 1, `foundation on the ground ${r.why}`);
 r = placeAt(x0 + 2, 0, z0 - 3, x0 + 2, 1.5, z0 + 1.5, 'wall'); ok(r.added === 1, `wall on its edge ${r.why}`);
-const planksLeft = w.count(p, 'planks'); ok(planksLeft === 60 - 8 - 4, `materials used (${planksLeft} planks left)`);
+const planksLeft = w.count(p, 'planks'); ok(planksLeft === 60 + START_MATS.planks - 8 - 4, `materials used (${planksLeft} planks left)`);
 // a wall in the air (no foundation) is refused
 r = placeAt(x0 + 2, 0, z0 - 3, x0 + 14, 0, z0 + 2, 'wall'); ok(r.added === 0 && /foundation|build area/i.test(r.why), `no wall without a foundation (${r.why})`);
 // more walls round the cell from inside (standing on the foundation)
@@ -89,5 +96,29 @@ r = placeAt(0, 0, 40, 0, 0, 44, 'found'); ok(r.added === 0 && /build area/i.test
 const w2 = new World(map, 1234);
 w2.build.applyWire(w.build.wire());
 ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ(rj), cellX(rc) + 4, cellZ(rj) + 4).some((b) => b.kind === 'build'), 'guest copy has the same pieces + collision');
+
+// ---- v1.209.0: building takes time, a hit stops it + locks building, repair, bricks
+{
+  const ci2 = 20, cj2 = 7, fx = cellX(ci2) + 2, fz = cellZ(cj2) + 2;
+  const hold = (n: number, k = 'found', mat = 0) => {
+    const e = w.eyePos({ ...p, pos: { x: fx, y: 0, z: fz - 4 } } as any), dx = fx - e.x, dy = 0 - e.y, dz = fz - e.z;
+    const yaw = Math.atan2(dx, dz), pitch = -Math.atan2(dy, Math.hypot(dx, dz));
+    for (let s = 0; s < n; s++) { p.pos = { x: fx, y: 0, z: fz - 4 }; p.vel = { x: 0, y: 0, z: 0 }; w.step(1 / 60, new Map([[1, cmd({ yaw, pitch, buttons: Btn.Fire, bs: [idx(k), mat, 0] })]])); }
+  };
+  const n0 = w.build.pieces.size; w.drainEvents();
+  hold(60); ok(w.build.pieces.size === n0, 'a foundation is not up after 1 s of hammering');
+  w.damagePlayer(p, 5, 'body', -1, 'test');
+  ok((p.buildT ?? 0) === 0, 'a hit stops the hammer');
+  hold(60 * 4); const fail = w.drainEvents().filter((e) => e.type === 'invFail').map((e: any) => e.reason).join(';');
+  ok(w.build.pieces.size === n0, `hurt = no new pieces for a while (${fail || 'no message'})`);
+  p.hurtAt = -99; w.step(1 / 60, new Map([[1, cmd({ buttons: 0 })]]));
+  hold(Math.ceil(60 * BUILD_TIME.wood * 1.5) + 4); ok(w.build.pieces.size === n0 + 1, 'foundation goes up after holding the full time');
+  const pc = [...w.build.pieces.values()].find((q) => q.i === ci2 && q.j === cj2 && q.k === 'found')!;
+  pc.hp = pc.max * 0.4; const before = pc.hp, pl = w.count(p, 'planks');
+  hold(Math.ceil(60 * REPAIR.time) + 4);
+  ok(pc.hp > before && w.count(p, 'planks') < pl, `holding on a hurt piece repairs it (${Math.round(before)} → ${Math.round(pc.hp)})`);
+  ok(hpOf('wall', 'brick') === 4 * hpOf('wall', 'wood'), 'brick is four times as strong as wood');
+  ok(buildTime('wall', 'brick') > buildTime('wall', 'metal') && buildTime('wall', 'metal') > buildTime('wall', 'wood'), 'brick is the slowest to build');
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

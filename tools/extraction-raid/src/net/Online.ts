@@ -376,6 +376,7 @@ interface PSnap {
   d: number; dr: 0 | 1; a: number; sw: number; u: number; cd: number; mc: number; ex: PlayerState['extracting']; z: string | null;
   xa: string | null; ea: number; dc: string | null; kb?: number | null; lv?: number; ac?: 0 | 1; /** dungeon entrance countdown (v1.162.0) */ dg?: { id: string; t: number } | null;
   /** bolas (v1.181.0): tangled, cutting seconds, throw cooldown */ tg?: 0 | 1; ct?: number; tc?: number;
+  /** build hammer progress (v1.209.0): seconds held, job length */ bt?: number; bd?: number;
 }
 interface ESnap { id: number; p: number[]; v: number[]; y: number; hp: number; st: string; su: number; tg: number | null; se: 0 | 1; en: 0 | 1; w: 0 | 1; tl?: number; at: [number, string, number, number[]] | null }
 interface ASnap { id: number; o: number; p: number[]; v: number[]; s: 0 | 1; m: string; f: 0 | 1; g: number }
@@ -387,11 +388,12 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
     ex: p.extracting ? { id: p.extracting.id, t: r2(p.extracting.t) } : null, z: p.inZone, xa: p.extractedAt, ea: r2(p.endedAt), dc: p.deathCause, kb: p.killedBy, lv: info?.lv ?? 1, ac: info?.acc ? 1 : 0,
     ...(p.portal ? { dg: { id: p.portal.id, t: r2(p.portal.t) } } : {}),
     ...(p.tangled || p.throwCd > 0 ? { tg: p.tangled ? 1 : 0, ct: r2(p.cutT), tc: r2(p.throwCd) } : {}),
+    ...(p.buildDur ? { bt: r2(p.buildT ?? 0), bd: r2(p.buildDur) } : {}),
   };
 }
 
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
-const NET_EVENTS = new Set(['buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
+const NET_EVENTS = new Set(['knock', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
   'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
@@ -750,7 +752,7 @@ export class GuestSession implements Session {
       p.extracting = s.ex; p.portal = s.dg ?? null; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
       if (!(mine && p.status !== 'alive')) { p.status = s.s; p.deathCause = s.dc; }
       if (s.kb !== undefined) p.killedBy = s.kb;
-      p.tangled = !!s.tg; p.cutT = s.ct ?? -1; p.throwCd = s.tc ?? 0;
+      p.tangled = !!s.tg; p.cutT = s.ct ?? -1; p.throwCd = s.tc ?? 0; p.buildT = s.bt ?? 0; p.buildDur = s.bd ?? 0;
     }
     for (const s of m.en as ESnap[]) {
       const e = w.ai.byId(s.id);

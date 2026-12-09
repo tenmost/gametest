@@ -13,6 +13,7 @@ declare const BABYLON: any;
 
 /** Paint for metal pieces (picked per piece from its slot, so a piece keeps its colour). */
 const METAL_PAINT: V[] = [[0.45, 0.95, 1.0], [1.2, 0.5, 0.42], [1.25, 1.05, 0.45], [0.55, 0.78, 1.25], [0.75, 1.1, 0.6]];
+const BRICK: V = [1.12, 1.0, 0.96], CONC: V = [0.98, 0.95, 0.9];
 const WOOD: V = [1.12, 0.92, 0.72], WOOD_D: V = [0.78, 0.56, 0.36], STEEL: V = [0.6, 0.66, 0.74], STEEL_D: V = [0.42, 0.46, 0.52];
 const hash = (a: number, b: number, c: number, d = 0) => { let h = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791) ^ (d * 2654435761); h = (h ^ (h >>> 13)) >>> 0; return h; };
 
@@ -30,7 +31,7 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
   const paint = (p: Piece) => METAL_PAINT[hash(p.i, p.j, p.l, p.d === 'z' ? 7 : 3) % METAL_PAINT.length];
 
   /** a box in an edge's local frame: s along the edge (0..C), w across (±, + = the side the normal points), y up */
-  const eBox = (p: Piece, m: 'planks' | 'wood' | 'scrap' | 'flat' | 'concrete', s0: number, s1: number, w0: number, w1: number, y0: number, y1: number, col: V, bev = 0.02) => {
+  const eBox = (p: Piece, m: 'planks' | 'wood' | 'scrap' | 'flat' | 'concrete' | 'brick', s0: number, s1: number, w0: number, w1: number, y0: number, y1: number, col: V, bev = 0.02) => {
     const L = edgeLine(p.d!, p.i, p.j);
     if (L.ux) bbox(m, L.x + s0, y0, L.z + w0, L.x + s1, y1, L.z + w1, col, bev, false);
     else bbox(m, L.x + w0, y0, L.z + s0, L.x + w1, y1, L.z + s1, col, bev, false);
@@ -47,8 +48,9 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
     const W = BUILD.window, a = (C - W.w) / 2, b = a + W.w; return [[P, a, 0, H], [b, C - P, 0, H], [a, b, 0, W.sill], [a, b, W.top, H]];
   };
   const wallPiece = (p: Piece) => {
-    const y = levelY(p.l), metal = p.m === 'metal';
+    const y = levelY(p.l), metal = p.m === 'metal', brick = p.m === 'brick';
     for (const [s0, s1, y0, y1] of parts(p)) {
+      if (brick) { eBox(p, 'brick', s0, s1, -0.1, 0.1, y + y0, y + y1, tint(BRICK, p), 0.015); continue; }
       if (!metal) {
         // horizontal boards, each its own tone, with a hair of gap so they read as separate boards
         const n = Math.max(1, Math.round((y1 - y0) / 0.34));
@@ -62,16 +64,19 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
       }
     }
     // frame: bottom + top rails on both faces, and the opening's frame
-    const fr = metal ? STEEL : WOOD_D, m = metal ? 'flat' : 'wood';
+    const fr = brick ? CONC : metal ? STEEL : WOOD_D, m = brick ? 'concrete' : metal ? 'flat' : 'wood';
     for (const sd of [-1, 1]) {
       const w0 = sd > 0 ? 0.085 : -0.135, w1 = sd > 0 ? 0.135 : -0.085, P = 0.17;
+      if (brick) { eBox(p, m, P, C - P, sd > 0 ? 0.1 : -0.14, sd > 0 ? 0.14 : -0.1, y + 0.02, y + 0.16, tint(fr, p), 0.02); eBox(p, m, P, C - P, sd > 0 ? 0.1 : -0.14, sd > 0 ? 0.14 : -0.1, y + H - 0.16, y + H - 0.02, tint(fr, p), 0.02); }
+      else {
       eBox(p, m, P, C - P, w0, w1, y + 0.02, y + 0.2, tint(fr, p), 0.02);
       eBox(p, m, P, C - P, w0, w1, y + H - 0.2, y + H - 0.02, tint(fr, p), 0.02);
+      }
       if (p.k !== 'wall') {
         const isDoor = p.k === 'doorway', a = (C - (isDoor ? BUILD.door.w : BUILD.window.w)) / 2, b = C - a;
         const top = isDoor ? BUILD.door.h : BUILD.window.top, bot = isDoor ? 0.2 : BUILD.window.sill;
         // jambs + head (+ sill) sit a little further out than the rails so nothing shares a plane
-        const v0 = sd > 0 ? 0.09 : -0.15, v1 = sd > 0 ? 0.15 : -0.09;
+        const v0 = sd > 0 ? (brick ? 0.104 : 0.09) : (brick ? -0.17 : -0.15), v1 = sd > 0 ? (brick ? 0.17 : 0.15) : (brick ? -0.104 : -0.09);
         eBox(p, m, a - 0.12, a, v0, v1, y + bot, y + top + 0.12, tint(fr, p, 0.95), 0.02);
         eBox(p, m, b, b + 0.12, v0, v1, y + bot, y + top + 0.12, tint(fr, p, 0.95), 0.02);
         eBox(p, m, a, b, v0, v1, y + top, y + top + 0.12, tint(fr, p, 0.95), 0.02);
@@ -79,7 +84,7 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
       }
     }
     // the plain wall gets a Z-brace (wood) or a diagonal strap (metal) on its outer face
-    if (p.k === 'wall') {
+    if (p.k === 'wall' && !brick) {
       const side = eSide(p), w = 0.15;
       beam(metal ? 'flat' : 'wood', ePt(p, 0.3, w, y + 0.32), ePt(p, C - 0.3, w, y + H - 0.32), metal ? 0.07 : 0.12, 0.05, tint(fr, p, 1.05), side);
     }
@@ -90,7 +95,7 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
 
   // ---------------------------------------------------------------- doors
   const doorPiece = (p: Piece) => {
-    const y = levelY(p.l), a = (C - BUILD.door.w) / 2 + 0.03, b = a + BUILD.door.w - 0.06, h = BUILD.door.h - 0.04, metal = p.m === 'metal';
+    const y = levelY(p.l), a = (C - BUILD.door.w) / 2 + 0.03, b = a + BUILD.door.w - 0.06, h = BUILD.door.h - 0.04, metal = p.m !== 'wood';
     if (p.open) { // swung open: stands across the opening on the INSIDE (the side with a floor / foundation), hinged at s = a
       const L = edgeLine(p.d!, p.i, p.j), len = b - a, tk = 0.07, col = tint(metal ? paint(p) : WOOD, p), m = metal ? 'scrap' : 'planks';
       const inPlus = slabAt(p.i, p.j, p.l), sg = inPlus ? 1 : -1, o0 = 0.16 * sg, o1 = (0.16 + len) * sg;
@@ -119,6 +124,14 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
   // ---------------------------------------------------------------- foundations + floors
   const slab = (p: Piece) => {
     const x0 = cellX(p.i), z0 = cellZ(p.j), x1 = x0 + C, z1 = z0 + C, metal = p.m === 'metal';
+    if (p.m === 'brick') { // poured concrete slab with a brick border
+      const top = p.k === 'found' ? BUILD.found : levelY(p.l), bot = p.k === 'found' ? -0.05 : top - BUILD.slab;
+      bbox('concrete', x0 + 0.02, bot, z0 + 0.02, x1 - 0.02, top - 0.03, z1 - 0.02, tint(CONC, p), 0.04, false);
+      bbox('concrete', x0 + 0.3, top - 0.03, z0 + 0.3, x1 - 0.3, top, z1 - 0.3, tint([CONC[0] * 1.06, CONC[1] * 1.06, CONC[2] * 1.04], p), 0.01, false);
+      for (const [a, b, c, d] of [[x0, z0, x1, z0 + 0.3], [x0, z1 - 0.3, x1, z1], [x0, z0 + 0.3, x0 + 0.3, z1 - 0.3], [x1 - 0.3, z0 + 0.3, x1, z1 - 0.3]])
+        bbox('brick', a, top - 0.12, b, c, top + 0.012, d, tint(BRICK, p), 0.015, false);
+      return;
+    }
     if (p.k === 'found') {
       const top = BUILD.found;
       if (metal) {
@@ -155,7 +168,7 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
 
   // ---------------------------------------------------------------- ramps
   const rampPiece = (p: Piece) => {
-    const y = levelY(p.l), [dx, dz] = RAMP_DIR[p.r ?? 0], x0 = cellX(p.i), z0 = cellZ(p.j), metal = p.m === 'metal';
+    const y = levelY(p.l), [dx, dz] = RAMP_DIR[p.r ?? 0], x0 = cellX(p.i), z0 = cellZ(p.j), metal = p.m !== 'wood', brick = p.m === 'brick';
     // local frame: u = rise direction (0 low → C high), v = across (0..C)
     const P = (u: number, v: number, h: number): V => {
       if (dx > 0) return [x0 + u, y + h, z0 + v];
@@ -167,10 +180,10 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
     const surf = (v0: number, v1: number, col: V) => {
       const a = P(0, v0, th), b = P(C, v0, rise + th), c = P(C, v1, rise + th), d = P(0, v1, th);
       const g: V = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      poly(metal ? 'scrap' : 'planks', [a, b, c, d], col, null, [0, 1, 0], metal ? undefined : { g });
+      poly(brick ? 'concrete' : metal ? 'scrap' : 'planks', [a, b, c, d], col, null, [0, 1, 0], metal ? undefined : { g });
     };
     if (!metal) { for (let k = 0; k < 6; k++) { const t = tone(p, k + 20); surf((C * k) / 6 + 0.01, (C * (k + 1)) / 6 - 0.01, tint([WOOD[0] * t, WOOD[1] * t, WOOD[2] * t], p)); } }
-    else surf(0.02, C - 0.02, tint(paint(p), p));
+    else surf(0.02, C - 0.02, tint(brick ? CONC : paint(p), p));
     // stringers along both sides + cleats across (to climb on) + two legs under the high end
     for (const v of [0.06, C - 0.06]) beam(metal ? 'flat' : 'wood', P(0, v, 0.0), P(C, v, rise), 0.14, 0.2, tint(metal ? STEEL : WOOD_D, p), side);
     for (let k = 1; k < 8; k++) { const u = (C * k) / 8; beam(metal ? 'flat' : 'wood', P(u, 0.18, (rise * u) / C + th + 0.03), P(u, C - 0.18, (rise * u) / C + th + 0.03), 0.06, 0.05, tint(metal ? STEEL_D : WOOD_D, p), [0, 1, 0]); }
@@ -178,19 +191,19 @@ export function buildPiecesGeo(pieces: Iterable<Piece>, q: Quality) {
   };
 
   // ---------------------------------------------------------------- corner posts where walls meet
-  const posts = new Map<string, { x: number; z: number; l: number; metal: boolean; hp: number }>();
+  const posts = new Map<string, { x: number; z: number; l: number; metal: boolean; brick?: boolean; hp: number }>();
   for (const p of list) if (isEdge(p.k) && p.k !== 'door') {
     const L = edgeLine(p.d!, p.i, p.j);
     for (const s of [0, C]) {
       const x = L.x + L.ux * s, z = L.z + L.uz * s, key = `${x.toFixed(2)}:${z.toFixed(2)}:${p.l}`, old = posts.get(key);
-      if (!old || (old.metal && p.m === 'wood')) posts.set(key, { x, z, l: p.l, metal: p.m === 'metal', hp: Math.min(old?.hp ?? 1, p.hp / p.max) });
+      if (!old || (old.metal && p.m === 'wood')) posts.set(key, { x, z, l: p.l, metal: p.m === 'metal', brick: p.m === 'brick' && (!old || old.brick), hp: Math.min(old?.hp ?? 1, p.hp / p.max) });
     }
   }
   for (const pt of posts.values()) {
     const y = levelY(pt.l), r = 0.19, f = 0.7 + 0.3 * pt.hp;
-    const c: V = pt.metal ? [STEEL[0] * f, STEEL[1] * f, STEEL[2] * f] : [WOOD_D[0] * f, WOOD_D[1] * f, WOOD_D[2] * f];
-    bbox(pt.metal ? 'flat' : 'wood', pt.x - r, y, pt.z - r, pt.x + r, y + H + 0.04, pt.z + r, c, 0.04, false);
-    bbox(pt.metal ? 'flat' : 'wood', pt.x - r - 0.04, y + H + 0.04, pt.z - r - 0.04, pt.x + r + 0.04, y + H + 0.11, pt.z + r + 0.04, pt.metal ? [1.25, 1.0, 0.4] : [c[0] * 1.15, c[1] * 1.15, c[2] * 1.15], 0.03, false);
+    const c: V = pt.brick ? [CONC[0] * f, CONC[1] * f, CONC[2] * f] : pt.metal ? [STEEL[0] * f, STEEL[1] * f, STEEL[2] * f] : [WOOD_D[0] * f, WOOD_D[1] * f, WOOD_D[2] * f];
+    bbox(pt.brick ? 'concrete' : pt.metal ? 'flat' : 'wood', pt.x - r, y, pt.z - r, pt.x + r, y + H + 0.04, pt.z + r, c, 0.04, false);
+    bbox(pt.brick ? 'concrete' : pt.metal ? 'flat' : 'wood', pt.x - r - 0.04, y + H + 0.04, pt.z - r - 0.04, pt.x + r + 0.04, y + H + 0.11, pt.z + r + 0.04, pt.metal ? [1.25, 1.0, 0.4] : [c[0] * 1.15, c[1] * 1.15, c[2] * 1.15], 0.03, false);
   }
 
   for (const p of list) {

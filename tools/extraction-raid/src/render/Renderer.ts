@@ -432,7 +432,24 @@ export class Renderer {
       case 'cyl': id === 'water' ? cy(0.09, 0.28, 0, 0.14) : cy(0.1, 0.12, 0, 0.06); break;
       case 'note': { bx(0.22, 0.008, 0.29, 0, 0.004); const b2 = bx(0.2, 0.008, 0.27, 0.03, 0.012, 0.02); b2.rotation.y = 0.35; break; }
       case 'gem': { const g = BB.MeshBuilder.CreatePolyhedron('lp', { type: 1, size: 0.07 }, sc); g.position.y = 0.1; parts.push(g); break; }
-      default: id === 'circuit' ? bx(0.3, 0.03, 0.2, 0, 0.015) : bx(0.16, 0.1, 0.16, 0, 0.05);
+      default:
+        if (id === 'planks') { // v1.208.1: a big, easy-to-see stack of boards (building material)
+          for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+            const b = bx(0.2, 0.07, 1.5, (c - 1.5) * 0.22, 0.04 + r * 0.075, 0); b.rotation.y = r % 2 ? 0.03 : -0.03;
+          }
+          bx(0.1, 0.1, 0.1, 0, 0.36, 0.6); bx(0.95, 0.06, 0.12, 0, 0.34, -0.5); bx(0.95, 0.06, 0.12, 0, 0.34, 0.5);
+        } else if (id === 'metal_sheet') { // v1.208.1: stack of corrugated sheets on two beams
+          bx(1.3, 0.08, 0.12, 0, 0.04, -0.45); bx(1.3, 0.08, 0.12, 0, 0.04, 0.45);
+          for (let r = 0; r < 6; r++) { const sh = bx(1.25, 0.03, 1.4, 0, 0.1 + r * 0.045, 0); sh.rotation.y = (r % 3 - 1) * 0.06; }
+          for (let k = 0; k < 6; k++) bx(0.05, 0.035, 1.4, -0.5 + k * 0.2, 0.37, 0);
+        } else if (id === 'bricks') { // v1.209.0: a pallet of red bricks in courses
+          bx(1.1, 0.12, 1.1, 0, 0.06, 0);
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 2; k++) {
+            const across = r % 2 === 0;
+            if (across) bx(0.24, 0.085, 0.5, -0.39 + c * 0.26, 0.17 + r * 0.095, -0.26 + k * 0.52);
+            else bx(0.5, 0.085, 0.24, -0.26 + k * 0.52, 0.17 + r * 0.095, -0.39 + c * 0.26);
+          }
+        } else if (id === 'circuit') bx(0.3, 0.03, 0.2, 0, 0.015); else bx(0.16, 0.1, 0.16, 0, 0.05);
     }
     const mesh = parts.length > 1 ? BB.Mesh.MergeMeshes(parts, true) : parts[0];
     mesh.material = m; mesh.isVisible = false; mesh.isPickable = false;

@@ -23,7 +23,7 @@ export class KeyboardMouse {
       if (e.code === 'KeyQ' && !e.repeat) input.toggleWeapon();
       if (e.code === 'KeyB' && !e.repeat) input.toggleHammer(); // build hammer (Dec 2026)
       if (input.weapon === 3 && !e.repeat) {
-        if (e.code === 'KeyF') input.build[1] = input.build[1] ? 0 : 1; // wood ⇄ metal
+        if (e.code === 'KeyF') input.build[1] = (input.build[1] + 1) % 3; // wood → metal → brick
         if (e.code === 'KeyR') input.build[2] = (input.build[2] + 1) & 3; // turn the ramp
       }
       this.keys.add(e.code); this.sync();

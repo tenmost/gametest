@@ -796,6 +796,10 @@
   .bbM { min-width: 84px; height: 60px; border-radius: 10px; border: 2px solid #5a3e22; cursor: pointer; color: #fff; padding: 2px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
   .bbM.wood { background: linear-gradient(#d9934a, #9a5a24); }
   .bbM.metal { background: linear-gradient(#7fb6d6, #3f6f8e); }
+  .bbM.brick { background: linear-gradient(#e07a5c, #9c3a26); }
+  .bbProg { display: none; width: min(320px, 70vw); height: 10px; border-radius: 999px; background: rgba(20,30,20,.75); border: 2px solid #2a1c10; overflow: hidden; }
+  .bbProg.on { display: block; }
+  .bbProg i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd36a, #7ee07a); }
   .bbM b { font: 900 13px system-ui, sans-serif; } .bbM i { font: 900 17px system-ui, sans-serif; font-style: normal; color: #fff6c8; } .bbM small { font: 700 9px system-ui, sans-serif; opacity: .85; }
   .bbT { width: 44px; height: 60px; border-radius: 10px; border: 2px solid #5a3e22; background: linear-gradient(#5b4128, #3d2a17); color: #ffd166; font: 900 24px system-ui, sans-serif; cursor: pointer; touch-action: none; }
   .bbKeys { font: 700 11px system-ui, sans-serif; color: #f3e2c6; text-shadow: 0 1px 2px #000; opacity: .9; }
@@ -857,7 +861,7 @@
 <div id="rotate">Turn your device sideways (landscape) to play.</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@8.0.0/babylon.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@7.0.0/babylon.js';document.head.appendChild(s)"></script>
-<script src="game.js?v=1.208.0"></script>
+<script src="game.js?v=1.209.0"></script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
      A phone turned sideways goes full screen on the first tap (browsers only allow full screen after a tap),
      and back to normal when it is turned upright again. A small pill says "Tap for full screen" meanwhile.

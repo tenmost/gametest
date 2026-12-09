@@ -30,6 +30,8 @@ export interface PlayerState {
   useT: number; // seconds into bandage use, -1 when idle
   swingT: number; // seconds into axe swing, -1 when idle
   meleeCd: number;
+  /** v1.209.0 build hammer: seconds held on the current job, its length, its key, next knock; last time hurt (raid s) */
+  buildT?: number; buildDur?: number; buildKey?: string; knockT?: number; hurtAt?: number;
   /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
   /** Permanent unlocks brought in from the profile (v1.175.0: 'ice_pick' opens the Mountain climb extraction). */
   perma?: string[];
@@ -81,6 +83,9 @@ export function humanoidHitboxes(p: V3, height: number): Hitbox[] {
   });
   return [hb(1.45, 1.8, 0.15, 'head'), hb(0.85, 1.45, 0.26, 'body'), hb(0, 0.85, 0.22, 'legs')];
 }
+
+/** Building materials every player gets in the backpack at the start of a main-map raid (v1.208.1). */
+export const START_MATS = { planks: 40, metal_sheet: 20 };
 
 export class World {
   players = new Map<number, PlayerState>();
@@ -348,6 +353,8 @@ export class World {
       p.inv.equip.melee = { def: 'axe', qty: 1 };
       p.inv.equip.backpack = { def: 'backpack_basic', qty: 1 };
     }
+    // v1.208.1: on the main map everyone starts with enough to try the build hammer (B) at once
+    if (this.map.materials?.length) { Inv.add(p.inv, 'planks', START_MATS.planks); Inv.add(p.inv, 'metal_sheet', START_MATS.metal_sheet); }
     this.players.set(id, p);
     this.events.push({ type: 'spawned', player: id, slot });
     return p;
@@ -573,6 +580,7 @@ export class World {
     const ar = applyArmor(p.inv.equip, zone, dmg, kind, pen);
     p.hp = Math.max(0, p.hp - ar.damage);
     this.cancelUse(p, 'Took damage');
+    if (ar.damage > 0) { p.hurtAt = this.elapsed; p.buildT = 0; p.buildKey = ''; } // v1.209.0: a hit stops the hammer + locks building
     const src = this.ai.byId(from);
     this.events.push({ type: 'playerHit', player: p.id, damage: ar.damage, absorbed: ar.absorbed, zone, from: src ? copy(src.pos) : null, broke: ar.broke ? ar.piece : null, kind, crit });
     if (p.hp === 0) { p.deathCause = fromName; this.endRaid(p, 'dead'); }
@@ -877,11 +885,8 @@ export class World {
       p.cooldown = Math.max(0, p.cooldown - dt); p.meleeCd = Math.max(0, p.meleeCd - dt);
       p.drawing = false; p.draw = 0;
       if (p.useT >= 0) this.applyBandage(p, dt);
-      if ((pressed & Btn.Fire) && p.meleeCd === 0 && p.useT < 0) {
-        const sel = cmd.bs && cmd.bs.every((v) => Number.isInteger(v)) ? [Math.max(0, Math.min(PIECES.length - 1, cmd.bs[0])), cmd.bs[1] ? 1 : 0, cmd.bs[2] & 3] as [number, number, number] : [1, 0, 0] as [number, number, number];
-        this.build.place(p, sel);
-        p.meleeCd = 0.35;
-      }
+      const sel = cmd.bs && cmd.bs.every((v) => Number.isInteger(v)) ? [Math.max(0, Math.min(PIECES.length - 1, cmd.bs[0])), Math.max(0, Math.min(2, cmd.bs[1])), cmd.bs[2] & 3] as [number, number, number] : [1, 0, 0] as [number, number, number];
+      this.build.work(p, sel, (held & Btn.Fire) !== 0 && p.useT < 0, (pressed & Btn.Fire) !== 0, dt);
       return;
     }
     const weapon = this.activeWeapon(p);

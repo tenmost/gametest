@@ -24,7 +24,7 @@ import { hpOf, type Piece, type PieceKind, type BuildMat } from '../src/sim/buil
 const samplePieces = () => {
   const out: Piece[] = []; let id = 1;
   const P = (k: PieceKind, m: BuildMat, i: number, j: number, l: number, o: Partial<Piece> = {}) => out.push({ id: id++, k, m, i, j, l, hp: hpOf(k, m) * (id % 3 ? 1 : 0.5), max: hpOf(k, m), ...o });
-  for (const [m, i0] of [['wood', 10], ['metal', 16]] as [BuildMat, number][]) {
+  for (const [m, i0] of [['wood', 10], ['metal', 16], ['brick', 22]] as [BuildMat, number][]) {
     for (const i of [i0, i0 + 1]) P('found', m, i, 5, 0);
     P('wall', m, i0, 5, 0, { d: 'x' }); P('window', m, i0 + 1, 5, 0, { d: 'x' }); P('doorway', m, i0, 6, 0, { d: 'x' }); P('wall', m, i0 + 1, 6, 0, { d: 'x' });
     P('wall', m, i0, 5, 0, { d: 'z' }); P('window', m, i0 + 2, 5, 0, { d: 'z' }); P('wall', m, i0 + 1, 5, 0, { d: 'z' });
