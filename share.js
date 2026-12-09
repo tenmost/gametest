@@ -95,11 +95,25 @@
       if (o.stat) { fit(o.stat, W - 160, 52); g.fillStyle = '#ffcf3a'; g.fillText(o.stat, W / 2, 852); }
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, W - 132, W, 132); g.fillStyle = '#ff3d8b'; g.fillRect(0, W - 132, W, 5);
       g.textAlign = 'left'; g.font = F(52); var x = 56;
-      [['JOY', '#ffcf3a'], ['JOY', '#ff5ca8'], ['.GG', '#3fd6c6']].forEach(function (p) { g.fillStyle = p[1]; g.fillText(p[0], x, W - 84); x += g.measureText(p[0]).width; });
+      x = pixLogo(g, x, W - 62, 6);
       g.fillStyle = '#fff'; g.font = '700 30px system-ui, sans-serif'; if (NAMES[G.slug]) g.fillText('/' + G.slug, x + 6, W - 82);
       g.textAlign = 'center'; g.fillStyle = '#d7cdf5'; g.font = '800 26px system-ui, sans-serif'; g.fillText('FREE · PLAY IN YOUR BROWSER · NO DOWNLOAD', W / 2, W - 34);
       return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
     }).catch(function () { return null; });
+  }
+  function pixLogo(g, x, bottom, u) { /* joyjoy.gg pixel logo (same 7x7 glyphs as tools/make_logo_icons.py + the site header) */
+    var G7 = { J: ['....XXX', '.....XX', '.....XX', '.....XX', 'XX...XX', 'XX...XX', '.XXXXX.'], O: ['..XXX..', '.XX.XX.', 'XX...XX', 'XX...XX', 'XX...XX', '.XX.XX.', '..XXX..'],
+      Y: ['XX..XX.', 'XX..XX.', 'XX..XX.', '.XXXX..', '..XX...', '..XX...', '..XX...'], g: ['.......', '.XXXXXX', 'XX...XX', 'XX...XX', '.XXXXXX', '.....XX', '.XXXXX.'], '.': ['.......', '.......', '.......', '.......', '.......', 'XX.....', 'XX.....'] };
+    function word(t, x0, s, col, sh) {
+      [[sh, Math.max(1, Math.round(s * .5))], [col, 0]].forEach(function (L) {
+        var cx = x0; g.fillStyle = L[0];
+        for (var i = 0; i < t.length; i++) { var rows = G7[t[i]]; for (var y = 0; y < 7; y++) for (var k = 0; k < 7; k++) if (rows[y][k] === 'X') g.fillRect(cx + k * s + L[1], bottom - (7 - y) * s + L[1], s, s); cx += (t[i] === '.' ? 3 : 8) * s; }
+      });
+      var w = 0; for (var j = 0; j < t.length; j++) w += (t[j] === '.' ? 3 : 8) * s; return x0 + w;
+    }
+    var s2 = Math.max(2, Math.round(u * .6));
+    var e = word('JOYJOY', x, u, '#ffd23f', '#e8405f');
+    return word('.gg', e + u, s2, '#3fd2ff', '#2a2370');
   }
   function note(s) { var n = win && win.querySelector('.jn'); if (n) n.textContent = s; }
   /** the share window: picture card + every way to share */

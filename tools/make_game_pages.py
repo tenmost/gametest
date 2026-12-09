@@ -463,7 +463,7 @@ def ad(slot_key):
 APPMETA = {'fallscar': '<link rel="manifest" href="/fallscar/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Fallscar">'}
 
 def page(slug, g):
-    url = f'{B}/{slug}/'; og = B + OG.get(slug, '/og-image.jpg?v=3'); e = html.escape
+    url = f'{B}/{slug}/'; og = B + OG.get(slug, '/og-image.jpg?v=4'); e = html.escape
     ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "joyjoy.gg", "item": B + "/"},
             {"@type": "ListItem", "position": 2, "name": g['name'], "item": url}]},
@@ -488,7 +488,7 @@ def page(slug, g):
 <meta name="description" content="{e(g['desc'])}">
 <link rel="canonical" href="{url}">
 <meta name="robots" content="{'noindex,follow' if slug in NOINDEX else 'index,follow,max-image-preview:large'}">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">{APPMETA.get(slug, '<link rel="manifest" href="/site.webmanifest">')}
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">{APPMETA.get(slug, '<link rel="manifest" href="/site.webmanifest">')}
 <meta name="theme-color" content="#0b0c10">
 <meta property="og:type" content="website"><meta property="og:site_name" content="joyjoy"><meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(g['name'])} — play free on joyjoy.gg"><meta property="og:description" content="{e(g['desc'])}">

@@ -1,6 +1,14 @@
 {
-  "current": "1.240.0",
+  "current": "1.240.1",
   "releases": [
+    {
+      "v": "1.240.1",
+      "game": "site",
+      "date": "2026-12-09",
+      "title": "New logo everywhere",
+      "new": ["The new pixel JOYJOY.gg logo is now in the browser tab icon, on share pictures, in game headers and on the site picture shown when you share a link."],
+      "fixed": []
+    },
     {
       "v": "1.240.0",
       "game": "extraction-raid",

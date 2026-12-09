@@ -95,13 +95,27 @@ export async function achCard(a: Ach, player: string): Promise<Blob | null> {
   g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, W - 130, W, 130);
   g.fillStyle = '#ff9a2e'; g.fillRect(0, W - 130, W, 5);
   g.font = F(50); g.textAlign = 'left';
-  const parts: [string, string][] = [['JOY', '#ffcf3a'], ['JOY', '#ff5ca8'], ['.GG', '#3fd6c6']];
-  let x = 60; for (const [p, col] of parts) { g.fillStyle = col; g.fillText(p, x, W - 82); x += g.measureText(p).width; }
+  const x = pixLogo(g, 60, W - 60, 6);
   g.fillStyle = '#fbf0d8'; g.font = '700 30px system-ui, sans-serif'; g.fillText('/fallscar', x + 6, W - 80);
   g.textAlign = 'right'; g.fillStyle = '#ffd58a'; g.font = '800 26px system-ui, sans-serif'; g.fillText(tr('Play free in your browser'), W - 56, W - 82);
   g.textAlign = 'center'; g.fillStyle = '#d9c7a5'; g.font = '700 24px system-ui, sans-serif'; g.fillText(tr(FREE_LINE), W / 2, W - 34);
   return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'));
 }
+
+function pixLogo(g: CanvasRenderingContext2D, x: number, bottom: number, u: number): number { /* joyjoy.gg pixel logo (same 7x7 glyphs as tools/make_logo_icons.py + the site header) */
+    const G7: Record<string, string[]> = { J: ['....XXX', '.....XX', '.....XX', '.....XX', 'XX...XX', 'XX...XX', '.XXXXX.'], O: ['..XXX..', '.XX.XX.', 'XX...XX', 'XX...XX', 'XX...XX', '.XX.XX.', '..XXX..'],
+      Y: ['XX..XX.', 'XX..XX.', 'XX..XX.', '.XXXX..', '..XX...', '..XX...', '..XX...'], g: ['.......', '.XXXXXX', 'XX...XX', 'XX...XX', '.XXXXXX', '.....XX', '.XXXXX.'], '.': ['.......', '.......', '.......', '.......', '.......', 'XX.....', 'XX.....'] };
+    function word(t: string, x0: number, s: number, col: string, sh: string): number {
+      ([[sh, Math.max(1, Math.round(s * .5))], [col, 0]] as [string, number][]).forEach(function (L) {
+        var cx = x0; g.fillStyle = L[0];
+        for (var i = 0; i < t.length; i++) { var rows = G7[t[i]]; for (var y = 0; y < 7; y++) for (var k = 0; k < 7; k++) if (rows[y][k] === 'X') g.fillRect(cx + k * s + L[1], bottom - (7 - y) * s + L[1], s, s); cx += (t[i] === '.' ? 3 : 8) * s; }
+      });
+      var w = 0; for (var j = 0; j < t.length; j++) w += (t[j] === '.' ? 3 : 8) * s; return x0 + w;
+    }
+    var s2 = Math.max(2, Math.round(u * .6));
+    var e = word('JOYJOY', x, u, '#ffd23f', '#e8405f');
+    return word('.gg', e + u, s2, '#3fd2ff', '#2a2370');
+  }
 
 export class Achievements {
   private toast: HTMLDivElement;
