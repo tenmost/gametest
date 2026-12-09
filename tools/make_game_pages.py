@@ -316,9 +316,42 @@ GAMES['moon-ladder-race'] = dict(
        ('Does it work on phones?', 'Yes — it is made for phones held upright, and works on tablets and computers too.'),
        ('Why does it say test version?', 'The game is new and still being built. Questions, the look and the rules can still change.')])
 
-ORDER = ['moon-ladder-race', 'hide-in-the-painting', 'needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
+GAMES['cherry-chase'] = dict(
+  name='Cherry Chase', emoji='🍒',
+  title='Cherry Chase (test) — Bees vs Humans 3D Game | joyjoy.gg',
+  desc='Cherry Chase is a 3D race in a sunny garden: bees and humans hunt for the sweet cherries, grab them and carry them home. Swat, sting, fly and shake the trees. Play as a human or a bee against the computer. Test version.',
+  sub='BEES VS HUMANS · 3D GARDEN RACE · TEST VERSION',
+  genre=['Action', 'Casual'], modes=['SinglePlayer'],
+  lead='Cherry Chase is a race between two very different teams. <b>2 gardeners</b> walk and jump, have 3 hearts each and swat bees with a fly swatter. <b>4 bees</b> fly anywhere, are fast and sting — but one swat knocks a bee out. Somewhere in the garden there is one bunch of <b>sweet cherries</b>, and it is in a <b>new place every round</b>. Find it, grab it and carry it home — the humans to their picnic basket, the bees to their hive. The first team to bring the cherries home <b>3 times</b> wins. Pick your side; computer players fill every other seat. This is an early <b>test version</b>.',
+  rules=['Every round the cherries appear in a new spot: up in a tree, in a bush, in the shed, in the greenhouse, by the pond, behind the house…',
+         '<b>Humans</b> find them by looking — they shine red. Cherries up in a tree are too high: <b>swat the trunk</b> to shake them down. 🔭 LOOK shows where they are for a moment.',
+         '<b>Bees</b> find them by smell: the SMELL bar gets hotter the closer you are, and pink puffs float up from the cherries.',
+         'Grab the cherries by touching them, then carry them home. Whoever carries them is slower and glows — and a bee carrying cherries can\'t fly high.',
+         'Knock out the carrier and the cherries drop — anyone can grab them. Knocked-out players come back at home after a few seconds.',
+         'If nobody brings them home within 2 minutes, the cherries move somewhere new. First team to 3 wins.'],
+  keys='WASD to move, mouse to look, click to swat or sting. Humans: Space jump, right-click or E bug spray, R look. Bees: Space fly up, Shift fly down. Esc pauses. On phones: left thumb moves, drag on the right to look, big button to swat or sting.',
+  modes_cards=[('🧑‍🌾 Play as a human', 'Two gardeners with 3 hearts. Swat bees, spray them, shake the trees, run the cherries to the basket.'),
+               ('🐝 Play as a bee', 'Four quick bees that fly anywhere. Smell the cherries, dash-sting the humans, fly them to the hive.'),
+               ('🤖 Computer players', 'Every other seat is a computer player — Easy, Normal or Hard.'),
+               ('🍒 New spot every round', 'The cherries are never in the same place twice in a row.')],
+  extra_title='The garden',
+  extra_intro='A sunny back garden with places to hide cherries — and places to hide from bees.',
+  extra_cards=[('🌳 Trees', 'Bees can fly into the leaves. Humans have to swat the trunk to shake the cherries down.'),
+               ('🏚️ Shed and greenhouse', 'Small doors: humans walk in, bees must fly low through the door.'),
+               ('🌿 Bushes and pond', 'Cherries in a bush are only seen up close. Humans can\'t walk through the pond — bees fly over it.'),
+               ('🧺 Basket and 🍯 hive', 'Each team\'s home. Bring the cherries inside the glowing ring.')],
+  tips=['Humans: if a bee is carrying the cherries, wait for it near the hive — it has to come low to get home.',
+        'Humans: jump while you swat to reach a bee that flies just above you.',
+        'Bees: sting a human three times and they drop everything.',
+        'Bees: stay above a human\'s reach while your sting recharges, then dive.'],
+  faq=[('Is Cherry Chase free?', 'Yes, it is free in your browser with no download and no account.'),
+       ('Can I play with friends?', 'Not yet — this test version is you against computer players. Online play may come later.'),
+       ('Does it work on phones?', 'Yes. Turn your phone sideways; there is a joystick and big buttons.'),
+       ('Why does it say test version?', 'The game is new and still being built. Rules, balance and the look can still change.')])
+
+ORDER = ['cherry-chase', 'moon-ladder-race', 'hide-in-the-painting', 'needle-drop', 'fallscar', 'stunt-bike', 'dragon-blaze', 'sea-battle', 'four-in-a-row', 'rps-rivals']
 NAMES = {'rps-rivals': 'RPS Rivals', **{k: v['name'] for k, v in GAMES.items()}}
-BLURB = {'moon-ladder-race': 'Answer maths questions, climb to the Moon. Test version.', 'hide-in-the-painting': 'Hide in a painting — 10 taps to find you. Test version.', 'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
+BLURB = {'cherry-chase': 'Bees vs humans race for the cherries. Test version.', 'moon-ladder-race': 'Answer maths questions, climb to the Moon. Test version.', 'hide-in-the-painting': 'Hide in a painting — 10 taps to find you. Test version.', 'needle-drop': 'Drop the needle into the smallest hole. Test version.', 'fallscar': 'Loot, fight and escape. Test version.', 'stunt-bike': 'Jump, flip and beat the clock.', 'dragon-blaze': 'Breathe fire, be the last dragon.',
          'sea-battle': 'Hide your fleet, sink theirs.', 'four-in-a-row': 'Line up four before your rival.',
          'rps-rivals': '3D rock · paper · scissors duels.'}
 
@@ -333,13 +366,14 @@ LOGO = {'fallscar': '/fallscar/logo-s.webp?v=3'}  # game logos shown at the top 
 OG = {'rps-rivals': '/rps-rivals/og-image.jpg', 'fallscar': '/fallscar/og-image.jpg?v=2',
       'hide-in-the-painting': '/hide-in-the-painting/og-image.jpg?v=2',
       'moon-ladder-race': '/moon-ladder-race/og-image.jpg?v=1',
+      'cherry-chase': '/cherry-chase/og-image.jpg?v=1',
       'needle-drop': '/needle-drop/og-image.jpg?v=2',
       **{g: f'/{g}/og-image.jpg?v=1' for g in ['four-in-a-row','sea-battle','dragon-blaze']},
       'stunt-bike': '/stunt-bike/og-image.jpg?v=2'}
 MINW = {'rps-rivals': 900}
-NOINDEX = {'fallscar', 'needle-drop', 'hide-in-the-painting', 'moon-ladder-race'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
-ICON = {'moon-ladder-race': '🌙', 'hide-in-the-painting': '🙈', 'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
-GENRE_LINE = {'moon-ladder-race': 'Maths · race · online · test version', 'hide-in-the-painting': 'Puzzle · hide and seek · online · test version', 'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
+NOINDEX = {'cherry-chase', 'fallscar', 'needle-drop', 'hide-in-the-painting', 'moon-ladder-race'}  # test builds: playable and listed on the site, but kept out of Google + the sitemap  # games that need at least this many px on a computer: the frame is SCALED down below it
+ICON = {'cherry-chase': '🍒', 'moon-ladder-race': '🌙', 'hide-in-the-painting': '🙈', 'needle-drop': '🪡', 'fallscar': '🏹', 'stunt-bike': '🏍️', 'dragon-blaze': '🐉', 'sea-battle': '🚢', 'four-in-a-row': '🔴', 'rps-rivals': '✊'}
+GENRE_LINE = {'cherry-chase': 'Action · 3D · bees vs humans · test version', 'moon-ladder-race': 'Maths · race · online · test version', 'hide-in-the-painting': 'Puzzle · hide and seek · online · test version', 'needle-drop': 'Arcade · one-tap timing · test version', 'fallscar': 'Action · 3D survival · test version', 'stunt-bike': 'Racing · stunts · single player', 'dragon-blaze': 'Action · arena battle · online',
               'sea-battle': 'Board game · strategy · online', 'four-in-a-row': 'Board game · puzzle · online',
               'rps-rivals': 'Strategy · 3D duels · ranked online'}
 

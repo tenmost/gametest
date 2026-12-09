@@ -1,6 +1,18 @@
 {
-  "current": "1.225.0",
+  "current": "1.226.0",
   "releases": [
+    {
+      "v": "1.226.0",
+      "game": "cherry-chase",
+      "date": "2026-12-09",
+      "title": "New game: Cherry Chase (test)",
+      "new": [
+        "Cherry Chase — a brand new 3D game: bees and humans race to find the sweet cherries in a garden and carry them home.",
+        "Play as one of 2 gardeners (swat, spray, shake the trees) or one of 4 bees (fly, smell the cherries, dash-sting). Computer players on Easy, Normal or Hard.",
+        "The cherries hide in a new spot every round. First team to bring them home 3 times wins. Works on phones too."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.225.0",
       "game": "extraction-raid",
