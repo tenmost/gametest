@@ -52,6 +52,17 @@ export const FURN: Record<FurnKind, FurnSpec> = {
     desc: 'A small metal can for arrows, stones and bolas.' },
 };
 export const isFurn = (k: PieceKind | string): k is FurnKind => k in FURN;
+/** v1.212.0 SALVAGE: the build hammer pulls apart abandoned cars / trucks, pallets, crates and drums (held, makes noise).
+ *  uses = how many times per raid, give = [item, n] each time. */
+export const SALVAGE: Record<string, { name: string; uses: number; give: [string, number]; time: number }> = {
+  car: { name: 'Car wreck', uses: 3, give: ['metal_sheet', 5], time: 3 },
+  truck: { name: 'Truck wreck', uses: 4, give: ['metal_sheet', 6], time: 3.5 },
+  pallets: { name: 'Pallets', uses: 2, give: ['planks', 6], time: 2.5 },
+  crate: { name: 'Wooden crate', uses: 2, give: ['planks', 4], time: 2.2 },
+  drum: { name: 'Old drum', uses: 1, give: ['metal_sheet', 2], time: 2 },
+};
+/** How far salvaging is heard (m). */
+export const SALVAGE_NOISE = 20;
 /** How long a dead player's things stay on the ground on the main map before they rot away (s). */
 export const CORPSE_TIME = 600;
 /** How close a workbench has to be for a storage box (m). Also how far the hammer reaches into material boxes. */

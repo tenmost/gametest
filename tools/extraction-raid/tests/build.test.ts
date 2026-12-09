@@ -184,5 +184,24 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   w.damagePlayer(p, 9999, 'head', -1, 'Test');
   ok(p.status === 'dead', 'without a mat you are dead');
 }
+
+// ---- v1.212.0: pull apart wrecks / pallets for materials
+{
+  p.hurtAt = -99; p.status = 'alive'; p.hp = 100;
+  const tryKind = (kind: string) => {
+    for (const sv of w.build.salvage.filter((q) => q.kind === kind)) {
+      for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
+        const before = w.count(p, kind === 'car' || kind === 'truck' || kind === 'drum' ? 'metal_sheet' : 'planks');
+        const r = placeAt(sv.x + dx, 0, sv.z + dz, sv.x, 0.7, sv.z, 'found');
+        const after = w.count(p, kind === 'car' || kind === 'truck' || kind === 'drum' ? 'metal_sheet' : 'planks');
+        if (after > before && r.added === 0) return { ok: true, left: sv.left, got: after - before };
+      }
+    }
+    return { ok: false, left: -1, got: 0 };
+  };
+  ok(w.build.salvage.some((q) => q.kind === 'car') && w.build.salvage.some((q) => q.kind === 'pallets'), `salvage spots on the map (${w.build.salvage.length})`);
+  const car = tryKind('car'); ok(car.ok && car.got > 0 && car.got % 5 === 0, `hammer pulls metal off a car wreck (+${car.got}, ${car.left} left)`);
+  const pal = tryKind('pallets'); ok(pal.ok && pal.got > 0 && pal.got % 6 === 0, `hammer pulls planks off pallets (+${pal.got})`);
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

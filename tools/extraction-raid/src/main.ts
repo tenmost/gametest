@@ -52,7 +52,7 @@ import { FS_ICON, PAD_ICON, fsUseful, isFullscreen, onFullscreen, toggleFullscre
 import { StartScreen, loadImage } from './ui/StartScreen';
 import { pausePreview, previewReady } from './render/Preview';
 import { BuildBar } from './ui/BuildBar';
-import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost, costOf, isFurn, FURN } from './sim/building';
+import { COST, MATS, PIECES, PIECE_NAME, REFUND, BUILD, buildTime, repairCost, costOf, isFurn, FURN, SALVAGE } from './sim/building';
 import { itemWord } from './sim/buildSystem';
 
 declare const BABYLON: any;
@@ -915,6 +915,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
       else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); hud.message(`You died (${e.cause}) — you woke up on your sleeping mat. Your things are lying where you fell for 10 minutes.`, 5); input.weapon = 2; }
+      else if (e.type === 'salvaged' && e.player === session!.localId) hud.message(`+${e.qty} ${e.item === 'metal_sheet' ? 'metal sheets' : 'planks'} (${SALVAGE[e.kind]?.name ?? ''})`, 1.4);
       else if (e.type === 'bedSet' && e.player === session!.localId) hud.message('This is your sleeping mat now: you wake up here if you die', 2.5);
       else if (e.type === 'built') hud.message(`Built: ${PIECE_NAME[e.kind as keyof typeof PIECE_NAME] ?? e.kind} (${e.mat})`, 0.9);
       else if (e.type === 'buildGone' && Math.hypot(e.x - me.pos.x, e.z - me.pos.z) < 30) {
@@ -996,7 +997,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         const t = world.build.target(me, input.build), sp = PIECES[input.build[0]];
         renderer!.build?.setGhost(t, world.build.pieces);
         const prog = me.buildDur ? (me.buildT ?? 0) / me.buildDur : 0, hold = isTouch() ? 'hold BUILD' : 'hold click';
-        if (t.repair !== undefined) {
+        if (t.salvage !== undefined) {
+          const sv = world.build.salvage[t.salvage - 1], S = SALVAGE[sv.kind];
+          st = t.ok ? { ok: true, text: `Pull apart: ${S.name} · ${S.give[1]} ${itemWord(S.give[0])} · ${sv.left} left · ${hold} (noisy!)` } : { ok: false, text: t.reason };
+        } else if (t.repair !== undefined) {
           const pc = world.build.pieces.get(t.repair);
           st = pc ? { ok: t.ok, text: t.ok ? `Repair ${PIECE_NAME[pc.k]} · ${Math.ceil(pc.hp)}/${pc.max} · ${repairCost(pc.k)} ${itemWord(costOf(pc.k, pc.m)[0][0])} · ${hold}` : t.reason } : { ok: false, text: t.reason };
         } else if (sp.k === 'remove') {
@@ -1006,7 +1010,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
           const mat = MATS[input.build[1]], k = sp.k as keyof typeof COST;
           st = t.ok ? { ok: true, text: `${sp.name} · ${costOf(k, mat.m).map(([it, n]) => `${n} ${itemWord(it)}`).join(' + ')} · ${hold} (${buildTime(k, mat.m).toFixed(1)} s)` } : { ok: false, text: t.reason || 'Aim at the ground in the build area' };
         }
-        if (prog > 0) st = { ok: true, text: `${t.repair !== undefined ? 'Repairing' : sp.k === 'remove' ? 'Taking down' : 'Building'}… ${Math.round(Math.min(1, prog) * 100)}%` };
+        if (prog > 0) st = { ok: true, text: `${t.salvage !== undefined ? 'Pulling apart' : t.repair !== undefined ? 'Repairing' : sp.k === 'remove' ? 'Taking down' : 'Building'}… ${Math.round(Math.min(1, prog) * 100)}%` };
         buildProg = prog;
       } else renderer!.build?.setGhost(null);
       buildBar.update(building, canBuild && !inv.open && playing, input.build, MATS.map((m) => world.build.matCount(me, m.item)), st, buildProg);

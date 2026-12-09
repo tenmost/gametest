@@ -969,6 +969,12 @@ export class EnemySystem {
     const tangled = (e.tangleT ?? 0) > 0;
     for (let n = (e.bolas ?? 0) + (tangled ? 1 : 0); n > 0; n--) items.push({ def: 'bolas', qty: 1 }); // unthrown + the one round its legs
     e.tangleT = 0;
+    // v1.212.0: building materials in their pockets (main map only)
+    if (!this.w.map.dungeon) {
+      const MD: Partial<Record<string, [string, number, number, number]>> = { scavenger: ['planks', 0.4, 3, 6], bandit: ['metal_sheet', 0.35, 2, 4], elite: ['bricks', 0.35, 3, 6] };
+      const md = MD[e.kind];
+      if (md && this.rng.next() < md[1]) items.push({ def: md[0], qty: md[2] + Math.floor(this.rng.next() * (md[3] - md[2] + 1)) });
+    }
     e.bodyId = this.w.addBody(e.pos, `${e.name} body`, items);
     this.w.noise(e.pos, 12, null);
     this.w.pushEvent({ type: 'enemyKilled', enemy: e.id, name: e.name, boss: !!e.type.boss, kind: e.kind, ...(e.tag ? { tag: e.tag } : {}), ...(killer !== undefined ? { killer } : {}),

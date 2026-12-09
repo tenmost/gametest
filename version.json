@@ -1,6 +1,18 @@
 {
-  "current": "1.211.0",
+  "current": "1.212.0",
   "releases": [
+    {
+      "v": "1.212.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: pull apart wrecks for materials",
+      "new": [
+        "🚗 Hold the build hammer on an abandoned car or truck to pull metal sheets off it, or on pallets and wooden crates for planks (old drums give a little metal). Every wreck runs out after a few goes.",
+        "🔊 Pulling things apart is LOUD — enemies nearby come to look.",
+        "🎒 Scavengers sometimes carry planks, bandits metal sheets and elite guards bricks."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.211.0",
       "game": "extraction-raid",

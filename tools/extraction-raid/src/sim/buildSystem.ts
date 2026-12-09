@@ -1,7 +1,7 @@
 // The World's building state (Dec 2026): placed pieces, their collision in the World's box grid, the hammer's target
 // (the same rule on the client = ghost preview and on the host = the real placement), damage, take-down + collapse,
 // doors. Pure simulation: no rendering.
-import { PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
+import { SALVAGE, SALVAGE_NOISE, PIECE_NAME, BENCH_RANGE, FURN, costOf, furnBox, isFurn, type FurnKind, BUILD, COMBAT_LOCK, COST, MATS, PIECES, REFUND, REPAIR, TAKE_DOWN_TIME, buildTime, repairCost, type BuildMat, type EdgeDir, type Piece, type PieceKind, type PieceWire,
   buildable, cellOf, cellX, cellZ, edgeCells, edgeLine, edgeOk, fromWire, hpOf, isEdge, levelY, pieceBoxes, pieceCentre, slotKey, supported, toWire } from './building';
 import type { Box } from './mapData';
 import { V3, forward, segBox, v3 } from './math';
@@ -19,7 +19,10 @@ export interface BuildTarget {
   target?: number;
   /** a hurt piece the hammer would repair (v1.209.0) */
   repair?: number;
+  /** a wreck / pallet the hammer would pull apart (v1.212.0) */
+  salvage?: number;
 }
+export interface SalvageSpot { id: number; kind: string; x: number; z: number; r: number; left: number }
 const MAT_ITEM = (m: BuildMat) => MATS.find((x) => x.m === m)!.item;
 export const matWord = (m: BuildMat) => (m === 'metal' ? 'metal sheets' : m === 'brick' ? 'bricks' : 'planks');
 export const itemWord = (item: string) => (item === 'metal_sheet' ? 'metal sheets' : item === 'bricks' ? 'bricks' : 'planks');
@@ -50,8 +53,27 @@ export class BuildSystem {
   /** bumped on every change (online: the host sends the list again; renderer: rebuilds the meshes) */
   rev = 0;
   private nextId = 1;
+  /** v1.212.0: things on the map the hammer can pull apart (per raid) */
+  salvage: SalvageSpot[] = [];
 
-  constructor(private w: World) {}
+  constructor(private w: World) {
+    const m = w.map as any, add = (kind: string, x: number, z: number, r: number) => this.salvage.push({ id: this.salvage.length + 1, kind, x, z, r, left: SALVAGE[kind].uses });
+    for (const v of [...(m.district?.vehicles ?? []), ...(m.garage?.vehicles ?? [])]) {
+      if (v.kind === 'car' || v.kind === 'pickup') add('car', v.x, v.z, 2.4);
+      else if (v.kind === 'van' || v.kind === 'lorry') add('truck', v.x, v.z, v.kind === 'lorry' ? 4.6 : 3.6);
+    }
+    for (const c of m.clutter?.cover ?? []) {
+      if (c.kind === 'pallets') add('pallets', c.x, c.z, 1.4);
+      else if (c.kind === 'crate') add('crate', c.x, c.z, 1.2);
+      else if (c.kind === 'drum' || c.kind === 'drumSide') add('drum', c.x, c.z, 0.9);
+    }
+  }
+  /** The salvage spot a hammer hit point belongs to. */
+  salvageAt(x: number, z: number) {
+    let best: SalvageSpot | null = null, bd = Infinity;
+    for (const s of this.salvage) { const d = Math.hypot(s.x - x, s.z - z); if (d < s.r && d < bd) { bd = d; best = s; } }
+    return best;
+  }
 
   // ---------------------------------------------------------------- state
   private addPiece(p: Piece) {
@@ -102,6 +124,11 @@ export class BuildSystem {
     }
     // aiming at something built that is hurt = repair it (works in a fight too)
     const aimed = hit ? this.pieceOfBox(hit.box) : null;
+    // aiming at a wreck / pallet / crate / drum (not the ground) = pull it apart for materials
+    if (hit && !aimed && hit.box.kind === 'prop') {
+      const sv = this.salvageAt(hit.P.x, hit.P.z);
+      if (sv) return sv.left > 0 ? { ok: true, reason: '', salvage: sv.id } : { ok: false, reason: 'Nothing useful left on it', salvage: sv.id };
+    }
     if (aimed && aimed.hp < aimed.max) {
       const item = isFurn(aimed.k) ? FURN[aimed.k].recipe[0][0] : MAT_ITEM(aimed.m), need = repairCost(aimed.k), have = this.matCount(p, item);
       if (have < need) return { ok: false, reason: `Repair needs ${need} ${itemWord(item)} (you have ${have})`, repair: aimed.id };
@@ -227,6 +254,7 @@ export class BuildSystem {
   }
   /** What one held hammer job is: a key (same key = keep going) and how long it takes. */
   private job(t: BuildTarget): { key: string; dur: number } | null {
+    if (t.salvage !== undefined) return t.ok ? { key: 'V' + t.salvage, dur: SALVAGE[this.salvage[t.salvage - 1].kind].time } : null;
     if (t.repair !== undefined) return t.ok ? { key: 'P' + t.repair, dur: REPAIR.time } : null;
     if (t.target !== undefined) return { key: 'T' + t.target, dur: TAKE_DOWN_TIME };
     if (t.ok && t.piece) return { key: slotKey(t.piece) + ':' + t.piece.m + ':' + (t.piece.r ?? ''), dur: buildTime(t.piece.k, t.piece.m) };
@@ -244,11 +272,14 @@ export class BuildSystem {
     p.knockT = (p.knockT ?? 0) - dt;
     if (p.knockT <= 0) { // a knock with the hammer every ~0.45 s (animation + sound)
       p.knockT = 0.45; p.meleeCd = 0.35;
-      const c = t.piece ? pieceCentre(t.piece) : this.pieces.get(t.repair ?? t.target ?? -1) ? pieceCentre(this.pieces.get(t.repair ?? t.target!)!) : p.pos;
+      const sv = t.salvage !== undefined ? this.salvage[t.salvage - 1] : null;
+      const c = sv ? v3(sv.x, p.pos.y + 1, sv.z) : t.piece ? pieceCentre(t.piece) : this.pieces.get(t.repair ?? t.target ?? -1) ? pieceCentre(this.pieces.get(t.repair ?? t.target!)!) : p.pos;
+      if (sv) this.w.noise(c, SALVAGE_NOISE * 0.5, p.id);
       this.w.pushEvent({ type: 'knock', player: p.id, x: c.x, y: c.y, z: c.z });
     }
     if (p.buildT < (p.buildDur ?? 0)) return;
-    if (t.repair !== undefined) this.repair(p, t.repair);
+    if (t.salvage !== undefined) this.salvageIt(p, t.salvage);
+    else if (t.repair !== undefined) this.repair(p, t.repair);
     else if (t.target !== undefined) this.takeDown(p, t.target);
     else this.place(p, t);
     stop();
@@ -269,6 +300,16 @@ export class BuildSystem {
     if (t.repair !== undefined) { this.repair(p, t.repair); return; }
     if (t.target !== undefined) { this.takeDown(p, t.target); return; }
     this.place(p, t);
+  }
+  /** Pull something apart: materials into the backpack (the rest on the floor). */
+  salvageIt(p: PlayerState, id: number) {
+    const sv = this.salvage[id - 1];
+    if (!sv || sv.left <= 0) return;
+    sv.left--;
+    const [item, n] = SALVAGE[sv.kind].give, got = this.w.addItem(p, item, n);
+    if (got < n) this.w.dropItemAt(item, n - got, p.pos);
+    this.w.noise(v3(sv.x, p.pos.y, sv.z), SALVAGE_NOISE, p.id);
+    this.w.pushEvent({ type: 'salvaged', player: p.id, kind: sv.kind, item, qty: n, left: sv.left });
   }
   /** Repair: +REPAIR.share of full health for repairCost materials. */
   repair(p: PlayerState, id: number) {

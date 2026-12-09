@@ -1137,6 +1137,11 @@ export const LV: Dict = {
   'Tap an item in your backpack to put it in · tap one here to take it out': 'Pieskaries lietai somā, lai ieliktu · pieskaries lietai te, lai izņemtu',
   'Take down {}': 'Nojaukt: {}', '{} planks + {} metal sheets': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')}`,
   '{} planks + {} metal sheets back': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')} atpakaļ`,
+  // v1.212.0: salvage
+  'Car wreck': 'Auto vraks', 'Truck wreck': 'Kravas auto vraks', 'Pallets': 'Paletes', 'Wooden crate': 'Koka kaste', 'Old drum': 'Veca muca',
+  'Pull apart: {}': 'Izjaukt: {}', '{} left': (n) => `atlicis ${n}`, 'hold click (noisy!)': 'turi klikšķi (skaļi!)', 'hold BUILD (noisy!)': 'turi BŪVĒT (skaļi!)',
+  'Pulling apart… {}%': 'Izjauc… {}%', 'Nothing useful left on it': 'Tur vairs nav nekā noderīga',
+  '+{} metal sheets ({})': (n, w) => `+${n} ${pl(n, 'metāla loksne', 'metāla loksnes')} (${w})`, '+{} planks ({})': (n, w) => `+${n} ${pl(n, 'dēlis', 'dēļi')} (${w})`,
   // v1.211.0: sleeping mat
   'Sleeping mat': 'Guļammatracis', 'Your sleeping mat (you wake up here)': 'Tavs guļammatracis (tu pamodīsies šeit)',
   'Sleep here (make it your respawn point)': 'Gulēt šeit (padarīt par atdzimšanas vietu)', 'This is already your bed': 'Šī jau ir tava gulta',
