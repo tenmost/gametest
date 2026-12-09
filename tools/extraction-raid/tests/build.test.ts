@@ -117,8 +117,8 @@ ok(w2.build.pieces.size === w.build.pieces.size && w2.grid.near(cellX(rc), cellZ
   pc.hp = pc.max * 0.4; const before = pc.hp, pl = w.count(p, 'planks');
   hold(Math.ceil(60 * REPAIR.time) + 4);
   ok(pc.hp > before && w.count(p, 'planks') < pl, `holding on a hurt piece repairs it (${Math.round(before)} → ${Math.round(pc.hp)})`);
-  ok(hpOf('wall', 'brick') === 4 * hpOf('wall', 'wood'), 'brick is four times as strong as wood');
-  ok(buildTime('wall', 'brick') > buildTime('wall', 'metal') && buildTime('wall', 'metal') > buildTime('wall', 'wood'), 'brick is the slowest to build');
+  ok(hpOf('wall', 'metal') === 4 * hpOf('wall', 'wood') && hpOf('wall', 'brick') > hpOf('wall', 'wood') && hpOf('wall', 'brick') < hpOf('wall', 'metal'), 'metal is four times as strong as wood, brick in the middle');
+  ok(buildTime('wall', 'metal') > buildTime('wall', 'brick') && buildTime('wall', 'brick') > buildTime('wall', 'wood'), 'metal is the slowest to build');
 }
 
 // ---- v1.210.0: workbench + storage boxes

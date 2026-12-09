@@ -200,9 +200,9 @@ export const ITEMS: Record<string, ItemDef> = {
   planks: def({ id: 'planks', name: 'Wood planks', short: 'PLK', category: 'building', maxStack: 60, color: '#c8915a', shape: 'box',
     description: 'Rough planks. Take out the build hammer (B) to make foundations, walls, floors, ramps and doors from them.' }),
   metal_sheet: def({ id: 'metal_sheet', name: 'Metal sheets', short: 'MTL', category: 'building', maxStack: 60, color: '#8fb3c9', shape: 'box',
-    description: 'Bent sheets of scrap metal. Metal pieces cost the same as wood but are about two and a half times as strong, and a little slower to build.' }),
+    description: 'Bent sheets of scrap metal. Metal pieces are the strongest (about four times wood) but the slowest to build.' }),
   bricks: def({ id: 'bricks', name: 'Bricks', short: 'BRK', category: 'building', maxStack: 60, color: '#d0654a', shape: 'box',
-    description: 'Old red bricks from the construction site. Brick pieces are the strongest (about four times wood) but the slowest to build.' }),
+    description: 'Old red bricks from the construction site. Brick pieces are about two and a half times as strong as wood, and a little slower to build.' }),
   // v1.172.0: what you get when you scrap gear in the stash; spent at the camp workbench.
   scrap: def({ id: 'scrap', name: 'Scrap parts', short: 'SCR', category: 'material', maxStack: 99, color: '#b9b2a6', shape: 'box',
     description: 'Screws, plates and straps from scrapped gear. Spend them at the workbench in your stash for bandages, arrows and stones.' }),

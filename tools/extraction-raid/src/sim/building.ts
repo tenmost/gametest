@@ -110,7 +110,7 @@ export const MATS: { m: BuildMat; item: string; name: string }[] = [
   { m: 'brick', item: 'bricks', name: 'Brick' },
 ];
 /** v1.209.0: building takes time — hold the hammer on the spot (seconds, by material; foundations ×1.5, doors ×0.6). */
-export const BUILD_TIME: Record<BuildMat, number> = { wood: 2.0, metal: 2.6, brick: 3.4 };
+export const BUILD_TIME: Record<BuildMat, number> = { wood: 2.0, metal: 3.4, brick: 2.6 };
 export const buildTime = (k: PieceKind, m: BuildMat) => (isFurn(k) ? (k === 'bench' ? 3 : k === 'bed' ? 1.5 : 2) : BUILD_TIME[m] * (k === 'found' ? 1.5 : k === 'door' ? 0.6 : 1));
 /** Taking a piece down with the hammer (hold). */
 export const TAKE_DOWN_TIME = 1.5;
@@ -123,7 +123,7 @@ export const COST: Record<PieceKind, number> = { found: 8, wall: 4, doorway: 3, 
 /** What a piece costs: [item, count] (structure pieces = the chosen material, furniture = its recipe). */
 export const costOf = (k: PieceKind, m: BuildMat): [string, number][] => (isFurn(k) ? FURN[k].recipe : [[MATS.find((x) => x.m === m)!.item, COST[k]]]);
 const HP_WOOD: Record<Exclude<PieceKind, FurnKind>, number> = { found: 1000, wall: 500, doorway: 400, window: 400, floor: 400, ramp: 400, door: 300 };
-export const hpOf = (k: PieceKind, m: BuildMat) => (isFurn(k) ? FURN[k].hp : Math.round(HP_WOOD[k] * (m === 'metal' ? 2.5 : m === 'brick' ? 4 : 1)));
+export const hpOf = (k: PieceKind, m: BuildMat) => (isFurn(k) ? FURN[k].hp : Math.round(HP_WOOD[k] * (m === 'metal' ? 4 : m === 'brick' ? 2.5 : 1)));
 /** Share of the materials you get back when you take a piece down with the hammer. */
 export const REFUND = 0.5;
 export const PIECE_NAME: Record<PieceKind, string> = { found: 'Foundation', wall: 'Wall', doorway: 'Doorway', window: 'Window wall', floor: 'Floor', ramp: 'Ramp', door: 'Door', bench: 'Workbench', matbox: 'Material box', weapbox: 'Weapon box', armcab: 'Armour cabinet', ammobox: 'Ammo box', bed: 'Sleeping mat' };
