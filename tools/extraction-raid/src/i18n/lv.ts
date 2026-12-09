@@ -1208,7 +1208,7 @@ export const LV: Dict = {
   'A small starter bag: 6 slots. Find bigger backpacks in raids — the biggest ones in the dungeons.': 'Maza sākuma soma: 6 vietas. Lielākas mugursomas atrodi reidos — vislielākās slēptajās vietās.',
   'A sturdy hiking pack: 12 slots. Found in crates around the district and in the dungeons.': 'Izturīga pārgājienu soma: 12 vietas. Atrodama kastēs rajonā un slēptajās vietās.',
   'A big army rucksack: 20 slots. Only the dungeons hide these.': 'Liela armijas mugursoma: 20 vietas. Tādas slēpj tikai slēptās vietas.',
-  'Supplies': 'Krājumi', 'tap to take into your backpack': 'pieskaries, lai paņemtu mugursomā',
+  'Supplies': 'Krājumi', 'not in your raid until you tap one: weapons and armour go on you, the rest into your backpack': 'reidā tās nav, kamēr nepieskaries: ieroči un bruņas tiek uzvilkti, pārējais nonāk mugursomā',
   '{} → backpack': '{} → mugursoma', 'Could not take it': 'Neizdevās paņemt', 'Nothing there': 'Tur nekā nav', 'Your backpack is full': 'Tava mugursoma ir pilna',
   'Make room in your backpack first: this crate holds {} item': 'Vispirms atbrīvo vietu mugursomā: šajā kastē ir {} lieta', 'Make room in your backpack first: this crate holds {} items': 'Vispirms atbrīvo vietu mugursomā: šajā kastē ir {} lietas',
   'Put on another backpack to swap it': 'Uzliec citu mugursomu, lai to nomainītu', "Your things don't fit in a {}-slot bag": 'Tavas lietas neietilpst {} vietu somā',

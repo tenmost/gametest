@@ -493,6 +493,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (document.pointerLockElement) document.exitPointerLock();
     loading.showDungeon(d.name, d.tagline, d.pic, d.diff, DIFF_COL[d.diff]);
     await frame();
+    saveBase();
     // v1.221.0: the district is parked (not thrown away): you come back out at this entrance when the dungeon is done
     parked = { session: session!, dg: id };
     spect = null; spectBar.show(false);
@@ -562,6 +563,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         : new LocalSession(map, r.kit!);
       room.setBusy(!!(mode.host || mode.guest));
       await prepareWorld(step);
+      const hadBase = !mode.guest && !mode.resume && loadBase();
+      if (hadBase) setTimeout(() => hud.message(world.build.bedOf(me.id) ? 'You wake up on your sleeping mat — your base is where you left it' : 'Your base is where you left it', 5), 1200);
       raidOver = false; pendingResult = null; killer = null; settledEarly = false;
       setParty(mode.host ?? mode.guest ?? null);
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
@@ -618,7 +621,31 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     }
   };
 
+  // ---- v1.221.2 YOUR BASE IS KEPT (Dainis: "I logged in and my base is gone"): the pieces you built on the main map
+  // (with what is in the boxes) + the purge meter are saved in your profile and built again at the next raid you host.
+  let baseSaveT = 0;
+  const ownBase = () => !!session && !(session instanceof GuestSession) && !!world && !world.map.dungeon;
+  const saveBase = () => {
+    if (!ownBase()) return;
+    const me1 = session!.localId;
+    const wire = world.build.wire().map((w: any[]) => { if (w.length > 14 && Array.isArray(w[14])) { w = [...w]; w[14] = (w[14] as number[]).includes(me1) ? [1] : []; } return w; });
+    profiles.saveBase(wire.length ? { wire, meter: Math.round(world.purge.meter * 10) / 10 } : null);
+  };
+  const loadBase = () => {
+    const b = profiles.get().base;
+    if (!b?.wire?.length || !ownBase()) return false;
+    const me1 = session!.localId;
+    try {
+      world.build.applyWire((b.wire as any[]).map((w: any[]) => { if (w.length > 14 && Array.isArray(w[14])) { w = [...w]; w[14] = (w[14] as number[]).includes(1) ? [me1] : []; } return w; }) as any);
+      world.purge.meter = Math.max(0, Math.min(99, +b.meter || 0));
+      // start the raid on your sleeping mat if you have one
+      const bed = world.build.bedOf(me1);
+      if (bed) { const t = world.build.storageTop(bed); me.pos = { x: t.x, y: t.y + 0.1, z: t.z }; me.prevPos = { ...me.pos }; }
+      return world.build.pieces.size > 0;
+    } catch (err) { console.error('base load failed', err); return false; }
+  };
   const finishRaid = () => {
+    saveBase();
     // Settle exactly once through the profile service: keeps or loses gear.
     const outcome = me.status === 'extracted' ? 'extracted' : me.status === 'dead' ? 'dead' : me.deathCause === 'Left the raid' ? 'abandoned' : 'mia';
     const r = profiles.settleRaid({ raidId, outcome, inventory: me.inv, time: me.endedAt, extract: me.extractedAt, facts: tracker?.facts, ...(me.tools ? { tools: { ...me.tools } } : {}) });
@@ -876,7 +903,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // v1.203.0 MOBILE / HOST LIFECYCLE: the host's device runs the raid for its friends, so (1) ask before the tab
   // closes or reloads, (2) keep the screen awake while a raid runs, (3) tell the host once at the start.
   const hostingFriends = () => (session instanceof HostSession && session.guestsInRaid() > 0) || (!!bgHost && bgHost.guestsInRaid() > 0);
+  window.addEventListener('pagehide', () => { if (phase === 'play') saveBase(); });
   window.addEventListener('beforeunload', (e) => {
+    if (phase === 'play') saveBase();
     if (hostingFriends() || (phase === 'play' && session && me?.status === 'alive')) { e.preventDefault(); (e as any).returnValue = ''; }
   });
   // v1.203.0 DEVELOPER NETWORK PANEL (?net=1, remembered; ?net=0 hides): link type, ping, traffic, snapshot rate.
@@ -1115,6 +1144,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     hud.setWeapon(wIt ? ITEMS[wIt.def].name : 'Unarmed', ammoDef ? world.count(me, ammoDef) : null, ammoDef === 'stones' ? 'Stones' : 'Arrows');
     hud.setHp(me.hp);
     hud.setTimer(world.timed ? world.raidTimeLeft : null);
+    if ((baseSaveT += dt) > 20) { baseSaveT = 0; saveBase(); } // v1.221.2
     const chips: [string, string][] = [];
     if (me.useT >= 0) chips.push(['heal', `Bandaging ${(BANDAGE.duration - me.useT).toFixed(1)}s`]);
     if (me.tangled) chips.push(['tangle', me.cutT >= 0 ? `Cutting free ${(BOLAS.cutTime - me.cutT).toFixed(1)}s` : 'Tangled: slowed']);

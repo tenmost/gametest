@@ -1,6 +1,20 @@
 {
-  "current": "1.221.1",
+  "current": "1.221.2",
   "releases": [
+    {
+      "v": "1.221.2",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Your base is kept",
+      "new": [
+        "Your base is saved: the next raid you start builds it again where you left it, with everything in its boxes — and you wake up on your sleeping mat.",
+        "Weapons and armour you tap in your supplies now go straight on you (if every slot is full, they swap and the old piece goes back to your supplies).",
+        "Purge raiders show as red dots on your minimap."
+      ],
+      "fixed": [
+        "Raiders that got stuck on scenery somewhere now find their way to your base, and an empty wave no longer sounds the alarm."
+      ]
+    },
     {
       "v": "1.221.1",
       "game": "extraction-raid",

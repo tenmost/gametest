@@ -35,6 +35,9 @@ export interface Profile {
   tasks: TaskState;
   /** Permanent unlocks (v1.175.0): 'ice_pick' = carried out of a raid once → a permanent utility tool. */
   unlocks?: string[];
+  /** v1.221.2 (Dainis: "I logged in and my base is gone"): your base on the main map — the build pieces (wire format,
+   *  boxes keep what is in them; sleeping-mat owner 1 = you) + the purge meter. Kept between raids, whatever happens. */
+  base?: { wire: unknown[]; meter: number; at: number };
   /** v1.219.0 permanent tools' wear (tool id → durability left). Never lost; repaired at a workbench in a raid. */
   toolDur?: Record<string, number>;
   /** Short summary of the last finished raid, shown on the Camp page (v1.170.5). */
@@ -535,6 +538,16 @@ export function takeSupply(prev: Profile, i: number, rng?: { next(): number }) {
     p.loadout.equip.backpack = { ...st, qty: 1 };
     p.loadout.backpack = fitSlots(p.loadout.backpack, bagSize(p.loadout));
     if (old && !ITEMS[old.def].fixed) p.stash[i] = old; else p.stash[i] = null;
+    return { ok: true as const, profile: p, items: [st] };
+  }
+  // v1.221.2 (Dainis: "the lobby shows my gear but in the game it isn't there"): weapons + armour from your supplies go
+  // straight ON you (an empty matching slot first, else it swaps with what you wear — that goes back to your supplies)
+  const slots = (ITEMS[st.def].equip ?? []).filter((x) => x !== 'backpack') as (keyof typeof p.loadout.equip)[];
+  if (st.uid && slots.length) {
+    const slot = slots.find((x) => !p.loadout.equip[x]) ?? slots[0];
+    const old = p.loadout.equip[slot];
+    p.loadout.equip[slot] = { ...st, qty: 1 };
+    p.stash[i] = old && !ITEMS[old.def].fixed ? old : null;
     return { ok: true as const, profile: p, items: [st] };
   }
   const moved = st.uid ? (free() ? addStack(p.loadout, st) : 0) : addStack(p.loadout, { ...st });

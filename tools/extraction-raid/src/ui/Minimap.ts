@@ -272,6 +272,13 @@ export class Minimap {
         g.lineTo(x + r * 0.45, y + r * 0.45); g.closePath(); g.fill();
       }
     }
+    // v1.221.2: purge raiders are always shown (red pulsing dots), so you can see the wave coming
+    { const pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
+      for (const e of w.ai?.enemies ?? []) {
+        if (!e.raider || e.state === 'dead') continue;
+        g.fillStyle = `rgba(255,70,60,${pulse})`; g.strokeStyle = '#000'; g.lineWidth = 1 * f.dpr;
+        g.beginPath(); g.arc(f.toX(e.pos.x), f.toY(e.pos.z), 3.8 * f.dpr, 0, Math.PI * 2); g.fill(); g.stroke();
+      } }
     // Your party: green dots (other players are never shown).
     for (const o of w.players.values()) {
       if (o === me || o.status !== 'alive' || !this.party.has(o.id)) continue;

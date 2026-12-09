@@ -53,6 +53,14 @@ ok(!takeSupply(full, 0).ok && full.stash[0]?.def === 'crate_common', 'a crate wi
 const roomy = clone(q); roomy.stash[0] = { def: 'crate_common', qty: 1 };
 const t2 = takeSupply(roomy, 0, makeRng(4));
 ok(t2.ok && (t2.items?.length ?? 0) >= 1 && !t2.profile.stash[0], 'a reward crate opens straight into your bag');
+// v1.221.2: weapons + armour from the supplies go straight on you (swap: the old one goes back to the supplies)
+{ const g = clone(q); g.stash[0] = rollItem('bow', 'rare', makeRng(8)); g.stash[1] = rollItem('steel_armor' in ITEMS ? 'steel_armor' : 'leather_armor', 'common', makeRng(9));
+  const a1 = takeSupply(g, 0); const eq = a1.ok ? Object.values(a1.profile.loadout.equip).find((x) => x?.def === 'bow') : null;
+  ok(a1.ok && !!eq && !a1.profile.stash[0], 'a weapon from the supplies goes on you');
+  const g2 = clone(a1.profile!); g2.stash[0] = rollItem('bow', 'common', makeRng(10)); g2.stash[2] = rollItem('bow', 'common', makeRng(11));
+  const a2 = takeSupply(takeSupply(g2, 0).profile!, 2);
+  ok(a2.ok && a2.profile.stash.some((x) => x?.def === 'bow'), 'when every slot is full it swaps, and the old one goes back to the supplies');
+  const a3 = takeSupply(g, 1); ok(a3.ok && !!a3.profile.loadout.equip.armor, 'armour goes on you'); }
 
 // ---- loot: the main map has materials, the dungeons gear + bigger bags
 const map = buildRaidMap();

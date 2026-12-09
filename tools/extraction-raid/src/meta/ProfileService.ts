@@ -138,6 +138,10 @@ export class LocalProfileService implements ProfileService {
   }
   saveSettings(s: Profile['settings']) { this.persist({ ...this.p, settings: s }); }
   /** v1.219.0: a permanent unlock earned during a raid (a place opened, a tool made). Saved at once. */
+  /** v1.221.2: remember the base you built (saved often during a raid, and at its end). */
+  saveBase(b: { wire: unknown[]; meter: number } | null) {
+    this.persist({ ...this.p, base: b ? { ...b, at: Date.now() } : undefined });
+  }
   addUnlock(key: string) {
     if (this.p.unlocks?.includes(key)) return false;
     this.persist({ ...this.p, unlocks: [...(this.p.unlocks ?? []), key] }, true);

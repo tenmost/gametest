@@ -16,6 +16,8 @@ export const PURGE = {
   ringMin: 30, ringMax: 44, clearOfPlayers: 22,
   /** no new meter while a wave is still alive (they must be beaten first) */
   holdWhileAlive: true,
+  /** v1.221.2: a raider that gets no closer to the base for this long is moved to a new spot nearer the base (stuck on scenery) */
+  stuckAfter: 30, nearMin: 18, nearMax: 28, nearClear: 14,
 };
 
 export class PurgeSystem {
@@ -23,6 +25,8 @@ export class PurgeSystem {
   waves = 0;
   /** ids of raiders still alive */
   raiders = new Set<number>();
+  /** v1.221.2 stuck watch: raider id → [closest distance to the base so far, seconds since it last got closer] */
+  private prog = new Map<number, [number, number]>();
   constructor(private w: World) {}
 
   /** Base centre (average of the foundations) or null when nothing is built. */
@@ -49,11 +53,44 @@ export class PurgeSystem {
     const had = this.raiders.size;
     for (const id of [...this.raiders]) { const e = this.w.ai.byId(id); if (!e || e.state === 'dead') this.raiders.delete(id); }
     if (had && !this.raiders.size && [...this.w.players.values()].some((p) => p.status === 'alive')) this.w.pushEvent({ type: 'purgeHeld' }); // v1.219.0
+    if (this.raiders.size) this.unstick(dt);
     if (PURGE.holdWhileAlive && this.raiders.size) return;
     const r = this.rate();
     if (r <= 0) return;
     this.meter = Math.min(100, this.meter + r * dt);
     if (this.meter >= 100) this.wave();
+  }
+
+  /** v1.221.2 (Dainis: "the raiders never came"): a raider that hasn't got closer to the base for a while is caught on
+   *  scenery somewhere — put it on a free spot nearer the base (still out of the players' sight). */
+  private unstick(dt: number) {
+    const b = this.base();
+    if (!b) return;
+    for (const id of this.raiders) {
+      const e = this.w.ai.byId(id);
+      if (!e || e.state === 'dead') { this.prog.delete(id); continue; }
+      const d = Math.hypot(e.pos.x - b.x, e.pos.z - b.z), pr = this.prog.get(id) ?? [d, 0];
+      if (d < pr[0] - 1) { pr[0] = d; pr[1] = 0; } else pr[1] += dt;
+      this.prog.set(id, pr);
+      if (pr[1] < PURGE.stuckAfter || d < 12) continue;
+      const at = this.spot(b, PURGE.nearMin, PURGE.nearMax, PURGE.nearClear, id);
+      if (at) { e.pos = at; e.prevPos = { ...at } as any; e.vel = v3(); (e as any).path = null; this.prog.set(id, [Math.hypot(at.x - b.x, at.z - b.z), 0]); }
+      else pr[1] = PURGE.stuckAfter * 0.5; // nowhere free right now: try again a bit later
+    }
+  }
+  /** A free walkable spot on a ring round the base, connected to it and away from every player. */
+  private spot(b: V3, r0: number, r1: number, clear: number, seed: number): V3 | null {
+    const nav = this.w.ai.nav, alive = [...this.w.players.values()].filter((p) => p.status === 'alive');
+    const hw = this.w.map.size.w / 2 - 3, hd = this.w.map.size.d / 2 - 3, goal = nav.nearestWalkable(b.x, b.z, 8) ?? b;
+    for (let t = 0; t < 40; t++) {
+      const a = seed * 1.7 + t * 2.39996, r = r0 + ((t * 7 + seed) % 10) / 10 * (r1 - r0);
+      const at = v3(b.x + Math.cos(a) * r, 0, b.z + Math.sin(a) * r);
+      if (Math.abs(at.x) > hw || Math.abs(at.z) > hd) continue;
+      if (!nav.walkableAt(at.x, at.z) || !nav.connected(at, goal)) continue;
+      if (alive.some((p) => Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < clear)) continue;
+      return at;
+    }
+    return null;
   }
 
   /** Send the raiders now. */
@@ -81,6 +118,7 @@ export class PurgeSystem {
         break;
       }
     }
+    if (!made) { this.meter = 85; this.waves--; return; } // v1.221.2: nowhere to send them from right now: try again soon, no false alarm
     this.w.pushEvent({ type: 'purge', count: made, x: b.x, z: b.z, wave: this.waves });
   }
 }
