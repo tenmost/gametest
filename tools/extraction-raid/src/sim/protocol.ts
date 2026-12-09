@@ -80,7 +80,7 @@ export type SimEvent =
   | { type: 'doorToggled'; player: number; piece: number; open: boolean }
   | { type: 'dungeonReturn'; player: number; dungeon: string }
   | { type: 'raidEnded'; player: number; outcome: 'extracted' | 'dead' | 'mia' }
-  | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile'; crit?: boolean }
+  | { type: 'playerHit'; player: number; damage: number; absorbed: number; zone: 'head' | 'body' | 'legs'; from: V3 | null; broke: string | null; kind?: 'melee' | 'projectile' | 'bullet' | 'ap'; crit?: boolean }
   | { type: 'enemyWindup'; enemy: number; attack: string; windup: number }
   | { type: 'enemyStunned'; enemy: number; time: number }
   | { type: 'enemyKilled'; enemy: number; name: string; boss: boolean; kind?: string; tag?: string; /** Player id who landed the killing blow. */ killer?: number;

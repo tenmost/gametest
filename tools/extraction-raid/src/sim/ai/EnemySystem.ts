@@ -1091,7 +1091,7 @@ export class EnemySystem {
   damage(e: Enemy, attacker: PlayerState | undefined, dmg: number, zone: HitZone, kind: DamageKind = 'projectile', pen = 0): { dealt: number; absorbed: number; killed: boolean } {
     if (e.state === 'dead') return { dealt: 0, absorbed: 0, killed: false };
     if (e.stunT > 0) dmg = Math.round(dmg * 1.3); // punished while stunned
-    const ar = applyArmor(e.armor, zone, dmg, kind, pen);
+    const ar = applyArmor(e.armor, zone, dmg, kind, pen, { unbreakable: !!e.type.boss || e.kind === 'miniboss' }); // v1.233.0: boss armour never breaks
     e.hp = Math.max(0, e.hp - ar.damage);
     const now = this.w.elapsed;
     e.lastHurt = now;

@@ -1171,7 +1171,9 @@ export class World {
     let spread = (1 - stat(w, 'accuracy')) * 0.08;
     if (gun) {
       const aim = (p.prevButtons & Btn.Aim) ? GUN.aimMul : 1, cr = p.crouch ? GUN.crouchMul : 1;
-      spread = (spread + (p.bloom ?? 0)) * aim * cr;
+      const sp = Math.hypot(p.vel.x, p.vel.z);
+      const mv = !p.grounded ? GUN.airMul : sp > PLAYER.walk + 0.4 ? GUN.sprintMul : sp > 1.2 ? GUN.moveMul : 1;
+      spread = (spread + (p.bloom ?? 0)) * aim * cr * mv;
       p.bloom = Math.min(GUN.bloomMax, (p.bloom ?? 0) + GUN.bloomPerShot);
     }
     const yaw = p.yaw + (this.rng.next() - 0.5) * 2 * spread, pitch = p.pitch + (this.rng.next() - 0.5) * spread;
@@ -1265,13 +1267,15 @@ export class World {
         continue;
       }
       if (victim && bestT <= worldT) {
-        const zoneMul = DAMAGE[victim.zone] / DAMAGE.body;
-        let dmg = a.dmg * zoneMul * (a.fromEnemy ? 1 : a.power ?? 1);
+        const ven = this.ai.byId(victim.id), vboss = !!ven && (!!ven.type.boss || ven.kind === 'miniboss');
+        const zoneMul = victim.zone === 'head' && vboss ? GUN.bossHeadMul : DAMAGE[victim.zone] / DAMAGE.body;
+        const ap = a.ammo === 'rounds_ap';
+        let dmg = a.dmg * zoneMul * (a.fromEnemy ? 1 : a.power ?? 1) * (ap ? GUN.apDamage : 1);
         // Beyond the weapon's effective range damage falls off (down to half).
         if (a.origin && a.range) { const dist = Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z); if (dist > a.range) dmg *= Math.max(0.5, 1 - (dist - a.range) / a.range); }
         const crit = !!a.crit && this.rng.next() < a.crit;
         if (crit) dmg *= a.critMult ?? 1.5;
-        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: 'projectile', w: a.ammo === 'stones' || bullet ? 'shooter' : 'bow', dist: a.origin ? Math.round(Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z)) : undefined });
+        this.damage(a.owner, victim.id, Math.round(dmg), victim.zone, 'bow', { pen: a.pen ?? 0, crit, kind: bullet ? (ap ? 'ap' : 'bullet') : 'projectile', w: a.ammo === 'stones' || bullet ? 'shooter' : 'bow', dist: a.origin ? Math.round(Math.hypot(a.pos.x - a.origin.x, a.pos.z - a.origin.z)) : undefined });
         this.arrows.splice(i, 1);
       } else if (worldT <= 1 && bullet) { // a bullet hitting the world: sparks + dust, then it's gone (nothing to pick up)
         this.events.push({ type: 'bulletHit', owner: a.owner, x: a.pos.x + d.x * worldT, y: a.pos.y + d.y * worldT, z: a.pos.z + d.z * worldT });

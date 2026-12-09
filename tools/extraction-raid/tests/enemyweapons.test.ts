@@ -207,7 +207,8 @@ for (const kind of KINDS) {
   const prot = protectionOf(steel, 'projectile', 0);
   (w as any).damage(2, e.id, 40, 'body', 'bow', { kind: 'projectile' });
   const body = hp0 - e.hp;
-  ok(body === 40 - Math.round(40 * prot) && steel.dur! < dur0, `${kind}: body armour stops ${Math.round(40 * prot)} of 40 (${(prot * 100).toFixed(0)}%), wears ${dur0} → ${steel.dur}`);
+  const bossy = kind === 'boss' || kind === 'miniboss'; // v1.233.0: boss armour never breaks
+  ok(body === 40 - Math.round(40 * prot) && (bossy ? steel.dur === dur0 : steel.dur! < dur0), `${kind}: body armour stops ${Math.round(40 * prot)} of 40 (${(prot * 100).toFixed(0)}%), wears ${dur0} → ${steel.dur}`);
   e.hp = e.maxHp; const hp1 = e.hp, mprot = protectionOf(steel, 'melee', 0.2);
   (w as any).damage(2, e.id, 30, 'body', 'axe', { kind: 'melee', pen: 0.2 });
   ok(hp1 - e.hp === 30 - Math.round(30 * mprot), `${kind}: melee with 20% penetration vs armour (${hp1 - e.hp} dealt)`);
