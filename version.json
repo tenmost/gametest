@@ -1,6 +1,22 @@
 {
-  "current": "1.226.0",
+  "current": "1.227.0",
   "releases": [
+    {
+      "v": "1.227.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Play with friends, no codes",
+      "new": [
+        "New Game → Co-op shows your friends (who is online first): tick who you want and press START — they get a pop-up and come into your world.",
+        "SHARE AN INVITE sends “Come play in my world!” to Discord, WhatsApp, Messenger… Whoever opens the link becomes your friend and lands in your world (they make a free joyjoy.gg account first).",
+        "A friends box in the main menu shows who is online, with a Play button to start a world together.",
+        "Invite a friend into any saved world from its window in Continue Game.",
+        "Up to 5 saved worlds instead of 2."
+      ],
+      "fixed": [
+        "The confusing Join Friend button and party codes are gone from the menu."
+      ]
+    },
     {
       "v": "1.226.0",
       "game": "cherry-chase",
