@@ -438,6 +438,19 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (ps instanceof HostSession && ps.guestsInRaid() > 0) { bgHost?.dispose(); bgHost = ps; lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000); }
     else ps.dispose();
   };
+  /** v1.241.0: the party's dungeon keeps running in the host's game while friends are still down there. */
+  let bgDg: HostSession | null = null;
+  const keepOrDropDungeon = () => {
+    if (session instanceof HostSession && session.world.map.dungeon && session.guestsInRaid() > 0) { bgDg?.dispose(); bgDg = session; return; }
+    session?.dispose();
+    if (session && session.world.map.dungeon && isOnline()) room.lanes.get('dg')?.close();
+  };
+  const tickBgDg = (dt: number) => {
+    const h = bgDg!;
+    h.update(dt, () => input.buildCmd(), () => {});
+    for (const e of h.drainEvents()) void e;
+    if (h.guestsInRaid() === 0) { h.dispose(); bgDg = null; room.lanes.get('dg')?.close(); if (!bgHost && phase === 'lobby') { room.setBusy(false); if (room.connected) room.leave(); } }
+  };
   /** Tick the parked main raid (online: the host keeps simulating for friends; a guest keeps its link alive). */
   const tickParked = (dt: number) => {
     const ps = parked?.session;
@@ -452,7 +465,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     dropParked();
     partyChat.enable(false); room.onChat = null;
     spect = null; spectBar.show(false); clearResume();
-    if (session instanceof HostSession && session.guestsInRaid() > 0) {
+    if (session instanceof HostSession && session.world.map.dungeon && session.guestsInRaid() > 0) { bgDg?.dispose(); bgDg = session; } // v1.241.0 friends still in the dungeon
+    else if (session instanceof HostSession && session.guestsInRaid() > 0) {
       bgHost = session; // friends still playing: the simulation keeps running for them (no drawing)
       lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000);
     } else session?.dispose();
@@ -467,7 +481,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     delete (window as any).__game;
     (world as any) = undefined; (me as any) = undefined;
     phase = 'lobby';
-    if (!bgHost) { room.setBusy(false); if (room.connected) room.leave(); } // a match is one raid; search again for the next one
+    if (!bgHost && !bgDg) { room.setBusy(false); if (room.connected) room.leave(); } // a match is one raid; search again for the next one
   };
 
   /** Build everything for the session's world before anyone can play it: 3D scene, shaders, sounds, minimap. */
@@ -499,9 +513,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
    * the player arrives with the same health and everything they carry (the clue is used up). Same raid in the profile:
    * nothing is settled until the dungeon ends; task progress follows along and still needs an extraction.
    */
-  const enterDungeon = async (id: string) => {
+  const enterDungeon = async (id: string, party?: number[]) => {
     const d = DUNGEONS[id];
     if (!d || phase !== 'play' || !me) return;
+    // v1.241.0 PARTY DUNGEON: online with friends, the host runs the dungeon for everyone who went in (a second game in the same room)
+    const coop = isOnline() && (party?.length ?? 0) > 1;
+    const lane = coop ? room.lane('dg') : null;
+    const mainGo = session instanceof HostSession ? session.go : null;
+    const goP = coop && !mainGo ? new Promise<GoMsg | null>((res) => { lane!.onRaid = (m) => { if (m.t === 'go' && m.seats?.[room.key]) res(m); }; setTimeout(() => res(null), 25000); }) : null;
     const my = ++gen;
     phase = 'loading'; km.enabled = false; touch.enabled = false;
     const kit: Inventory = JSON.parse(JSON.stringify(me.inv));
@@ -531,9 +550,20 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       await step(0.1, d.loadLines[0]);
       const map = d.buildMap();
       await step(0.2, d.loadLines[1]);
-      session = new LocalSession(map, kit, 0, d.duration);
+      if (coop && mainGo) {
+        const seats: GoMsg['seats'] = {}, pl: Record<string, string> = {};
+        for (const [k, st] of Object.entries(mainGo.seats)) if (party!.includes(st.id)) { seats[k] = { id: st.id, slot: 0, sd: 'south' }; pl[k] = room.key; }
+        session = new HostSession(lane!, map, kit, { t: 'go', raid: `${mainGo.raid}:${id}`, seed: (Math.random() * 2 ** 31) | 0, dur: d.duration, host: room.key, seats, pl });
+      } else if (coop) {
+        await step(0.25, 'Waiting for the party leader…');
+        const go = await goP!;
+        if (!go) throw new Error('the dungeon did not start');
+        (kit as any).hp = hp;
+        session = new GuestSession(lane!, map, kit, go, true);
+      } else session = new LocalSession(map, kit, 0, d.duration);
       await prepareWorld(step);
-      partyChat.enable(false); // a dungeon is one player only
+      if (session instanceof GuestSession) session.ready();
+      partyChat.enable(coop); // a solo dungeon is one player only
       me.hp = hp; // same health as when you walked in
       raidOver = false; pendingResult = null; killer = null; taskToast.clear(); ach.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer };
@@ -827,7 +857,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const kit: Inventory = JSON.parse(JSON.stringify(me.inv)), hp = me.hp, tools = me.tools ? { ...me.tools } : undefined;
     loading.showDungeon(d?.name ?? 'Dungeon', 'Climbing back out…', d?.pic, d?.diff ?? '', DIFF_COL[d?.diff ?? ''] ?? '#f0a030');
     await frame();
-    session?.dispose(); renderer?.dispose(); renderer = null; audio = null; sound.hush();
+    keepOrDropDungeon(); renderer?.dispose(); renderer = null; audio = null; sound.hush();
     taskToast.clear(); ach.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     const main = parked!; parked = null;
     session = main.session; tracker = tr;
@@ -1011,7 +1041,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     closedByEsc = false;
   };
   touch.onBag = () => inv.toggle(true);
-  hud.onLeave = () => { if (session && playing && !raidOver && world?.clear) world.leaveDungeon(me.id); };
+  const leaveDg = () => { if (session instanceof GuestSession) session.leaveDungeon(); else world.leaveDungeon(me.id); }; // v1.241.0 a guest asks the host
+  hud.onLeave = () => { if (session && playing && !raidOver && world?.clear) leaveDg(); };
   inv.onCustomize = () => {
     touch.releaseAll(); touch.show(false); input.reset();
     editHud(() => touch.show(isTouch() && !raidOver && !inv.open));
@@ -1022,7 +1053,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); if (!e.repeat) inv.toggle(); }
     else if (e.code === 'Escape' && inv.open) { closedByEsc = true; inv.toggle(false); }
     else if (e.code === 'KeyH' && !e.repeat) session.inventoryAction({ type: 'quickHeal' });
-    else if (e.code === 'KeyX' && !e.repeat && world?.clear) world.leaveDungeon(me.id);
+    else if (e.code === 'KeyX' && !e.repeat && world?.clear) leaveDg();
     else if (e.code === 'KeyP' && !e.repeat) ach.shareLast();
     else if (!e.repeat) dev?.key(e.code); // developer-only shortcuts
   });
@@ -1060,6 +1091,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (document.visibilityState !== 'hidden') return;
       if (phase === 'play' && session instanceof HostSession) session.update(dt, () => input.buildCmd(), () => input.consumed());
       else if (bgHost) tickBg(dt);
+      if (bgDg) tickBgDg(dt);
       if (parked) tickParked(dt);
     };
   } catch { /* no workers: the raid pauses while the host's tab is hidden */ }
@@ -1307,7 +1339,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const h = bgHost!;
     h.update(dt, () => input.buildCmd(), () => {}); // the host isn't in that raid any more: its input is ignored, taps aren't used up
     h.drainEvents();
-    if (h.guestsInRaid() === 0) { h.dispose(); bgHost = null; room.setBusy(false); if (room.connected) room.leave(); }
+    if (h.guestsInRaid() === 0) { h.dispose(); bgHost = null; if (!bgDg) { room.setBusy(false); if (room.connected) room.leave(); } }
   };
   // v1.221.1 (Dainis): a 3-second 'YOU DIED' screen before you wake up on your sleeping mat, so the death is clear
   const dpEl = document.getElementById('deathPause')!;
@@ -1326,6 +1358,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const t0 = performance.now();
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (bgHost) tickBg(dt); // the host's old raid for friends
+    if (bgDg) tickBgDg(dt); // v1.241.0 the party's dungeon
     if (parked) tickParked(dt); // v1.221.0: the district waits (online: keeps running) while you are in a dungeon
     sound.lobbyMusic(started && !afk && phase === 'lobby' && !document.getElementById('intro')); // v1.166.0: lobby music, fades out when a raid starts
     if (phase === 'lobby' || phase === 'loading') return; // nothing to simulate or draw
@@ -1397,7 +1430,15 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (e.type === 'dungeonCancel') { hud.message(`Transfer cancelled: ${e.reason}`, 2); continue; }
       if (e.type === 'dungeonAlarm') { if (e.player === me.id) hud.message('They know you\'re here! Everyone is coming for you', 3); continue; }
       if (e.type === 'dungeonCleared') { const dgc = world.map.dungeon?.id ?? ''; if (me.status === 'alive') achieve({ k: 'dungeonClear', id: dgc, name: DUNGEONS[dgc]?.name ?? 'Hidden Dungeon' }); hud.message(`${DUNGEONS[world.map.dungeon?.id ?? '']?.short ?? 'Dungeon'} cleared! Grab the loot`, 2.5); continue; }
-      if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon); return; } continue; }
+      if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon, e.party); return; } continue; }
+      if (e.type === 'dungeonWait') { // v1.241.0: the party goes in together
+        const nm = (id: number) => ((session as any).names?.get(id) ?? `Player ${id}`);
+        const dn = DUNGEONS[e.dungeon]?.name ?? 'dungeon';
+        if (e.waiting.includes(session!.localId)) hud.message(`${nm(e.player)} found the ${dn} entrance — go there so you all go in together`, 4);
+        else if (e.waiting.length && e.player === session!.localId) hud.message(`Waiting for ${e.waiting.map(nm).join(', ')} to come to the entrance`, 3);
+        else if (!e.waiting.length) hud.message(`Everyone is here — going into the ${dn}`, 2);
+        continue;
+      }
       if (e.type === 'playerKilled') {
         const nm = (id: number) => id === session!.localId ? 'You' : ((session as any).names?.get(id) ?? `Player ${id}`);
         const lv = (id: number) => (session as any).info?.get(id)?.lv ?? 1;

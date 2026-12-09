@@ -51,7 +51,7 @@ export interface PlayerState {
   /** Extraction in progress (zone id + seconds spent), null when not extracting. */
   extracting: { id: string; t: number } | null;
   /** standing in a hidden dungeon entrance with its clue: seconds so far (v1.162.0) */
-  portal: { id: string; t: number } | null;
+  portal: { id: string; t: number; /** v1.241.0 ids of friends still missing */ w?: string } | null;
   inZone: string | null; // extract zone the player is standing in (for "locked"/"key" feedback)
   extractedAt: string | null;
   endedAt: number; // raid seconds when the player's raid ended
@@ -292,11 +292,21 @@ export class World {
     }
     const d = DUNGEONS[e.dungeon];
     if (!p.portal) { p.portal = { id: d.id, t: 0 }; this.events.push({ type: 'dungeonStart', player: p.id, dungeon: d.id, duration: d.transfer }); return; }
+    // v1.241.0 (Tarkov-like): the WHOLE party goes in together — every living friend must stand in the entrance too
+    const inE = (q: PlayerState) => q.pos.x >= e.min.x && q.pos.x <= e.max.x && q.pos.z >= e.min.z && q.pos.z <= e.max.z && q.pos.y >= e.min.y - 0.5 && q.pos.y <= e.max.y;
+    const party = [...this.players.values()].filter((q) => q.status === 'alive');
+    const waiting = party.filter((q) => !inE(q)).map((q) => q.id);
+    const wk = waiting.join(',');
+    if (wk !== (p.portal.w ?? '')) { p.portal.w = wk; this.events.push({ type: 'dungeonWait', player: p.id, dungeon: d.id, waiting }); }
+    if (waiting.length) { p.portal.t = 0; return; } // the clock starts again once everyone is there
     p.portal.t += dt;
     if (p.portal.t >= d.transfer) {
       this.usedDungeons.add(d.id);
-      p.status = 'dungeon'; p.portal = null; p.extracting = null; p.useT = -1; p.vel = v3(); p.endedAt = this.elapsed;
-      this.events.push({ type: 'dungeonEnter', player: p.id, dungeon: d.id });
+      const ids = party.map((q) => q.id);
+      for (const q of party) {
+        q.status = 'dungeon'; q.portal = null; q.extracting = null; q.useT = -1; q.vel = v3(); q.endedAt = this.elapsed;
+        this.events.push({ type: 'dungeonEnter', player: q.id, dungeon: d.id, party: ids, carrier: p.id });
+      }
     }
   }
   /** Dungeon map: watch for the full clear, then count down to the automatic extraction. */
@@ -367,7 +377,8 @@ export class World {
    *  inside breakable crates/barrels (rarity by area: the boss chamber + storage are best). */
   private spawnLoot() {
     // v1.240.0: arrows + stones are gone — a loose spot now and then has a few HP rounds, else planks
-    const ammo = (): ItemStack => (this.rng.next() < 0.3 ? { def: 'rounds_hp', qty: this.rng.int(2, 6) } : { def: 'planks', qty: this.rng.int(3, 6) });
+    const dg = !!this.map.dungeon; // dungeons: more rounds, bandages instead of planks
+    const ammo = (): ItemStack => (this.rng.next() < (dg ? 0.5 : 0.3) ? { def: 'rounds_hp', qty: this.rng.int(2, 6) } : dg ? { def: 'bandage', qty: this.rng.int(1, 2) } : { def: 'planks', qty: this.rng.int(3, 6) });
     for (const l of this.map.lootPoints) {
       if (this.rng.next() > 0.55) continue; // not every spot is filled
       const st = this.rng.next() < BREAKABLE.axeChance ? rollItem('axe', rollRarity(LOOT_SOURCES[l.tier].rarity, this.rng), this.rng) : ammo();
@@ -437,7 +448,8 @@ export class World {
   }
 
   addPlayer(id: number, slot?: number, kit?: Inventory | null): PlayerState {
-    const free = this.freeSlots();
+    let free = this.freeSlots();
+    if (!free.length && this.map.dungeon) free = this.map.spawns.map((x) => x.slot); // v1.241.0 a party shares the dungeon's one way in
     if (!free.length || this.players.size >= MAX_PLAYERS) throw new Error('Raid is full');
     if (slot === undefined || !free.includes(slot)) slot = this.rng.pick(free);
     const sp = this.map.spawns[slot];

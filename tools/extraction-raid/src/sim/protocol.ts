@@ -58,7 +58,8 @@ export type SimEvent =
   // Dungeons (v1.162.0): only to the player concerned (the entrance is secret).
   | { type: 'dungeonStart'; player: number; dungeon: string; duration: number }
   | { type: 'dungeonCancel'; player: number; dungeon: string; reason: string }
-  | { type: 'dungeonEnter'; player: number; dungeon: string }
+  | { type: 'dungeonEnter'; player: number; dungeon: string; party?: number[]; carrier?: number }
+  | { type: 'dungeonWait'; player: number; dungeon: string; waiting: number[] }
   | { type: 'dungeonCleared'; countdown: number }
   | { type: 'dungeonAlarm'; player: number }
   | { type: 'playerKilled'; victim: number; killer: number; weapon: string }

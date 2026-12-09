@@ -183,6 +183,9 @@ export class OnlineRoom {
   private joinedAt = 0;
   private reopenT = 0;
 
+  /** v1.241.0: extra 'lanes' = another game in the same room (the party's dungeon runs next to the district). */
+  readonly lanes = new Map<string, RoomLane>();
+  lane(name: string) { let l = this.lanes.get(name); if (!l) { l = new RoomLane(this, name); this.lanes.set(name, l); } return l; }
   /** Player level (from story tasks) + logged in to joyjoy.gg — shown on the killer card. */
   level = 1;
   acc = false;
@@ -232,7 +235,7 @@ export class OnlineRoom {
     const ch = client.channel(`ext-g-${this.code}`, { config: { broadcast: { self: false }, presence: { key: this.key } } });
     this.ch = ch;
     ch.on('presence', { event: 'sync' }, () => this.sync());
-    ch.on('presence', { event: 'leave' }, ({ key }: any) => { this.onLeave?.(key); });
+    ch.on('presence', { event: 'leave' }, ({ key }: any) => { this.onLeave?.(key); for (const l of this.lanes.values()) l.onLeave?.(key); });
     ch.on('broadcast', { event: 'm' }, ({ payload }: any) => this.msg(payload));
     return ch;
   }
@@ -307,6 +310,7 @@ export class OnlineRoom {
     if (m.t === 'pi') { this.peers.get(key)?.send(JSON.stringify({ t: 'po', s: m.s }), false); return; }
     if (m.t === 'po') { const rtt = performance.now() - +m.s; if (rtt >= 0 && rtt < 10000) this.stats.rtt = this.stats.rtt ? this.stats.rtt * 0.7 + rtt * 0.3 : rtt; return; }
     m._k = key;
+    if (m.ln) { this.lanes.get(m.ln)?.onRaid?.(m); return; }
     this.onRaid?.(m);
   }
   private ping() {
@@ -333,6 +337,7 @@ export class OnlineRoom {
 
   private msg(m: any) {
     if (!m || typeof m !== 'object') return;
+    if (m.ln) { if (m.to && m.to !== this.key) return; this.lanes.get(m.ln)?.onRaid?.(m); return; } // v1.241.0 a second game in the same room (party dungeon)
     if (m.t === 'go') {
       if (this.host || !m.seats?.[this.key]) return;
       if (this.lastGo && this.lastGo.raid === m.raid) return; // repeats of the same start
@@ -345,6 +350,23 @@ export class OnlineRoom {
     this.stats.rxN++;
     this.onRaid?.(m);
   }
+}
+
+/** What a raid session needs from the room (the room itself, or one of its lanes). */
+export type RoomLike = Pick<OnlineRoom, 'key' | 'name' | 'level' | 'acc' | 'send' | 'sendTo' | 'connectPeer'> & { onRaid: ((m: any) => void) | null; onLeave: ((key: string) => void) | null };
+/** v1.241.0: a second game over the same room + direct links: every message carries `ln`, the room hands it here. */
+export class RoomLane implements RoomLike {
+  onRaid: ((m: any) => void) | null = null;
+  onLeave: ((key: string) => void) | null = null;
+  constructor(private room: OnlineRoom, readonly ln: string) {}
+  get key() { return this.room.key; }
+  get name() { return this.room.name; }
+  get level() { return this.room.level; }
+  get acc() { return this.room.acc; }
+  send(payload: any) { this.room.send({ ...payload, ln: this.ln }); }
+  sendTo(key: string, payload: any, unreliable = false) { return this.room.sendTo(key, { ...payload, ln: this.ln }, unreliable); }
+  connectPeer(key: string) { if (!this.room.direct(key)) this.room.connectPeer(key); }
+  close() { this.onRaid = null; this.onLeave = null; this.room.lanes.delete(this.ln); }
 }
 
 /** Friends start next to the host (same side of the map = same exits), not 30-60 m apart. Same result on every browser. */
@@ -402,7 +424,7 @@ function snapPlayer(p: PlayerState, name: string, info?: PInfo): PSnap {
 /** Events the other browsers need (their own HUD messages, hit markers, raid end). */
 const NET_EVENTS = new Set(['purgeHeld', 'lockOpened', 'toolMade', 'toolRepaired', 'toolWorn', 'purge', 'knock', 'respawned', 'bedSet', 'salvaged', 'buildHit', 'built', 'buildGone', 'doorToggled', 'hit', 'pickup', 'containerOpened', 'breakableHit', 'breakableBroken', 'dropped', 'invFail', 'useStarted', 'useCancelled', 'healed', 'repaired', 'hurt',
   'extractStarted', 'extractCancelled', 'extractBlocked', 'raidEnded', 'playerHit', 'enemyStunned', 'enemyKilled', 'playerKilled',
-  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired', 'gunReload', 'dryFire', 'gunJam', 'bulletHit', 'bossRage', 'bossCall', 'bossFocus', 'enemyReload']); // v1.162.0 (the factory: only the player concerned acts on them)
+  'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'dungeonReturn', 'tangled', 'untangled', 'enemyTangled', 'arrowFired', 'gunReload', 'dryFire', 'gunJam', 'bulletHit', 'dungeonWait', 'bossRage', 'bossCall', 'bossFocus', 'enemyReload', 'dungeonCleared', 'dungeonAlarm']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
 /** v1.203.0: a guest whose connection dropped keeps its body in the raid this long (it can come back). */
@@ -437,7 +459,7 @@ export class HostSession implements Session {
   private invN = new Map<number, number>(); private invT = 0;
   private relink = new Map<number, number>();
 
-  constructor(private room: OnlineRoom, map: MapData, kit: Inventory | null, readonly go: GoMsg) {
+  constructor(private room: RoomLike, map: MapData, kit: Inventory | null, readonly go: GoMsg) {
     this.world = new World(map, go.seed, go.dur);
     groupSpawn(this.world, this.world.addPlayer(this.localId, go.seats[room.key].slot, kit), go);
     this.names.set(this.localId, room.name); this.info.set(this.localId, { lv: room.level, acc: room.acc });
@@ -486,8 +508,10 @@ export class HostSession implements Session {
       }
       try {
         const at = m.kit?.at; if (m.kit) delete m.kit.at;
+        const hp0 = m.kit?.hp; if (m.kit) delete m.kit.hp; // v1.241.0 party dungeon: same health as at the entrance
         const np = this.world.addPlayer(id, seat.slot, m.kit ?? null);
         groupSpawn(this.world, np, this.go);
+        if (Number.isFinite(+hp0) && +hp0 > 0) np.hp = Math.max(1, Math.min(100, +hp0));
         // v1.223.0: a friend coming back into a saved co-op world stands where it saved
         if (at && Number.isFinite(+at.x) && Number.isFinite(+at.z) && Math.abs(+at.x) < 400 && Math.abs(+at.z) < 400) {
           np.pos = { x: +at.x, y: Math.max(0, Math.min(30, +at.y || 0)) + 0.05, z: +at.z }; np.prevPos = { ...np.pos };
@@ -506,6 +530,7 @@ export class HostSession implements Session {
       const n = (this.invN.get(id) ?? 0) + 1; this.invN.set(id, n);
       if (n <= 15) this.world.inventoryAction(id, m.a as InvAction); // max 15 bag actions a second
     } else if (m.t === 'leave') this.world.forfeit(id);
+    else if (m.t === 'dgl') this.world.leaveDungeon(id); // v1.241.0 a friend leaves the cleared party dungeon
     else if (m.t === 'camp') this.world.leaveToCamp(id, true); // v1.221.0 (the guest checked for a fight itself)
     else if (m.t === 'dgback' && m.inv && typeof m.inv === 'object' && Array.isArray(m.inv.backpack) && m.inv.equip) {
       // v1.221.0: back out of a cleared dungeon (the guest's dungeon ran on its own device)
@@ -666,7 +691,7 @@ export class GuestSession implements Session {
   ended = false;
 
   /** `deferJoin` (v1.161.0): don't join until ready() — the host only starts once everyone has finished loading. */
-  constructor(private room: OnlineRoom, map: MapData, private kit: Inventory | null, readonly go: GoMsg, private deferJoin = false) {
+  constructor(private room: RoomLike, map: MapData, private kit: Inventory | null, readonly go: GoMsg, private deferJoin = false) {
     const seat = go.seats[room.key];
     this.localId = seat.id;
     this.world = new World(map, go.seed, go.dur);
@@ -694,6 +719,8 @@ export class GuestSession implements Session {
   /** Milliseconds since the last word from the host (connection trouble when this grows). */
   silentMs() { return this.joined && !this.hostGone ? performance.now() - this.lastSnap : 0; }
 
+  /** v1.241.0: leave the cleared party dungeon (the host decides) */
+  leaveDungeon() { this.toHost({ t: 'dgl', id: this.localId }); }
   private toHost(m: any, unreliable = false) { this.room.sendTo(this.go.host, { ...m, k: this.room.key }, unreliable); }
   private sendJoin() { this.toHost({ t: 'join', id: this.localId, n: this.room.name, lv: this.room.level, ac: this.room.acc ? 1 : 0, kit: this.kit }); }
 
@@ -839,7 +866,7 @@ export class GuestSession implements Session {
     }
     if (Array.isArray(m.lk)) for (const pl of m.lk) w.openPlace(pl, null);
     if (Array.isArray(m.bd)) w.build.applyWire(m.bd);
-    if (m.ev) for (const e of m.ev as SimEvent[]) this.events.push(e);
+    if (m.ev) for (const e of m.ev as SimEvent[]) { this.events.push(e); if (e.type === 'dungeonCleared' && !w.clear) w.clear = { t: e.countdown }; } // v1.241.0 party dungeon: the clear lets you leave
   }
 
   drainEvents() {
