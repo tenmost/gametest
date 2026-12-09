@@ -83,14 +83,25 @@ export class BuildSystem {
     this.setBoxes(p);
   }
   private setBoxes(p: Piece) {
-    for (const b of this.boxesOf.get(p.id) ?? []) { this.w.grid.remove(b); this.owner.delete(b); }
+    const old = this.boxesOf.get(p.id) ?? [];
+    for (const b of old) { this.w.grid.remove(b); this.owner.delete(b); }
     const bs = pieceBoxes(p);
     for (const b of bs) { this.w.grid.add(b); this.owner.set(b, p.id); }
     this.boxesOf.set(p.id, bs);
+    this.navAt([...old, ...bs]);
   }
   private drop(p: Piece) {
-    for (const b of this.boxesOf.get(p.id) ?? []) { this.w.grid.remove(b); this.owner.delete(b); }
+    const old = this.boxesOf.get(p.id) ?? [];
+    for (const b of old) { this.w.grid.remove(b); this.owner.delete(b); }
     this.boxesOf.delete(p.id); this.pieces.delete(p.id); this.slots.delete(slotKey(p));
+    this.navAt(old);
+  }
+  /** v1.214.0: tell the enemies' walk grid this area changed. */
+  private navAt(bs: Box[]) {
+    if (!bs.length || !this.w.ai) return;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const b of bs) { x0 = Math.min(x0, b.min.x); z0 = Math.min(z0, b.min.z); x1 = Math.max(x1, b.max.x); z1 = Math.max(z1, b.max.z); }
+    this.w.ai.buildChanged(x0, z0, x1, z1);
   }
   /** Online guest: replace everything with the host's list. */
   applyWire(list: PieceWire[]) {

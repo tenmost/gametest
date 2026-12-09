@@ -1137,6 +1137,7 @@ export const LV: Dict = {
   'Tap an item in your backpack to put it in · tap one here to take it out': 'Pieskaries lietai somā, lai ieliktu · pieskaries lietai te, lai izņemtu',
   'Take down {}': 'Nojaukt: {}', '{} planks + {} metal sheets': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')}`,
   '{} planks + {} metal sheets back': (a, b) => `${a} ${pl(a, 'dēlis', 'dēļi')} + ${b} ${pl(b, 'metāla loksne', 'metāla loksnes')} atpakaļ`,
+  '⚠️ Enemies are smashing your base!': '⚠️ Ienaidnieki grauj tavu bāzi!',
   // v1.213.0: workbench window
   'Use the workbench (repair, make)': 'Izmantot darbgaldu (labot, taisīt)', 'Repair': 'Labot', 'Make': 'Taisīt', 'Nothing you carry is worn.': 'Nekas no tā, kas tev ir, nav nolietots.',
   'Nothing to repair': 'Nav ko labot', 'Not enough materials': 'Nepietiek materiālu',

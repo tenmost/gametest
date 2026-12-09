@@ -177,6 +177,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // ---- Raid-scoped objects (replaced on every new raid) ----
   let session: (Session & { names?: Map<number, string> }) | null = null, world!: World, me!: PlayerState, renderer: Renderer | null = null;
   let killer: { name: string; lv: number; acc: boolean; me: boolean } | null = null;
+  let baseWarn = 0;
   let raidOver = false, pendingResult: Receipt | null = null, raidId = '';
 
   const count = (def: string) => world.count(me, def);
@@ -914,6 +915,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         const sp = world.map.spawns[e.slot], exits = world.allowedExtracts(me).map((x) => x.id).join(' / ');
         hud.message(`Spawned ${sp.name} (${sp.side}) · your exits: ${exits}`, 4);
       }
+      else if (e.type === 'buildHit' && !e.fix && world.ai.byId(e.by) && performance.now() - baseWarn > 8000) { baseWarn = performance.now(); hud.message('⚠️ Enemies are smashing your base!', 2.5); }
       else if (e.type === 'buildHit' && e.by === session!.localId) hud.message(e.fix ? `Repaired: ${Math.ceil(e.hp)}/${e.max}` : e.hp > 0 ? `Hit it: ${Math.ceil(e.hp)}/${e.max}` : 'Smashed!', 0.8);
       else if (e.type === 'respawned' && e.player === session!.localId) { if (!world.deathSpots.has(e.player)) world.deathSpots.set(e.player, { x: e.x, z: e.z, exp: world.elapsed + 600 }); hud.message(`You died (${e.cause}) — you woke up on your sleeping mat. Your things are lying where you fell for 10 minutes.`, 5); input.weapon = 2; }
       else if (e.type === 'salvaged' && e.player === session!.localId) hud.message(`+${e.qty} ${e.item === 'metal_sheet' ? 'metal sheets' : 'planks'} (${SALVAGE[e.kind]?.name ?? ''})`, 1.4);

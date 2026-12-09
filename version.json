@@ -1,6 +1,18 @@
 {
-  "current": "1.213.0",
+  "current": "1.214.0",
   "releases": [
+    {
+      "v": "1.214.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: enemies break into your base",
+      "new": [
+        "🧟 Enemies now see what you build: they walk round your walls, step up onto foundations and come in through open doors.",
+        "🪓 If you're shut in, an enemy hunting you picks the weakest way in — doors and window walls first — and smashes through it. One scavenger needs about 45 seconds for a wooden wall; metal and brick hold much longer.",
+        "⚠️ A warning pops up when enemies are smashing your base."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.213.0",
       "game": "extraction-raid",

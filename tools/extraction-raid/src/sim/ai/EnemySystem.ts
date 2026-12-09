@@ -1,5 +1,6 @@
 // Enemy AI framework: perception (sight + hearing), state machine, navigation, attacks, territory, loot.
 // Pure simulation (no rendering). Runs inside World.step at a fixed rate with distance-based LOD.
+import { pieceBoxes, pieceCentre } from '../building';
 import { type ArmorSlots, applyArmor, type HitZone } from '../armor';
 import { ITEMS, type ItemStack, newStack } from '../items';
 import { rollFromSource, rollItem, rollRarity } from '../itemGen';
@@ -18,6 +19,9 @@ import { FREEZER } from '../freezer';
 
 export type AIState = 'guard' | 'patrol' | 'investigate' | 'chase' | 'search' | 'return' | 'retreat' | 'dead';
 export interface EnemyAttack { def: AttackDef; phase: 'windup' | 'active' | 'recovery'; t: number; aim: V3; dir: V3; hitDone: boolean; shotsLeft: number; shotT: number }
+/** v1.214.0: how hard enemies hit player-built pieces: melee damage × mult (at least min); bosses ×boss. */
+export const SIEGE = { mult: 2.5, min: 25, boss: 2 };
+
 export interface Enemy {
   id: number; kind: EnemyKind; type: EnemyType; name: string;
   pos: V3; prevPos: V3; vel: V3; yaw: number;
@@ -28,6 +32,8 @@ export interface Enemy {
   target: number | null; awareness: number; lastKnown: V3 | null; lastSeen: number; seesTarget: boolean;
   investigate: V3 | null; lookT: number;
   path: V3[]; pathI: number; pathGoal: V3 | null; stuckT: number; lastPos: V3; stuckN?: number;
+  /** v1.214.0: the player-built piece it is smashing its way through */
+  siege?: number | null;
   attack: EnemyAttack | null; cds: Record<string, number>;
   stunT: number; lastHurt: number; cover: V3 | null;
   thinkAcc: number; lod: 'near' | 'mid' | 'far';
@@ -606,6 +612,47 @@ export class EnemySystem {
     }
   }
 
+  // ------------------------------------------------------------------ player-built bases (v1.214.0)
+  private navOwn = false;
+  /** Something was built / smashed / a door moved: the walk grid follows (a private copy from the first change). */
+  buildChanged(x0: number, z0: number, x1: number, z1: number) {
+    if (!this.navOwn) { this.nav = this.nav.clone(); this.navOwn = true; }
+    this.nav.refresh(x0, z0, x1, z1, this.w.grid);
+    for (const e of this.enemies) if (e.state !== 'dead') { e.pathGoal = null; e.path = []; }
+  }
+  /** Can't walk to the target (walled in): pick the built piece to smash — the one nearest to the enemy among those
+   *  round the target (walls, doors, windows, ramps; not floors / foundations). */
+  private pickSiege(e: Enemy, target: PlayerState): number | null {
+    let best: number | null = null, bd = Infinity;
+    for (const pc of this.w.build.pieces.values()) {
+      if (pc.k === 'found' || pc.k === 'floor' || pc.l > 0 && pc.k !== 'ramp') continue;
+      const c = pieceCentre(pc);
+      if (Math.hypot(c.x - target.pos.x, c.z - target.pos.z) > 14) continue;
+      const d = Math.hypot(c.x - e.pos.x, c.z - e.pos.z) + (pc.k === 'door' || pc.k === 'window' ? -2 : 0); // doors + windows first (weaker)
+      if (d < bd) { bd = d; best = pc.id; }
+    }
+    return best;
+  }
+  /** A walkable spot next to `c` that this enemy can actually reach (not the other side of the wall). */
+  private approach(e: Enemy, c: V3): V3 | null {
+    let best: V3 | null = null, bd = Infinity;
+    for (let dz = -3; dz <= 3; dz += 0.5) for (let dx = -3; dx <= 3; dx += 0.5) {
+      const q = v3(c.x + dx, 0, c.z + dz), d = Math.hypot(dx, dz);
+      if (d >= bd || !this.nav.walkableAt(q.x, q.z) || !this.nav.connected(e.pos, q)) continue;
+      bd = d; best = q;
+    }
+    return best;
+  }
+  /** Horizontal distance from the enemy to a piece's nearest box. */
+  private pieceDist(e: Enemy, id: number) {
+    let best = Infinity;
+    for (const b of pieceBoxes(this.w.build.pieces.get(id)!)) {
+      const dx = Math.max(b.min.x - e.pos.x, 0, e.pos.x - b.max.x), dz = Math.max(b.min.z - e.pos.z, 0, e.pos.z - b.max.z);
+      best = Math.min(best, Math.hypot(dx, dz));
+    }
+    return best;
+  }
+
   private chooseAttack(e: Enemy, t: PlayerState) {
     const dist = d2(e.pos, t.pos);
     const now = this.w.elapsed;
@@ -678,6 +725,26 @@ export class EnemySystem {
         } else goal = e.seesTarget ? target.pos : e.lastKnown;
         run = true;
         if (goal && !this.leashOk(e, goal)) goal = this.clampToTerritory(e, goal);
+        // v1.214.0: walled in behind something a player built → smash through it
+        if (this.w.build.pieces.size) {
+          if (e.siege != null && !this.w.build.pieces.has(e.siege)) e.siege = null;
+          const tc = this.nav.nearestWalkable(target.pos.x, target.pos.z, 2);
+          const shut = !tc || !this.nav.connected(e.pos, tc) || (e.stuckN ?? 0) >= 2 && this.w.build.pieces.size > 0;
+          if (shut && e.siege == null) e.siege = this.pickSiege(e, target);
+          if (!shut && e.siege != null && (e.stuckN ?? 0) === 0) e.siege = null;
+          if (e.siege != null) {
+            const pc = this.w.build.pieces.get(e.siege)!, c = pieceCentre(pc), melee = e.attacks.find((a) => a.kind === 'melee');
+            if (this.pieceDist(e, e.siege) < (melee ? melee.range + 0.3 : 1.6)) {
+              e.vel = v3(); e.yaw = this.turn(e.yaw, angleTo(e.pos, c), dt * 8);
+              if (melee && !e.attack && (e.cds[melee.id] ?? -99) <= this.w.elapsed) {
+                e.attack = { def: melee, phase: 'windup', t: 0, aim: copy(c), dir: v3(), hitDone: false, shotsLeft: 1, shotT: 0 };
+                this.w.pushEvent({ type: 'enemyWindup', enemy: e.id, attack: melee.id, windup: melee.windup });
+              }
+              return;
+            }
+            goal = this.approach(e, c) ?? goal; face = c;
+          }
+        }
         break;
       }
     }
@@ -802,7 +869,14 @@ export class EnemySystem {
     // a big body that keeps getting stuck squeezes through at the nav grid's own size (gaps the nav says are open)
     const r = Math.min(0.38 * e.type.scale, (e.stuckN ?? 0) >= 2 ? 0.42 : 9), h = this.height(e);
     const near = this.w.grid.near(e.pos.x - 2, e.pos.z - 2, e.pos.x + 2, e.pos.z + 2);
+    const p0 = copy(e.pos);
     const res = moveBody(e.pos, r, h, v3(dx, -0.05, dz), near);
+    // v1.214.0: step up onto low things (player-built foundations, 0.4 m) like the player does
+    if ((res.hitX || res.hitZ) && this.w.build.pieces.size) {
+      const t = copy(p0);
+      moveBody(t, r, h, v3(0, 0.46, 0), near); moveBody(t, r, h, v3(dx, 0, dz), near); moveBody(t, r, h, v3(0, -0.5, 0), near);
+      if (t.y - p0.y <= 0.47 && Math.hypot(t.x - p0.x, t.z - p0.z) > Math.hypot(e.pos.x - p0.x, e.pos.z - p0.z) + 1e-3) { e.pos.x = t.x; e.pos.y = t.y; e.pos.z = t.z; return false; }
+    }
     // Keep enemies out of extraction zones even if pushed.
     if (!this.nav.walkableAt(e.pos.x, e.pos.z) && this.nav.walkableAt(e.prevPos.x, e.prevPos.z)) { e.pos.x = e.prevPos.x; e.pos.z = e.prevPos.z; return true; }
     // Bodies are solid: players can't be walked through (full push), other enemies share the push.
@@ -873,6 +947,11 @@ export class EnemySystem {
           const dmg = Math.round(def.damage * (zone === 'head' ? 1.4 : 1) * (crit ? def.critMult ?? 1.5 : 1));
           this.hitPlayer(e, p, dmg, zone, 'melee', def.pen ?? 0, crit);
         }
+      }
+      if (e.siege != null && this.w.build.pieces.has(e.siege) && this.pieceDist(e, e.siege) <= def.range + 0.6) {
+        const pc = this.w.build.pieces.get(e.siege)!;
+        this.w.build.damage(pc.id, Math.round(Math.max(SIEGE.min, def.damage * SIEGE.mult) * (e.type.boss ? SIEGE.boss : 1)), e.id);
+        this.w.noise(e.pos, 16, e.id);
       }
       if (def.fromWeapon) this.wearWeapon(e);
       a.phase = 'recovery'; a.t = 0;
