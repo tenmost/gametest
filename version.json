@@ -1,6 +1,14 @@
 {
-  "current": "1.239.1",
+  "current": "1.239.2",
   "releases": [
+    {
+      "v": "1.239.2",
+      "game": "site",
+      "date": "2026-12-09",
+      "title": "New browser tab name",
+      "new": ["The start page tab now reads \"Enjoy Free Good Games – Play Now at JoyJoy.gg\"."],
+      "fixed": []
+    },
     {
       "v": "1.239.1",
       "game": "cherry-chase",
