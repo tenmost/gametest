@@ -1,6 +1,23 @@
 {
-  "current": "1.202.0",
+  "current": "1.203.0",
   "releases": [
+    {
+      "v": "1.203.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar: co-op with friends — smoother online play",
+      "new": [
+        "👥 Online is now co-op with your friends only: up to 4 players in a party. Share your party code or invite link, or invite your joyjoy.gg friends — no random players.",
+        "🤝 Friendly fire is off: you can't hurt your teammates.",
+        "👁 If you die, you watch your friends until they get out (switch between them with the arrows).",
+        "🔌 Lost connection or reloaded the page? You get back into your friends' raid within 45 seconds, with everything you carried.",
+        "⚡ Friends now connect directly to each other, so online play is smoother and lags less."
+      ],
+      "fixed": [
+        "When the host died, gets out or watches, the raid keeps running for the friends.",
+        "Short connection drops no longer end the raid at once: friends wait up to 30 seconds for the host."
+      ]
+    },
     {
       "v": "1.202.0",
       "game": "moon-ladder-race",

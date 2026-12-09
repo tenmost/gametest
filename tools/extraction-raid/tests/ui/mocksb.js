@@ -10,13 +10,13 @@ export function createClient() {
       bc.onmessage = (e) => {
         const d = e.data; if (!alive) return;
         if (d.k === 'b') fire('broadcast', d.event, { payload: d.payload });
-        else if (d.k === 'p') { const had = others.has(d.key); others.set(d.key, { m: d.m, at: Date.now() }); if (!had && mine) bc.postMessage({ k: 'p', key, m: mine }); fire('presence', 'sync', {}); }
+        else if (d.k === 'p') { const had = others.has(d.key); others.set(d.key, { m: d.m, at: Date.now() }); if ((!had || d.hi) && mine) bc.postMessage({ k: 'p', key, m: mine }); fire('presence', 'sync', {}); }
         else if (d.k === 'u') { if (others.delete(d.key)) { fire('presence', 'leave', { key: d.key }); fire('presence', 'sync', {}); } }
       };
       const ch = {
         on(type, f, cb) { handlers.push({ type, ev: f.event, cb }); return ch; },
         subscribe(cb) { setTimeout(() => cb('SUBSCRIBED'), 50); return ch; },
-        async track(m) { mine = m; bc.postMessage({ k: 'p', key, m }); fire('presence', 'sync', {}); return 'ok'; },
+        async track(m) { const hi = !mine; mine = m; bc.postMessage({ k: 'p', key, m, hi }); fire('presence', 'sync', {}); return 'ok'; }, // hi = just joined: like the real server, everyone's presence comes back
         async untrack() { mine = null; bc.postMessage({ k: 'u', key }); },
         presenceState: state,
         send(msg) { bc.postMessage({ k: 'b', event: msg.event, payload: JSON.parse(JSON.stringify(msg.payload)) }); window.__sent = (window.__sent || 0) + 1; window.__bytes = (window.__bytes || 0) + JSON.stringify(msg.payload).length; return Promise.resolve('ok'); },

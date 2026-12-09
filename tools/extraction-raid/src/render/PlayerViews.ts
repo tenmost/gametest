@@ -13,6 +13,8 @@ interface View { ch: CharacterView; tag: any; gear: string; x: number; y: number
 export class PlayerViews {
   private views = new Map<number, View>();
 
+  /** Spectator (v1.203.0): the player whose eyes the camera uses — their body isn't drawn. */
+  hideId: number | null = null;
   constructor(private scene: any, private world: World, private localId: number, private nameOf: (id: number) => string, private keyLight?: any) {}
 
   private gearKey(id: number) {
@@ -46,6 +48,7 @@ export class PlayerViews {
   sync(dt: number, seen: (p: { x: number; y: number; z: number }) => boolean) {
     for (const p of this.world.players.values()) {
       if (p.id === this.localId) continue;
+      if (p.id === this.hideId) { this.views.get(p.id)?.ch.setEnabled(false); continue; } // spectating through their eyes
       let v = this.views.get(p.id);
       if (!v) { v = this.build(p.id); this.views.set(p.id, v); }
       else if (v.gear !== this.gearKey(p.id)) { v = this.build(p.id, v); this.views.set(p.id, v); }

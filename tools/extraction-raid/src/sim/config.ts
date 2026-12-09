@@ -1,7 +1,9 @@
 // Shared gameplay constants. Pure data: safe to import on a future authoritative server.
 export const SIM_HZ = 60;
 export const SIM_DT = 1 / SIM_HZ;
-export const MAX_PLAYERS = 6;
+export const MAX_PLAYERS = 4;
+/** v1.203.0 (private co-op): players can't hurt each other. Tests can turn it back on per World (world.friendlyFire). */
+export const FRIENDLY_FIRE = false;
 
 export const MAP = { width: 80, depth: 60, height: 6, wallT: 0.5 };
 

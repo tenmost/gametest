@@ -1,8 +1,6 @@
-// The two big buttons at the bottom of the lobby menu (FIND MATCH ONLINE / ENTER RAID), the search state on
-// the online button, and the big MATCH FOUND countdown over the lobby (clicks go through it, so the stash
-// still works while waiting).
-import { MAX_ONLINE } from '../net/Online';
-import { type Matchmaker } from '../net/Matchmaker';
+// The big buttons at the bottom of the lobby menu. v1.203.0 (private co-op): no public matchmaking any more —
+// Solo = START RAID on your own; Online = play with your PARTY (friends you invited, max PARTY_MAX). The leader
+// starts the raid for everyone; members see what the leader is doing.
 import { PARTY_MAX, type Party } from '../net/Party';
 
 const css = `
@@ -40,66 +38,45 @@ const css = `
   @keyframes mmBeat { to { transform: scale(1.12); } }
   @media (max-width: 700px), (max-height: 520px) { #mmCount { gap: 8px; padding: 1px 10px; } #mmCount .n { font-size: 28px; } #mmCount .t { font-size: 12px; } #mmCount .p { display: none; } }`;
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-
 export class MatchUI {
-  private el: HTMLDivElement;
   party: Party | null = null;
-  /** v1.201.0: text while the leader's party-only raid is getting ready ('' = not starting). */
+  /** Text while the leader's party raid is getting ready ('' = not starting). */
   partyWait = '';
-  constructor(private mm: Matchmaker) {
+  /** Last problem to show under the buttons. */
+  error = '';
+  constructor() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    this.el = document.createElement('div'); this.el.id = 'mmCount'; document.body.appendChild(this.el);
   }
 
   /** v1.170.2: ONE start button. A Solo / Online switch above it picks what START RAID does (saved per device). */
   static mode(): 'solo' | 'online' { try { return localStorage.getItem('ext_mode') === 'online' ? 'online' : 'solo'; } catch { return 'solo'; } }
-  /** v1.200.0: 👥 Party button (always there; a red dot = an invite waits). */
+  /** 👥 Party button (always there; a red dot = an invite waits). */
   private partyBtn(): string {
     const p = this.party;
     if (!p) return '';
     const n = Math.max(1, p.members.length);
-    return `<button class="lb-pty" data-act="party" title="Party">👥 <span class="t">${p.inParty ? 'Party' : 'Invite to party'}</span> <b>${n}/${PARTY_MAX}</b>${p.invites.length ? '<span class="dot"></span>' : ''}</button>`;
+    return `<button class="lb-pty" data-act="party" title="Party">👥 <span class="t">${p.inParty ? 'Party' : 'Invite friends'}</span> <b>${n}/${PARTY_MAX}</b>${p.invites.length ? '<span class="dot"></span>' : ''}</button>`;
   }
+  private err() { return this.error ? `<div class="err">${this.error}</div>` : ''; }
   buttons(): string {
-    const m = this.mm, p = this.party;
+    const p = this.party;
     if (p?.inParty && !p.isLeader) {
-      // Party member: the leader starts; this shows what the leader's search is doing.
       const r = p.mirror, ln = p.leaderName();
       const leave = `<span class="x" data-act="party-leave">Leave party</span>`;
-      if (!r || r.st === 'idle') return this.partyBtn() + `<button class="lb-go wait" data-act="party">👥 Leader: <span data-noi18n>${ln}</span><small>the leader starts the raid</small>${leave}</button>`;
-      if (r.st === 'search') return this.partyBtn() + `<button class="lb-go wait" data-act="party">🔎 Searching ${fmt((Date.now() - r.since) / 1000)}<small>your party leader is looking for a raid</small>${leave}</button>`;
-      return this.partyBtn() + `<button class="lb-go found" data-act="party">⚔ Match found · ${Math.ceil(r.left)}<small>${r.n} / ${MAX_ONLINE} players</small>${leave}</button>`;
+      if (r?.st === 'host') return this.partyBtn() + `<button class="lb-go found" data-act="party">⚔ Joining the raid…<small><span data-noi18n>${ln}</span> is starting it</small>${leave}</button>`;
+      return this.partyBtn() + `<button class="lb-go wait" data-act="party">👥 Leader: <span data-noi18n>${ln}</span><small>the leader starts the raid</small>${leave}</button>`;
     }
-    if (m.state === 'idle' && p?.inParty) {
-      // v1.201.0 (Dainis): the leader can start a raid with ONLY the party (no other players), or search for more.
+    if (p?.inParty) {
       if (this.partyWait) return this.partyBtn() + `<button class="lb-go wait" data-act="party">⏳ ${this.partyWait}<small>party raid</small></button>`;
-      return this.partyBtn() + `<button class="lb-go start" data-act="party-raid">▶ Party raid<small>only your party (${p.members.length})</small></button>`
-        + `<button class="lb-go on" data-act="online">🔎 Party + others<small>find more players</small></button>${m.error ? `<div class="err">${m.error}</div>` : ''}`;
+      const n = p.members.length - 1;
+      return this.partyBtn() + `<button class="lb-go start" data-act="party-raid">▶ Start raid<small>with your party (${n} friend${n > 1 ? 's' : ''})</small></button>` + this.err();
     }
-    if (m.state === 'idle') {
-      const md = MatchUI.mode(), on = md === 'online';
-      return `<div class="lb-row"><div class="lb-sw"><button class="${on ? '' : 'on'}" data-act="mode" data-mode="solo">Solo</button><button class="${on ? 'on' : ''}" data-act="mode" data-mode="online">Online</button></div>${this.partyBtn()}</div>`
-        + `<button class="lb-go start" data-act="${on ? 'online' : 'enter'}">▶ Start raid<small>${on ? 'find other players' : 'on your own'}</small></button>${m.error ? `<div class="err">${m.error}</div>` : ''}`;
-    }
-    if (m.state === 'search') {
-      const t = (Date.now() - m.since) / 1000, n = Math.max(0, m.online - 1);
-      return this.partyBtn() + `<button class="lb-go wait" data-act="cancel-online">🔎 Searching ${fmt(t)}<small>${n ? `${n} other player${n > 1 ? 's' : ''} online` : 'waiting for players…'}</small><span class="x">✕ Cancel</span></button>`
-        + (m.low ? `<div class="lowp">⚠ Few players online right now — a raid can start with just 2.</div>` : '');
-    }
-    return `<button class="lb-go found" data-act="cancel-online">⚔ Match found · ${Math.ceil(m.left)}<small>${m.members.length} / ${MAX_ONLINE} players</small><span class="x">✕ Leave</span></button>`
-        + (m.low && m.members.length < MAX_ONLINE ? `<div class="lowp">⚠ Few players online — waiting a little for more.</div>` : '');
+    const md = MatchUI.mode(), on = md === 'online';
+    return `<div class="lb-row"><div class="lb-sw"><button class="${on ? '' : 'on'}" data-act="mode" data-mode="solo">Solo</button><button class="${on ? 'on' : ''}" data-act="mode" data-mode="online">Online</button></div>${this.partyBtn()}</div>`
+      + (on ? `<button class="lb-go start" data-act="party">👥 Invite friends<small>online = co-op with up to ${PARTY_MAX - 1} friends</small></button>`
+        : `<button class="lb-go start" data-act="enter">▶ Start raid<small>on your own</small></button>`) + this.err();
   }
 
-  /** Big countdown in the middle (only while a match is found and counting). */
-  paint(visible: boolean) {
-    const p = this.party, mir = p?.inParty && !p.isLeader ? p.mirror : null;
-    const m = mir ? { state: mir.st, left: mir.left, members: { length: mir.n }, low: mir.low } : this.mm;
-    const on = visible && (m.state === 'host' || m.state === 'match');
-    this.el.classList.toggle('show', on);
-    if (!on) return;
-    const n = Math.ceil(m.left);
-    this.el.innerHTML = `<div class="t">MATCH FOUND!</div><div class="n${n <= 3 ? ' hot' : ''}">${n > 0 ? n : 'GO'}</div>`
-      + `<div class="p">${m.members.length} / ${MAX_ONLINE} players${m.members.length < MAX_ONLINE ? ' · more can join' : ''}<br>${m.low && m.members.length < MAX_ONLINE ? 'few players online right now' : 'get your gear ready'}</div>`;
-  }
+  /** (The old MATCH FOUND countdown is gone with public matchmaking.) */
+  paint(_visible: boolean) { /* nothing */ }
 }

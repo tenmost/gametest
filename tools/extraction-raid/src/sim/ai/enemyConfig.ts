@@ -175,7 +175,7 @@ export const ENEMY_SPAWN = {
 export const TERRITORY = { bossRadius: 29, minibossRadius: 15, guardRadius: 32 };
 
 /** AI update rates by distance to the nearest player (performance). */
-export const AI_LOD = { near: 30, mid: 70, nearHz: 10, midHz: 4, farHz: 1, maxPathsPerTick: 2 };
+export const AI_LOD = { near: 30, mid: 70, nearHz: 10, midHz: 4, farHz: 1, maxPathsPerTick: 1 };
 
 /** Noise radii in metres (enemies hear within radius × their hearing multiplier, less through walls). */
 export const NOISE = { sprint: 16, walk: 7, bowShot: 20, meleeSwing: 6, meleeHit: 14, arrowImpact: 11, container: 9, enemyDeath: 12 };

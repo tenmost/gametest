@@ -303,6 +303,9 @@ ok(tr2.check(newProfile().loadout).length === 0, 'tracker: each step is announce
   const w = new World(map, 7);
   w.addPlayer(1); w.addPlayer(2);
   (w as any).damage(2, 1, 9999, 'body', 'axe');
+  ok(w.players.get(1)!.hp > 0 && !w.events.some((e: any) => e.type === 'playerKilled'), 'co-op: friendly fire is off by default');
+  w.friendlyFire = true;
+  (w as any).damage(2, 1, 9999, 'body', 'axe');
   const ev = w.events.find((e: any) => e.type === 'playerKilled') as any;
   ok(!!ev && ev.victim === 1 && ev.killer === 2, 'player kills player → playerKilled event with killer id');
   ok(w.players.get(1)!.killedBy === 2 && w.players.get(1)!.status === 'dead', 'victim remembers who killed it');

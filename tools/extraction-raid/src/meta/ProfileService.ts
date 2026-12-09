@@ -61,12 +61,24 @@ export class LocalProfileService implements ProfileService {
     p = { ...newProfile(), ...p, stats: { ...newProfile().stats, ...p.stats }, settings: { ...newProfile().settings, ...p.settings } };
     // A raid that was still open when the game closed counts as abandoned (gear lost). Prevents
     // "close the tab before dying" duplication.
-    if (p.activeRaid) {
+    // v1.203.0: EXCEPT a party guest whose tab reloaded mid-raid (within the grace time): it may get back in.
+    const hint = resumeHint();
+    if (p.activeRaid && hint && hint.raidId === p.activeRaid.id) this.resume = hint;
+    else if (p.activeRaid) {
       const r = settleRaid(p, { raidId: p.activeRaid.id, outcome: 'abandoned', inventory: p.loadout, time: 0, extract: null });
       if (r.ok) { p = r.profile; this.abandoned = r.receipt; }
     }
     this.persist(p, true);
     return p;
+  }
+  /** A party raid this tab may rejoin (v1.203.0). */
+  resume: ResumeHint | null = null;
+  /** Getting back in failed: the open raid counts as abandoned after all (gear lost, like closing the game). */
+  abandonOpen() {
+    this.resume = null; clearResume();
+    if (!this.p.activeRaid) return;
+    const r = settleRaid(this.p, { raidId: this.p.activeRaid.id, outcome: 'abandoned', inventory: this.p.loadout, time: 0, extract: null });
+    if (r.ok) { this.persist(r.profile, true); this.abandoned = r.receipt; }
   }
   /** Set when the last session ended mid-raid (shown once in the lobby). */
   abandoned: import('./economy').Receipt | null = null;
@@ -123,6 +135,21 @@ export class LocalProfileService implements ProfileService {
     for (const d of defs) addInstanceToStash(p.stash, isBox(d) || !ITEMS[d]?.equip ? newStack(d, 1) : rollItem(d, 'common'));
     this.persist(p);
   }
+}
+
+/** v1.203.0 RECONNECT: while a GUEST is in a party raid, this tab remembers how to get back in (sessionStorage =
+ *  this tab only). A reload within RESUME_MS rejoins the same raid; otherwise the raid counts as abandoned. */
+export interface ResumeHint { raidId: string; code: string; go: any; at: number }
+export const RESUME_MS = 45000;
+export function saveResume(h: Omit<ResumeHint, 'at'>) { try { sessionStorage.setItem('ext_resume', JSON.stringify({ ...h, at: Date.now() })); } catch { /* ignore */ } }
+export function clearResume() { try { sessionStorage.removeItem('ext_resume'); } catch { /* ignore */ } }
+export function resumeHint(): ResumeHint | null {
+  try {
+    const h = JSON.parse(sessionStorage.getItem('ext_resume') || 'null');
+    if (h && typeof h.raidId === 'string' && typeof h.code === 'string' && h.go && Date.now() - +h.at < RESUME_MS) return h;
+  } catch { /* ignore */ }
+  clearResume();
+  return null;
 }
 
 /**

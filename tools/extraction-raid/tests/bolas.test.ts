@@ -13,7 +13,7 @@ const map = buildRaidMap();
 let seq = 1;
 
 function setup(enemies = false) {
-  const w = new World(map, 11);
+  const w = new World(map, 11); w.friendlyFire = true; // player-vs-player bolas (friendly fire is off in co-op since v1.203.0)
   if (!enemies) { w.ai.enemies = []; (w.ai as any).update = () => {}; }
   const a = w.addPlayer(1, 0)!, b = w.addPlayer(2, 1)!;
   // open field east of Warehouse 2: thrower at z 43 looking north (+z), target 10 m ahead

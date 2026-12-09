@@ -50,14 +50,18 @@ for (const e of map.extracts) ok(isFree({ x: e.min.x + 2, y: 0, z: e.min.z + 2 }
 // ---------- Spawns ----------
 {
   const w = new World(map, 7);
-  const slots = [1, 2, 3, 4, 5, 6].map((id) => w.addPlayer(id).slot);
-  ok(new Set(slots).size === 6, `6 players get 6 different spawns ${slots}`);
-  let full = false; try { w.addPlayer(7); } catch { full = true; }
-  ok(full, 'seventh player refused (max 6 per raid, v1.187.0)');
+  const slots = [1, 2, 3, 4].map((id) => w.addPlayer(id).slot);
+  ok(new Set(slots).size === 4, `4 players get 4 different spawns ${slots}`);
+  let full = false; try { w.addPlayer(5); } catch { full = true; }
+  ok(full, 'fifth player refused (private co-op: max 4 per raid, v1.203.0)');
   for (const p of w.players.values()) {
     const ids = w.allowedExtracts(p).map((e) => e.id).join('');
     const side = w.spawnOf(p).side;
     ok(side === 'north' ? ids === 'DE' : ids === 'BE', `${w.spawnOf(p).name} (${side}) may only use ${ids}`);
+    p.side = side === 'north' ? 'south' : 'north'; // a 4th party member on the other side's slot uses the party's exits
+    const ids2 = w.allowedExtracts(p).map((e) => e.id).join('');
+    ok(side === 'north' ? ids2 === 'BE' : ids2 === 'DE', 'party side decides the exits (v1.203.0)');
+    delete p.side;
   }
 }
 

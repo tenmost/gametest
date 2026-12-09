@@ -433,10 +433,13 @@ export class Renderer {
 
   /** Called once per rendered frame. alpha = interpolation between the last two sim ticks. */
   /** Returns the zoom ratio (current FOV / hip FOV) so look sensitivity can follow it. */
+  /** v1.203.0 spectator: the camera shows this player's view instead of our own (null = our own). */
+  private viewId: number | null = null;
+  setView(id: number | null) { this.viewId = id; this.playerViews.hideId = id; }
   sync(alpha: number, yaw: number, pitch: number, dt: number, aiming = false): number {
     const BB = B();
     const w = this.world;
-    const me = w.players.get(this.localId);
+    const me = w.players.get(this.viewId ?? this.localId);
     void BB;
     if (me) {
       const x = me.prevPos.x + (me.pos.x - me.prevPos.x) * alpha;

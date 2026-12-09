@@ -1,8 +1,13 @@
-// ONLINE PLAY (test): friends in the same raid over Supabase Realtime (broadcast + presence, no tables).
-// Room channel `ext-g-<CODE>` (?join=CODE links). The HOST's browser runs the real World (enemies, loot,
-// arrows, damage, extraction) and broadcasts snapshots ~12 times a second. GUESTS keep a mirror World built
-// from the same seed (same map, same enemy / loot ids), overwrite it with the snapshots and draw it; they move
-// their own body locally (no input lag) and send it with their input; the host sanity-checks it.
+// ONLINE PLAY = PRIVATE CO-OP (v1.203.0): a party of up to 4 friends in one raid. The HOST's browser runs the real
+// World (enemies, loot, arrows, damage, extraction); GUESTS keep a mirror World built from the same seed (same map,
+// same enemy / loot ids), apply the host's snapshots and draw them; they move their own body locally (no input lag)
+// and send it with their input; the host sanity-checks it.
+// TRANSPORT: Supabase Realtime is only the meeting point (room presence, the raid start, WebRTC signalling, party
+// chat). Raid traffic goes DIRECTLY between the host and each guest over WebRTC data channels: an unreliable,
+// unordered channel for snapshots + inputs (a late packet is just dropped, the next one is newer) and a reliable one
+// for events, inventories, loot changes and joins. STUN finds the direct path; a TURN relay can be configured
+// (window.FALLSCAR_TURN or localStorage ext_turn) for networks that block direct connections; with neither, that
+// guest falls back to the old Supabase broadcast path (slower, but it still works).
 import { SB_KEY, SB_LIB, SB_URL } from '../meta/account';
 import { BOW, SIM_DT } from '../sim/config';
 import type { Inventory, InvAction } from '../sim/inventory';
@@ -14,8 +19,10 @@ import { isFree } from '../sim/physics';
 import { PLAYER } from '../sim/config';
 import type { Session } from './Session';
 
-export const MAX_ONLINE = 6;
-const SNAP_HZ = 12, IN_HZ = 15, FULL_EVERY = 2; // seconds between full loot / container / inventory resends
+export const MAX_ONLINE = 4;
+/** v1.203.0: how long a guest waits for a host whose connection dropped before the raid counts as over. */
+export const HOST_GRACE = 30000;
+const SNAP_HZ = 15, IN_HZ = 20, FULL_EVERY = 10; // seconds between full loot / container / inventory resends (safety net)
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const vv = (v: V3): [number, number, number] => [r2(v.x), r2(v.y), r2(v.z)];
 const toV = (a: number[]) => v3(a[0], a[1], a[2]);
@@ -63,9 +70,89 @@ export function trackSafe(ch: any, data: any, prio = false) {
   presFlush();
 }
 
+
+// ------------------------------------------------------------------ WebRTC (v1.203.0)
+/** Free public STUN (Google). A TURN relay is optional and configured outside the code — never a paid service by default. */
+function iceServers(): RTCIceServer[] {
+  const list: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  try {
+    const t = (window as any).FALLSCAR_TURN ?? JSON.parse(localStorage.getItem('ext_turn') || 'null');
+    for (const x of Array.isArray(t) ? t : t ? [t] : []) if (x?.urls) list.push(x);
+  } catch { /* no TURN */ }
+  return list;
+}
+const BUF_MAX_UNR = 128 * 1024; // skip a snapshot when the link is this far behind (backpressure)
+
+/** Network numbers for the developer overlay (?net=1). */
+export interface NetStats { txB: number; rxB: number; txN: number; rxN: number; rtt: number; path: string; buf: number }
+
+class Peer {
+  pc: RTCPeerConnection;
+  rel: RTCDataChannel | null = null;
+  unr: RTCDataChannel | null = null;
+  path = 'connecting';
+  private pend: RTCIceCandidateInit[] = [];
+  private failT = 0;
+  constructor(private room: OnlineRoom, readonly key: string, initiator: boolean) {
+    this.pc = new RTCPeerConnection({ iceServers: iceServers() });
+    this.pc.onicecandidate = (e) => { if (e.candidate) room.signal(key, { c: e.candidate.toJSON() }); };
+    this.pc.onconnectionstatechange = () => {
+      const st = this.pc.connectionState;
+      if (st === 'connected') this.findPath();
+      if (st === 'failed' || st === 'closed') this.path = 'supabase';
+    };
+    this.pc.ondatachannel = (e) => this.use(e.channel);
+    if (initiator) {
+      this.use(this.pc.createDataChannel('r', { ordered: true }));
+      this.use(this.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
+      this.pc.createOffer().then((o) => this.pc.setLocalDescription(o)).then(() => room.signal(key, { sdp: this.pc.localDescription!.toJSON() })).catch(() => { this.path = 'supabase'; });
+    }
+    // No direct link within 12 s (strict networks, no TURN): stay on the Supabase path.
+    this.failT = window.setTimeout(() => { if (!this.ready) this.path = 'supabase'; }, 12000);
+  }
+  get ready() { return !!this.rel && this.rel.readyState === 'open'; }
+  private use(ch: RTCDataChannel) {
+    if (ch.label === 'r') this.rel = ch; else this.unr = ch;
+    ch.onmessage = (e) => this.room.fromPeer(this.key, e.data);
+    ch.onopen = () => { if (this.ready) this.findPath(); };
+  }
+  private async findPath() {
+    try {
+      const st = await this.pc.getStats();
+      let pair: any = null;
+      st.forEach((r: any) => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+      if (!pair) st.forEach((r: any) => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; });
+      const loc = pair ? st.get(pair.localCandidateId) : null;
+      this.path = loc?.candidateType === 'relay' ? 'TURN relay' : 'direct';
+    } catch { this.path = 'direct'; }
+  }
+  async signal(d: any) {
+    try {
+      if (d.sdp) {
+        await this.pc.setRemoteDescription(d.sdp);
+        for (const c of this.pend.splice(0)) await this.pc.addIceCandidate(c).catch(() => {});
+        if (d.sdp.type === 'offer') { const a = await this.pc.createAnswer(); await this.pc.setLocalDescription(a); this.room.signal(this.key, { sdp: this.pc.localDescription!.toJSON() }); }
+      } else if (d.c) {
+        if (this.pc.remoteDescription) await this.pc.addIceCandidate(d.c).catch(() => {}); else this.pend.push(d.c);
+      }
+    } catch { /* bad signal: the Supabase path keeps working */ }
+  }
+  /** false = not sent over WebRTC (caller falls back to Supabase, or drops an unreliable message). */
+  send(text: string, unreliable: boolean): boolean | 'drop' {
+    const cs = this.pc.connectionState;
+    if (cs === 'disconnected' || cs === 'failed' || cs === 'closed') return false; // dead link: use the Supabase path
+    const ch = unreliable && this.unr?.readyState === 'open' ? this.unr : this.ready ? this.rel : null;
+    if (!ch) return false;
+    if (unreliable && ch.bufferedAmount > BUF_MAX_UNR) return 'drop';
+    try { ch.send(text); return true; } catch { return false; }
+  }
+  get buffered() { return (this.rel?.bufferedAmount ?? 0) + (this.unr?.bufferedAmount ?? 0); }
+  close() { clearTimeout(this.failT); try { this.pc.close(); } catch { /* */ } this.path = 'closed'; }
+}
+
 export interface Member { key: string; name: string; host: boolean; busy: boolean }
 /** What the host tells everyone when a raid starts. */
-export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host: string; seats: Record<string, { id: number; slot: number }>;
+export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host: string; seats: Record<string, { id: number; slot: number; /** v1.203.0: the party's side (a 4th player spawns on a slot of the other side) */ sd?: 'north' | 'south' }>;
   /** v1.200.0: party leader of every seated player (a solo player = itself). Missing = old host: all start by the host. */
   pl?: Record<string, string> }
 
@@ -73,7 +160,11 @@ export interface GoMsg { t: 'go'; raid: string; seed: number; dur: number; host:
 export class OnlineRoom {
   code = '';
   host = false;
-  readonly key = Math.random().toString(36).slice(2, 10);
+  /** Same key after a reload of this tab (v1.203.0: lets a guest get back into its raid). */
+  readonly key = (() => { try { let k = sessionStorage.getItem('ext_rkey') || ''; if (k.length !== 8) { k = Math.random().toString(36).slice(2, 10).padEnd(8, '0'); sessionStorage.setItem('ext_rkey', k); } return k; } catch { return Math.random().toString(36).slice(2, 10).padEnd(8, '0'); } })();
+  private peers = new Map<string, Peer>();
+  readonly stats: NetStats = { txB: 0, rxB: 0, txN: 0, rxN: 0, rtt: 0, path: '', buf: 0 };
+  private pingT = 0;
   members: Member[] = [];
   connected = false;
   busy = false; // in a raid (shown to the others)
@@ -166,6 +257,8 @@ export class OnlineRoom {
   setBusy(b: boolean) { if (this.busy !== b) { this.busy = b; this.track(); } }
 
   async leave() {
+    for (const p of this.peers.values()) p.close();
+    this.peers.clear(); clearInterval(this.pingT); this.pingT = 0;
     const ch = this.ch;
     this.ch = null; this.connected = false; this.members = []; this.lastGo = null;
     if (this.reopenT) { clearTimeout(this.reopenT); this.reopenT = 0; }
@@ -173,7 +266,55 @@ export class OnlineRoom {
     this.onChange();
   }
 
-  send(payload: any) { if (this.ch && this.connected) this.ch.send({ type: 'broadcast', event: 'm', payload }).catch?.(() => {}); }
+  /** Broadcast to everyone in the room over Supabase (raid start, party chat, fallback). */
+  send(payload: any) { if (this.ch && this.connected) { this.ch.send({ type: 'broadcast', event: 'm', payload }).catch?.(() => {}); } }
+
+  // ---- direct links (WebRTC) ----
+  /** Host: open a direct link to this guest (again, if an old one died). */
+  connectPeer(key: string, force = false) {
+    if (key === this.key || typeof RTCPeerConnection === 'undefined') return;
+    const old = this.peers.get(key);
+    if (old && !force && old.path !== 'supabase' && old.path !== 'closed') return;
+    old?.close();
+    this.peers.set(key, new Peer(this, key, true));
+    if (!this.pingT) this.pingT = window.setInterval(() => this.ping(), 2000);
+  }
+  /** Signalling goes through the Supabase room (only offer / answer / network candidates, a few messages). */
+  signal(to: string, d: any) { this.send({ t: 'sig', to, from: this.key, d }); }
+  private gotSignal(m: any) {
+    if (m.to !== this.key || typeof m.from !== 'string' || typeof RTCPeerConnection === 'undefined') return;
+    let p = this.peers.get(m.from);
+    if (m.d?.sdp?.type === 'offer') { p?.close(); p = new Peer(this, m.from, false); this.peers.set(m.from, p); if (!this.pingT) this.pingT = window.setInterval(() => this.ping(), 2000); }
+    p?.signal(m.d);
+  }
+  /** Send to ONE player: direct link when it is up, else Supabase (tagged `to`, the others ignore it). */
+  sendTo(key: string, payload: any, unreliable = false) {
+    const text = JSON.stringify(payload);
+    const p = this.peers.get(key);
+    const r = p ? p.send(text, unreliable) : false;
+    if (r === 'drop') return;
+    this.stats.txB += text.length; this.stats.txN++;
+    if (r) return;
+    this.send({ ...payload, to: key, k: this.key });
+  }
+  /** A message that came in over a direct link (`_k` = who sent it; can't be faked). */
+  fromPeer(key: string, data: string) {
+    this.stats.rxB += data.length; this.stats.rxN++;
+    let m: any; try { m = JSON.parse(data); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'pi') { this.peers.get(key)?.send(JSON.stringify({ t: 'po', s: m.s }), false); return; }
+    if (m.t === 'po') { const rtt = performance.now() - +m.s; if (rtt >= 0 && rtt < 10000) this.stats.rtt = this.stats.rtt ? this.stats.rtt * 0.7 + rtt * 0.3 : rtt; return; }
+    m._k = key;
+    this.onRaid?.(m);
+  }
+  private ping() {
+    let buf = 0, path = '';
+    for (const p of this.peers.values()) { if (p.ready) p.send(JSON.stringify({ t: 'pi', s: performance.now() }), false); buf += p.buffered; path = path ? `${path}, ${p.path}` : p.path; }
+    this.stats.buf = buf; this.stats.path = path;
+  }
+  /** Does this player have a working direct link? */
+  direct(key: string) { return !!this.peers.get(key)?.ready; }
+  dropPeer(key: string) { this.peers.get(key)?.close(); this.peers.delete(key); }
 
   private sync() {
     if (!this.ch) return;
@@ -197,6 +338,9 @@ export class OnlineRoom {
       return;
     }
     if (m.t === 'pc') { this.onChat?.(m); return; }
+    if (m.t === 'sig') { this.gotSignal(m); return; }
+    if (m.to && m.to !== this.key) return; // a message for another player (Supabase fallback path)
+    this.stats.rxN++;
     this.onRaid?.(m);
   }
 }
@@ -209,7 +353,9 @@ export function groupSpawn(w: World, p: PlayerState, go: GoMsg) {
   const lead = go.seats[leadKey];
   if (!lead) return;
   const sp = w.map.spawns[lead.slot];
-  if (!sp || p.id === lead.id || w.map.spawns[p.slot]?.side !== sp.side) return;
+  const mySeat = myKey ? go.seats[myKey] : undefined;
+  if (mySeat?.sd) p.side = mySeat.sd;
+  if (!sp || p.id === lead.id || (p.side ?? w.map.spawns[p.slot]?.side) !== (lead.sd ?? sp.side)) return;
   const i = p.id - 1, hw = w.map.size.w / 2 - 1.5, hd = w.map.size.d / 2 - 1.5;
   const cand: [number, number][] = [];
   for (let r = 1; r <= 4; r++) cand.push([i * 1.7 * r, 0], [-i * 1.7 * r, 0], [0, i * 1.7 * r], [0, -i * 1.7 * r]);
@@ -250,6 +396,18 @@ const NET_EVENTS = new Set(['hit', 'pickup', 'containerOpened', 'breakableHit', 
   'dungeonStart', 'dungeonCancel', 'dungeonEnter', 'tangled', 'untangled', 'enemyTangled', 'arrowFired']); // v1.162.0 (the factory: only the player concerned acts on them)
 
 // ------------------------------------------------------------------ HOST
+/** v1.203.0: a guest whose connection dropped keeps its body in the raid this long (it can come back). */
+export const GUEST_GRACE = 45000;
+const fin = (n: any, lo: number, hi: number, d = 0) => { const v = +n; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+/** Cleans a guest's input: numbers in range, no NaN, own body position only as a hint the host checks. */
+function cleanCmd(c: any): InputCmd | null {
+  if (!c || typeof c !== 'object') return null;
+  const out: InputCmd = { seq: Math.round(fin(c.seq, 0, 1e9)), moveX: fin(c.moveX, -1, 1), moveZ: fin(c.moveZ, -1, 1), yaw: fin(c.yaw, -1e4, 1e4), pitch: fin(c.pitch, -1.6, 1.6), buttons: Math.round(fin(c.buttons, 0, 255)), weapon: Math.round(fin(c.weapon, 0, 2)) };
+  const o = c.own;
+  if (o && Array.isArray(o.p) && Array.isArray(o.v)) out.own = { p: [fin(o.p[0], -1e3, 1e3), fin(o.p[1], -50, 200), fin(o.p[2], -1e3, 1e3)], v: [fin(o.v[0], -40, 40), fin(o.v[1], -60, 60), fin(o.v[2], -40, 40)], c: o.c ? 1 : 0, g: o.g ? 1 : 0 };
+  return out;
+}
+
 export class HostSession implements Session {
   readonly world: World;
   readonly localId = 1;
@@ -258,45 +416,73 @@ export class HostSession implements Session {
   private acc = 0;
   private local: SimEvent[] = [];
   private out: SimEvent[] = [];
-  private cmds = new Map<number, { c: InputCmd; at: number }>();
+  private cmds = new Map<number, { c: InputCmd; at: number; n: number }>();
   private keys = new Map<string, number>(); // presence key -> player id
   private sentInv = new Map<number, string>();
-  private sentLoot = ''; private sentCont = ''; private sentBrk = '';
-  private snapT = 0; private fullT = 0; private goT = 0; private goAge = 0;
+  private sentLoot = new Map<number, string>(); private sentCont = ''; private sentBrk = '';
+  private snapT = 0; private fullT = 0; private goT = 0; private goAge = 0; private q = 0;
+  /** Guests whose connection dropped (id → since when). */
+  private gone = new Map<number, number>();
+  /** Inventory requests per guest in the current second (rate limit). */
+  private invN = new Map<number, number>(); private invT = 0;
+  private relink = new Map<number, number>();
 
   constructor(private room: OnlineRoom, map: MapData, kit: Inventory | null, readonly go: GoMsg) {
     this.world = new World(map, go.seed, go.dur);
-    this.world.addPlayer(this.localId, go.seats[room.key].slot, kit);
+    groupSpawn(this.world, this.world.addPlayer(this.localId, go.seats[room.key].slot, kit), go);
     this.names.set(this.localId, room.name); this.info.set(this.localId, { lv: room.level, acc: room.acc });
     for (const [k, s] of Object.entries(go.seats)) this.keys.set(k, s.id);
     room.onRaid = (m) => this.recv(m);
-    room.onLeave = (key) => { const id = this.keys.get(key); if (id && id !== this.localId) this.world.forfeit(id); };
+    room.onLeave = (key) => { const id = this.keys.get(key); if (id && id !== this.localId && this.world.players.get(id)?.status === 'alive') this.gone.set(id, performance.now()); };
     room.send(go);
+    for (const k of this.keys.keys()) room.connectPeer(k); // direct links to every friend (WebRTC)
   }
 
   private recv(m: any) {
-    const id = Number(m.id), p = this.world.players.get(id);
+    // Who sent it: the direct link says so for sure (_k); over Supabase the guest tags it (k).
+    const k = typeof m._k === 'string' ? m._k : typeof m.k === 'string' ? m.k : '';
+    const id = Number(m.id);
+    if (!k || this.keys.get(k) !== id || id === this.localId) return; // only seated players, only about themselves
+    const p = this.world.players.get(id);
     if (m.t === 'join') {
       const seat = Object.values(this.go.seats).find((s) => s.id === id);
-      if (!seat || this.world.players.has(id)) return;
+      if (!seat) return;
+      if (this.world.players.has(id)) { // came back after a reload / dropped connection
+        // (a join for a body we already have = that page reloaded: its old direct link is dead, open a new one)
+        this.gone.delete(id); this.fullT = 99; this.sentInv.delete(id); this.cmds.delete(id);
+        if (performance.now() - (this.relink.get(id) ?? -1e9) > 5000) { this.relink.set(id, performance.now()); this.room.connectPeer(k, true); }
+        return;
+      }
       try { groupSpawn(this.world, this.world.addPlayer(id, seat.slot, m.kit ?? null), this.go); this.names.set(id, String(m.n ?? 'Player').slice(0, 24)); this.info.set(id, { lv: Math.max(1, Math.min(99, Math.round(+m.lv || 1))), acc: !!m.ac }); this.fullT = 99; } catch { /* full / bad slot */ }
       return;
     }
-    if (!p || id === this.localId) return;
-    if (m.t === 'in' && m.c) this.cmds.set(id, { c: m.c, at: performance.now() });
-    else if (m.t === 'inv' && m.a) this.world.inventoryAction(id, m.a as InvAction);
-    else if (m.t === 'leave') this.world.forfeit(id);
+    if (!p) return;
+    this.gone.delete(id);
+    if (m.t === 'in') {
+      const c = cleanCmd(m.c), n = Math.round(+m.n || 0), old = this.cmds.get(id);
+      if (c && (!old || n > old.n || n < old.n - 100000)) this.cmds.set(id, { c, at: performance.now(), n }); // newest only (unordered channel)
+    } else if (m.t === 'inv' && m.a && typeof m.a === 'object') {
+      const n = (this.invN.get(id) ?? 0) + 1; this.invN.set(id, n);
+      if (n <= 15) this.world.inventoryAction(id, m.a as InvAction); // max 15 bag actions a second
+    } else if (m.t === 'leave') this.world.forfeit(id);
   }
 
   update(dt: number, sample: () => InputCmd, consumed: () => void) {
     this.acc += Math.min(dt, 0.1);
     let steps = 0;
     const now = performance.now();
+    if ((this.invT += dt) >= 1) { this.invT = 0; this.invN.clear(); }
+    // A guest gone for too long (closed the game, lost the network): lost in the raid.
+    for (const [id, t] of this.gone) if (now - t > GUEST_GRACE) {
+      this.gone.delete(id);
+      const p = this.world.players.get(id);
+      if (p?.status === 'alive') { this.world.forfeit(id); p.deathCause = 'Lost connection'; }
+    }
     while (this.acc >= SIM_DT && steps < 6) {
       const inputs = new Map<number, InputCmd>([[this.localId, sample()]]);
       for (const [id, x] of this.cmds) {
         // A guest that went silent: stop pressing buttons (keeps the body where it was).
-        inputs.set(id, now - x.at < 1000 ? x.c : { ...x.c, buttons: 0, moveX: 0, moveZ: 0 });
+        inputs.set(id, now - x.at < 1000 ? x.c : { ...x.c, buttons: 0, moveX: 0, moveZ: 0, own: undefined });
       }
       this.world.step(SIM_DT, inputs);
       consumed();
@@ -312,50 +498,100 @@ export class HostSession implements Session {
     return this.acc / SIM_DT;
   }
 
+  /** v1.203.0 traffic: per friend, a small unreliable SNAPSHOT (players, the enemies and arrows near THAT friend) and,
+   *  only when something changed, a reliable STATE message (events, bags, loot added/removed, containers, crates). */
   private broadcast() {
-    const w = this.world;
+    const w = this.world, q = ++this.q;
     const full = (this.fullT += 1 / SNAP_HZ) >= FULL_EVERY;
     if (full) this.fullT = 0;
-    const msg: any = { t: 's', tl: r2(w.raidTimeLeft), pl: [...w.players.values()].map((p) => snapPlayer(p, this.names.get(p.id) ?? 'Player', this.info.get(p.id))) };
+    const r: any = { t: 'r' };
     const inv: Record<number, Inventory> = {};
     for (const p of w.players.values()) {
       const s = JSON.stringify(p.inv);
       if (full || this.sentInv.get(p.id) !== s) { inv[p.id] = p.inv; this.sentInv.set(p.id, s); }
     }
-    if (Object.keys(inv).length) msg.inv = inv;
-    msg.en = w.ai.enemies.map((e): ESnap => {
-      const a = e.attack, ai = a ? e.attacks.indexOf(a.def) : -1;
-      return {
-        id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
-        en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, ...((e.tangleT ?? 0) > 0 ? { tl: r2(e.tangleT!) } : {}), at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
-      };
-    });
-    msg.ar = w.arrows.map((a): ASnap => ({ id: a.id, o: a.owner, p: vv(a.pos), v: vv(a.vel), s: a.stuck ? 1 : 0, m: a.ammo ?? 'arrows', f: a.fromEnemy ? 1 : 0, g: a.gravity ?? 1 }));
-    const lk = w.loot.map((l) => `${l.id}:${l.qty}`).join(',');
-    if (full || lk !== this.sentLoot) { msg.lo = w.loot; this.sentLoot = lk; }
+    if (Object.keys(inv).length) r.inv = inv;
+    if (full) { r.lo = w.loot; this.sentLoot = new Map(w.loot.map((l) => [l.id, `${l.qty}|${l.def}`])); }
+    else {
+      const add: LootState[] = [], cur = new Set<number>();
+      for (const l of w.loot) { cur.add(l.id); const k = `${l.qty}|${l.def}`; if (this.sentLoot.get(l.id) !== k) { add.push(l); this.sentLoot.set(l.id, k); } }
+      const del = [...this.sentLoot.keys()].filter((id) => !cur.has(id));
+      for (const id of del) this.sentLoot.delete(id);
+      if (add.length) r.la = add;
+      if (del.length) r.ld = del;
+    }
     const ck = w.containers.map((c) => `${c.id}:${c.opened ? 1 : 0}:${c.items.map((i) => `${i.def}${i.qty}`).join('.')}`).join(',');
-    if (full || ck !== this.sentCont) { msg.co = w.containers; this.sentCont = ck; }
+    if (full || ck !== this.sentCont) { r.co = w.containers; this.sentCont = ck; }
     const bk = w.breakables.map((b) => `${b.id}:${b.hits}`).join(',');
-    if (full || bk !== this.sentBrk) { msg.br = w.breakables.map((b) => [b.id, b.hits, b.broken ? 1 : 0]); this.sentBrk = bk; }
-    if (this.out.length) { msg.ev = this.out; this.out = []; }
-    this.room.send(msg);
+    if (full || bk !== this.sentBrk) { r.br = w.breakables.map((b) => [b.id, b.hits, b.broken ? 1 : 0]); this.sentBrk = bk; }
+    if (this.out.length) { r.ev = this.out; this.out = []; }
+    const hasR = Object.keys(r).length > 1;
+    const pl = [...w.players.values()].map((p) => { const x = snapPlayer(p, this.names.get(p.id) ?? 'Player', this.info.get(p.id)); if (q % 15 && !full) { delete (x as any).n; delete x.lv; delete x.ac; } return x; }); // names + levels once a second
+    const tl = r2(w.raidTimeLeft), e = r2(w.elapsed);
+    for (const [key, id] of this.keys) {
+      if (id === this.localId) continue;
+      const g = w.players.get(id);
+      if (!g) continue;
+      if (hasR) this.room.sendTo(key, r, false);
+      const en: ESnap[] = [];
+      for (const x of w.ai.enemies) {
+        const d = Math.hypot(x.pos.x - g.pos.x, x.pos.z - g.pos.z);
+        // near (< 40 m): every snapshot (15/s) · < 80 m: 7.5/s · < 150 m: 3/s · further: every 2 s (staggered by id)
+        // · the ones fighting this friend always
+        if (d < 40 || x.target === id || (d < 80 && (q + x.id) % 2 === 0) || (d < 150 && (q + x.id) % 5 === 0) || (q + x.id) % 30 === 0) en.push(snapEnemy(x));
+      }
+      const ar = w.arrows.filter((a) => Math.hypot(a.pos.x - g.pos.x, a.pos.z - g.pos.z) < 130)
+        .map((a): ASnap => ({ id: a.id, o: a.owner, p: vv(a.pos), v: vv(a.vel), s: a.stuck ? 1 : 0, m: a.ammo ?? 'arrows', f: a.fromEnemy ? 1 : 0, g: a.gravity ?? 1 }));
+      this.room.sendTo(key, { t: 's', q, e, tl, pl, en, ar }, true);
+    }
   }
 
   drainEvents() { const e = this.local; this.local = []; return e; }
   inventoryAction(a: InvAction) { return this.world.inventoryAction(this.localId, a); }
   forfeit() { this.world.forfeit(this.localId); }
-  /** Friends still inside the raid (the host must keep the game open for them). */
   /** Loading screen (v1.161.0): every seat has joined (each guest joins only once its own raid has finished loading). */
   allJoined() { return [...this.keys.values()].every((id) => this.world.players.has(id)); }
   /** While the host waits on the loading screen: keep repeating the start for friends who haven't arrived yet. The world does NOT run. */
   waitTick(dt: number) { if ((this.goT += dt) > 1.5) { this.goT = 0; this.room.send(this.go); } }
+  /** Friends still inside the raid (the host must keep the game open for them). */
   guestsInRaid() { return [...this.world.players.values()].filter((p) => p.id !== this.localId && p.status === 'alive').length; }
-  dispose() { this.room.send({ t: 'bye' }); this.room.onRaid = null; this.room.onLeave = null; }
+  dispose() {
+    for (const k of this.keys.keys()) if (k !== this.room.key) this.room.sendTo(k, { t: 'bye' });
+    this.room.send({ t: 'bye' });
+    this.room.onRaid = null; this.room.onLeave = null;
+  }
+}
+
+function snapEnemy(e: any): ESnap {
+  const a = e.attack, ai = a ? e.attacks.indexOf(a.def) : -1;
+  return {
+    id: e.id, p: vv(e.pos), v: vv(e.vel), y: r2(e.yaw), hp: Math.round(e.hp), st: e.state, su: r2(e.stunT), tg: e.target, se: e.seesTarget ? 1 : 0,
+    en: e.engaged ? 1 : 0, w: e.weapon ? 1 : 0, ...((e.tangleT ?? 0) > 0 ? { tl: r2(e.tangleT!) } : {}), at: a && ai >= 0 ? [ai, a.phase, r2(a.t), vv(a.aim)] : null,
+  };
 }
 
 // ------------------------------------------------------------------ GUEST
-interface Smooth { pos: V3; yaw: number; pitch?: number }
+/** v1.203.0 smooth movement: others are drawn a little in the past, between two real snapshots (no guessing). */
+const DELAY_P = 0.12, DELAY_E = 0.2;
+interface Smp { t: number; x: number; y: number; z: number; yaw: number; pitch: number }
 const angLerp = (a: number, b: number, k: number) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
+function pushSmp(m: Map<number, Smp[]>, id: number, s: Smp) {
+  let a = m.get(id); if (!a) { a = []; m.set(id, a); }
+  if (a.length && s.t <= a[a.length - 1].t) return;
+  a.push(s); if (a.length > 16) a.shift();
+}
+function sampleAt(a: Smp[] | undefined, t: number): Smp | null {
+  if (!a || !a.length) return null;
+  if (t <= a[0].t) return a[0];
+  for (let i = a.length - 1; i > 0; i--) {
+    const p = a[i - 1], n = a[i];
+    if (t >= p.t && t <= n.t) {
+      const k = n.t > p.t ? (t - p.t) / (n.t - p.t) : 1;
+      return { t, x: p.x + (n.x - p.x) * k, y: p.y + (n.y - p.y) * k, z: p.z + (n.z - p.z) * k, yaw: angLerp(p.yaw, n.yaw, k), pitch: p.pitch + (n.pitch - p.pitch) * k };
+    }
+  }
+  return a[a.length - 1]; // newer than everything we have: hold the newest
+}
 
 export class GuestSession implements Session {
   readonly world: World;
@@ -366,11 +602,12 @@ export class GuestSession implements Session {
   private prevButtons = 0;
   private pressedSince = 0;
   private lastCmd: InputCmd | null = null;
-  private inT = 0;
+  private inT = 0; private inN = 0;
   private queue: any[] = [];
   private events: SimEvent[] = [];
-  private pTarget = new Map<number, Smooth>();
-  private eTarget = new Map<number, Smooth>();
+  private pBuf = new Map<number, Smp[]>();
+  private eBuf = new Map<number, Smp[]>();
+  private lastQ = 0; private latestT = 0; private rt: number | null = null;
   private lastSnap = performance.now();
   private hostGone = false;
   private joinT = 0; private joined = false;
@@ -385,13 +622,16 @@ export class GuestSession implements Session {
     this.names.set(this.localId, room.name); this.info.set(this.localId, { lv: room.level, acc: room.acc });
     room.onRaid = (m) => {
       if (m.t === 's') {
+        if (+m.q <= this.lastQ) return; // late / repeated snapshot (unordered channel): a newer one was already used
+        this.lastQ = +m.q;
         this.queue.push(m);
-        // Tab in the background (no frames): keep only recent snapshots, but never drop their messages.
-        while (this.queue.length > 20) { const o = this.queue.shift(); if (o.ev) this.events.push(...o.ev); }
-      }
+      } else if (m.t === 'r') this.queue.push(m);
       else if (m.t === 'bye') this.hostLeft();
+      // Tab in the background (no frames): keep the queue short, but never lose state messages.
+      if (this.queue.length > 60) this.queue = this.queue.filter((x, i) => x.t === 'r' || i > this.queue.length - 20);
     };
-    room.onLeave = (key) => { if (key === go.host) this.hostLeft(); };
+    // The host's presence left: it may only blink (network); if the snapshots stop too, the host has really gone.
+    room.onLeave = (key) => { if (key === go.host) this.hostPresGone = performance.now(); };
     if (!deferJoin) this.sendJoin();
   }
   /** Our raid has finished loading: join the host's raid (repeated by update() until the host confirms). */
@@ -399,8 +639,11 @@ export class GuestSession implements Session {
   /** The host has us in its raid (its snapshots include our player). */
   get isJoined() { return this.joined; }
   get isHostGone() { return this.hostGone; }
+  /** Milliseconds since the last word from the host (connection trouble when this grows). */
+  silentMs() { return this.joined && !this.hostGone ? performance.now() - this.lastSnap : 0; }
 
-  private sendJoin() { this.room.send({ t: 'join', id: this.localId, n: this.room.name, lv: this.room.level, ac: this.room.acc ? 1 : 0, kit: this.kit }); }
+  private toHost(m: any, unreliable = false) { this.room.sendTo(this.go.host, { ...m, k: this.room.key }, unreliable); }
+  private sendJoin() { this.toHost({ t: 'join', id: this.localId, n: this.room.name, lv: this.room.level, ac: this.room.acc ? 1 : 0, kit: this.kit }); }
 
   private hostLeft() {
     if (this.hostGone) return;
@@ -430,26 +673,33 @@ export class GuestSession implements Session {
       this.acc -= SIM_DT; steps++;
     }
     if (steps === 6) this.acc = 0;
-    // Input to the host (~15 / s). Short taps (interact, reload …) are kept until they were sent once.
+    // Input to the host (~20 / s, unreliable + numbered). Short taps (interact, reload …) are repeated in the next
+    // few messages so one lost packet can't swallow them.
     if ((this.inT += dt) >= 1 / IN_HZ && this.lastCmd && me.status === 'alive' && !this.hostGone) {
       this.inT = 0;
-      const c = { ...this.lastCmd, buttons: this.lastCmd.buttons | this.pressedSince, own: { p: vv(me.pos), v: vv(me.vel), c: me.crouch ? 1 : 0, g: me.grounded ? 1 : 0 } as InputCmd['own'] };
-      this.pressedSince = 0;
-      this.room.send({ t: 'in', id: this.localId, c });
+      if (this.pressedSince) { this.tapHold |= this.pressedSince; this.pressedSince = 0; this.tapLeft = 3; }
+      const c = { ...this.lastCmd, buttons: this.lastCmd.buttons | this.tapHold, own: { p: vv(me.pos), v: vv(me.vel), c: me.crouch ? 1 : 0, g: me.grounded ? 1 : 0 } as InputCmd['own'] };
+      if (this.tapLeft > 0 && --this.tapLeft === 0) this.tapHold = 0;
+      this.toHost({ t: 'in', id: this.localId, n: ++this.inN, c }, true);
     }
     if (!this.joined && !this.deferJoin && (this.joinT += dt) > 1.5) { this.joinT = 0; this.sendJoin(); }
-    // Everyone else: glide towards the latest snapshot.
-    const k = Math.min(1, dt * 14);
+    // Everyone else: drawn between the two snapshots around (newest host time − a small delay).
+    if (this.latestT > 0) {
+      if (this.rt === null) this.rt = this.latestT - DELAY_P;
+      this.rt += dt;
+      const err = this.latestT - DELAY_P - this.rt;
+      if (Math.abs(err) > 0.6) this.rt += err; else this.rt += err * Math.min(1, dt * 3);
+    }
+    const rt = this.rt ?? 0;
     for (const p of w.players.values()) {
       if (p.id === this.localId) continue;
-      const t = this.pTarget.get(p.id);
-      p.prevPos = p.pos;
-      if (t) { p.pos = v3(p.pos.x + (t.pos.x - p.pos.x) * k, p.pos.y + (t.pos.y - p.pos.y) * k, p.pos.z + (t.pos.z - p.pos.z) * k); p.yaw = angLerp(p.yaw, t.yaw, k); p.pitch += ((t.pitch ?? 0) - p.pitch) * k; }
+      const s = sampleAt(this.pBuf.get(p.id), rt);
+      if (s) { p.pos = v3(s.x, s.y, s.z); p.yaw = s.yaw; p.pitch = s.pitch; }
       p.prevPos = p.pos;
     }
     for (const e of w.ai.enemies) {
-      const t = this.eTarget.get(e.id);
-      if (t) { e.pos = v3(e.pos.x + (t.pos.x - e.pos.x) * k, e.pos.y + (t.pos.y - e.pos.y) * k, e.pos.z + (t.pos.z - e.pos.z) * k); e.yaw = angLerp(e.yaw, t.yaw, k); }
+      const s = sampleAt(this.eBuf.get(e.id), rt - (DELAY_E - DELAY_P));
+      if (s) { e.pos = v3(s.x, s.y, s.z); e.yaw = s.yaw; }
       e.prevPos = e.pos;
       if (e.attack) e.attack.t += dt;
       if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
@@ -459,29 +709,40 @@ export class GuestSession implements Session {
     w.raidTimeLeft = Math.max(0, w.raidTimeLeft - dt);
     // No word from the host for a long time = the raid is gone.
     // (Before the host has us in, it may still be waiting for slower friends to load: give it longer.)
-    if (!this.hostGone && performance.now() - this.lastSnap > (this.joined ? 10000 : 40000)) this.hostLeft();
+    const silent = performance.now() - this.lastSnap;
+    if (!this.hostGone && silent > (this.joined ? HOST_GRACE : 40000)) this.hostLeft();
+    if (!this.hostGone && this.joined && this.hostPresGone && silent > 8000 && this.hostPresGone > this.lastSnap - 8000) this.hostLeft();
+    if (this.hostPresGone && silent < 1000) this.hostPresGone = 0; // it came back
     return this.acc / SIM_DT;
   }
+  private tapHold = 0; private tapLeft = 0; private hostPresGone = 0;
 
   private apply(m: any) {
+    if (m.t === 'r') { this.applyState(m); return; }
     const w = this.world;
     this.lastSnap = performance.now();
     w.raidTimeLeft = m.tl;
-    if (m.inv) for (const [id, inv] of Object.entries(m.inv as Record<string, Inventory>)) { const p = w.players.get(+id); if (p) p.inv = inv; }
+    const ht = +m.e || 0;
+    this.latestT = Math.max(this.latestT, ht);
     for (const s of m.pl as PSnap[]) {
       let p = w.players.get(s.id);
       if (!p) {
         try { p = w.addPlayer(s.id, s.slot, null); w.events = w.events.filter((e) => !(e.type === 'spawned' && e.player === s.id)); } catch { continue; }
-        const inv = m.inv?.[s.id]; if (inv) p.inv = inv;
+        const seat = Object.values(this.go.seats).find((x) => x.id === s.id); if (seat?.sd) p.side = seat.sd;
         p.pos = toV(s.p); p.prevPos = copy(p.pos);
       }
-      this.names.set(s.id, s.n);
+      if (s.n) this.names.set(s.id, s.n);
       if (s.lv) this.info.set(s.id, { lv: s.lv, acc: !!s.ac });
       const mine = s.id === this.localId;
-      if (mine) this.joined = true;
-      if (!mine || s.s !== 'alive' || p.status !== 'alive') {
-        if (mine) { p.pos = toV(s.p); p.vel = toV(s.v); p.crouch = !!s.c; p.grounded = !!s.g; }
-        else { this.pTarget.set(s.id, { pos: toV(s.p), yaw: s.y, pitch: s.pt }); p.vel = toV(s.v); p.crouch = !!s.c; p.grounded = !!s.g; }
+      if (mine) {
+        const first = !this.joined;
+        this.joined = true;
+        const hp = toV(s.p);
+        // The host is the referee: when it put our body somewhere else (rejected move, after a reconnect) we follow.
+        if (first || s.s !== 'alive' || p.status !== 'alive' || Math.hypot(hp.x - p.pos.x, hp.y - p.pos.y, hp.z - p.pos.z) > 3.5) { p.pos = hp; p.prevPos = copy(hp); p.vel = toV(s.v); p.crouch = !!s.c; p.grounded = !!s.g; }
+      } else {
+        pushSmp(this.pBuf, s.id, { t: ht, x: s.p[0], y: s.p[1], z: s.p[2], yaw: s.y, pitch: s.pt });
+        p.vel = toV(s.v); p.crouch = !!s.c; p.grounded = !!s.g;
       }
       p.hp = s.hp; p.draw = s.d; p.drawing = !!s.dr; p.active = s.a; p.swingT = s.sw; p.useT = s.u; p.cooldown = s.cd; p.meleeCd = s.mc;
       p.extracting = s.ex; p.portal = s.dg ?? null; p.inZone = s.z; p.extractedAt = s.xa; p.endedAt = s.ea;
@@ -492,7 +753,7 @@ export class GuestSession implements Session {
     for (const s of m.en as ESnap[]) {
       const e = w.ai.byId(s.id);
       if (!e) continue;
-      this.eTarget.set(s.id, { pos: toV(s.p), yaw: s.y });
+      pushSmp(this.eBuf, s.id, { t: ht, x: s.p[0], y: s.p[1], z: s.p[2], yaw: s.y, pitch: 0 });
       e.vel = toV(s.v); e.hp = s.hp; e.state = s.st as any; e.stunT = s.su; e.target = s.tg; e.seesTarget = !!s.se; e.engaged = !!s.en; e.tangleT = s.tl ?? 0;
       if (!s.w && e.weapon) e.weapon = null;
       if (s.at && e.attacks[s.at[0]]) {
@@ -503,7 +764,18 @@ export class GuestSession implements Session {
       } else e.attack = null;
     }
     w.arrows = (m.ar as ASnap[]).map((s): ArrowState => ({ id: s.id, owner: s.o, pos: toV(s.p), vel: toV(s.v), age: 0, stuck: !!s.s, dmg: 0, fromEnemy: !!s.f, ammo: s.m, gravity: s.g }));
+  }
+
+  /** Reliable state: bags, loot changes, containers, crates, events (in order, never dropped). */
+  private applyState(m: any) {
+    const w = this.world;
+    this.lastSnap = performance.now();
+    if (m.inv) for (const [id, inv] of Object.entries(m.inv as Record<string, Inventory>)) { const p = w.players.get(+id); if (p) p.inv = inv; }
     if (m.lo) w.loot = m.lo as LootState[];
+    if (m.la || m.ld) {
+      const del = new Set<number>(m.ld ?? []), add = new Map<number, LootState>((m.la ?? []).map((l: LootState) => [l.id, l]));
+      w.loot = w.loot.filter((l) => !del.has(l.id) && !add.has(l.id)).concat([...add.values()]);
+    }
     if (m.co) w.containers = m.co as ContainerState[];
     if (m.br) for (const [id, hits, broken] of m.br as [number, number, number][]) {
       const b = w.breakables.find((x) => x.id === id);
@@ -520,13 +792,13 @@ export class GuestSession implements Session {
     return e;
   }
   inventoryAction(a: InvAction) {
-    this.room.send({ t: 'inv', id: this.localId, a });
+    this.toHost({ t: 'inv', id: this.localId, a });
     // Instant feedback: do it on the mirror too (the host's answer replaces it a moment later).
     const ok = this.world.inventoryAction(this.localId, a);
     this.world.events = this.world.events.filter((e) => e.type === 'raidEnded' || e.type === 'spawned'); // the host sends the real messages
     return ok;
   }
-  forfeit() { this.room.send({ t: 'leave', id: this.localId }); this.world.forfeit(this.localId); }
+  forfeit() { this.toHost({ t: 'leave', id: this.localId }); this.world.forfeit(this.localId); }
   hostWentAway() { return this.hostGone; }
-  dispose() { this.room.send({ t: 'leave', id: this.localId }); this.room.onRaid = null; this.room.onLeave = null; }
+  dispose() { this.toHost({ t: 'leave', id: this.localId }); this.room.onRaid = null; this.room.onLeave = null; }
 }

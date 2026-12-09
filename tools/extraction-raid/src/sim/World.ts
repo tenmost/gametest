@@ -1,6 +1,6 @@
 // Deterministic fixed-step game simulation with no rendering dependencies.
 // Designed to run unchanged on a future authoritative server for 6 players.
-import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, PLAYER, TARGET } from './config';
+import { AIM, AXE, meleeSpec, BANDAGE, BOLAS, BANDAGE_LOOT, BOW, BREAKABLE, FIST, RAID, DAMAGE, EXTRACT_TYPES, GUARANTEED_KEYS, INTERACT, MAX_PLAYERS, FRIENDLY_FIRE, PLAYER, TARGET } from './config';
 import { rollFromSource, rollItem, rollRarity, stat, isBroken } from './itemGen';
 import { BROKEN_WEAPON_DAMAGE, LOOT_MIX, LOOT_SOURCES, STAT_RANGES } from './lootConfig';
 import { ITEMS, ItemStack } from './items';
@@ -31,6 +31,8 @@ export interface PlayerState {
   /** Raid outcome for this player. Anything but 'alive' means they are out of the raid. */
   /** Permanent unlocks brought in from the profile (v1.175.0: 'ice_pick' opens the Mountain climb extraction). */
   perma?: string[];
+  /** v1.203.0: a 4th party member uses a spawn slot of the other side but belongs to its party's side (exits). */
+  side?: 'north' | 'south';
   status: 'alive' | 'extracted' | 'dead' | 'mia' | 'dungeon'; // dungeon = left the main raid for a dungeon (v1.162.0)
   /** Extraction in progress (zone id + seconds spent), null when not extracting. */
   extracting: { id: string; t: number } | null;
@@ -89,6 +91,8 @@ export class World {
   /** Seconds left in the raid. At zero every player still inside is lost (MIA). */
   raidTimeLeft: number;
   readonly duration: number;
+  /** Players can hurt each other (off in co-op, v1.203.0). */
+  friendlyFire = FRIENDLY_FIRE;
   readonly grid: BoxGrid;
   ai!: EnemySystem;
   private nextId = 1000;
@@ -294,7 +298,7 @@ export class World {
   spawnOf(p: PlayerState) { return this.map.spawns[p.slot]; }
   /** Players spawning north may only extract south, and vice versa. */
   allowedExtracts(p: PlayerState): ExtractPoint[] {
-    const side = this.spawnOf(p).side;
+    const side = p.side ?? this.spawnOf(p).side;
     // v1.175.0: an exit that needs a permanent unlock (the Mountain climb) only exists for players who have it
     return this.map.extracts.filter((e) => e.side !== side && (!e.needs || (p.perma ?? []).includes(e.needs)));
   }
@@ -960,6 +964,7 @@ export class World {
       }
       for (const p of this.players.values()) {
         if (p.id === a.owner || p.status !== 'alive') continue;
+        if (!this.friendlyFire && !a.fromEnemy && this.players.has(a.owner)) continue; // co-op: shots fly through friends
         for (const hb of humanoidHitboxes(p.pos, this.height(p))) {
           const tt = seg(hb);
           if (tt >= 0 && tt < bestT) { bestT = tt; victim = { id: p.id, zone: hb.zone }; }
@@ -1037,7 +1042,7 @@ export class World {
     };
     for (const t of this.targets) if (!t.dead) test(t.id, humanoidHitboxes(t.pos, PLAYER.height));
     for (const en of this.ai.enemies) if (en.state !== 'dead') test(en.id, this.ai.hitboxes(en));
-    for (const o of this.players.values()) if (o.id !== p.id && o.status === 'alive') test(o.id, humanoidHitboxes(o.pos, this.height(o)));
+    if (this.friendlyFire) for (const o of this.players.values()) if (o.id !== p.id && o.status === 'alive') test(o.id, humanoidHitboxes(o.pos, this.height(o)));
     // crates / barrels in reach (closer than the person you aimed at = the crate takes the hit)
     let brk: BreakableState | null = null, brkT = 2;
     for (const b of this.breakables) if (!b.broken) { const tt = segBox(e, d, b.box.min, b.box.max); if (tt >= 0 && tt < brkT) { brkT = tt; brk = b; } }
@@ -1115,6 +1120,7 @@ export class World {
       const p = this.players.get(id);
       if (!p) return;
       if (p.status !== 'alive') return;
+      if (!this.friendlyFire && owner !== id && this.players.has(owner)) return; // co-op: no friendly fire
       // Worn armour absorbs part of the damage to its zone and wears down.
       const ar = applyArmor(p.inv.equip, zone, dmg, kind, opt.pen ?? 0);
       dmg = ar.damage;

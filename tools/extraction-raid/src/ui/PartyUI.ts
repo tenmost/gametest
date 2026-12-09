@@ -1,6 +1,7 @@
-// PARTY window + invite pop-up (v1.200.0). Big buttons, works the same on phones and computers.
-// The window lists your party and everyone else in the camp (name + level + what they're doing) with an Invite
-// button; an invite to you pops up at the bottom with ✓ Join / ✕ No (it runs out after 25 s).
+// PARTY window + invite pop-up (v1.200.0; private since v1.203.0). Big buttons, works the same on phones and computers.
+// The window shows your party, your private party CODE + invite link, a box to join a friend's party with their
+// code, and your joyjoy.gg FRIENDS who are online (never strangers) with an Invite button; an invite to you pops
+// up at the bottom with ✓ Join / ✕ No (it runs out after 25 s).
 import { PARTY_MAX, type Party } from '../net/Party';
 
 const css = `
@@ -23,6 +24,10 @@ const css = `
   #partyPanel .b.r { border-color: #ffb0a0; background: linear-gradient(#e0603e, #a8321c); box-shadow: 0 3px 0 #5e1a0c; }
   #partyPanel .b:disabled { opacity: .55; cursor: default; filter: grayscale(.4); }
   #partyPanel .note { font: 600 13px/1.4 system-ui; color: #d9c7a5; margin: 8px 2px 0; }
+  #partyPanel .code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: 11px; background: rgba(16,11,7,.7); border: 1px solid #6e5233; }
+  #partyPanel .code .c { font: 400 30px 'Lilita One', system-ui, sans-serif; letter-spacing: .14em; color: #ffd36b; flex: 1; min-width: 120px; user-select: all; }
+  #partyPanel .join { display: flex; gap: 8px; }
+  #partyPanel .join input { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; border: 2px solid #6e5233; background: #140d07; color: #fbf0d8; font: 400 22px 'Lilita One', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; padding: 0 12px; }
   #partyPanel .empty { font: 600 14px/1.4 system-ui; color: #e9dcc2; padding: 12px; border-radius: 10px; background: rgba(16,11,7,.5); }
   #partyInv { position: fixed; left: 50%; bottom: max(14px, 3vh); transform: translateX(-50%); z-index: 76; display: none; width: min(440px, 94vw); padding: 12px 14px; border-radius: 14px;
     background: linear-gradient(#3a2817f7, #20160cf2); border: 2px solid #ffd36b; box-shadow: 0 8px 26px rgba(0,0,0,.6); color: #fbf0d8; font-family: system-ui, sans-serif; }
@@ -37,7 +42,7 @@ const css = `
   @media (max-height: 520px) { #partyPanel .pp { max-height: 96vh; } #partyPanel .ph { padding: 8px 12px 4px; } #partyPanel .row { min-height: 46px; } #partyInv { bottom: 8px; padding: 8px 12px; } #partyInv .s { margin-bottom: 6px; } #partyInv button { min-height: 42px; } }`;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const ST: Record<string, [string, string]> = { camp: ['In the camp', ''], search: ['Searching for a raid', 's'], raid: ['In a raid', 'r'] };
+const ST: Record<string, [string, string]> = { camp: ['In the camp', ''], search: ['Getting ready', 's'], raid: ['In a raid', 'r'] };
 
 export class PartyUI {
   private el: HTMLDivElement;
@@ -60,6 +65,8 @@ export class PartyUI {
       else if (b.dataset.pa === 'inv') party.invite(k);
       else if (b.dataset.pa === 'kick') party.kick(k);
       else if (b.dataset.pa === 'leave') party.leave();
+      else if (b.dataset.pa === 'copy') this.copyLink(b);
+      else if (b.dataset.pa === 'join') { const i = this.el.querySelector('#ppCode') as HTMLInputElement | null; if (i) { this.onAccept(); party.joinCode(i.value); } }
       this.paint(true);
     });
     this.inv.addEventListener('click', (e) => {
@@ -69,7 +76,17 @@ export class PartyUI {
       if (b.dataset.pa === 'yes') { this.onAccept(); party.accept(from); } else party.decline(from);
       this.paint(true);
     });
+    this.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as HTMLElement).id === 'ppCode') { this.onAccept(); party.joinCode((e.target as HTMLInputElement).value); this.paint(true); } });
     window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.open) { e.stopPropagation(); this.close(); } }, true);
+  }
+  /** Logged in to joyjoy.gg (friends can be listed). */
+  account = false;
+  private async copyLink(b: HTMLElement) {
+    const url = this.party.link();
+    let ok = false;
+    try { if ((navigator as any).share && document.body.classList.contains('touch')) { await (navigator as any).share({ title: 'Fallscar', text: 'Join my Fallscar party!', url }); ok = true; } } catch { /* cancelled */ }
+    if (!ok) { try { await navigator.clipboard.writeText(url); ok = true; } catch { /* no clipboard */ } }
+    b.textContent = ok ? '✓ Copied' : url;
   }
   get open() { return this.el.classList.contains('show'); }
   show() { this.el.classList.add('show'); this.key = ''; this.paint(true); }
@@ -95,7 +112,7 @@ export class PartyUI {
     if (!this.open) return;
     const me = p.me, lead = p.isLeader, full = p.members.length >= PARTY_MAX;
     const players = [...p.players].sort((a, b) => (a.st === 'raid' ? 1 : 0) - (b.st === 'raid' ? 1 : 0) || a.n.localeCompare(b.n));
-    const key = JSON.stringify([p.members, p.leader, players, [...p.sent.keys()], lead]);
+    const key = JSON.stringify([p.members, p.leader, players, [...p.sent.keys()], lead, p.knocking, this.account]);
     if (!force && key === this.key) return;
     this.key = key;
     const mem = p.inParty ? p.members : [{ key: me, n: '', lv: 0 }];
@@ -103,7 +120,7 @@ export class PartyUI {
       ? mem.map((m) => `<div class="row${m.key === me ? ' me' : ''}"><div class="nm">${m.key === p.leader ? '👑 ' : ''}<span data-noi18n>${esc(m.n)}</span>${m.key === me ? ' (you)' : ''}</div><span class="lv">Lv ${m.lv}</span>`
         + (lead && m.key !== me ? `<button class="b r" data-pa="kick" data-k="${esc(m.key)}">Remove</button>` : '') + `</div>`).join('')
         + `<button class="b w" data-pa="leave" style="width:100%">${lead ? 'End the party' : 'Leave party'}</button>`
-      : `<div class="empty">You're on your own. Invite up to ${PARTY_MAX - 1} players below — you start the raid together and see each other on the minimap.</div>`;
+      : `<div class="empty">You're on your own. Bring up to ${PARTY_MAX - 1} friends: give them your party code or invite link, or invite a joyjoy.gg friend below.</div>`;
     const rows = players.map((x) => {
       const inMine = p.members.some((m) => m.key === x.key);
       const [stTxt, stC] = x.pl && x.ps > 1 && !inMine ? [`In a party (${x.ps})`, ''] : ST[x.st];
@@ -113,11 +130,21 @@ export class PartyUI {
       return `<div class="row"><div class="nm"><span data-noi18n>${esc(x.n)}</span><span class="st ${stC}">${stTxt}</span></div><span class="lv">Lv ${x.lv}</span>`
         + `<button class="b" data-pa="inv" data-k="${esc(x.key)}" ${ok ? '' : 'disabled'}>${label}</button></div>`;
     }).join('');
+    const typed = (this.el.querySelector('#ppCode') as HTMLInputElement | null)?.value ?? '';
+    const inv = lead && !full
+      ? `<h3>Invite friends</h3><div class="code"><span class="c" data-noi18n>${p.code}</span><button class="b w" data-pa="copy">🔗 Copy invite link</button></div>`
+        + `<p class="note">Your party code. A friend types it below on their screen (or opens your link) and joins your party.</p>` : '';
+    const joinBox = !p.inParty
+      ? `<h3>Join a friend's party</h3><div class="join"><input id="ppCode" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" value="${esc(typed)}"><button class="b" data-pa="join">Join</button></div>`
+        + (p.knocking ? `<p class="note">Looking for party ${p.knocking}…</p>` : '') : '';
     this.el.innerHTML = `<div class="pp"><div class="ph"><h2>👥 Party ${Math.max(1, p.members.length)}/${PARTY_MAX}</h2><button class="x" data-pa="close" aria-label="Close">✕</button></div><div class="pb">`
-      + `<h3>Your party</h3>${memRows}`
-      + `<h3>Players in the camp (${players.length})</h3>`
-      + (!p.connected ? `<div class="empty">Connecting…</div>` : rows || `<div class="empty">Nobody else is in the camp right now. Ask a friend to open Fallscar — they show up here.</div>`)
+      + `<h3>Your party</h3>${memRows}` + inv + joinBox
+      + `<h3>Friends online (${players.length})</h3>`
+      + (!p.connected ? `<div class="empty">Connecting…</div>` : !this.account ? `<div class="empty">Log in to joyjoy.gg to see your friends here. You can still play together with a party code.</div>`
+        : rows || `<div class="empty">None of your joyjoy.gg friends are in the camp right now. Add friends in Settings → Profile, or share your party code.</div>`)
       + (!lead ? `<p class="note">Only the party leader can invite players.</p>` : full ? `<p class="note">Your party is full.</p>` : '')
-      + `<p class="note">The leader presses START RAID — everyone in the party goes together. Friendly fire is on, so watch where you shoot!</p></div></div>`;
+      + `<p class="note">The leader presses START RAID — everyone in the party goes together. Friendly fire is off: you can't hurt each other.</p></div></div>`;
+    const ip = this.el.querySelector('#ppCode') as HTMLInputElement | null;
+    if (ip && typed) { ip.focus(); ip.setSelectionRange(typed.length, typed.length); }
   }
 }

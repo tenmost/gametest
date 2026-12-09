@@ -3,12 +3,12 @@ startDomI18n();
 import { playIntro, wantIntro } from './ui/Intro';
 import { inTerritory, buildRaidMap } from './sim/mapData';
 import { LocalSession, type Session } from './net/Session';
-import { GuestSession, HostSession, MAX_ONLINE, OnlineRoom, newCode, type GoMsg } from './net/Online';
-import { Matchmaker } from './net/Matchmaker';
+import { GuestSession, HostSession, HOST_GRACE, MAX_ONLINE, OnlineRoom, newCode, cleanCode, type GoMsg } from './net/Online';
 import { MatchUI } from './ui/MatchUI';
 import { Party } from './net/Party';
 import { PartyUI } from './ui/PartyUI';
 import { PartyChat } from './ui/PartyChat';
+import { SpectateBar } from './ui/SpectateBar';
 import { RAID } from './sim/config';
 import { CloudSync, GUEST_KEY, LocalProfileService, accountKey, chooseProfile, peekProfile } from './meta/ProfileService';
 import { type Account, getAccount } from './meta/account';
@@ -43,6 +43,7 @@ import { spotsAt } from './sim/areas';
 import { TaskToast, TaskTracker } from './ui/TaskToast';
 import { ClueCard } from './ui/ClueCard';
 import { Friends } from './meta/friends';
+import { saveResume, clearResume } from './meta/ProfileService';
 import { RaidLoading } from './ui/RaidLoading';
 import { DIFF_COL, DUNGEONS, dungeonByClue } from './sim/dungeons';
 import * as Inv from './sim/inventory';
@@ -206,41 +207,54 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const room = new OnlineRoom(netName);
   const syncRoom = () => { room.level = profiles.owner ? levelInfo(profiles.get().tasks).level : 1; room.acc = !!profiles.owner; };
   syncRoom();
-  const mm = new Matchmaker(room);
-  const mmUi = new MatchUI(mm);
+  const mmUi = new MatchUI();
   lobby.mmHtml = () => mmUi.buttons();
-  const mmPaint = () => { if (lobby.visible) lobby.refreshMM(); mmUi.paint(lobby.visible && phase === 'lobby'); };
-  mm.onUpdate = mmPaint;
-  setInterval(mmPaint, 250); // search timer / countdown
-  lobby.onOnline = () => { if (party.inParty && !party.isLeader) { lobby.toast(`${party.leaderName()} starts the raid for the party`, 3000); return; } if (bgHost) { lobby.toast('Your friends are still in your last raid. Wait until they finish, or start an offline raid.', 4000); return; } mm.start(); };
-  lobby.onCancelOnline = () => { mm.stop(); };
-  // ---- Party (v1.200.0): invite friends or random players in the camp; the leader searches for everyone ----
+  const mmPaint = () => { if (lobby.visible) lobby.refreshMM(); };
+  setInterval(mmPaint, 500);
+  // v1.203.0 (Dainis + spec "private co-op"): no public matchmaking. Online = your party only (friends, max 4).
+  lobby.onOnline = () => {
+    if (party.inParty && !party.isLeader) { lobby.toast(`${party.leaderName()} starts the raid for the party`, 3000); return; }
+    if (party.inParty) { startPartyRaid(); return; }
+    partyUi.show();
+  };
+  lobby.onCancelOnline = () => {};
+  // ---- Party: invite friends (joyjoy.gg friends online, or a party code / link); the leader starts the raid ----
   const party = new Party(room);
   mmUi.party = party;
-  mm.party = () => party.others();
-  party.mmState = () => ({ st: partyLaunch ? 'host' : mm.state, since: mm.since, left: mm.left, n: mm.members.length, low: mm.low, code: room.connected && (mm.state === 'host' || mm.state === 'match' || mm.launching || partyLaunch || phase !== 'lobby') ? room.code : '' });
-  // v1.201.0: while the raid is starting / running the members must stay in the room — before, the leader sent
-  // code '' the moment the countdown ended (search stopped), the members left the room and never got the start.
+  party.mmState = () => ({ st: partyLaunch || (phase !== 'lobby' && room.host) ? 'host' : 'idle', code: room.connected && room.host && (partyLaunch || phase !== 'lobby') ? room.code : '' });
   party.onNote = (t) => { if (phase === 'lobby') lobby.toast(t, 3200); };
-  // Member: follow the leader into its raid room (or out of it when the search goes back / stops).
+  // Member: follow the leader into its raid room (or out of it when the leader stops).
   party.onFollow = async (code) => {
-    if (phase !== 'lobby' || bgHost) return;
+    if (phase !== 'lobby' || bgHost || resuming || profiles.resume) return; // (getting back into a raid after a reload: that join wins)
     if (!code) { if (room.connected) await room.leave(); return; }
     if (room.connected && room.code === code) return;
-    if (mm.active) await mm.stop();
     const err = await room.join(code, false);
     if (err && phase === 'lobby') lobby.toast(err, 3500);
   };
-  // v1.201.0 (Dainis): PARTY RAID = the leader starts a raid with only the party, no matchmaking. The leader opens a
-  // room, the members follow it (party mirror code), and once everyone is in, the normal host start runs.
+  // Friends list → party (only friends are shown in the camp list; names never travel in public presence).
+  const loadFriends = async () => {
+    if (!acct.account) { party.setFriends(null, []); return; }
+    try {
+      const list = await new Friends(acct.account.client, acct.account.name).list();
+      party.setFriends(acct.account.name, list.filter((f) => f.status === 'accepted').map((f) => f.name));
+    } catch { party.setFriends(acct.account.name, []); }
+  };
+  loadFriends(); setInterval(() => { if (phase === 'lobby') loadFriends(); }, 60000);
+  // ?party=CODE invite link: join that party once the camp channel is up.
+  const partyLink = cleanCode(qs.get('party') ?? '');
+  if (partyLink.length === 5) {
+    try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]party=[^&]*/, '').replace(/^&/, '?') + location.hash); } catch { /* ignore */ }
+    const tryJoin = () => { if (party.connected) party.joinCode(partyLink); else setTimeout(tryJoin, 500); };
+    setTimeout(tryJoin, 800);
+  }
+  // PARTY RAID = the leader opens a room, the members follow it, and once everyone is in, the host start runs.
   let partyLaunch = false;
   const startPartyRaid = async () => {
     if (partyLaunch || phase !== 'lobby' || !party.inParty || !party.isLeader) return;
     if (bgHost) { lobby.toast('Your friends are still in your last raid. Wait until they finish, or start an offline raid.', 4000); return; }
-    partyLaunch = true; mm.error = '';
-    const done = (msg = '') => { partyLaunch = false; mmUi.partyWait = ''; if (msg) { mm.error = msg; if (room.connected && phase === 'lobby') room.leave(); } mmPaint(); };
+    partyLaunch = true; mmUi.error = '';
+    const done = (msg = '') => { partyLaunch = false; mmUi.partyWait = ''; if (msg) { mmUi.error = msg; if (room.connected && phase === 'lobby') room.leave(); } mmPaint(); };
     try {
-      if (mm.active) await mm.stop();
       if (room.connected) await room.leave();
       mmUi.partyWait = 'Opening the raid…'; mmPaint();
       const err = await room.join(newCode(), true);
@@ -256,13 +270,13 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       }
       const here = new Set(room.members.map((m) => m.key)), came = others.filter((k) => here.has(k));
       if (!came.length) { done('Your party could not join. Try again.'); return; }
-      const keys = [room.key, ...came];
-      mm.onStartHost(keys, [keys]);
+      startHost([room.key, ...came]);
       done(phase === 'lobby' ? 'The raid could not start. Try again.' : '');
     } catch { done('The raid could not start. Try again.'); }
   };
   const partyUi = new PartyUI(party, () => phase === 'lobby' && lobby.visible);
-  partyUi.onAccept = () => { if (mm.active) mm.stop(); };
+  partyUi.onAccept = () => {};
+  partyUi.account = !!acct.account;
   lobby.onParty = (act) => {
     if (act === 'party-leave') { party.leave(); if (room.connected && phase === 'lobby') room.leave(); mmPaint(); return; }
     if (act === 'party-raid') { startPartyRaid(); return; }
@@ -271,11 +285,48 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   };
   party.onUpdate = () => { partyUi.paint(); };
   setInterval(() => {
-    party.setStatus(phase !== 'lobby' ? 'raid' : mm.active || (party.inParty && !party.isLeader && party.mirror && party.mirror.st !== 'idle') ? 'search' : 'camp');
+    party.setStatus(phase !== 'lobby' ? 'raid' : partyLaunch || (party.inParty && !party.isLeader && party.mirror?.st === 'host') ? 'search' : 'camp');
     partyUi.paint();
   }, 500);
   party.connect();
   const partyChat = new PartyChat();
+  // ---- Spectator (v1.203.0): dead in a party raid → watch the friends who are still alive ----
+  const spectBar = new SpectateBar();
+  let spect: { id: number } | null = null;
+  const isOnline = () => session instanceof HostSession || session instanceof GuestSession;
+  const teammates = () => world ? [...world.players.values()].filter((p) => p.id !== session?.localId && p.status === 'alive').map((p) => p.id).sort((a, b) => a - b) : [];
+  const spectName = (id: number) => (session as any)?.names?.get(id) ?? `Player ${id}`;
+  const spectStep = (dir: number) => {
+    if (!spect) return;
+    const ids = teammates();
+    if (!ids.length) return;
+    const i = ids.indexOf(spect.id);
+    spect.id = ids[((i < 0 ? 0 : i + dir) % ids.length + ids.length) % ids.length];
+    renderer?.setView(spect.id);
+  };
+  spectBar.onPrev = () => spectStep(-1);
+  spectBar.onNext = () => spectStep(1);
+  spectBar.onLeave = () => leaveSpectate();
+  /** The raid is settled at once (gear lost, progress saved); the camera follows a living friend. */
+  const startSpectate = () => {
+    const ids = teammates();
+    if (!ids.length) return false;
+    finishRaid(); settledEarly = true;
+    spect = { id: ids[0] };
+    renderer?.setView(spect.id);
+    if (inv.open) inv.toggle(false);
+    touch.releaseAll(); touch.show(false); input.reset();
+    if (document.pointerLockElement) document.exitPointerLock();
+    spectBar.show(true);
+    hud.message('You died — now watching your friends', 3);
+    return true;
+  };
+  const leaveSpectate = () => {
+    if (!spect) return;
+    spect = null; spectBar.show(false); clearResume(); renderer?.setView(null);
+    endRaid('dead');
+  };
+  let settledEarly = false, netWarnT = 0, resuming = false;
   /** v1.200.0: who is in my party in this raid (only they show on my minimap and get my quick-chat lines). */
   const setParty = (go: GoMsg | null) => {
     const ids = new Set<number>();
@@ -298,7 +349,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       minimap.ping(me.pos.x, me.pos.z);
     };
   };
-  type Mode = { host?: GoMsg; guest?: GoMsg };
+  type Mode = { host?: GoMsg; guest?: GoMsg; /** v1.203.0: back into a party raid after a reload */ resume?: boolean };
   // ---- Raid lifecycle (v1.161.0) ----
   // lobby → loading (ENTERING RAID screen; nothing runs) → play → ending → teardown → lobby.
   // A host whose friends are still in the raid keeps it running in the background (bgHost, no rendering).
@@ -322,6 +373,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   /** Throw the finished (or failed) raid away completely. Keeps shared caches (textures, sounds, engine). */
   const teardown = () => {
     partyChat.enable(false); room.onChat = null;
+    spect = null; spectBar.show(false); clearResume();
     if (session instanceof HostSession && session.guestsInRaid() > 0) {
       bgHost = session; // friends still playing: the simulation keeps running for them (no drawing)
       lobby.toast('Your friends are still in the raid: it keeps running for them until they finish.', 5000);
@@ -424,10 +476,17 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (!stopBgHost(!mode.host && !mode.guest)) return false;
     const my = ++gen;
     phase = 'loading'; km.enabled = false; touch.enabled = false;
-    raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
-    const r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
-    if (!r.ok) { phase = 'lobby'; lobby.show(r.error); if (mode.host || mode.guest) room.leave(); return false; }
-    if (!profiles.owner) delete r.kit!.quests; // guests play no tasks: no courier items for them
+    let r: { ok: boolean; error?: string; kit?: Inventory; freeMelee?: boolean };
+    if (mode.resume && profiles.resume && profiles.get().activeRaid?.id === profiles.resume.raidId) {
+      // Back into the same raid after a reload: the loadout is already locked in; the host still has our bag.
+      raidId = profiles.resume.raidId; profiles.resume = null;
+      r = { ok: true, kit: undefined, freeMelee: false };
+    } else {
+      raidId = `raid-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+      r = profiles.startRaid(raidId); // locks the loadout into this raid (server-validated later)
+      if (!r.ok) { phase = 'lobby'; lobby.show(r.error); if (mode.host || mode.guest) room.leave(); return false; }
+      if (!profiles.owner) delete r.kit!.quests; // guests play no tasks: no courier items for them
+    }
     hotAt = -1;
     results.hide(); mmUi.paint(false);
     loading.show(); lobby.hide();
@@ -438,15 +497,16 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       const map = buildRaidMap();
       await step(0.2, 'Spawning enemies and loot…');
       session = mode.host ? new HostSession(room, map, r.kit!, mode.host)
-        : mode.guest ? new GuestSession(room, map, r.kit!, mode.guest, true)
+        : mode.guest ? new GuestSession(room, map, r.kit ?? null, mode.guest, true)
         : new LocalSession(map, r.kit!);
       room.setBusy(!!(mode.host || mode.guest));
       await prepareWorld(step);
-      raidOver = false; pendingResult = null; killer = null;
+      raidOver = false; pendingResult = null; killer = null; settledEarly = false;
       setParty(mode.host ?? mode.guest ?? null);
       // Tasks: follow this raid (progress is only saved when you extract). Items you bring in never count as "found".
-      const kit = r.kit!;
+      const kit = r.kit ?? me.inv;
       tracker = !profiles.owner ? null : new RaidTracker(profiles.get().tasks, [...kit.backpack, ...Object.values(kit.equip)].filter((s) => s?.uid).map((s) => s!.uid!));
+      if (mode.guest) saveResume({ raidId, code: room.code, go: mode.guest });
       taskToast.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
       // Online: everyone starts together.
@@ -479,6 +539,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       loading.hide();
       phase = 'play';
       if (r.freeMelee) setTimeout(() => hud.message('No weapon in your loadout: you get a free axe for this raid', 4), 50);
+      if (mode.host) setTimeout(() => hud.message('You are the host: the raid runs on your device. Keep Fallscar open until your friends are out.', 6), 4500);
       if (mode.host || mode.guest) clickToPlay(); // everyone has loaded: the raid runs now; a click gives mouse lock / full screen
       else { begin(); touch.show(isTouch()); }
       return true;
@@ -524,7 +585,8 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     const dgName = world.map.dungeon ? DUNGEONS[world.map.dungeon.id]?.name ?? 'Dungeon' : '';
     const runP = outcome === 'extracted' && world.map.dungeon && dgRun ? dgRun.finish() : null; // the server stops the clock
     dgRun = null;
-    finishRaid();
+    if (!settledEarly) finishRaid(); // (a spectator was settled when it died)
+    settledEarly = false;
     audio = null; sound.hush();
     const receipt = pendingResult;
     if (outcome === 'extracted') {
@@ -575,33 +637,26 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   results.onContinue = () => results.hide();
   lobby.onEnterRaid = async () => {
     if (phase !== 'lobby' || !stopBgHost(true)) return;
-    if (mm.active) await mm.stop(); if (room.connected) await room.leave();
+    if (room.connected) await room.leave();
     await enterRaid();
   };
   // Host: START RAID in the room window. Seats: host = player 1, friends 2-6, all spawning on the same side.
   // Host: countdown over → everyone who made it into the room gets a seat. Host = player 1, the rest 2-6,
   // all spawning on the same side.
-  mm.onStartHost = (taken, units) => {
+  /** v1.203.0: the leader starts the party raid. Everyone gets one side of the map (the side's 3 spawn points + a
+   *  4th seat that spawns next to the leader but uses the same exits), host = player 1. */
+  function startHost(taken: string[]) {
     if (phase !== 'lobby' || bgHost) return;
     const ms = room.members.filter((m) => m.key === room.key || (taken.includes(m.key) && !m.busy)).slice(0, MAX_ONLINE);
-    if (ms.length < 2) { room.leave(); mm.error = 'The other players left. Search again.'; mmPaint(); return; }
-    const map = buildRaidMap(), side = Math.random() < 0.5 ? 'north' : 'south';
-    // v1.200.0: each party gets one side of the map together (my party on side A, the others where they fit).
-    const here = new Set(ms.map((m) => m.key));
-    const groups = (units.length ? units : [[room.key]]).map((u) => u.filter((k) => here.has(k))).filter((u) => u.length);
-    for (const k of here) if (!groups.some((u) => u.includes(k))) groups.push([k]);
-    const sideA = map.spawns.filter((s) => s.side === side).map((s) => s.slot), sideB = map.spawns.filter((s) => s.side !== side).map((s) => s.slot);
+    if (ms.length < 2) { room.leave(); mmUi.error = 'Your friends left. Try again.'; mmPaint(); return; }
+    const map = buildRaidMap(), side: 'north' | 'south' = Math.random() < 0.5 ? 'north' : 'south';
+    const keys = [room.key, ...ms.map((m) => m.key).filter((k) => k !== room.key)];
+    const slots = [...map.spawns.filter((s) => s.side === side), ...map.spawns.filter((s) => s.side !== side)].map((s) => s.slot);
     const seats: GoMsg['seats'] = {}, pl: Record<string, string> = {};
-    let id = 1;
-    const place = (u: string[]) => {
-      const pool = u[0] === room.key ? sideA : sideB.length >= u.length ? sideB : sideA.length >= u.length ? sideA : sideB.length ? sideB : sideA;
-      for (const k of u) { const slot = pool.shift() ?? sideA.shift() ?? sideB.shift(); if (slot === undefined) continue; seats[k] = { id: id++, slot }; pl[k] = u[0]; }
-    };
-    place(groups.find((u) => u[0] === room.key) ?? [room.key]);
-    for (const u of groups.filter((u) => u[0] !== room.key).sort((a, b) => b.length - a.length)) place(u);
+    keys.forEach((k, i) => { seats[k] = { id: i + 1, slot: slots[i], sd: side }; pl[k] = room.key; });
     const go: GoMsg = { t: 'go', raid: Math.random().toString(36).slice(2, 10), seed: (Math.random() * 2 ** 31) | 0, dur: RAID.duration, host: room.key, seats, pl };
     enterRaid({ host: go });
-  };
+  }
   function clickToPlay() {
     playing = false;
     start.querySelector('h1')!.textContent = 'The raid has started — click to play';
@@ -610,7 +665,6 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // Guest: the host started → join in (a click is needed for mouse lock / full screen).
   room.onGo = (go) => {
     if (phase !== 'lobby' || bgHost) return; // already in a raid
-    mm.stop(false);
     enterRaid({ guest: go });
   };
 
@@ -680,7 +734,56 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (bgHost) tickBg(dt);
     };
   } catch { /* no workers: the raid pauses while the host's tab is hidden */ }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') input.reset(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') input.reset();
+    else if (hostingFriends()) hud.message('Keep Fallscar open: your friends\' raid runs on your device', 4);
+  });
+  // v1.203.0 MOBILE / HOST LIFECYCLE: the host's device runs the raid for its friends, so (1) ask before the tab
+  // closes or reloads, (2) keep the screen awake while a raid runs, (3) tell the host once at the start.
+  const hostingFriends = () => (session instanceof HostSession && session.guestsInRaid() > 0) || (!!bgHost && bgHost.guestsInRaid() > 0);
+  window.addEventListener('beforeunload', (e) => {
+    if (hostingFriends() || (phase === 'play' && session && me?.status === 'alive')) { e.preventDefault(); (e as any).returnValue = ''; }
+  });
+  // v1.203.0 DEVELOPER NETWORK PANEL (?net=1, remembered; ?net=0 hides): link type, ping, traffic, snapshot rate.
+  try { if (qs.get('net') === '1') localStorage.setItem('ext_net', '1'); if (qs.get('net') === '0') localStorage.removeItem('ext_net'); } catch { /* ignore */ }
+  let netOn = false; try { netOn = localStorage.getItem('ext_net') === '1'; } catch { /* ignore */ }
+  if (netOn) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:90;font:600 11px/1.35 ui-monospace,monospace;color:#bfffb0;background:rgba(0,0,0,.72);padding:5px 8px;border-radius:6px;pointer-events:none;white-space:pre';
+    document.body.appendChild(box);
+    let l = { txB: 0, rxB: 0, txN: 0, rxN: 0, t: performance.now() };
+    setInterval(() => {
+      const st = room.stats, now = performance.now(), k = 1000 / Math.max(1, now - l.t);
+      const role = session instanceof HostSession ? 'HOST' : session instanceof GuestSession ? 'GUEST' : bgHost ? 'HOST (bg)' : 'offline';
+      box.textContent = `NET ${role} · ${st.path || '—'}\nping ${st.rtt ? Math.round(st.rtt) + ' ms' : '—'} · buffered ${(st.buf / 1024).toFixed(0)} KB\n↑ ${((st.txB - l.txB) * k / 1024).toFixed(1)} KB/s ${Math.round((st.txN - l.txN) * k)} msg/s\n↓ ${((st.rxB - l.rxB) * k / 1024).toFixed(1)} KB/s ${Math.round((st.rxN - l.rxN) * k)} msg/s`
+        + (session instanceof GuestSession ? `\nhost silent ${Math.round(session.silentMs())} ms` : '');
+      l = { txB: st.txB, rxB: st.rxB, txN: st.txN, rxN: st.rxN, t: now };
+    }, 1000);
+  }
+  // Guest in a party raid: keep the "how to get back in" note fresh (a reload within 45 s rejoins the raid).
+  setInterval(() => { if ((phase === 'play' || phase === 'ending') && session instanceof GuestSession && me?.status === 'alive' && raidId) saveResume({ raidId, code: room.code, go: session.go }); }, 3000);
+  const resumeRaid = async () => {
+    const h = profiles.resume;
+    if (!h) return;
+    resuming = true;
+    try { await resumeIn(h); } finally { resuming = false; }
+  };
+  const resumeIn = async (h: NonNullable<typeof profiles.resume>) => {
+    lobby.toast('Getting back into your raid…', 4000);
+    const err = h.go?.seats?.[room.key] ? await room.join(h.code, false) : 'gone';
+    if (err || phase !== 'lobby') { profiles.abandonOpen(); lobby.show('Could not get back into the raid: it counts as lost. Your stash is safe.'); return; }
+    const ok = await enterRaid({ guest: h.go, resume: true });
+    if (!ok && profiles.get().activeRaid) { profiles.abandonOpen(); lobby.show('Could not get back into the raid: it counts as lost. Your stash is safe.'); }
+  };
+  if (profiles.resume) { const go = () => (started ? resumeRaid() : setTimeout(go, 200)); setTimeout(go, 300); } // after TAP TO PLAY
+  let wake: any = null;
+  setInterval(async () => {
+    const want = (phase === 'play' || !!bgHost) && document.visibilityState === 'visible';
+    try {
+      if (want && !wake && (navigator as any).wakeLock) { wake = await (navigator as any).wakeLock.request('screen'); wake.addEventListener?.('release', () => { wake = null; }); }
+      else if (!want && wake) { const w = wake; wake = null; await w.release(); }
+    } catch { wake = null; }
+  }, 2000);
   start.style.display = 'none';
   lobby.show(acct.note ? acct.note : profiles.abandoned ? 'Your last raid was still running when the game closed. It counts as lost; your stash is safe.'
     : profiles.migrated ? 'Loot update: items now have random stats and rarities. Your stats were kept; old items were replaced with a fresh Common axe.' : undefined);
@@ -696,10 +799,9 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) window.addEventListener(ev, () => { lastInput = performance.now(); }, { capture: true, passive: true });
   const goAfk = () => {
     afk = true;
-    if (mm.active) mm.stop();
     pausePreview(true);
     const d = document.createElement('div'); d.id = 'afk';
-    d.innerHTML = `<div><b>💤 Still there?</b><p>You were away for a while, so the camp is paused${mm.error ? '' : ' and nobody is searching for a match'}.</p><button type="button">▶ I'm back</button></div>`;
+    d.innerHTML = `<div><b>💤 Still there?</b><p>You were away for a while, so the camp is paused.</p><button type="button">▶ I'm back</button></div>`;
     const back = (e: Event) => { e.preventDefault(); e.stopPropagation(); afk = false; pausePreview(false); lastInput = performance.now(); d.remove(); };
     d.addEventListener('click', back);
     document.body.appendChild(d);
@@ -806,12 +908,30 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       else if (e.type === 'raidEnded') {
         if (raidOver) continue;
         raidOver = true;
+        if (e.outcome === 'dead' && isOnline() && !world.map.dungeon && startSpectate()) continue;
         hud.message(e.outcome === 'extracted' ? 'Extracted!' : e.outcome === 'dead' ? 'You died' : me.deathCause === 'The host left the raid' ? 'The host left: the raid is over' : me.deathCause === 'Left the raid' ? 'You left the raid' : 'Raid time is up', 2.5);
         endRaid(e.outcome);
         return; // nothing more of this raid this frame
       }
     }
 
+    if (session instanceof GuestSession) { // v1.203.0: connection trouble with the host
+      const ms = session.silentMs();
+      if (ms > 2500 && (netWarnT -= dt) <= 0) { netWarnT = 1; hud.message(`Connection to the host lost — waiting… (${Math.max(0, Math.ceil((HOST_GRACE - ms) / 1000))} s)`, 1.1); }
+    }
+    if (spect) { // spectator: the friend's view, the bar, the minimap — nothing else of our own HUD
+      const ids = teammates();
+      if (!ids.length || (session instanceof GuestSession && session.isHostGone)) { leaveSpectate(); return; }
+      if (!ids.includes(spect.id)) { spect.id = ids[0]; renderer!.setView(spect.id); }
+      const t = world.players.get(spect.id)!;
+      audio?.update(world, spect.id, t.yaw, dt);
+      renderer!.sync(alpha, t.yaw, t.pitch, dt, false);
+      renderer!.scene.render();
+      spectBar.set(spectName(spect.id), world.raidTimeLeft, ids.length > 1);
+      hud.setHp(t.hp); // the friend's health
+      hud.update(dt);
+      return;
+    }
     audio?.update(world, session!.localId, input.yaw, dt);
     const zoom = renderer!.sync(alpha, input.yaw, input.pitch, dt, input.aim && !inv.open);
     input.lookScale = zoom;
