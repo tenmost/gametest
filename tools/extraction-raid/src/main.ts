@@ -28,7 +28,7 @@ import { Minimap } from './ui/Minimap';
 import { ResultsScreen } from './ui/Results';
 import type { Receipt } from './meta/economy';
 import { WEAPON_SLOTS } from './sim/inventory';
-import { ITEMS } from './sim/items';
+import { ITEMS, rarityOf } from './sim/items';
 import { InventoryUI } from './ui/InventoryUI';
 import { lootCardHtml } from './ui/icons';
 import { BANDAGE, BOLAS } from './sim/config';
@@ -44,6 +44,8 @@ import { ECON } from './meta/economy';
 REWARD_VIEW.noStash = ECON.noStash; // v1.220.0
 import { spotsAt } from './sim/areas';
 import { TaskToast, TaskTracker } from './ui/TaskToast';
+import { Achievements } from './ui/Achieve';
+import type { AchFact } from './meta/achievements';
 import { LOCK_PLACES, TOOL_NAME, TOOLS, MAT_TOOL, type LockPlace, type ToolId } from './sim/locks';
 /** v1.219.0: the tool a material needs + its wear, for the build bar ('' = none needed). */
 function toolLine(p: { perma?: string[]; tools?: Record<string, number> } | undefined, mat: string | undefined): string {
@@ -130,16 +132,24 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   const taskToast = new TaskToast();
   const taskTrack = new TaskTracker();
   const clueCard = new ClueCard();
+  // v1.228.0 achievements: pop up the moment they happen, always on, each one shareable
+  let achUrl = async () => GAME_URL;
+  const ach = new Achievements({ name: () => acct.account?.name ?? '', url: () => achUrl() });
+  ach.onOpen = () => { try { document.exitPointerLock?.(); } catch { /* ignore */ } };
+  let achT = 0;
+  const achieve = (f: AchFact) => { const got = profiles.achieve(f); if (got.length) ach.push(got); };
   let tracker: RaidTracker | null = null, trackT = 0, hotAt = -1;
   /** v1.219.0: a 'live' task step (accounts only, in a raid with a tracker). */
   const liveStep = (ev: string) => {
     if (!profiles.owner || !tracker) return;
     const news = profiles.live(ev);
     if (news.lines.length) { taskToast.push(news.lines); (tracker as any).state = profiles.get().tasks; trackT = 0; }
+    for (const t of news.completed) achieve({ k: 'task', title: t });
   };
   let dgRun: DungeonRun | null = null; // server-timed dungeon run (logged in only)
 
   const profiles = new LocalProfileService({ key: acct.key, initial: acct.initial });
+  ach.list = () => profiles.get().ach?.log ?? [];
   if (acct.account) {
     profiles.owner = { name: acct.account.name, cloud: !!acct.cloud?.available };
     if (acct.cloud) {
@@ -448,7 +458,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     renderer?.dispose();
     renderer = null; session = null; audio = null; tracker = null; dgRun = null;
     sound.hush(); // wind + every raid sound stop at once
-    taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    taskToast.clear(); ach.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     if (inv.open) inv.toggle(false);
     touch.releaseAll(); touch.show(false); input.reset();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -512,7 +522,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     spect = null; spectBar.show(false);
     renderer?.dispose(); renderer = null; session = null; audio = null; dgRun = null;
     sound.hush();
-    taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    taskToast.clear(); ach.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     delete (window as any).__game;
     phase = 'loading'; tracker = tr;
     const step = async (p: number, t: string) => { loading.set(p, t); await frame(); if (my !== gen) throw new Error('cancelled'); };
@@ -524,7 +534,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       await prepareWorld(step);
       partyChat.enable(false); // a dungeon is one player only
       me.hp = hp; // same health as when you walked in
-      raidOver = false; pendingResult = null; killer = null; taskToast.clear(); taskTrack.set(null); trackT = 0;
+      raidOver = false; pendingResult = null; killer = null; taskToast.clear(); ach.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer };
       await step(1, 'Ready');
       await loading.minTime();
@@ -607,7 +617,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       // v1.219.0: places already opened / tools already made count for the building story at once
       for (const u of profiles.get().unlocks ?? []) if (u.startsWith('open:')) liveStep(u); else if (u === 'crowbar' || u === 'metal_cutter') liveStep(`made:${u}`);
       if (mode.guest) saveResume({ raidId, code: room.code, go: mode.guest });
-      taskToast.clear(); taskTrack.set(null); trackT = 0;
+      taskToast.clear(); ach.clear(); taskTrack.set(null); trackT = 0;
       (window as any).__game = { world, session, input, me, profiles, renderer }; // debug hook for testing
       // Online: everyone starts together.
       if (session instanceof HostSession) {
@@ -777,7 +787,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     if (JSON.stringify(r.state) === JSON.stringify(before)) return;
     profiles.setTasks(r.state);
     tracker.state = profiles.get().tasks ?? r.state;
-    for (const t of r.news.completed) hud.message(`✅ Task complete: ${t}`, 4);
+    for (const t of r.news.completed) { hud.message(`✅ Task complete: ${t}`, 4); achieve({ k: 'task', title: t }); }
   };
   /** died and woke up on the mat: what happened before counts, then a new life starts ("in one life" goals) */
   const newLife = () => {
@@ -817,7 +827,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     loading.showDungeon(d?.name ?? 'Dungeon', 'Climbing back out…', d?.pic, d?.diff ?? '', DIFF_COL[d?.diff ?? ''] ?? '#f0a030');
     await frame();
     session?.dispose(); renderer?.dispose(); renderer = null; audio = null; sound.hush();
-    taskToast.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
+    taskToast.clear(); ach.clear(); taskTrack.set(null); clueCard.hide(); minimap.clear(); hud.setDungeon(null); hud.setExtract(null);
     const main = parked!; parked = null;
     session = main.session; tracker = tr;
     const my = ++gen;
@@ -926,6 +936,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   // v1.221.0: no exits any more — back to camp with your gear whenever you are out of a fight
   const campWhy = document.getElementById('campWhy')!;
   // v1.223.0 (Dainis: "camp doesn't exist — save the game and continue from that spot next time"): Save & exit
+  document.getElementById('achRaid')!.addEventListener('click', (e) => { e.stopPropagation(); ach.openHist(); });
   document.getElementById('campRaid')!.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!session || me.status !== 'alive') return;
@@ -1011,6 +1022,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     else if (e.code === 'Escape' && inv.open) { closedByEsc = true; inv.toggle(false); }
     else if (e.code === 'KeyH' && !e.repeat) session.inventoryAction({ type: 'quickHeal' });
     else if (e.code === 'KeyX' && !e.repeat && world?.clear) world.leaveDungeon(me.id);
+    else if (e.code === 'KeyP' && !e.repeat) ach.shareLast();
     else if (!e.repeat) dev?.key(e.code); // developer-only shortcuts
   });
   // Adapt controls to the input actually being used: touch shows joystick/buttons, mouse/keyboard hides them.
@@ -1191,6 +1203,7 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
     settingsClick: (e) => lobby.settingsClick(e),
     settingsInput: (e) => lobby.settingsInput(e),
     settingsKey: (e) => lobby.settingsKey(e),
+    achievements: () => ach.openHist(),
     openCamp: () => {},
   });
   // v1.223.0: the old camp page never shows — everything that used to open it opens the main menu (with the message)
@@ -1202,6 +1215,10 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
   let myCode = '';
   let coopDraft: { id: string; name: string } | null = null; // the co-op world made when SHARE was pressed before START
   const GAME_URL = 'https://www.joyjoy.gg/fallscar/';
+  achUrl = async () => { // v1.228.0: achievement shares carry my friend invite (opening it makes us friends)
+    if (!acct.account) return GAME_URL;
+    try { if (!myCode) myCode = await new Friends(acct.account.client, acct.account.name).inviteCode(); return `${GAME_URL}?f=${myCode}`; } catch { return GAME_URL; }
+  };
   const shareGame = async (world?: { id: string; name: string }) => {
     let url = GAME_URL;
     if (acct.account) { try { if (!myCode) myCode = await new Friends(acct.account.client, acct.account.name).inviteCode(); url += `?f=${myCode}${world ? `&w=${world.id}` : ''}`; } catch { /* plain link */ } }
@@ -1338,6 +1355,14 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
         if (!en) hud.message(e.killed ? `Target down! (${e.zone}, -${e.damage})` : `${critTxt}Hit ${e.zone} -${e.damage}`, e.killed ? 2 : 0.9);
         else if (!e.killed) hud.message(`${critTxt}${en.name}: ${e.zone} -${e.damage}${arm}`, 0.9);
       } else if (e.type === 'respawn') hud.message('Target respawned');
+      if (e.type === 'enemyKilled' && e.boss && me.status === 'alive') { // v1.228.0
+        const others = [...world.players.values()].some((p) => p.id !== me.id && p.status === 'alive');
+        if (e.killer === session!.localId) achieve({ k: 'boss', key: e.tag ?? e.name, name: e.name, friends: others });
+        else if (e.killer != null && world.players.has(e.killer)) {
+          const en = world.ai.byId(e.enemy);
+          if (!en || Math.hypot(en.pos.x - me.pos.x, en.pos.z - me.pos.z) < 45) achieve({ k: 'bossHelp', name: e.name });
+        }
+      }
       if (e.type === 'enemyKilled' && e.killer === session!.localId && tracker) {
         tracker.kill(e.kind ?? '', e.tag, { w: e.w as WeaponClass | undefined, head: e.head, dist: e.dist, tangled: e.tangled, patrol: e.patrol, pure: e.pure }); trackT = 0; }
       // v1.196.0: what the side tasks look at (damage taken, shots, bandages, bolas)
@@ -1355,22 +1380,22 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       if (e.type === 'pickup') trackT = Math.min(trackT, 0.15);
       // v1.219.0 locked places, tools, building guide ('live' task steps count at once)
       { const mine = (e as any).player === session!.localId;
-        if (e.type === 'lockOpened') { profiles.addUnlock(`open:${e.place}`); liveStep(`open:${e.place}`); hud.message(`🔓 ${LOCK_PLACES[e.place as LockPlace]?.name ?? 'It'} is open — for good`, 3.5); }
+        if (e.type === 'lockOpened') { achieve({ k: 'lock', name: LOCK_PLACES[e.place as LockPlace]?.name ?? 'Locked place' }); profiles.addUnlock(`open:${e.place}`); liveStep(`open:${e.place}`); hud.message(`🔓 ${LOCK_PLACES[e.place as LockPlace]?.name ?? 'It'} is open — for good`, 3.5); }
         else if (e.type === 'toolMade' && mine) { profiles.addUnlock(e.tool); liveStep(`made:${e.tool}`); hud.message(`🛠 You made a ${TOOL_NAME[e.tool as ToolId] ?? e.tool}! It is yours for good — even if you die`, 4); }
         else if (e.type === 'toolRepaired' && mine) hud.message(`🔧 ${TOOL_NAME[e.tool as ToolId] ?? 'Tool'} repaired`, 2);
         else if (e.type === 'toolWorn' && mine) hud.message(`Your ${TOOL_NAME[e.tool as ToolId] ?? 'tool'} is worn out — repair it at a workbench`, 3);
-        else if (e.type === 'built' && mine) { liveStep(`built:${e.kind}`); if (!isFurn(e.kind as any)) liveStep(`builtmat:${e.mat}`); }
+        else if (e.type === 'built' && mine) { achieve({ k: 'built', kind: e.kind }); liveStep(`built:${e.kind}`); if (!isFurn(e.kind as any)) liveStep(`builtmat:${e.mat}`); }
         else if (e.type === 'pickup' && mine && ['planks', 'bricks', 'metal_sheet'].includes(e.def)) liveStep(`pickup:${e.def}`);
-        else if (e.type === 'purgeHeld') liveStep('purge:held');
+        else if (e.type === 'purgeHeld') { if (me.status === 'alive') achieve({ k: 'purge' }); liveStep('purge:held'); }
       }
       // Dungeons (v1.162.0)
       if (e.type === 'pickup' && e.player === session!.localId && dungeonByClue(e.def)) { const d = dungeonByClue(e.def)!; tracker?.event(`clue:${d.id}`); hud.message(`${ITEMS[e.def].name}: a hidden entrance is marked on your map`, 4.5); clueCard.show(d.id); continue; }
       if (e.type === 'dungeonStart' && e.player !== session!.localId) continue; // only the note carrier sees it
-      if (e.type === 'dungeonStart') { tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'} (${DUNGEONS[e.dungeon]?.diff ?? 'Hard'})`, 3); continue; }
+      if (e.type === 'dungeonStart') { achieve({ k: 'dungeonIn', id: e.dungeon, name: DUNGEONS[e.dungeon]?.name ?? 'Hidden Dungeon' }); tracker?.event(`entrance:${e.dungeon}`); trackT = 0; hud.message(`Hidden entrance found — entering the ${DUNGEONS[e.dungeon]?.name ?? 'dungeon'} (${DUNGEONS[e.dungeon]?.diff ?? 'Hard'})`, 3); continue; }
       if (e.type === 'dungeonCancel' && e.player !== session!.localId) continue;
       if (e.type === 'dungeonCancel') { hud.message(`Transfer cancelled: ${e.reason}`, 2); continue; }
       if (e.type === 'dungeonAlarm') { if (e.player === me.id) hud.message('They know you\'re here! Everyone is coming for you', 3); continue; }
-      if (e.type === 'dungeonCleared') { hud.message(`${DUNGEONS[world.map.dungeon?.id ?? '']?.short ?? 'Dungeon'} cleared! Grab the loot`, 2.5); continue; }
+      if (e.type === 'dungeonCleared') { const dgc = world.map.dungeon?.id ?? ''; if (me.status === 'alive') achieve({ k: 'dungeonClear', id: dgc, name: DUNGEONS[dgc]?.name ?? 'Hidden Dungeon' }); hud.message(`${DUNGEONS[world.map.dungeon?.id ?? '']?.short ?? 'Dungeon'} cleared! Grab the loot`, 2.5); continue; }
       if (e.type === 'dungeonEnter') { if (e.player === session!.localId) { enterDungeon(e.dungeon); return; } continue; }
       if (e.type === 'playerKilled') {
         const nm = (id: number) => id === session!.localId ? 'You' : ((session as any).names?.get(id) ?? `Player ${id}`);
@@ -1561,9 +1586,16 @@ function boot(acct: { account: Account | null; initial: Profile | null; key: str
       }
       if (tracker.visit(areaAt(world.map, me.pos.x, me.pos.z))) trackT = 0;
       for (const sp of spotsAt(world.map, me.pos)) if (tracker.event(sp)) trackT = 0;
-      if ((trackT -= dt) <= 0) { trackT = 1; taskToast.push(tracker.check(me.inv)); taskTrack.set(tracker.view(me.inv), document.getElementById('dgTrack')); }
+      if ((trackT -= dt) <= 0) { trackT = 1; const tl = tracker.check(me.inv); taskToast.push(tl); if (tl.some((l) => l.endsWith(' ✓'))) commitTasks(); taskTrack.set(tracker.view(me.inv), document.getElementById('dgTrack')); }
     }
-    taskToast.update(dt); clueCard.update(dt);
+    if (me && me.status === 'alive' && (achT -= dt) <= 0) { // v1.228.0 places + legendary finds
+      achT = 1;
+      const A = profiles.get().ach;
+      const area = world.map.dungeon ? null : areaAt(world.map, me.pos.x, me.pos.z);
+      if (area && !A?.got[`area:${area}`]) achieve({ k: 'area', id: area });
+      for (const it of [...me.inv.backpack, ...Object.values(me.inv.equip)]) if (it?.uid && rarityOf(it) === 'legendary' && !A?.leg?.includes(it.uid)) achieve({ k: 'legend', uid: it.uid, name: ITEMS[it.def]?.name ?? 'item' });
+    }
+    taskToast.update(dt); clueCard.update(dt); ach.update(dt);
   });
   window.addEventListener('resize', () => engine.resize());
   document.getElementById('loading')?.remove();

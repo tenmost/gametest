@@ -138,6 +138,8 @@ export interface MenuHooks {
   settingsClick: (e: MouseEvent) => void;
   settingsInput: (e: Event) => void;
   settingsKey: (e: KeyboardEvent) => void;
+  /** v1.228.0 achievement history (share any of them again) */
+  achievements: () => void;
   /** a pane button wants a camp page (e.g. the task list) */
   openCamp: (sec: string) => void;
 }
@@ -259,7 +261,7 @@ export class MainMenu {
       this.el.innerHTML = `<div class="mm-bg"></div><div class="mm-in set${this.tab ? ' open' : ''}">${col}${side}</div>`;
       return;
     }
-    if (this.view === 'main') body = head + b('play', '▶', 'PLAY', 'main') + b('settings', '⚙', 'SETTINGS') + b('about', 'ℹ', 'ABOUT');
+    if (this.view === 'main') body = head + b('play', '▶', 'PLAY', 'main') + b('settings', '⚙', 'SETTINGS') + b('ach', '🏆', 'ACHIEVEMENTS') + b('about', 'ℹ', 'ABOUT');
     else if (this.view === 'play') {
       const L = this.list, n = L ? L.worlds.length : 0;
       const sub = L === undefined ? 'Loading your saved worlds…' : L === null ? 'Log in on joyjoy.gg to save worlds' : n ? (n === 1 ? '1 saved world' : `${n} saved worlds`) : 'No saved worlds yet';
@@ -342,6 +344,7 @@ export class MainMenu {
     if (a === 'lang') { setLang(t.dataset.lang as LangId); this.render(); return; }
     if (a === 'play') { this.go('play'); this.reload(); return; }
     if (a === 'about') return this.go('about');
+    if (a === 'ach') { this.h.achievements(); return; }
     if (a === 'back') return this.go('main');
     if (a === 'backplay') { this.go('play'); this.reload(); return; }
     if (a === 'new') { this.go('new'); this.reload(); return; }

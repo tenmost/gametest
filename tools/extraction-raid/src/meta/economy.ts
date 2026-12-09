@@ -35,6 +35,8 @@ export interface Profile {
   tasks: TaskState;
   /** Permanent unlocks (v1.175.0): 'ice_pick' = carried out of a raid once → a permanent utility tool. */
   unlocks?: string[];
+  /** v1.228.0 achievements (meta/achievements.ts) */
+  ach?: import('./achievements').AchState;
   /** v1.221.2 (Dainis: "I logged in and my base is gone"): your base on the main map — the build pieces (wire format,
    *  boxes keep what is in them; sleeping-mat owner 1 = you) + the purge meter. Kept between raids, whatever happens. */
   base?: { wire: unknown[]; meter: number; at: number };

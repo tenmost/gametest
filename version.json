@@ -1,6 +1,18 @@
 {
-  "current": "1.228.0",
+  "current": "1.229.0",
   "releases": [
+    {
+      "v": "1.229.0",
+      "game": "extraction-raid",
+      "date": "2026-12-09",
+      "title": "Fallscar achievements you can share",
+      "new": [
+        "Fallscar: achievements pop up the moment you earn them: your first base, every boss you beat (first time, 2nd, 3rd, 5th, 10th…), bosses beaten with friends, raids you hold off, new places, hidden dungeons, legendary finds and every finished task.",
+        "Every achievement has a Share button: a picture card with your name, ready for Facebook, WhatsApp, X, Discord, Instagram or anything on your phone.",
+        "All your achievements are saved: open 🏆 Achievements in the main menu or the pause menu and share any of them again."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.228.0",
       "game": "cherry-chase",

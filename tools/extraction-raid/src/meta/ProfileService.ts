@@ -1,3 +1,4 @@
+import { achFact } from './achievements';
 // Where the profile lives. LocalProfileService = browser storage for testing.
 // A ServerProfileService would send the same requests to the backend, which runs economy.ts itself
 // and returns the new profile; the client never decides items on its own.
@@ -170,6 +171,12 @@ export class LocalProfileService implements ProfileService {
     const r = applyLive(this.p.tasks ?? newTaskState(), event, n);
     if (r.news.lines.length) this.persist({ ...this.p, tasks: r.state }, true);
     return r.news;
+  }
+  /** v1.228.0: an achievement fact (boss down, base built…) — returns what it unlocked, saved at once */
+  achieve(f: import('./achievements').AchFact) {
+    const r = achFact(this.p.ach, f);
+    if (r.got.length || JSON.stringify(r.state.n) !== JSON.stringify(this.p.ach?.n)) this.persist({ ...this.p, ach: r.state }, r.got.length > 0);
+    return r.got;
   }
   reset() { this.persist(newProfile(), true); }
   /** Developer-only: put freshly rolled Common test gear into the stash (there is no shop). */
