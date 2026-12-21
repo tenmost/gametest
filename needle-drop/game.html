@@ -109,6 +109,13 @@
   .lck{font:800 15px/1.35 Inter,sans-serif;color:#fff;background:rgba(0,0,0,.26);border-radius:12px;padding:8px 14px} .lck:empty{display:none} .lck b{color:#ffd23f}
   .qb{pointer-events:auto;font:400 17px/1 "Lilita One",sans-serif;color:#fff;background:linear-gradient(180deg,#ff6b7d,#d92a45);border-radius:12px;padding:10px 12px;box-shadow:0 3px 0 #7d1023;white-space:nowrap}
   @media (max-width:470px){.qb span{display:none}.qb{font-size:15px;padding:10px 9px}}
+  #story{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#2b1a52,#0b0618);z-index:8;padding:14px;pointer-events:auto;cursor:pointer} #story.on{display:flex}
+  .stBox{display:flex;flex-direction:column;gap:12px;align-items:center;width:min(660px,100%,calc((100% - 0px)));max-height:100%} #stCv{width:min(100%,calc((100vh - 270px)*1.6));aspect-ratio:1.6;border-radius:18px;border:3px solid #ffc93c;box-shadow:0 12px 34px rgba(0,0,0,.55);min-height:0}
+  .stT{width:100%;display:flex;flex-direction:column;gap:10px;align-items:center} #stTx{margin:0;font:800 clamp(16px,2.6vw,20px)/1.4 Inter,sans-serif;color:#fff;text-align:center;max-width:560px;min-height:4.2em;display:flex;flex-direction:column;justify-content:center;animation:cardIn .35s} #stTx b{color:#ffd23f}
+  .stB{display:flex;align-items:center;gap:18px} .stB .big{min-width:130px;font-size:21px;padding:12px 16px 10px} #stDots{font-size:13px;letter-spacing:5px;color:#ffc93c}
+  #stSkip{position:absolute;right:12px;top:12px;font:800 13px/1 Inter,sans-serif;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 14px;z-index:2}
+  @media (max-height:520px) and (min-aspect-ratio:1/1){.stBox{flex-direction:row;width:100%;max-width:880px;gap:18px;padding-top:26px} #stCv{width:min(54%,calc((100vh - 70px)*1.6));flex:none} .stT{flex:1;min-width:0} #stTx{font-size:16px;min-height:0}}
+  .mHdr .ib{flex:none} @media (max-width:470px){#map .mt{font-size:0}}
   #quilt{position:absolute;inset:0;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 20%,#0f5a66,#052029)} #quilt.on{display:flex}
   #qScroll{flex:1;overflow-y:auto;text-align:center;padding:12px 10px 20px} .qt{font:700 14px/1.35 Inter,sans-serif;color:#e2f1f4;margin-bottom:10px}
   #qCv{border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer;transform:rotate(-.6deg)}
@@ -162,7 +169,7 @@
       <button class="big" id="b10">▶ PLAY<small id="best10">LEVEL 1</small></button>
       <button class="big b2" id="bL">❤️ ENDLESS<small id="bestL">BEST 0</small></button>
     </div>
-    <div class="note">PLAY = 100 levels, each one a patch for your blanket. ENDLESS = 3 lives, knit the longest scarf. Tap anywhere or press Space.</div>
+    <div class="note">PLAY = 100 levels, each one a patch for your blanket. ENDLESS = 3 lives, knit the longest scarf. Beware of Nibbles the moth! Tap anywhere or press Space.</div>
   </div>
   <div class="ov" id="over">
     <div class="logo" style="font-size:clamp(34px,6vw,58px)" id="ovT">GAME OVER</div>
@@ -172,13 +179,14 @@
     <div class="btns"><button class="big" id="bAgain">▶ PLAY AGAIN</button><button class="big b2" id="bMenu">⌂ MENU</button></div>
   </div>
   <div id="map">
-    <div class="mHdr"><button class="ib" id="mBack" aria-label="Menu">⌂</button><div class="mt">LEVELS</div><div class="ms" id="mStars">⭐ 0</div><button class="qb" id="mQuilt">🧶 <span>MY </span>BLANKET</button></div>
+    <div class="mHdr"><button class="ib" id="mBack" aria-label="Menu">⌂</button><div class="mt">LEVELS</div><div class="ms" id="mStars">⭐ 0</div><button class="ib" id="mStory" aria-label="Story">📖</button><button class="qb" id="mQuilt">🧶 <span>MY </span>BLANKET</button></div>
     <div id="mScroll"><div id="mPath"></div></div>
   </div>
   <div id="quilt">
     <div class="mHdr"><button class="ib" id="qBack" aria-label="Back to the map">←</button><div class="mt">MY BLANKET</div><div class="ms" id="qN">🧶 0</div></div>
     <div id="qScroll"><div class="qt" id="qT"></div><canvas id="qCv"></canvas></div>
   </div>
+  <div id="story"><button id="stSkip">SKIP ⏭</button><div class="stBox"><canvas id="stCv" width="960" height="600"></canvas><div class="stT"><p id="stTx"></p><div class="stB"><span id="stDots"></span><button class="big" id="stNext">NEXT ▶</button></div></div></div></div>
   <div id="lvCard"><div class="card"><button class="xbtn" id="lcX" aria-label="Close">✕</button><h2 id="lcT">LEVEL 1</h2>
     <div class="lck" id="lcK"></div><div class="goal" id="lcG"></div><div class="stars3" id="lcS"></div><div class="goal" id="lcB"></div>
     <div class="row"><button class="big" id="lcPlay">▶ PLAY</button></div></div></div>
@@ -293,6 +301,7 @@ function drop(){
 }
 app.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; drop(); });
 addEventListener("keydown", e => {
+  if(ST.on){ if(e.code==="Space" || e.code==="Enter" || e.code==="ArrowRight"){ e.preventDefault(); if(!e.repeat) storyNext(); } else if(e.code==="Escape") storyEnd(); return; }
   if(e.code==="Space" || e.code==="Enter" || e.code==="ArrowDown"){ if(G.play){ e.preventDefault(); drop(); } }
   if(e.code==="Escape" && $("quilt").classList.contains("on")) return openMap();
   if(e.code==="Escape" && G.play){ if(G.mode==="level"){ G.play=false; G.state="idle"; openMap(); } else toMenu(); }
@@ -317,6 +326,7 @@ function hit(h, nd){
 function miss(why){
   G.streak = 0;
   if(G.mode==="lives") G.lives--;
+  if(G.mode==="level") KT.moth = {t:0, m:KT.done>1 ? "ouch" : "grin"};      // he flies by and laughs (he can't bite gold)
   pop(G.needle ? Math.max(60, Math.min(W-60, G.needle.x)) : W/2, GY-50, why, "#ff6b6b", 1);
   G.shake = 6; snd("miss"); updHud();
 }
@@ -801,8 +811,8 @@ function drawToy(x, kind, p, t, cape, king){                             // cape
 }
 
 /* the thing being made during the game */
-const KT = {rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, click:0, fx:0, pom:[]};
-const knitReset = () => Object.assign(KT, {rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, fx:0, pom:[]});
+const KT = {moth:null, rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, click:0, fx:0, pom:[]};
+const knitReset = () => Object.assign(KT, {moth:null, rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, fx:0, pom:[]});
 const knitGoal = () => G.mode==="level" ? Math.min(1, G.score/G.def.t[2]) : 0;
 const goldGoal = () => G.mode==="level" ? Math.max(0, Math.min(1, (G.score-G.def.t[2])/(G.def.g[0]-G.def.t[2]))) : 0;      // after the picture is whole it turns golden, row by row
 const knitBusy = () => KT.rows < knitGoal()*KN-1 || KT.gr < goldGoal()*KN-1 || (G.score>=G.def.g[1] && (KT.done<3 || KT.at<1.6)) || KT.fx > .5;
@@ -825,6 +835,7 @@ function knitHit(h, pts, perfect){
   if(G.mode==="lives"){ const wk = woolOf(G.score); if(wk > woolOf(G.score-pts)) party(WOOL[wk-1][1]); const add = (perfect?3:2) + Math.min(3,Math.floor(G.streak/3)); for(let i=0;i<add;i++) KT.sc.push(perfect && i===0 ? "#fff4d8" : wool(i%2 && G.streak>=6 ? "#ff7a1f" : h.c, KT.sc.length)); if(KT.sc.length>400) { KT.len += 100; KT.sc.splice(0,100); KT.rows -= 100; } }
 }
 function knitStep(dt){
+  if(KT.moth && (KT.moth.t += dt) > 1.7) KT.moth = null;
   if(KT.yarn){ KT.yarn.t += dt; if(KT.yarn.t>.8) KT.yarn = null; }
   const goal = G.mode==="level" ? (G.def.boss ? knitGoal()*KN : Math.floor(knitGoal()*KN+.001)) : KT.sc.length, d = goal-KT.rows;
   KT.active = Math.max(0, KT.active-dt*4); KT.fx = Math.max(0,KT.fx-dt); for(const o of KT.pom) o.t += dt;
@@ -833,7 +844,7 @@ function knitStep(dt){
   if(!KT.done && KT.rows >= KN-.01){ KT.done = 1; party(G.def.boss ? "ALL FIXED!" : "KNITTED!"); }
   const gg = goldGoal()*KN, gd = (G.def.boss ? gg : Math.floor(gg+.001))-KT.gr;
   if(KT.done && gd>.001 && KT.fx<1){ KT.gr = Math.min(KN, KT.gr+Math.min(gd, dt*Math.max(12,gd*3.4))); KT.active = 1; KT.click -= dt; if(KT.click<0){ KT.click = .07; tone(2100+KT.gr*60,.05,"triangle",.05); } }
-  if(KT.done===1 && KT.gr >= KN-.01){ KT.done = 2; party(G.def.boss ? "SUPER HERO!" : "GOLDEN!"); }
+  if(KT.done===1 && KT.gr >= KN-.01){ KT.done = 2; KT.moth = {t:0, m:"ouch"}; party(G.def.boss ? "SUPER HERO!" : "GOLDEN!"); }
   if(KT.done===2 && G.score >= G.def.g[1] && KT.fx<.8){ KT.done = 3; KT.at = 0; party(G.def.boss ? "THE KING!" : "IT'S ALIVE!", true); }
   if(KT.done===3) KT.at += dt;
 }
@@ -877,6 +888,7 @@ function drawKnit(){
     ctx.font = '400 21px "Lilita One","Arial Black",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tx = "🧣 "+scarf(FX.shown), tw = ctx.measureText(tx).width+22; ctx.fillStyle = "rgba(4,18,26,.72)"; roundRect(-tw/2,-46,tw,29,14); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(tx,0,-30);
   }
   ctx.restore();
+  if(KT.moth){ const u = KT.moth.t/1.7, a = Math.sin(u*Math.PI); moth(ctx, p.x+(1-a)*w*p.k*(u<.5?-1.1:1.1)+w*p.k*.3, p.y+w*p.k*(.18+.12*Math.sin(u*9)), .62*p.k*Math.min(1,a*2), KT.moth.m, G.t); }
 }
 const scarf = pts => (pts/1000).toFixed(pts<10000?2:1)+" m";              // 1000 points = 1 metre
 /* one finished / half-finished patch into any 2D context (level end card + blanket) */
@@ -893,9 +905,88 @@ function openQuilt(){
     x.fillStyle = part ? shade(T.pl[1],-.35) : "#5f1024"; x.fillRect(X+1,Y+1,s-2,s-2);
     if(part){ any++; const tr = tierOf(levelDef(n),save.lvB[n]||0); if(tr===2) gold++; if(tr===3) king++; drawPatch(x,n,X+2,Y+2,s-4,part,0,tr); } else { x.fillStyle = n<=save.lvU ? "#ffd23f" : "rgba(255,255,255,.34)"; x.font = `400 ${s*.36}px "Lilita One","Arial Black",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n<=save.lvU?"?":n,X+s/2,Y+s/2+1); }
     x.setLineDash([s*.1,s*.08]); x.lineWidth = Math.max(1.4,s*.035); x.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.4)"; x.strokeRect(X+1.5,Y+1.5,s-3,s-3); x.setLineDash([]); if(part>=1) full++; }
-  $("qN").textContent = `🧶 ${full} / ${LEVELS}`; $("qT").textContent = any ? (gold||king ? `✨ ${gold} golden · 👑 ${king} alive — tap a patch to play it again.` : "Tap a patch to play that level again. 3 stars = the whole patch, more points = ✨ golden, then 👑 alive!") : "Every level you play becomes a patch of this blanket.";
+  $("qN").textContent = `🧶 ${full} / ${LEVELS}`; $("qT").textContent = any ? (gold||king ? `🛡️ ${gold+king} safe from Nibbles · 👑 ${king} friends awake. Tap a patch to play it again.` : "Tap a patch to play that level again. 3 stars = the whole patch, ✨ golden = safe from Nibbles, 👑 = awake!") : "Every level you play becomes a patch of this blanket.";
   q.onclick = e => { const b = q.getBoundingClientRect(), c = Math.floor((e.clientX-b.left-m)/s), r = Math.floor((e.clientY-b.top-m)/s), n = r*10+c+1; if(c<0||c>9||r<0||r>9||n>save.lvU) return; openMap(); openCard(n); };
 }
+
+/* ---------- STORY (v1.247.0, Dainis: "it needs a story: WHY collect the golden knits, so players get interested") ----------
+   Nibbles the moth ate the great blanket of Button Town and tore the toys; you are the last magic needle.
+   Whole patch = the town is warm · ✨ golden = moths can't bite gold · 👑 alive = a friend wakes up. He did it because he was cold (hints after every boss, ending after level 100).
+   story([keys], then) shows scenes; save.seen {key:1} = shown once (📖 on the map plays them again). A scene = [art, text]. */
+const SCENES = {
+  intro: [["warm","High in the hills lies <b>Button Town</b>. A giant knitted blanket kept everyone warm."],
+          ["eat","But one cold night <b>Nibbles the moth</b> came… and ate it all! He even tore the toys."],
+          ["needle","Only you are left: <b>the last magic needle</b>. Every hit knits a piece back!"],
+          ["why","Knit all <b>100 patches</b>! ✨ <b>Golden</b> wool is too hard for moths. 👑 And with even more points your friends <b>wake up</b>!"]],
+  gold:  [["ouch","CRUNCH! <b>Ouch!</b> Nibbles broke a tooth. A <b>golden patch</b> is safe from him forever!"]],
+  alive: [["wake","So many points that the wool <b>woke up</b>! Your new friend is coming home to Button Town. Who will be next?"]],
+  allgold: [["allgold","All 100 patches are <b>golden</b>! Nothing can ever eat this blanket again. You are the <b>GOLDEN NEEDLE</b>!"]],
+  end:   [["whole","You did it! The great blanket covers <b>Button Town</b> again. But who is crying up there?"],
+          ["sad","“I was just so <b>cold</b>,” sobs Nibbles. “Nobody ever knitted anything for me.”"],
+          ["friend","So you knit him a scarf. Now moths and toys are <b>friends</b>! Make every patch ✨ golden, so the blanket lasts forever."]]};
+const HELP = [["Teddy Bear guarded the workshop. Nibbles tore out his eye! Knit 9 patches, then sew him up.","“Thank you! Nibbles flew off to the velvet theatre. Funny… he was <b>shivering</b>.”"],
+  ["Bunny was about to go on stage when Nibbles ate the curtain, and her costume too!","“My ears are back! Nibbles hid in my costume box. It was the <b>warmest</b> place, he said.”"],
+  ["Puppy dug holes on the beach to hide the wool. Nibbles found it anyway.","“Woof! He left before the sunset. He is afraid of <b>cold nights</b>.”"],
+  ["Kitty chased Nibbles through the jungle and got caught on the thorns.","“Purrr! He dropped this: a tiny empty bed. No pillow, <b>no blanket</b>.”"],
+  ["It is freezing here! Penguin gave his scarf to a snowman, and Nibbles ate it.","“Brrr-avo! I saw him sneeze. Moths <b>don't like ice</b> at all!”"],
+  ["Elephant baked wool cookies as a trap. Nibbles ate all of them!","“He said <b>sorry</b>! And then he ate one more cookie.”"],
+  ["Little Dragon wanted to help, but his fire burned the wool. Oops!","“Nibbles sat by my fire <b>all night long</b>. He was smiling in his sleep.”"],
+  ["The lights went out in Neon City. Panda climbed up in the dark and fell.","“The lights are on! Moths love lamps because they are <b>warm</b>, you know.”"],
+  ["Fox guards the royal gold thread. Nibbles bit it, got angry and bit Fox instead!","“Gold is safe! But he is not a thief. He looked <b>lonely</b>.”"],
+  ["The last world! Unicorn waits among the stars, next to Nibbles' cold little house.","“You are my hero! Now look down at Button Town…”"]];
+HELP.forEach(([a,b],w) => { SCENES["w"+w] = [["help"+w, `<b>WORLD ${w+1} · ${THEMES[w].n}</b><span>${a}</span>`]]; SCENES["t"+w] = [["thanks"+w, `<span>${b}</span>`]]; });
+function moth(x, X, Y, k, mood, t, scarfOn){                              // Nibbles: mood grin | ouch | sad | happy
+  x.save(); x.translate(X,Y); x.scale(k,k); const f = .72+.28*Math.sin(t*(mood==="sad"?3:17)), E = (a,b,r,q,c,o) => { x.fillStyle = c; x.beginPath(); x.ellipse(a,b,r,q,o||0,0,7); x.fill(); };
+  for(const d of [-1,1]){ x.save(); x.scale(d*f,1); x.rotate(mood==="sad"?.35:-.08); E(48,22,32,26,"#4a3270",.5); E(48,22,28,22,"#a07fd0",.5); E(50,24,11,9,"#ffd98a"); E(52,-18,46,34,"#4a3270",-.45); E(52,-18,42,30,"#c3a2ec",-.45); E(60,-22,17,14,"#6e4ca6"); E(60,-22,10,8,"#ffd98a"); E(28,-8,7,6,"#8e6cc4"); x.restore(); }
+  E(0,16,21,34,"#4a3270"); E(0,16,18,31,"#e9d3b0"); x.strokeStyle = "#b8956a"; x.lineWidth = 3; for(const y of [18,28,38]){ x.beginPath(); x.moveTo(-14,y); x.quadraticCurveTo(0,y+7,14,y); x.stroke(); }
+  x.lineCap = "round"; x.strokeStyle = "#4a3270"; x.lineWidth = 4; for(const d of [-1,1]){ x.beginPath(); x.moveTo(d*8,-42); x.quadraticCurveTo(d*14,-70,d*30,mood==="sad"?-56:-74); x.stroke(); E(d*30,mood==="sad"?-56:-74,5,5,"#ffd98a"); }
+  E(0,-24,29,26,"#4a3270"); E(0,-24,26,23,"#f4e2c4"); E(-17,-15,6,4,"#ffab9e"); E(17,-15,6,4,"#ffab9e");
+  for(const d of [-1,1]){ if(mood==="ouch"){ x.strokeStyle = "#2a1838"; x.lineWidth = 4; x.beginPath(); x.moveTo(d*15,-35); x.lineTo(d*7,-29); x.lineTo(d*15,-23); x.stroke(); } else if(mood==="happy"){ x.strokeStyle = "#2a1838"; x.lineWidth = 4; x.beginPath(); x.arc(d*11,-27,6,Math.PI*1.1,Math.PI*1.9); x.stroke(); } else { E(d*11,-29,8.5,10,"#fff"); E(d*11,-27,5,6.5,"#2a1838"); E(d*11-2,-30,2,2.4,"#fff"); if(mood==="grin"){ x.strokeStyle = "#4a3270"; x.lineWidth = 4; x.beginPath(); x.moveTo(d*4,-37); x.lineTo(d*19,-43); x.stroke(); } } }
+  if(mood==="sad"||mood==="ouch"){ x.strokeStyle = "#2a1838"; x.lineWidth = 3; x.beginPath(); x.arc(0,-6,6,Math.PI*1.15,Math.PI*1.85); x.stroke(); } else { E(0,-12,8,5,"#7a2440"); x.fillStyle = "#fff"; x.fillRect(-4,-16,8,6); }
+  if(mood==="sad") for(const d of [-1,1]){ const u = (t*.7+(d>0?.5:0))%1; E(d*15,-20+u*34,3.5,5,`rgba(110,200,255,${1-u})`); }
+  if(mood==="ouch") for(let i=0;i<4;i++){ const a = t*4+i*1.57; E(Math.cos(a)*34,-54+Math.sin(a)*9,4,4,"#ffd23f"); }
+  if(scarfOn){ x.lineWidth = 13; x.strokeStyle = "#8f1230"; x.beginPath(); x.moveTo(-20,0); x.quadraticCurveTo(0,10,20,0); x.stroke(); x.lineWidth = 9; x.strokeStyle = "#ff4d6d"; x.stroke(); x.lineWidth = 12; x.beginPath(); x.moveTo(12,5); x.lineTo(18,38); x.stroke(); x.strokeStyle = "#ffd23f"; x.lineWidth = 3; for(const y of [16,26]){ x.beginPath(); x.moveTo(9+y*.2,y); x.lineTo(20+y*.1,y); x.stroke(); } }
+  x.restore();
+}
+/* the art is 640×400; every scene moves */
+function sceneArt(x, key, t){
+  const W0 = 640, H0 = 400, w = +(/\d+$/.exec(key)||[0])[0], E = (a,b,r,q,c) => { x.fillStyle = c; x.beginPath(); x.ellipse(a,b,r,q,0,0,7); x.fill(); };
+  const sky = (a,b) => { const g = x.createLinearGradient(0,0,0,H0); g.addColorStop(0,a); g.addColorStop(1,b); x.fillStyle = g; x.fillRect(0,0,W0,H0); };
+  const stars = () => { for(let i=0;i<34;i++){ x.globalAlpha = .4+.5*Math.sin(t*2+i*1.7); E((i*97)%640,(i*53)%210,1.8,1.8,"#fff"); } x.globalAlpha = 1; };
+  const snow = () => { for(let i=0;i<40;i++) E((i*71+Math.sin(t+i)*14+640)%640,(i*47+t*46)%400,2.6,2.6,"rgba(255,255,255,.75)"); };
+  const town = lit => { for(let i=0;i<7;i++){ const X = 46+i*92, h = 56+(i*37)%34, c = ["#ff6b7d","#ffb02e","#3ecbb0","#5a9cf0","#b57be8","#ff8f5a","#58c26a"][i], y = 384;      // houses = thread spools with a button window
+      x.fillStyle = lit ? c : shade(c,-.45); x.fillRect(X-26,y-h,52,h); x.fillStyle = "rgba(0,0,0,.14)"; for(let j=8;j<h;j+=8) x.fillRect(X-26,y-h+j,52,2); x.fillStyle = lit ? "#e8b06a" : "#7a5a3c"; roundRectOn(x,X-34,y-h-12,68,14,6); roundRectOn(x,X-34,y-6,68,14,6);
+      E(X,y-h*.52,12,12,lit?"#fff0a0":"#2b2340"); E(X-4,y-h*.52,2,2,shade(c,-.5)); E(X+4,y-h*.52,2,2,shade(c,-.5)); } };
+  const cover = (n, gold) => { x.save(); x.beginPath(); x.moveTo(-10,330); x.quadraticCurveTo(20,150,150,150); x.quadraticCurveTo(320,86,490,150); x.quadraticCurveTo(620,150,650,330); x.quadraticCurveTo(320,262+Math.sin(t*1.5)*5,-10,330); x.clip(); x.fillStyle = "#241338"; x.fillRect(0,80,640,260);      // the great blanket over the hill
+    for(let i=0;i<40;i++){ const c = i%10, r = Math.floor(i/10), X = c*64, Y = 96+r*62; if((i*17)%40 >= n) continue; const q = i+1+Math.floor(i/9), m = isBoss(q)?q+1:q; x.drawImage(tile(m,3,gold?"g":""),X+1,Y+1+Math.sin(t*1.5+c*.6)*4,62,60); } x.restore(); };
+  if(key==="warm"){ sky("#2c4fa8","#ffb36b"); E(540,70,34,34,"#fff3c0"); stars(); cover(40); town(1); }
+  else if(key==="eat"){ sky("#120c30","#3d2a6b"); stars(); cover(Math.max(9,40-Math.floor(t*7)%46)); town(0); snow(); for(const [a,b,c] of [[-40,30,"#ff4d6d"],[30,44,"#ffd23f"],[0,56,"#3ee6c5"]]){ x.strokeStyle = c; x.lineWidth = 5; x.lineCap = "round"; x.beginPath(); for(let i=0;i<16;i++) x[i?"lineTo":"moveTo"](320+a+i*9*Math.sign(a||1),130+b+i*5+Math.sin(i*.8+t*5)*8); x.stroke(); } moth(x,320+Math.sin(t*1.6)*90,130+Math.sin(t*3)*14,1.35,"grin",t); }
+  else if(key==="needle"){ sky("#2a1656","#7a2a6e"); x.save(); x.translate(320,200); rays(x,420,t); x.restore(); stars(); x.save(); x.translate(320,205+Math.sin(t*2)*10); x.rotate(.35+Math.sin(t*2)*.08); x.lineJoin = "round"; const g = x.createLinearGradient(-15,0,15,0); g.addColorStop(0,"#8d9bb5"); g.addColorStop(.45,"#ffffff"); g.addColorStop(1,"#7c89a4"); x.beginPath(); x.moveTo(0,150); x.quadraticCurveTo(-17,-60,-15,-120); x.quadraticCurveTo(0,-150,15,-120); x.quadraticCurveTo(17,-60,0,150); x.closePath(); x.lineWidth = 7; x.strokeStyle = "#2a1838"; x.stroke(); x.fillStyle = g; x.fill(); E(0,-108,5,17,"#2a1838"); x.strokeStyle = "#ee3347"; x.lineWidth = 7; x.lineCap = "round"; x.beginPath(); x.moveTo(0,-108); x.bezierCurveTo(70,-170,150+Math.sin(t*2)*14,-60,120,30); x.bezierCurveTo(100,90,170,110,210,70); x.stroke();
+    for(const d of [-1,1]){ E(d*6,-52,5,7,"#2a1838"); E(d*6-1.5,-55,1.7,2,"#fff"); } x.strokeStyle = "#2a1838"; x.lineWidth = 3; x.beginPath(); x.arc(0,-42,5,.2,Math.PI-.2); x.stroke(); x.restore(); twinkle(x,640,t,9); }
+  else if(key==="why"){ sky("#173a6e","#3b1a62"); stars(); const P = (n,X,v) => { x.save(); x.translate(X,112); x.rotate(Math.sin(t*1.3+X)*.03); if(v===2) drawAlive(x,n,160,8,t+.01); else { x.drawImage(tile(n,8,v?"g":""),0,0,160,160); if(v) twinkle(x,160,t,6); } x.restore(); }; P(1,40,0); P(1,240,1); P(1,440,2); x.font = '400 34px "Lilita One","Arial Black",sans-serif'; x.textAlign = "center"; x.fillStyle = "#fff"; for(const [e,X] of [["⭐⭐⭐",120],["✨",320],["👑",520]]) x.fillText(e,X,326); x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("›",220,206); x.fillText("›",420,206); }
+  else if(key==="ouch"){ sky("#3a1a5e","#a8551c"); x.save(); x.translate(200,215); rays(x,300,t); x.restore(); x.save(); x.translate(90,105); x.drawImage(tile(2,11,"g"),0,0,220,220); twinkle(x,220,t,8); x.restore(); const b = Math.abs(Math.sin(t*2.2)); moth(x,410+b*50,195-b*26,1.6,"ouch",t); x.save(); x.translate(330,270-b*30); x.rotate(t*4); x.fillStyle = "#fff"; x.fillRect(-6,-7,12,14); x.restore(); }
+  else if(key==="wake"){ sky("#2e1c78","#e0568a"); stars(); town(1); x.save(); x.translate(320,170); rays(x,300,t); x.restore(); x.save(); x.translate(230,84); drawAlive(x,1,180,9,t+.01); x.restore(); twinkle(x,640,t,8); }
+  else if(key==="whole" || key==="allgold"){ sky("#3f7fe0","#ffd08a"); E(110,66,34,34,"#fff6c8"); if(key==="allgold"){ x.save(); x.translate(320,190); rays(x,460,t); x.restore(); } cover(40,key==="allgold"); town(1); twinkle(x,640,t,key==="allgold"?16:7); if(key==="whole") moth(x,520,84+Math.sin(t*2)*6,.62,"sad",t); else moth(x,520,84+Math.sin(t*3)*8,.7,"happy",t,1); }
+  else if(key==="sad"){ sky("#101a42","#2f4a86"); stars(); E(320,420,330,90,"#dbe8fb"); moth(x,320,220+Math.sin(t*2)*3,2,"sad",t); snow(); }
+  else if(key==="friend"){ sky("#3f7fe0","#ffc27a"); x.save(); x.translate(320,200); rays(x,460,t); x.restore(); E(320,430,420,100,"#6cc46a"); moth(x,320,190+Math.sin(t*3)*10,1.7,"happy",t,1); for(const [k,X,z] of [[0,110,.85],[1,216,.6],[4,430,.6],[9,536,.85]]){ x.save(); x.translate(X,290-z*20); x.scale(z,z); drawToy(x,k,1,t+k); x.restore(); } twinkle(x,640,t,8); }
+  else { const T = THEMES[w], ok = key[0]==="t"; sky(T.bg[0],T.bg[2]); for(let i=0;i<9;i++){ x.globalAlpha = .2; E((i*151+40)%640,(i*89+30+Math.sin(t+i)*10)%400,26+i%3*12,26+i%3*12,T.bk[i%2]); } x.globalAlpha = 1; if(ok){ x.save(); x.translate(250,205); rays(x,420,t); x.restore(); } E(320,412,380,64,T.pl[1]);
+    x.save(); x.translate(ok?250:210,226); x.scale(1.22,1.22); drawToy(x,w,ok?1:0,t); x.restore(); if(ok) twinkle(x,640,t,8); moth(x,ok?560+Math.sin(t)*8:470+Math.sin(t*1.7)*30,ok?80:150+Math.sin(t*3)*16,ok?.62:1.25,ok?(w>5?"sad":"grin"):"grin",t); }
+}
+function roundRectOn(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.fill(); }
+const ST = {q:[], i:0, then:null, t0:0, on:false}, seen = k => !!(save.seen && save.seen[k]);
+function story(keys, then, again){                                        // keys not shown yet (or all of them again) → scenes, then go on
+  keys = keys.filter(k => again || !seen(k)); if(!keys.length) return then(); save.seen = save.seen || {}; keys.forEach(k => save.seen[k] = 1); store();
+  Object.assign(ST, {q:keys.flatMap(k=>SCENES[k]), i:0, then, on:true}); $("story").classList.add("on"); storyShow(); requestAnimationFrame(storyDraw);
+}
+function storyShow(){ const [,txt] = ST.q[ST.i], p = $("stTx"), last = ST.i===ST.q.length-1; ST.t0 = performance.now(); p.innerHTML = "<span>"+txt+"</span>"; p.style.animation = "none"; void p.offsetWidth; p.style.animation = ""; $("stDots").textContent = ST.q.length>1 ? ST.q.map((_,i)=>i===ST.i?"●":"○").join("") : ""; $("stNext").textContent = last ? "LET'S GO!" : "NEXT ▶"; $("stSkip").style.display = ST.q.length>1 ? "" : "none"; tone(520,.18,"triangle",.12); tone(780,.25,"triangle",.1,null,.09); }
+function storyDraw(){ if(!ST.on) return; const x = $("stCv").getContext("2d"); x.setTransform(1.5,0,0,1.5,0,0); x.clearRect(0,0,640,400); sceneArt(x,ST.q[ST.i][0],(performance.now()-ST.t0)/1000+.01); requestAnimationFrame(storyDraw); }
+function storyEnd(){ ST.on = false; $("story").classList.remove("on"); const f = ST.then; ST.then = null; if(f) f(); }
+function storyNext(){ if(!ST.on || performance.now()-ST.t0 < 250) return; if(++ST.i >= ST.q.length) storyEnd(); else storyShow(); }
+function goLevel(n){ const w = Math.floor((n-1)/10); story(n===save.lvU ? ["w"+w] : [], () => start("level",n)); }      // a new world starts with who needs help there
+let after = [];                                                          // scenes earned by the level just played, shown when the end card is left
+const leave = f => () => { const k = after; after = []; story(k, f); };
+$("story").onclick = e => { if(e.target.id==="stSkip") storyEnd(); else storyNext(); };
+$("mStory").onclick = () => story(["intro",...HELP.flatMap((_,w)=>["w"+w,"t"+w]),"gold","alive","end","allgold"].filter(k => k==="intro" || (k!=="w0" && seen(k))), ()=>{}, true);
 
 /* ---------- screens + HUD ---------- */
 function updHud(){
@@ -942,7 +1033,7 @@ function toMenu(){
   $("best10").textContent = "LEVEL " + Math.min(LEVELS, save.lvU) + " · ⭐ " + totalStars(); $("bestL").textContent = save.bL ? "🧣 BEST SCARF " + scarf(save.bL) : "KNIT A SCARF";
   newNeedle();
 }
-$("b10").onclick = () => openMap();
+$("b10").onclick = () => story(["intro"], () => { save.seen.w0 = 1; store(); openMap(); });
 $("bL").onclick = () => start("lives");
 $("bAgain").onclick = () => start(G.mode || "ten");
 $("bMenu").onclick = toMenu; $("bHome").onclick = () => G.mode==="level" ? (G.play=false, G.state="idle", openMap()) : toMenu();
@@ -998,10 +1089,10 @@ function openCard(n){
   $("lcT").textContent = (d.boss ? "⚔️ BOSS " : "") + "LEVEL " + n;
   $("lcG").innerHTML = `Score <b>${d.t[0]}</b> points with <b>${d.needles}</b> needles` + (newThing(n) ? `<br><span style="color:#3ee6c5">${newThing(n)}</span>` : "");
   const tr = tierOf(d,best);
-  $("lcK").innerHTML = tr===3 ? `👑 <b>LEGENDARY!</b> You brought it to life.` : tr===2 ? `✨ Golden! Now make it <b>come alive</b>` : tr===1 ? `✨ Whole! Now make it <b>golden</b>` : d.boss ? `🧸 Fix the <b>${knitName(n)}</b>!` : `🧶 Every hit knits a piece — <b>what will it be?</b>`;
+  $("lcK").innerHTML = tr===3 ? `👑 <b>LEGENDARY!</b> You brought it to life.` : tr===2 ? `✨ Safe from Nibbles! More points <b>wake it up</b>` : tr===1 ? `✨ Make it <b>golden</b>, so Nibbles can't bite it!` : d.boss ? `🧸 Nibbles tore the <b>${knitName(n)}</b>. Sew it up!` : `🧶 Nibbles ate this one. <b>What was it?</b>`;
   $("lcS").innerHTML = d.t.map((t,i)=>`<div><i>${"⭐".repeat(i+1)}</i>${t}</div>`).join("") + `<div><i>✨</i>${d.g[0]}</div><div><i>👑</i>${d.g[1]}</div>`;
   $("lcB").textContent = best ? `Your best: ${best} · ${starStr(save.lvS[n]||0)}${["","","✨","👑"][tr]}` : "";
-  $("lcPlay").onclick = () => start("level", n);
+  $("lcPlay").onclick = () => goLevel(n);
   $("lvCard").classList.add("on");
 }
 function levelEnd(){
@@ -1010,6 +1101,8 @@ function levelEnd(){
   if(G.score > (save.lvB[n]||0)) save.lvB[n] = G.score;
   if(k > (save.lvS[n]||0)) save.lvS[n] = k;
   if(pass) save.lvU = Math.max(save.lvU, Math.min(LEVELS, n+1));
+  after = []; if(tier>=2) after.push("gold"); if(tier===3) after.push("alive"); if(d.boss && pass) after.push("t"+(n/10-1)); if(n===LEVELS && pass) after.push("end");
+  if(tier>=2 && Array.from({length:LEVELS},(_,i)=>i+1).every(i=>tierOf(levelDef(i),save.lvB[i]||0)>=2)) after.push("allgold");
   store();
   $("ecT").textContent = pass ? (tier===3 ? "LEGENDARY!" : tier===2 ? "GOLDEN LEVEL!" : k===3 ? "3 STARS!" : "LEVEL " + n + " COMPLETE!") : (G.score >= d.t[0]*.75 ? "SO CLOSE!" : "TRY AGAIN!");
   $("ecS").textContent = G.score.toLocaleString("en");
@@ -1020,17 +1113,17 @@ function levelEnd(){
   const art = $("ecArt"), ax = art.getContext("2d"), part = Math.min(1, G.score/d.t[2]), nm = knitName(n), t0 = performance.now(); ax.setTransform(1,0,0,1,0,0);
   const show = () => { if(!$("endCard").classList.contains("on") || G.play) return; ax.clearRect(0,0,320,320); const al = tier===3 && !d.boss; drawPatch(ax,n,al?16:4,al?28:4,al?288:312,part,.01+(performance.now()-t0)/1000,tier); ax.setLineDash([14,10]); ax.lineWidth = 5; ax.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.45)"; if(!al) ax.strokeRect(5,5,310,310); ax.setLineDash([]); if(d.boss || tier>1) requestAnimationFrame(show); };
   setTimeout(show, 0);
-  const nx = tier===1 ? `<br>✨ ${d.g[0]} points = ${d.boss?"a golden cape":"golden"}` : tier===2 ? `<br>👑 ${d.g[1]} points = ${d.boss?"a crown":"it comes alive"}` : "";
+  const nx = tier===1 ? `<br>✨ ${d.g[0]} points = ${d.boss?"a golden cape":"golden: moths can't bite it"}` : tier===2 ? `<br>👑 ${d.g[1]} points = ${d.boss?"a crown":"it wakes up"}` : "";
   $("ecN").innerHTML = tier===3 ? (d.boss ? `👑 The <b>${nm}</b> is king!` : `👑 You knitted <b>${aOf(nm)}</b> and it came <b>ALIVE!</b>`) : tier===2 ? (d.boss ? `✨ The <b>${nm}</b> is a super hero!` : `✨ You knitted <b>${aOf(nm)}</b> in <b>gold</b>!`)+nx : d.boss ? (part>=1 ? `🧸 You fixed the <b>${nm}</b>!`+nx : `🧸 ${Math.round(part*100)}% fixed`) : part>=1 ? `🧶 You knitted <b>${aOf(nm)}</b>!`+nx : `🧶 ${Math.round(part*100)}% knitted` + (part>.55 ? "" : " — what will it be?");
   $("ecNext").style.display = pass && n < LEVELS ? "" : "none";
-  $("ecNext").onclick = () => start("level", n+1);
-  $("ecRetry").onclick = () => start("level", n);
+  $("ecNext").onclick = leave(() => goLevel(n+1));
+  $("ecRetry").onclick = leave(() => start("level", n));
   $("endCard").classList.add("on"); $("combo").classList.remove("on"); $("hud").classList.remove("on");
   snd(pass ? "perfect" : "over");
   /* v1.230.0 share pop-up: only a perfect (3-star) level or a boss level beaten — not every level */
   if(pass && (k===3 || n%10===0) && window.jjShare) setTimeout(() => jjShare.pop({icon: k===3 ? '⭐' : '👑', title: tier===3 ? `Level ${n}: LEGENDARY!` : tier===2 ? `Level ${n}: golden!` : k===3 ? `Level ${n}: 3 stars!` : `Boss level ${n} beaten!`, desc:`${G.score.toLocaleString("en")} points`, stat:`${'⭐'.repeat(k)} Level ${n}`, text: tier===3 ? `I knitted ${d.boss?'a king':aOf(nm)} on level ${n} of Needle Drop and it came ALIVE! Can you?` : k===3 ? `I got 3 stars on level ${n} of Needle Drop! Can you?` : `I beat boss level ${n} in Needle Drop! Can you get this far?`}), 1600);
 }
-$("mBack").onclick = toMenu; $("mQuilt").onclick = $("ecQuilt").onclick = openQuilt; $("qBack").onclick = openMap; $("lcX").onclick = () => $("lvCard").classList.remove("on"); $("ecMap").onclick = openMap;
+$("mBack").onclick = toMenu; $("mQuilt").onclick = openQuilt; $("ecQuilt").onclick = leave(openQuilt); $("qBack").onclick = openMap; $("lcX").onclick = () => $("lvCard").classList.remove("on"); $("ecMap").onclick = leave(openMap);
 
 /* ---------- loop ---------- */
 let last = performance.now();
@@ -1042,7 +1135,7 @@ function frame(now){
 new ResizeObserver(resize).observe(app); resize();
 toMenu();
 requestAnimationFrame(frame);
-window.__needle = { G, FX, THEMES, KT, openQuilt, openCard, drawToy, tile, tierOf, drawAlive, start, levelDef, openMap, levelEnd, save, drop, drawNeedle, update, draw, get S(){return S}, get GY(){return GY} };
+window.__needle = { G, FX, THEMES, KT, openQuilt, openCard, drawToy, tile, tierOf, drawAlive, story, SCENES, sceneArt, goLevel, start, levelDef, openMap, levelEnd, save, drop, drawNeedle, update, draw, get S(){return S}, get GY(){return GY} };
 })();
 </script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
