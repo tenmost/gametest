@@ -1,6 +1,19 @@
 {
-  "current": "1.245.0",
+  "current": "1.246.0",
   "releases": [
+    {
+      "v": "1.246.0",
+      "game": "needle-drop",
+      "date": "2026-12-21",
+      "title": "Needle Drop: more points, cooler knitting",
+      "new": [
+        "Go past 3 stars! With more points your picture turns golden, and with even more it comes alive, puts on a crown and dances.",
+        "Boss toys: more points give them a golden super hero cape, then a king's crown.",
+        "Endless: a longer scarf gets fancier wool. Patterns at 3 m, golden thread at 8 m, rainbow at 15 m.",
+        "Your blanket shows all your golden and living patches."
+      ],
+      "fixed": []
+    },
     {
       "v": "1.245.0",
       "game": "needle-drop",
