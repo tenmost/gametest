@@ -79,7 +79,7 @@
   #combo.on{opacity:1}
   #tap{position:absolute;left:50%;bottom:25%;transform:translateX(-50%);font:800 14px/1 Inter,sans-serif;color:#fff;background:rgba(4,20,28,.72);
     padding:9px 16px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
-  #tap.on{opacity:1}
+  #tap.on{opacity:1} @media (max-aspect-ratio:1/1){#tap{bottom:14px}}
   /* LEVEL MAP (v1.141.0, Dainis: "like Candy Crush — lots of levels, go far, collect stars") */
   #map{position:absolute;inset:0;display:none;flex-direction:column;background:#0a2f3a}
   #map.on{display:flex}
@@ -103,9 +103,20 @@
   .world span{display:inline-block;background:rgba(0,0,0,.38);border-radius:999px;padding:7px 14px 6px;font-size:16px}
   #lvCard,#endCard{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.7);z-index:5;padding:14px}
   #lvCard.on,#endCard.on{display:flex}
-  #lvCard h2{padding:0 34px}
+  #lvCard h2{padding:0 34px;font-size:clamp(23px,5vw,30px);white-space:nowrap}
   .card{animation:cardIn .4s cubic-bezier(.2,1.5,.4,1);background:linear-gradient(180deg,#1d5f9e,#0b2c55);border:3px solid #ffc93c;border-radius:22px;padding:20px 22px 22px;text-align:center;max-width:380px;width:100%;
     box-shadow:0 14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:12px;align-items:center}
+  .lck{font:800 15px/1.35 Inter,sans-serif;color:#fff;background:rgba(0,0,0,.26);border-radius:12px;padding:8px 14px} .lck:empty{display:none} .lck b{color:#ffd23f}
+  .qb{pointer-events:auto;font:400 17px/1 "Lilita One",sans-serif;color:#fff;background:linear-gradient(180deg,#ff6b7d,#d92a45);border-radius:12px;padding:10px 12px;box-shadow:0 3px 0 #7d1023;white-space:nowrap}
+  @media (max-width:470px){.qb span{display:none}.qb{font-size:15px;padding:10px 9px}}
+  #quilt{position:absolute;inset:0;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 20%,#0f5a66,#052029)} #quilt.on{display:flex}
+  #qScroll{flex:1;overflow-y:auto;text-align:center;padding:12px 10px 20px} .qt{font:700 14px/1.35 Inter,sans-serif;color:#e2f1f4;margin-bottom:10px}
+  #qCv{border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer;transform:rotate(-.6deg)}
+  .big.b3{background:linear-gradient(180deg,#5fe0c4,#1c9d86);color:#04281f;box-shadow:0 6px 0 #0c5b4c,0 12px 22px rgba(0,0,0,.4)}
+  .ecL,.ecR{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0} #ecArt{width:min(170px,24vh);height:min(170px,24vh);border-radius:8px;transform:rotate(-2deg);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+  .ecN{font:800 15px/1.3 Inter,sans-serif;color:#fff;max-width:250px} .ecN b{color:#ffd23f}
+  @media (min-width:640px){#endCard .card{flex-direction:row;gap:24px;max-width:660px;justify-content:center} #ecArt{width:min(230px,52vh);height:min(230px,52vh)}}
+  @media (max-height:440px){#endCard .card{padding:12px 18px 16px} .ecR{gap:7px} .ecR .bigStars{font-size:38px} .ecR .res{font-size:44px} .ecR h2{font-size:28px!important} #lvCard .card{gap:8px;padding:12px 18px 16px} .ov .lck{padding:5px 12px} .ov .res{font-size:46px}}
   @keyframes cardIn{from{transform:scale(.7);opacity:0}}
   .card h2{font:400 clamp(30px,6vw,42px)/1 "Lilita One",sans-serif;color:#fff;text-shadow:0 3px 0 #b8392c}
   .card .goal{font:800 16px/1.4 Inter,sans-serif;color:#e2f1f4}
@@ -145,31 +156,35 @@
   <div class="ov on" id="menu">
     <div class="logo">NEEDLE <span>DROP</span></div>
     <div><span class="tpill">TEST VERSION</span></div>
-    <div class="sub">The needle swings. Tap at the right moment to drop it into a hole. The <b>smaller</b> the hole, the <b>more points</b>. Hit the middle for <b>PERFECT ×2</b>!</div>
+    <div class="sub">The needle swings. Tap at the right moment to drop it into a hole. The better you hit, <b>the more you knit</b>! Small holes = more points, the middle = <b>PERFECT ×2</b>.</div>
     <div class="btns">
       <button class="big" id="b10">▶ PLAY<small id="best10">LEVEL 1</small></button>
       <button class="big b2" id="bL">❤️ ENDLESS<small id="bestL">BEST 0</small></button>
     </div>
-    <div class="note">PLAY = 100 levels on a map — beat the goal, collect up to 3 stars per level. ENDLESS = 3 lives, as far as you can. Tap anywhere or press Space. Test version.</div>
+    <div class="note">PLAY = 100 levels, each one a patch for your blanket. ENDLESS = 3 lives, knit the longest scarf. Tap anywhere or press Space.</div>
   </div>
   <div class="ov" id="over">
     <div class="logo" style="font-size:clamp(34px,6vw,58px)" id="ovT">GAME OVER</div>
     <div class="res" id="ovS">0</div>
     <div class="newb" id="ovN" hidden>NEW BEST!</div>
-    <div class="stats" id="ovStats"></div>
+    <div class="stats" id="ovStats"></div><div class="lck" id="ovK"></div>
     <div class="btns"><button class="big" id="bAgain">▶ PLAY AGAIN</button><button class="big b2" id="bMenu">⌂ MENU</button></div>
   </div>
   <div id="map">
-    <div class="mHdr"><button class="ib" id="mBack" aria-label="Menu">⌂</button><div class="mt">LEVELS</div><div class="ms" id="mStars">⭐ 0</div></div>
+    <div class="mHdr"><button class="ib" id="mBack" aria-label="Menu">⌂</button><div class="mt">LEVELS</div><div class="ms" id="mStars">⭐ 0</div><button class="qb" id="mQuilt">🧶 <span>MY </span>BLANKET</button></div>
     <div id="mScroll"><div id="mPath"></div></div>
   </div>
+  <div id="quilt">
+    <div class="mHdr"><button class="ib" id="qBack" aria-label="Back to the map">←</button><div class="mt">MY BLANKET</div><div class="ms" id="qN">🧶 0</div></div>
+    <div id="qScroll"><div class="qt" id="qT"></div><canvas id="qCv"></canvas></div>
+  </div>
   <div id="lvCard"><div class="card"><button class="xbtn" id="lcX" aria-label="Close">✕</button><h2 id="lcT">LEVEL 1</h2>
-    <div class="goal" id="lcG"></div><div class="stars3" id="lcS"></div><div class="goal" id="lcB"></div>
+    <div class="lck" id="lcK"></div><div class="goal" id="lcG"></div><div class="stars3" id="lcS"></div><div class="goal" id="lcB"></div>
     <div class="row"><button class="big" id="lcPlay">▶ PLAY</button></div></div></div>
-  <div id="endCard"><div class="card"><h2 id="ecT">LEVEL COMPLETE!</h2><div class="bigStars" id="ecStars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+  <div id="endCard"><div class="card"><div class="ecL"><canvas id="ecArt" width="320" height="320"></canvas><div class="ecN" id="ecN"></div></div><div class="ecR"><h2 id="ecT">LEVEL COMPLETE!</h2><div class="bigStars" id="ecStars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     <div class="res" id="ecS">0</div><div class="goal" id="ecG"></div>
     <div class="row"><button class="big" id="ecNext">NEXT ▶</button><button class="big b2" id="ecRetry">↻ RETRY</button></div>
-    <div class="row"><button class="big b2" id="ecMap" style="min-width:120px;font-size:18px">🗺 MAP</button></div></div></div>
+    <div class="row"><button class="big b2" id="ecMap" style="min-width:104px;font-size:18px">🗺 MAP</button><button class="big b3" id="ecQuilt" style="min-width:104px;font-size:18px">🧶 BLANKET</button></div></div></div></div>
 </div>
 <script>
 /* ================= NEEDLE DROP (test, v1.140.0) =================
@@ -278,6 +293,7 @@ function drop(){
 app.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; drop(); });
 addEventListener("keydown", e => {
   if(e.code==="Space" || e.code==="Enter" || e.code==="ArrowDown"){ if(G.play){ e.preventDefault(); drop(); } }
+  if(e.code==="Escape" && $("quilt").classList.contains("on")) return openMap();
   if(e.code==="Escape" && G.play){ if(G.mode==="level"){ G.play=false; G.state="idle"; openMap(); } else toMenu(); }
 });
 
@@ -287,7 +303,7 @@ function hit(h, nd){
   const mult = Math.min(5, 1 + Math.floor(G.streak/2));
   const pts = h.p * (perfect?2:1) * mult;
   G.score += pts; G.hits++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); if(perfect) G.perfects++;
-  h.glow = 1; nd.into = h; fxHit(h, nd, perfect, pts);
+  h.glow = 1; nd.into = h; fxHit(h, nd, perfect, pts); knitHit(h, pts, perfect);
   burst(nd.x, GY, perfect?54:28, [h.c, "#ffffff", "#ffd23f"], perfect?640:430);
   pop(h.x, GY-46, "+"+pts, h.c, perfect?1.3:1.1);
   if(perfect) pop(h.x, GY-108, "PERFECT!", "#ffffff", 1.25);
@@ -307,7 +323,7 @@ function finishThrow(){
   G.state = "wait"; G.stT = 0;
 }
 function afterWait(){
-  if(G.mode==="level" && G.left<=0) return levelEnd();
+  if(G.mode==="level" && G.left<=0){ if((KT.rows < knitGoal()*KN-1 || KT.fx > .5) && G.stT < 2.6) return; return levelEnd(); }
   if(G.mode==="ten" && G.left<=0) return gameOver();
   if(G.mode==="lives" && G.lives<=0) return gameOver();
   newNeedle();
@@ -487,6 +503,7 @@ function fxStep(dt){
   FX.orbs = FX.orbs.filter(o=>!o.done);
   if(FX.shown !== G.score){ const d = G.score-FX.shown; FX.shown = d<0 || Math.abs(d)<1.5 ? G.score : FX.shown + d*Math.min(1,dt*9); $("sc").textContent = Math.round(FX.shown).toLocaleString("en"); }
   if(nd && nd.tail) tailStep(nd, dt);
+  knitStep(dt);
 }
 const eyeOf = (tx,ty,a) => ({x:tx-Math.cos(a)*(NL-8), y:ty-Math.sin(a)*(NL-8)});
 function tailStep(nd, dt){                                                // the piece of thread the needle takes with it
@@ -517,7 +534,7 @@ function draw(){
   ctx.setTransform(k*z,0,0,k*z, sx*DPR + FX.zx*k*(1-z), sy*DPR + GY*k*(1-z));
   const lay = L => ctx.drawImage(L,-30,-30,W+60,H+60);
   if(FX.old){ lay(FX.old.bg); ctx.globalAlpha = FX.mix; lay(FX.bg); ctx.globalAlpha = 1; } else lay(FX.bg);
-  drawAir(T); drawWind(); drawPlate(T);
+  drawAir(T); drawWind(); drawKnit(); drawPlate(T);
   G.holes.forEach((h,i)=>drawHole(h, openK(i)));
   drawMarks(); drawRail(); drawNeedleAll(); drawFx();
   if(FX.flash && !RM){ ctx.globalCompositeOperation = "lighter"; glow("#ffd76a",FX.zx,GY-10,460,330,FX.flash*.5); ctx.globalCompositeOperation = "source-over"; }
@@ -657,6 +674,183 @@ function drawNeedleAll(){
   }
 }
 
+/* ---------- KNITTING (v1.245.0, Dainis: "tie it to knitting — the more you hit, the more something cool gets knitted or repaired") ----------
+   Points = stitches. LEVEL: a 20×20 knitted picture grows row by row (whole at the 3-star goal), you only see what it is as it grows.
+   BOSS level: a torn soft toy gets sewn up. ENDLESS: a scarf, every hit = a stripe in the colour of the hole, 1000 points = 1 m.
+   Every level is one patch of MY BLANKET (#quilt, 10×10). Nothing extra is saved: a patch is as finished as save.lvB / the 3-star goal.
+   Pictures = emoji turned into stitches (motif), so there are 90 different ones without any picture files. */
+const MOTIFS = [
+  "❤️ heart|⭐ star|🍀 lucky clover|☀️ sun|🌈 rainbow|🔔 bell|🎈 balloon|⚡ lightning bolt|🎁 present",
+  "🍓 strawberry|🍒 pair of cherries|🍉 slice of melon|🍍 pineapple|🍋 lemon|🍇 bunch of grapes|🥕 carrot|🍄 mushroom|🍎 apple",
+  "🐠 tropical fish|🐙 octopus|🐬 dolphin|🐢 turtle|🦀 crab|⛵ sailing boat|🐳 whale|🌴 palm tree|⚓ anchor",
+  "🐸 frog|🦋 butterfly|🐒 monkey|🌺 jungle flower|🐯 tiger|🐍 snake|🌵 cactus|🐊 crocodile|🐞 ladybird",
+  "⛄ snowman|🐧 penguin|❄️ snowflake|🎄 Christmas tree|🦌 reindeer|🎅 Santa|🐻 bear|☕ hot chocolate|🐺 wolf",
+  "🍭 lollipop|🍩 doughnut|🍦 ice cream|🍪 cookie|🎂 cake|🍬 sweet|🍫 chocolate bar|🍿 box of popcorn|🍰 slice of cake",
+  "🔥 flame|🌋 volcano|🐲 dragon|🌶️ hot pepper|🎃 pumpkin|🦂 scorpion|💎 diamond|🐉 big dragon|🦅 eagle",
+  "🤖 robot|👾 space monster|🎮 gamepad|🎧 pair of headphones|🎸 guitar|🚗 car|🎲 dice|🕹️ joystick|💡 light bulb",
+  "👑 crown|🏰 castle|🦁 lion|🦄 unicorn|🏆 trophy|🦉 owl|🌹 rose|🐴 horse|💍 ring",
+  "🚀 rocket|🌙 moon|👽 alien|🌍 planet Earth|☄️ comet|🛸 flying saucer|🌟 shining star|🔭 telescope|🛰️ satellite"].map(w => w.split("|").map(s => { const i = s.indexOf(" "); return [s.slice(0,i), s.slice(i+1)]; }));
+const TOYS = [
+  {n:"TEDDY BEAR", c:"#c98a4b", m:"#f2d3a4", ear:"round"}, {n:"BUNNY", c:"#f1a9c4", m:"#fff0f4", ear:"long"}, {n:"PUPPY", c:"#e0b070", m:"#fff3dc", ear:"flop"},
+  {n:"KITTY", c:"#f2963c", m:"#ffe6c4", ear:"point"}, {n:"PENGUIN", c:"#3c5f94", m:"#ffffff", ear:"beak"}, {n:"ELEPHANT", c:"#8fb3d9", m:"#d6e8f8", ear:"trunk"},
+  {n:"LITTLE DRAGON", c:"#57b868", m:"#e6f59a", ear:"spike"}, {n:"PANDA", c:"#f4f1ea", m:"#ffffff", ear:"panda"}, {n:"FOX", c:"#e8672c", m:"#ffffff", ear:"point"}, {n:"UNICORN", c:"#f6f0ff", m:"#ffd9ec", ear:"horn"}];
+const TOY_FIX = [.12,.32,.52,.74,.97];                                    // progress at which each of the 5 tears is sewn up
+const KN = 20, KC = 11;                                                   // picture = 20×20 stitches, 11 units each
+const isBoss = n => n%10===0;
+const knitName = n => isBoss(n) ? TOYS[n/10-1].n : MOTIFS[Math.floor((n-1)/10)][(n-1)%10][1];
+const aOf = s => /^(pair|bunch|box|slice)/.test(s) ? "a "+s : /^(lightning|planet Earth|hot chocolate|Santa)$/.test(s) ? s : /^[aeiou]/i.test(s) && !/^uni/.test(s) ? "an "+s : "a "+s;
+const patchPart = n => Math.max(0, Math.min(1, (save.lvB[n]||0)/levelDef(n).t[2]));
+
+function stitch(x, px, py, s, c){                                         // one knitted "V"
+  for(const d of [-1,1]){ x.save(); x.translate(px+s/2+d*s*.235, py+s*.5); x.rotate(-d*.52); x.fillStyle = shade(c,-.32); x.beginPath(); x.ellipse(0,s*.06,s*.27,s*.62,0,0,7); x.fill();
+    x.fillStyle = c; x.beginPath(); x.ellipse(0,0,s*.23,s*.57,0,0,7); x.fill(); x.fillStyle = shade(c,.28); x.beginPath(); x.ellipse(-d*s*.05,-s*.1,s*.075,s*.34,0,0,7); x.fill(); x.restore(); }
+}
+const MOT = {};
+function motif(n){                                                        // emoji → 16×16 colours in the middle of the patch
+  if(MOT[n]) return MOT[n];
+  const Z = 176, c = mk(Z,Z), x = c.getContext("2d",{willReadFrequently:true}); x.font = '128px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillStyle = "#e8344a"; x.fillText(MOTIFS[Math.floor((n-1)/10)][(n-1)%10][0], Z/2, Z/2);
+  const d = x.getImageData(0,0,Z,Z).data; let x0 = Z, y0 = Z, x1 = 0, y1 = 0;
+  for(let j=0;j<Z;j++) for(let i=0;i<Z;i++) if(d[(j*Z+i)*4+3]>90){ if(i<x0) x0 = i; if(i>x1) x1 = i; if(j<y0) y0 = j; if(j>y1) y1 = j; }
+  const N = 16, sz = Math.max(x1-x0,y1-y0,8)+1, ox = (x0+x1+1-sz)/2, oy = (y0+y1+1-sz)/2, out = []; let lum = 0, cnt = 0;
+  for(let r=0;r<N;r++) for(let q=0;q<N;q++){ let R=0,g=0,b=0,a=0,m=0; const s = sz/N;
+    for(let j=Math.floor(oy+r*s);j<oy+(r+1)*s;j++) for(let i=Math.floor(ox+q*s);i<ox+(q+1)*s;i++){ m++; if(i<0||j<0||i>=Z||j>=Z) continue; const k = (j*Z+i)*4, w = d[k+3]; R += d[k]*w; g += d[k+1]*w; b += d[k+2]*w; a += w; }
+    if(a/m < 105) continue; const h = v => Math.min(255,Math.round(v/a)).toString(16).padStart(2,"0"); lum += (R*.3+g*.59+b*.11)/a; cnt++; out.push([r+2,q+2,"#"+h(R)+h(g)+h(b)]); }
+  const light = lum/Math.max(1,cnt) > 135, wool = light ? ["#24407a","#1f6f6a","#5b2f7d","#8a2747"] : ["#f7e8c9","#a9e0ee","#f9c9d6","#c9ecb9"];
+  return MOT[n] = {px:out, bg:wool[n%4], ed:light?"#ffd23f":"#e8344a", e2:light?"#fff4d8":"#ffffff"};
+}
+const TILE = {};
+function tile(n, s){                                                      // the whole knitted picture, s px per stitch
+  s = Math.max(3,Math.round(s)); const k = n+"_"+s; if(TILE[k]) return TILE[k];
+  const M = motif(n), c = mk(KN*s,KN*s), x = c.getContext("2d"), g = Array.from({length:KN},(_,r)=>Array.from({length:KN},(_,q)=> r===0||r===KN-1||q===0||q===KN-1 ? ((r+q)%2 ? M.ed : M.e2) : M.bg));
+  for(const [r,q,col] of M.px) g[r][q] = col;
+  x.fillStyle = shade(M.bg,-.45); x.fillRect(0,0,c.width,c.height);
+  for(let r=KN-1;r>=0;r--) for(let q=0;q<KN;q++) stitch(x,q*s,r*s,s,g[r][q]);
+  const ks = Object.keys(TILE).filter(z=>+z.split("_")[1]>5); if(ks.length>5) delete TILE[ks[0]];
+  return TILE[k] = c;
+}
+const STRIPE = {};
+function stripe(c){ if(STRIPE[c]) return STRIPE[c]; const s = 22, k = mk(12*s,s*1.3), x = k.getContext("2d"); for(let i=0;i<12;i++) stitch(x,i*s,s*.15,s,c); return STRIPE[c] = k; }
+
+/* the soft toy, box ≈ 200×230 around (0,0); p = how much is repaired */
+function drawToy(x, kind, p, t){
+  const K = TOYS[kind], c = K.c, dk = shade(c,-.28), lt = shade(c,.25), fixed = i => p >= TOY_FIX[i], ok = p >= 1, E = (a,b,rx,ry,col,rot) => { x.fillStyle = col; x.beginPath(); x.ellipse(a,b,rx,ry,rot||0,0,7); x.fill(); };
+  const fur = (a,b,rx,ry,rot,col) => { const q = col||c; E(a,b,rx+2.5,ry+2.5,shade(q,-.5),rot); const g = x.createRadialGradient(a-rx*.35,b-ry*.4,2,a,b,Math.max(rx,ry)*1.15); g.addColorStop(0,shade(q,.3)); g.addColorStop(.6,q); g.addColorStop(1,shade(q,-.22)); E(a,b,rx,ry,g,rot); };
+  const limb = K.ear==="panda" ? "#2d2a33" : c;
+  x.save(); if(ok){ x.translate(0,-Math.abs(Math.sin(t*6))*9); x.rotate(Math.sin(t*6)*.05); } else x.rotate(Math.sin(t*1.6)*.02);
+  fur(-34,92,24,20,.2,limb); fur(34,92,24,20,-.2,limb); E(-36,96,11,9,K.m); E(36,96,11,9,K.m);
+  if(K.ear==="spike") for(const [a,b] of [[0,-108],[-20,-100],[20,-100]]){ x.fillStyle = "#ffb52e"; x.beginPath(); x.moveTo(a-11,b+12); x.lineTo(a,b-14); x.lineTo(a+11,b+12); x.fill(); }
+  // arms: the left one hangs loose until tear 2 is sewn, waves when all is done
+  x.save(); x.translate(-46,22); if(!fixed(1)){ x.translate(-10,12); x.rotate(-.5+Math.sin(t*2.2)*.12); } else if(ok) x.rotate(1.5+Math.sin(t*9)*.35); fur(-14,20,16,30,.45,limb); if(!fixed(1)){ E(-1,-4,9,7,"#fff"); E(5,1,6,5,"#f1ece2"); } x.restore();
+  x.save(); x.translate(46,22); if(ok) x.rotate(-1.5-Math.sin(t*9)*.35); fur(14,20,16,30,-.45,limb); x.restore();
+  fur(0,52,50,48,0); E(0,58,31,33,K.m);
+  // ears
+  if(K.ear==="round"||K.ear==="panda") for(const s of [-1,1]){ fur(s*42,-82,20,20,0,limb); E(s*42,-80,11,11,K.ear==="panda"?"#4a4652":K.m); }
+  if(K.ear==="long") for(const s of [-1,1]){ fur(s*22,-112,13,40,s*.16); E(s*22,-110,6,28,"#ff8fb4",s*.16); }
+  if(K.ear==="flop") for(const s of [-1,1]) fur(s*54,-48,15,32,s*-.25,shade(c,-.3));
+  if(K.ear==="trunk") for(const s of [-1,1]){ fur(s*62,-42,32,36,0); E(s*62,-40,20,24,"#f3b9cf"); }
+  if(K.ear==="point"||K.ear==="horn") for(const s of [-1,1]){ x.fillStyle = shade(c,-.5); x.beginPath(); x.moveTo(s*14,-84); x.lineTo(s*50,-120); x.lineTo(s*58,-58); x.fill(); x.fillStyle = c; x.beginPath(); x.moveTo(s*18,-84); x.lineTo(s*48,-114); x.lineTo(s*54,-60); x.fill(); x.fillStyle = "#ff9db8"; x.beginPath(); x.moveTo(s*28,-84); x.lineTo(s*45,-104); x.lineTo(s*49,-70); x.fill(); }
+  if(K.ear==="horn"){ ["#ff7ab8","#8f7bff","#5ad1ff"].forEach((q,i)=>fur(-48+i*3,-64+i*24,15,17,0,q)); }
+  fur(0,-42,57,51,0);
+  if(K.ear==="horn"){ x.fillStyle = "#ffc93c"; x.beginPath(); x.moveTo(-10,-88); x.lineTo(2,-134); x.lineTo(13,-88); x.fill(); x.strokeStyle = "#c47a12"; x.lineWidth = 2; x.beginPath(); x.moveTo(-6,-100); x.lineTo(10,-96); x.moveTo(-3,-112); x.lineTo(7,-109); x.stroke(); ["#ff7ab8","#8f7bff"].forEach((q,i)=>fur(-22+i*16,-86,13,10,.3,q)); }
+  if(K.ear==="beak"){ E(-21,-40,24,28,"#fff"); E(21,-40,24,28,"#fff"); E(0,-20,30,20,"#fff"); }
+  if(K.ear==="panda") for(const s of [-1,1]) E(s*23,-46,16,19,"#2d2a33",s*.4);
+  if(K.ear==="beak"){ x.fillStyle = "#ffa526"; x.beginPath(); x.moveTo(-13,-32); x.lineTo(13,-32); x.lineTo(0,-16); x.fill(); }
+  else { E(0,-22,27,19,K.m); if(K.ear==="trunk"){ x.lineCap = "round"; for(const [w,q] of [[21,shade(c,-.5)],[16,c]]){ x.strokeStyle = q; x.lineWidth = w; x.beginPath(); x.moveTo(0,-32); x.quadraticCurveTo(2,8,22,ok?-6:10); x.stroke(); } } else E(0,-32,8,6,"#3a2430"); }
+  // button eyes; the right one hangs on a thread until tear 1 is sewn
+  const eye = (a,b) => { E(a,b,10,10,"#1b1420"); E(a,b,7.5,7.5,"#3b3150"); for(const [u,v] of [[-2.5,-2.5],[2.5,2.5],[-2.5,2.5],[2.5,-2.5]]) E(a+u,b+v,1.3,1.3,"#d8cff0"); E(a-3.5,b-4,2.4,2,"rgba(255,255,255,.9)"); };
+  if(ok){ x.strokeStyle = K.ear==="panda" ? "#fff" : "#1b1420"; x.lineWidth = 5; x.lineCap = "round"; for(const s of [-1,1]){ x.beginPath(); x.arc(s*23,-42,9,Math.PI*1.1,Math.PI*1.9); x.stroke(); } }
+  else { eye(-23,-46); if(fixed(0)) eye(23,-46); else { x.strokeStyle = "#1b1420"; x.lineWidth = 2; const a = 25+Math.sin(t*2.4)*5; x.beginPath(); x.moveTo(23,-48); x.lineTo(a,-14); x.stroke(); x.lineWidth = 3; x.beginPath(); x.moveTo(17,-52); x.lineTo(29,-42); x.moveTo(29,-52); x.lineTo(17,-42); x.stroke(); eye(a,-12); } }
+  if(K.ear!=="beak" && K.ear!=="trunk"){ x.strokeStyle = "#3a2430"; x.lineWidth = 3.4; x.lineCap = "round"; const m = -9+p*16; x.beginPath(); x.moveTo(-12,-15-m*.3); x.quadraticCurveTo(0,-15+m,12,-15-m*.3); x.stroke(); }
+  if(p<.3){ const u = (t*.6)%1; E(-30,-30+u*34,4,6,`rgba(110,200,255,${.95*(1-u)})`); }
+  if(p>.7) for(const s of [-1,1]) E(s*40,-24,9,6,"rgba(255,90,120,.45)");
+  // the tears: stuffing comes out until each is sewn
+  const tear = (i,a,b,rot,l) => { x.save(); x.translate(a,b); x.rotate(rot); if(!fixed(i)){ E(0,0,l,8,"#2a1420"); [[-l*.55,-3,8],[-l*.1,-7,10],[l*.45,-3,8],[l*.1,4,7]].forEach(([u,v,r])=>{ E(u,v+1.5,r,r*.85,"#cfc7ba"); E(u,v,r,r*.85,"#fffdf6"); }); }
+    else { x.lineCap = "round"; x.strokeStyle = shade(c,-.45); x.lineWidth = 2.5; x.beginPath(); x.moveTo(-l,0); x.lineTo(l,0); x.stroke(); x.strokeStyle = "#ff2f4a"; x.lineWidth = 3.2; x.beginPath(); for(let u=-l+4;u<=l-2;u+=9){ x.moveTo(u-3,-6); x.lineTo(u+3,6); x.moveTo(u+3,-6); x.lineTo(u-3,6); } x.stroke(); } x.restore(); };
+  if(fixed(2)){ x.save(); x.translate(10,62); x.rotate(-.15); x.fillStyle = "#ffc93c"; x.fillRect(-19,-17,38,34); x.fillStyle = "#ff7a5c"; for(let i=0;i<3;i++) x.fillRect(-19+i*13,-17,6,34); x.strokeStyle = "#fff"; x.lineWidth = 2.4; x.setLineDash([5,4]); x.strokeRect(-16,-14,32,28); x.restore(); } else tear(2,8,62,.3,24);
+  tear(3,-26,-78,-.5,17); tear(4,33,88,.35,15);
+  if(fixed(1)) tear(1,-47,24,1.2,13);
+  if(ok){ x.fillStyle = "#e8344a"; x.beginPath(); x.moveTo(0,7); x.lineTo(-20,-4); x.lineTo(-20,19); x.fill(); x.beginPath(); x.moveTo(0,7); x.lineTo(20,-4); x.lineTo(20,19); x.fill(); E(0,7,6.5,6.5,"#ff8d97"); }
+  x.restore();
+}
+
+/* the thing being made during the game */
+const KT = {rows:0, active:0, done:0, sc:[], len:0, yarn:null, click:0, fx:0, pom:[]};
+const knitReset = () => Object.assign(KT, {rows:0, active:0, done:0, sc:[], len:0, yarn:null, fx:0, pom:[]});
+const knitGoal = () => G.mode==="level" ? Math.min(1, G.score/G.def.t[2]) : 0;
+function spot(){                                                          // where it hangs: left side, or under the needle on upright screens
+  if(W >= 760){ const top = Math.max(142, 112/S+16), k = Math.max(.55, Math.min(1.2, (GY-PB-30-top)/238)); return {x:X0+Math.max(KN*KC*k*.68+16, PW*.145), y:top, k, h:GY-PB-24-top}; }
+  const top = PY+L+NL+34, h = GY-PB-26-top, k = Math.max(.45, Math.min(1.25, h/238)); return {x:W/2, y:top, k, h};
+}
+function knitHit(h, pts, perfect){
+  KT.yarn = {x:h.x, c:h.c, t:0};
+  if(G.mode==="level" && G.score-pts >= G.def.t[2]) KT.pom.push({c:h.c, t:-.3});      // already whole: every more hit = a pom-pom
+  if(G.mode==="lives"){ const add = (perfect?3:2) + Math.min(3,Math.floor(G.streak/3)); for(let i=0;i<add;i++) KT.sc.push(perfect && i===0 ? "#fff4d8" : i%2 && G.streak>=6 ? "#ff7a1f" : h.c); if(KT.sc.length>400) { KT.len += 100; KT.sc.splice(0,100); KT.rows -= 100; } }
+}
+function knitStep(dt){
+  if(KT.yarn){ KT.yarn.t += dt; if(KT.yarn.t>.8) KT.yarn = null; }
+  const goal = G.mode==="level" ? (G.def.boss ? knitGoal()*KN : Math.floor(knitGoal()*KN+.001)) : KT.sc.length, d = goal-KT.rows;
+  KT.active = Math.max(0, KT.active-dt*4); KT.fx = Math.max(0,KT.fx-dt); for(const o of KT.pom) o.t += dt;
+  if(d>.001 && !(KT.yarn && KT.yarn.t<.28)){ KT.rows = Math.min(goal, KT.rows+dt*Math.max(9,d*3.2)); KT.active = 1; KT.click -= dt; if(KT.click<0){ KT.click = .085; tone(1500+Math.random()*500,.035,"square",.025); } }
+  if(G.mode==="level" && !KT.done && KT.rows >= KN-.01){ KT.done = 1; KT.fx = 1.6; const p = spot(), y = p.y+KN*KC*p.k*.5;
+    pop(p.x, y, G.def.boss ? "ALL FIXED!" : "KNITTED!", "#ffd23f", 1.15);
+    for(let i=0;i<34;i++){ const a = Math.random()*6.3, v = 120+Math.random()*300; G.parts.push({x:p.x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:1.2+Math.random()*.6,t:0,c:["#ff4d6d","#ffd23f","#3ee6c5","#5ac8ff","#ffffff"][i%5],s:3+Math.random()*3,k:"conf",r:Math.random()*6}); }
+    [660,830,990,1320].forEach((f,i)=>tone(f,.25,"triangle",.16,null,.1+i*.08)); }
+}
+function pins(w){                                                         // two wooden knitting needles, they click while a row is made
+  const a = .1+Math.sin(G.t*34)*.13*KT.active;
+  for(const d of [-1,1]){ ctx.save(); ctx.translate(d*w*.16,-7); ctx.rotate(d*a); ctx.lineCap = "round"; for(const [c,l,o] of [["#5a2f0c",9,0],["#e2a45a",6,0],["#ffe0ae",1.8,-1.5]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(-d*w*.5,o); ctx.lineTo(d*w*.44,o); ctx.stroke(); }
+    ctx.fillStyle = "#8f1220"; ctx.beginPath(); ctx.arc(d*w*.47,0,9.5,0,7); ctx.fill(); ctx.fillStyle = "#ff4d5e"; ctx.beginPath(); ctx.arc(d*w*.47-1,-1,7.5,0,7); ctx.fill(); ctx.fillStyle = "#ffc4ca"; ctx.beginPath(); ctx.arc(d*w*.47-3,-3.5,2.2,0,7); ctx.fill(); ctx.restore(); }
+}
+function poms(w, y){                                                      // pom-poms on the lower edge (or at the toy's feet)
+  const n = KT.pom.length; KT.pom.forEach((o,i)=>{ if(o.t<0) return; const x = (i-(n-1)/2)*Math.min(36,w/Math.max(1,n)), k = backOut(o.t/.4)*13; if(k<=0) return; ctx.save(); ctx.translate(x,y+13); ctx.rotate(Math.sin(G.t*2.4+i)*.12); ctx.lineCap = "round";
+    for(const [c,l,m] of [[shade(o.c,-.4),4,1.12],[o.c,3,1],[shade(o.c,.4),2,.6]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); for(let j=0;j<16;j++){ const a = j*.3927+m; ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*k*m,Math.sin(a)*k*m); } ctx.stroke(); } ctx.restore(); });
+}
+function drawKnit(){
+  if(!G.mode || (G.mode!=="level" && G.mode!=="lives")) return;
+  const p = spot(), w = KN*KC;
+  if(KT.yarn){ const u = Math.min(1,KT.yarn.t/.3), a = KT.yarn.t>.5 ? (.8-KT.yarn.t)/.3 : 1, y = KT.yarn, tx = p.x, ty = p.y, mx = (y.x+tx)/2, my = Math.min(GY,ty)-70; ctx.save(); ctx.globalAlpha = Math.max(0,a); ctx.lineCap = "round"; ctx.strokeStyle = shade(y.c,-.3); ctx.lineWidth = 5;
+    const pt = v => [(1-v)*(1-v)*y.x+2*v*(1-v)*mx+v*v*tx, (1-v)*(1-v)*GY+2*v*(1-v)*my+v*v*ty]; for(const [c,l] of [[shade(y.c,-.35),5],[shade(y.c,.2),2.6]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); for(let i=0;i<=22;i++){ const v = i/22*u, q = pt(v); ctx[i?"lineTo":"moveTo"](q[0],q[1]+Math.sin(v*18+G.t*20)*5*(1-v)); } ctx.stroke(); } ctx.restore(); }
+  ctx.save(); ctx.translate(p.x,p.y);
+  if(KT.fx){ ctx.globalCompositeOperation = "lighter"; glow("#ffd23f",0,w*p.k/2,w*p.k*.95,0,Math.min(.8,KT.fx)); ctx.globalCompositeOperation = "source-over"; }
+  ctx.scale(p.k,p.k); ctx.rotate(Math.sin(G.t*1.1)*.018);
+  if(G.mode==="level" && G.def.boss){ ctx.save(); ctx.translate(0,118); ctx.scale(.92,.92); ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0,114,64,9,0,0,7); ctx.fill(); drawToy(ctx,G.level/10-1,KT.rows/KN,G.t); ctx.restore(); poms(w,218); }
+  else if(G.mode==="level"){
+    const n = Math.max(1.15,Math.min(KN,KT.rows)), T = tile(G.level, KC*p.k*DPR*S), s = T.width/KN;
+    ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 2.5; ctx.setLineDash([7,8]); roundRect(-w/2,0,w,w,8); ctx.stroke(); ctx.setLineDash([]);      // how big it will be
+    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(-w/2+6,8,w,n*KC); ctx.drawImage(T, 0, T.height-n*s, T.width, n*s, -w/2, 0, w, n*KC);
+    if(n<KN-3){ ctx.fillStyle = "rgba(255,255,255,.34)"; ctx.font = '400 62px "Lilita One","Arial Black",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const y = n*KC+(w-n*KC)/2; if(w-n*KC>62) ctx.fillText("?",0,y+3); }
+    poms(w,n*KC); pins(w);
+  } else {
+    const sw = 116, rh = 9.4, vis = Math.max(6,Math.floor((p.h/p.k-46)/rh)), n = Math.max(1,KT.rows), top = Math.max(0,n-vis);
+    const bx = i => Math.sin(G.t*1.6+i*.17)*Math.min(7,i*.28);
+    if(n>vis){ const R = Math.min(24,11+Math.sqrt(n-vis)*1.5), y = vis*rh+R*.55; ctx.fillStyle = "rgba(0,0,0,.3)"; roundRect(-sw/2-1+bx(vis)+5,y-R+6,sw+2,R*2,R*.8); ctx.fill(); }
+    for(let i=Math.floor(Math.min(n,vis));i>=0;i--){ const r = Math.floor(n-i-1+1e-6); if(r<0) continue; const fr = n-Math.floor(n), y = (i+fr-1)*rh; if(y<-rh) continue; const im = stripe(KT.sc[r]||"#ee3347"); ctx.drawImage(im,-sw/2+bx(i),Math.max(-2,y),sw,rh*1.42); }
+    if(n>vis){ const R = Math.min(24,11+Math.sqrt(n-vis)*1.5), y = vis*rh+R*.55, X = bx(vis); ctx.save(); roundRect(-sw/2-1+X,y-R,sw+2,R*2,R*.8); ctx.clip(); for(let q=-R,i=0;q<R;q+=rh,i++) ctx.drawImage(stripe(KT.sc[Math.max(0,Math.floor(top)-i)]||"#ee3347"),-sw/2+X,y+q,sw,rh*1.42); const g = ctx.createLinearGradient(0,y-R,0,y+R); g.addColorStop(0,"rgba(255,255,255,.22)"); g.addColorStop(.5,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,.5)"); ctx.fillStyle = g; ctx.fillRect(-sw,y-R,sw*2,R*2); ctx.restore(); }
+    else if(n>1){ ctx.lineCap = "round"; ctx.lineWidth = 4; for(let i=0;i<9;i++){ const fx = -sw/2+8+i*(sw-16)/8+bx(n), y = n*rh; ctx.strokeStyle = shade(KT.sc[0]||"#ee3347",i%2?0:-.2); ctx.beginPath(); ctx.moveTo(fx,y); ctx.quadraticCurveTo(fx+Math.sin(G.t*2+i)*2,y+9,fx+Math.sin(G.t*2.2+i)*5,y+17); ctx.stroke(); } }
+    pins(150);
+    ctx.font = '400 21px "Lilita One","Arial Black",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tx = "🧣 "+scarf(FX.shown), tw = ctx.measureText(tx).width+22; ctx.fillStyle = "rgba(4,18,26,.72)"; roundRect(-tw/2,-46,tw,29,14); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(tx,0,-30);
+  }
+  ctx.restore();
+}
+const scarf = pts => (pts/1000).toFixed(pts<10000?2:1)+" m";              // 1000 points = 1 metre
+/* one finished / half-finished patch into any 2D context (level end card + blanket) */
+function drawPatch(x, n, X, Y, s, part, t){
+  if(isBoss(n)){ x.fillStyle = THEMES[n/10-1].pl[1]; x.fillRect(X,Y,s,s); x.fillStyle = "rgba(255,255,255,.13)"; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if((i+j)%2) x.fillRect(X+i*s/4,Y+j*s/4,s/4,s/4); x.save(); x.beginPath(); x.rect(X,Y,s,s); x.clip(); x.translate(X+s/2,Y+s*.545); x.scale(s/262,s/262); drawToy(x,n/10-1,part,t||0); x.restore(); return; }
+  const T = tile(n, s*(x.__k||1)/KN), r = part>=1 ? KN : Math.max(1,Math.floor(part*KN+.001)); x.drawImage(T,0,T.height*(1-r/KN),T.width,T.height*r/KN,X,Y+s*(1-r/KN),s,s*r/KN);
+}
+function openQuilt(){
+  ["menu","over","map","lvCard","endCard","hud"].forEach(id=>$(id).classList.remove("on")); $("quilt").classList.add("on");
+  const sc = $("qScroll"), q = $("qCv"), w = Math.min(760, sc.clientWidth-20), k = Math.min(2,devicePixelRatio||1), x = q.getContext("2d"), m = 12, s = (w-m*2)/10; q.width = q.height = w*k; q.style.width = q.style.height = w+"px"; x.scale(k,k); x.__k = k;
+  let full = 0, any = 0; const g = x.createLinearGradient(0,0,w,w); g.addColorStop(0,"#e8344a"); g.addColorStop(1,"#8f1230"); x.fillStyle = g; x.fillRect(0,0,w,w);
+  for(let n=1;n<=LEVELS;n++){ const X = m+((n-1)%10)*s, Y = m+Math.floor((n-1)/10)*s, part = patchPart(n), T = THEMES[Math.floor((n-1)/10)];
+    x.fillStyle = part ? shade(T.pl[1],-.35) : "#5f1024"; x.fillRect(X+1,Y+1,s-2,s-2);
+    if(part){ any++; drawPatch(x,n,X+2,Y+2,s-4,part,0); } else { x.fillStyle = n<=save.lvU ? "#ffd23f" : "rgba(255,255,255,.34)"; x.font = `400 ${s*.36}px "Lilita One","Arial Black",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n<=save.lvU?"?":n,X+s/2,Y+s/2+1); }
+    x.setLineDash([s*.1,s*.08]); x.lineWidth = Math.max(1.4,s*.035); x.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.4)"; x.strokeRect(X+1.5,Y+1.5,s-3,s-3); x.setLineDash([]); if(part>=1) full++; }
+  $("qN").textContent = `🧶 ${full} / ${LEVELS}`; $("qT").textContent = any ? "Tap a patch to play that level again. 3 stars = the whole patch." : "Every level you play becomes a patch of this blanket.";
+  q.onclick = e => { const b = q.getBoundingClientRect(), c = Math.floor((e.clientX-b.left-m)/s), r = Math.floor((e.clientY-b.top-m)/s), n = r*10+c+1; if(c<0||c>9||r<0||r>9||n>save.lvU) return; openMap(); openCard(n); };
+}
+
 /* ---------- screens + HUD ---------- */
 function updHud(){
   if(!G.score){ FX.shown = 0; $("sc").textContent = "0"; }                  // it counts up in fxStep
@@ -675,8 +869,8 @@ function start(mode, n){
   ac();
   const def = mode==="level" ? levelDef(n) : null;
   Object.assign(G, {mode, level:n||0, def, play:true, score:0, lives:3, left: def ? def.needles : 10, thrown:0, hits:0, streak:0, bestStreak:0, perfects:0, needle:null, thread:null, parts:[], pops:[]});
-  FX.orbs = []; FX.marks = []; FX.shown = 0;
-  ["menu","over","map","lvCard","endCard"].forEach(id=>$(id).classList.remove("on")); $("hud").classList.add("on");
+  FX.orbs = []; FX.marks = []; FX.shown = 0; knitReset();
+  ["menu","over","map","lvCard","endCard","quilt"].forEach(id=>$(id).classList.remove("on")); $("hud").classList.add("on");
   newNeedle();
 }
 function gameOver(){
@@ -687,15 +881,16 @@ function gameOver(){
   $("ovS").textContent = G.score.toLocaleString("en");
   $("ovN").hidden = !nb || !G.score;
   $("ovStats").innerHTML = `<div><b>${G.hits}/${G.thrown}</b>hits</div><div><b>${G.perfects}</b>perfect</div><div><b>${G.bestStreak}</b>best combo</div><div><b>${(save[key]||0).toLocaleString("en")}</b>best</div>`;
+  $("ovK").innerHTML = G.mode==="lives" ? `🧣 Your scarf is <b>${scarf(G.score)}</b> long!` : "";
   $("over").classList.add("on"); $("combo").classList.remove("on");
   snd("over");
   /* v1.230.0 share pop-up: only for a new best score */
-  if(nb && G.score > 0 && window.jjShare) jjShare.pop({icon:'🪡', title:'New best score!', desc:`${G.score.toLocaleString("en")} points · ${G.perfects} perfect`, stat:`⭐ ${G.score.toLocaleString("en")} points`, text:`I scored ${G.score.toLocaleString("en")} points in Needle Drop! Can you beat it?`});
+  if(nb && G.score > 0 && window.jjShare) jjShare.pop({icon:'🪡', title:'New best score!', desc:`${G.score.toLocaleString("en")} points · ${G.perfects} perfect`, stat:`⭐ ${G.score.toLocaleString("en")} points`, text:`I scored ${G.score.toLocaleString("en")} points in Needle Drop and knitted a ${scarf(G.score)} scarf! Can you beat it?`});
 }
 function toMenu(){
   G.play = false; G.mode = null; G.streak = 0; G.wind = 0;
-  ["over","map","lvCard","endCard","hud"].forEach(id=>$(id).classList.remove("on")); $("menu").classList.add("on"); $("tap").classList.remove("on"); $("combo").classList.remove("on");
-  $("best10").textContent = "LEVEL " + Math.min(LEVELS, save.lvU) + " · ⭐ " + totalStars(); $("bestL").textContent = "BEST " + (save.bL||0).toLocaleString("en");
+  ["over","map","lvCard","endCard","hud","quilt"].forEach(id=>$(id).classList.remove("on")); $("menu").classList.add("on"); $("tap").classList.remove("on"); $("combo").classList.remove("on");
+  $("best10").textContent = "LEVEL " + Math.min(LEVELS, save.lvU) + " · ⭐ " + totalStars(); $("bestL").textContent = save.bL ? "🧣 BEST SCARF " + scarf(save.bL) : "KNIT A SCARF";
   newNeedle();
 }
 $("b10").onclick = () => openMap();
@@ -728,7 +923,7 @@ function newThing(n){
 const totalStars = () => Object.values(save.lvS||{}).reduce((a,b)=>a+b,0);
 const starStr = k => "⭐".repeat(k) + "☆".repeat(3-k);
 function openMap(){
-  ["menu","over","lvCard","endCard","hud"].forEach(id=>$(id).classList.remove("on")); $("map").classList.add("on");
+  ["menu","over","lvCard","endCard","hud","quilt"].forEach(id=>$(id).classList.remove("on")); $("map").classList.add("on");
   $("mStars").textContent = "⭐ " + totalStars() + " / " + LEVELS*3;
   const box = $("mPath"), sc = $("mScroll"), wd = Math.min(560, sc.clientWidth), STEP = 96, TOP = 90, GAP = 64, h = TOP + LEVELS*STEP + 60 + 9*GAP;
   box.style.height = h + "px"; box.style.width = wd + "px";
@@ -752,6 +947,7 @@ function openCard(n){
   const d = levelDef(n), best = save.lvB[n]||0;
   $("lcT").textContent = (d.boss ? "⚔️ BOSS " : "") + "LEVEL " + n;
   $("lcG").innerHTML = `Score <b>${d.t[0]}</b> points with <b>${d.needles}</b> needles` + (newThing(n) ? `<br><span style="color:#3ee6c5">${newThing(n)}</span>` : "");
+  $("lcK").innerHTML = d.boss ? `🧸 Fix the <b>${knitName(n)}</b>!` : patchPart(n)>=1 ? `🧶 Knit <b>${aOf(knitName(n))}</b>` : `🧶 Every hit knits a piece — <b>what will it be?</b>`;
   $("lcS").innerHTML = d.t.map((t,i)=>`<div><i>${"⭐".repeat(i+1)}</i>${t}</div>`).join("");
   $("lcB").textContent = best ? `Your best: ${best} · ${starStr(save.lvS[n]||0)}` : "";
   $("lcPlay").onclick = () => start("level", n);
@@ -769,6 +965,11 @@ function levelEnd(){
   $("ecG").innerHTML = pass ? `${G.hits}/${G.thrown} hits · ${G.perfects} perfect · best combo ${G.bestStreak}` : `You needed <b>${d.t[0]}</b> points`;
   const sp = $("ecStars").children; [...sp].forEach(x=>x.classList.remove("on"));
   for(let i=0;i<k;i++) setTimeout(()=>{ sp[i].classList.add("on"); tone(620*Math.pow(1.26,i),.25,"triangle",.2); }, 450 + i*380);
+  // what you made: knitted as far as this try got, and what the blanket gained
+  const art = $("ecArt"), ax = art.getContext("2d"), part = Math.min(1, G.score/d.t[2]), nm = knitName(n), t0 = performance.now(); ax.setTransform(1,0,0,1,0,0);
+  const show = () => { if(!$("endCard").classList.contains("on") || G.play) return; ax.clearRect(0,0,320,320); drawPatch(ax,n,4,4,312,part,(performance.now()-t0)/1000); ax.setLineDash([14,10]); ax.lineWidth = 5; ax.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.45)"; ax.strokeRect(5,5,310,310); ax.setLineDash([]); if(d.boss) requestAnimationFrame(show); };
+  setTimeout(show, 0);
+  $("ecN").innerHTML = d.boss ? (part>=1 ? `🧸 You fixed the <b>${nm}</b>!` : `🧸 ${Math.round(part*100)}% fixed`) : part>=1 ? `🧶 You knitted <b>${aOf(nm)}</b>!` : `🧶 ${Math.round(part*100)}% knitted` + (part>.55 ? "" : " — what will it be?");
   $("ecNext").style.display = pass && n < LEVELS ? "" : "none";
   $("ecNext").onclick = () => start("level", n+1);
   $("ecRetry").onclick = () => start("level", n);
@@ -777,7 +978,7 @@ function levelEnd(){
   /* v1.230.0 share pop-up: only a perfect (3-star) level or a boss level beaten — not every level */
   if(pass && (k===3 || n%10===0) && window.jjShare) setTimeout(() => jjShare.pop({icon: k===3 ? '⭐' : '👑', title: k===3 ? `Level ${n}: 3 stars!` : `Boss level ${n} beaten!`, desc:`${G.score.toLocaleString("en")} points`, stat:`${'⭐'.repeat(k)} Level ${n}`, text: k===3 ? `I got 3 stars on level ${n} of Needle Drop! Can you?` : `I beat boss level ${n} in Needle Drop! Can you get this far?`}), 1600);
 }
-$("mBack").onclick = toMenu; $("lcX").onclick = () => $("lvCard").classList.remove("on"); $("ecMap").onclick = openMap;
+$("mBack").onclick = toMenu; $("mQuilt").onclick = $("ecQuilt").onclick = openQuilt; $("qBack").onclick = openMap; $("lcX").onclick = () => $("lvCard").classList.remove("on"); $("ecMap").onclick = openMap;
 
 /* ---------- loop ---------- */
 let last = performance.now();
@@ -789,7 +990,7 @@ function frame(now){
 new ResizeObserver(resize).observe(app); resize();
 toMenu();
 requestAnimationFrame(frame);
-window.__needle = { G, FX, THEMES, start, levelDef, openMap, levelEnd, save, drop, drawNeedle, update, draw, get S(){return S}, get GY(){return GY} };
+window.__needle = { G, FX, THEMES, KT, openQuilt, openCard, drawToy, tile, start, levelDef, openMap, levelEnd, save, drop, drawNeedle, update, draw, get S(){return S}, get GY(){return GY} };
 })();
 </script>
 <!-- ================= PHONE SIDEWAYS = FULL SCREEN (v1.64.0, Dainis) =================
