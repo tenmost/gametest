@@ -230,7 +230,7 @@ GAMES['needle-drop'] = dict(
          'The needle keeps the speed of its swing, so it flies in an arc — let go a little <b>before</b> it is above the hole.',
          'Holes give <b>10</b>, <b>25</b>, <b>50</b> or <b>100</b> points — the smaller the hole, the more points. The very middle is <b>PERFECT</b> and counts double.',
          'Hits in a row build a <b>combo</b>: ×2, ×3, up to ×5.',
-         'Points are stitches: the better you hit, the more gets <b>knitted</b>. Reach the 3-star goal and the picture is whole. Score even more and it turns ✨ <b>golden</b> (moths can\'t bite gold), then 👑 <b>comes alive</b>.',
+         'Points are stitches: the better you hit, the more gets <b>knitted</b>. Reach the 3-star goal and the picture is whole. Score even more and it turns ✨ <b>golden</b> (moths can\'t bite gold), then 👑 <b>comes alive</b>. Hit only one colour and it is all knitted in that colour; every needle in the 100 hole makes it <b>solid gold</b>!',
          'If the needle clips the edge of a hole it bounces — and can still fall into another hole.'],
   keys='Tap or click anywhere, or press Space / Enter / ↓ to drop the needle. Esc goes back to the menu.',
   modes_cards=[('🗺️ 100 levels', 'Play level by level on a map. Every level knits a surprise picture, wins up to 3 stars and unlocks the next one.'),

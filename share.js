@@ -75,21 +75,26 @@
     var W = 1080, c = document.createElement('canvas'); c.width = c.height = W;
     var g = c.getContext('2d'); if (!g) return Promise.resolve(null);
     var fonts = (document.fonts && document.fonts.load) ? document.fonts.load('80px "Lilita One"').catch(function () {}) : Promise.resolve();
-    return Promise.all([img(o.pic || ('/' + G.slug + '/thumb.jpg')), fonts]).then(function (r) {
+    return Promise.all([img(o.pic || ('/' + G.slug + '/thumb.jpg')), fonts, o.art ? img(o.art) : null]).then(function (r) {
       var bg = r[0], F = function (s) { return s + 'px "Lilita One", system-ui, sans-serif'; };
       g.fillStyle = '#1a1330'; g.fillRect(0, 0, W, W);
-      if (bg) { var s = Math.max(W / bg.width, W / bg.height); g.drawImage(bg, (W - bg.width * s) / 2, (W - bg.height * s) / 2, bg.width * s, bg.height * s); }
+      if (r[2]) { /* own picture: calm background in its colour (o.tint) */ var bgg = g.createRadialGradient(W / 2, 410, 60, W / 2, 410, 800); bgg.addColorStop(0, o.tint || '#ffb43a'); bgg.addColorStop(.45, '#4a2470'); bgg.addColorStop(1, '#150b28'); g.fillStyle = bgg; g.fillRect(0, 0, W, W); }
+      else if (bg) { var s = Math.max(W / bg.width, W / bg.height); g.drawImage(bg, (W - bg.width * s) / 2, (W - bg.height * s) / 2, bg.width * s, bg.height * s); }
       var gr = g.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, 'rgba(14,8,30,.72)'); gr.addColorStop(.3, 'rgba(14,8,30,.25)'); gr.addColorStop(.58, 'rgba(14,8,30,.55)'); gr.addColorStop(1, 'rgba(14,8,30,.95)');
       g.fillStyle = gr; g.fillRect(0, 0, W, W);
       g.textAlign = 'center'; g.textBaseline = 'middle';
       var fit = function (t, max, size) { var z = size; g.font = F(z); while (z > 26 && g.measureText(t).width > max) { z -= 3; g.font = F(z); } };
       var name = G.name.toUpperCase();
       fit(name, W - 120, 96); g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeText(name, W / 2, 100); g.fillStyle = '#ffcf3a'; g.fillText(name, W / 2, 100);
+      var art = r[2];
       var cy = 470, glow = g.createRadialGradient(W / 2, cy, 30, W / 2, cy, 240); glow.addColorStop(0, 'rgba(255,210,110,.55)'); glow.addColorStop(1, 'rgba(255,210,110,0)');
       g.fillStyle = glow; g.fillRect(0, cy - 250, W, 500);
+      if (art) g.drawImage(art, W / 2 - 250, 156, 500, 500); /* o.art = a square picture of what the player made, instead of the medal */
+      else {
       var m = g.createRadialGradient(W / 2 - 40, cy - 45, 20, W / 2, cy, 130); m.addColorStop(0, '#fff0a8'); m.addColorStop(.55, '#ffb43a'); m.addColorStop(1, '#9c5614');
       g.beginPath(); g.arc(W / 2, cy, 122, 0, Math.PI * 2); g.fillStyle = m; g.fill(); g.lineWidth = 10; g.strokeStyle = '#fff6cf'; g.stroke();
       g.font = '128px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; g.fillStyle = '#fff'; g.fillText(o.icon || '🏆', W / 2, cy + 8);
+      }
       fit(o.title, W - 110, 90); g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(o.title, W / 2, 700); g.fillStyle = '#fff'; g.fillText(o.title, W / 2, 700);
       if (o.desc) { g.font = '600 38px system-ui, sans-serif'; var d = o.desc; while (g.measureText(d).width > W - 130 && d.length > 8) d = d.slice(0, -2); if (d !== o.desc) d = d.trimEnd() + '…'; g.fillStyle = '#f1eaff'; g.fillText(d, W / 2, 780); }
       if (o.stat) { fit(o.stat, W - 160, 52); g.fillStyle = '#ffcf3a'; g.fillText(o.stat, W / 2, 852); }
