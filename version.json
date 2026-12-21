@@ -1,8 +1,48 @@
 {
-  "current": "1.249.0",
+  "current": "1.250.0",
   "releases": [
-    {"v": "1.249.0", "date": "2026-12-21", "game": "needle-drop", "title": "Needle Drop: everything is knitted", "new": ["The holes are now in a big knitted cloth, each one with a ring of coloured wool", "A golden needle and a knitted logo", "A new title picture: the knitting granny, her golden needle and the crowned teddy"], "fixed": []},
-    {"v": "1.248.0", "date": "2026-12-21", "game": "needle-drop", "title": "Needle Drop: one colour and SOLID GOLD", "new": ["Hit only green, only blue or only pink holes and your picture is knitted all in that colour", "Every needle in the 100 hole = SOLID GOLD, with a rain of gold", "SHOW OFF button: a picture of what you made to send to your friends", "Collect all four colours on every level"], "fixed": ["Golden and living patches need fewer points now"]},
+    {
+      "v": "1.250.0",
+      "game": "needle-drop",
+      "date": "2026-12-21",
+      "title": "Needle Drop: Granny drops the needle",
+      "new": [
+        "Granny sits in her basket and holds the thread. She cheers when you hit!",
+        "Your picture is knitted in the colours of the holes you hit, one stripe for every needle",
+        "The end card shows where every needle went",
+        "SHARE button after every level you pass: send your friends a short video of your knitting"
+      ],
+      "fixed": [
+        "The picture after a level now matches your hits"
+      ]
+    },
+    {
+      "v": "1.249.0",
+      "date": "2026-12-21",
+      "game": "needle-drop",
+      "title": "Needle Drop: everything is knitted",
+      "new": [
+        "The holes are now in a big knitted cloth, each one with a ring of coloured wool",
+        "A golden needle and a knitted logo",
+        "A new title picture: the knitting granny, her golden needle and the crowned teddy"
+      ],
+      "fixed": []
+    },
+    {
+      "v": "1.248.0",
+      "date": "2026-12-21",
+      "game": "needle-drop",
+      "title": "Needle Drop: one colour and SOLID GOLD",
+      "new": [
+        "Hit only green, only blue or only pink holes and your picture is knitted all in that colour",
+        "Every needle in the 100 hole = SOLID GOLD, with a rain of gold",
+        "SHOW OFF button: a picture of what you made to send to your friends",
+        "Collect all four colours on every level"
+      ],
+      "fixed": [
+        "Golden and living patches need fewer points now"
+      ]
+    },
     {
       "v": "1.247.0",
       "game": "needle-drop",

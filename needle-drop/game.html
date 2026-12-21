@@ -72,6 +72,7 @@
   .left{font:400 clamp(20px,3.2vw,28px)/1 "Lilita One",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);white-space:nowrap}
   .icons{display:flex;gap:8px;pointer-events:auto}
   .ib{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);font-size:18px;line-height:36px}
+  @media (min-aspect-ratio:1/1){#app #combo{left:39%}}
   #combo{position:absolute;left:50%;top:7px;transform:translateX(-50%);font:400 clamp(16px,min(2.6vw,3.6vh),25px)/1 "Lilita One",sans-serif;color:#ffc93c;
     text-shadow:0 2px 0 #8a3a0c;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;
     background:rgba(24,8,16,.72);border:2px solid #ffb02e;border-radius:999px;padding:7px 16px 6px;animation:cPop .32s cubic-bezier(.2,1.7,.4,1)}
@@ -120,13 +121,15 @@
   #quilt{position:absolute;inset:0;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 20%,#0f5a66,#052029)} #quilt.on{display:flex}
   #qScroll{flex:1;overflow-y:auto;text-align:center;padding:12px 10px 20px} .qt{font:700 14px/1.35 Inter,sans-serif;color:#e2f1f4;margin-bottom:10px}
   #qCv{border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer;transform:rotate(-.6deg)}
-  .card #ecBrag{font-size:19px;min-width:0;padding:15px 14px 13px}
+  .card #ecBrag{min-width:0;padding-left:18px;padding-right:18px} #endCard .row{flex-wrap:nowrap} #endCard .ecS2{gap:7px} #endCard .ecS2 .big{font-size:16px;min-width:0;padding:11px 11px 9px;white-space:nowrap} @media (max-width:639px){#endCard .card{padding-left:12px;padding-right:12px;max-width:calc(100vw - 20px);box-sizing:border-box} #endCard .ecS2 .big{font-size:14px;padding:11px 8px 9px}}
   .big.b4{background:linear-gradient(180deg,#ff7ac0,#d92a85);color:#fff;box-shadow:0 6px 0 #7d1250,0 12px 22px rgba(0,0,0,.4)}
   .big.b3{background:linear-gradient(180deg,#5fe0c4,#1c9d86);color:#04281f;box-shadow:0 6px 0 #0c5b4c,0 12px 22px rgba(0,0,0,.4)}
   .ecL,.ecR{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0} #ecArt{width:min(170px,24vh);height:min(170px,24vh);border-radius:8px;transform:rotate(-2deg);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+  .ecH{display:flex;gap:5px;justify-content:center;flex-wrap:wrap} .ecH i{min-width:30px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:12px;background:var(--c);color:#1a0f2a;font:900 13px/24px Inter,sans-serif;text-align:center} .ecH .no{background:#8d879b;color:#2a2436}
   .ecN{font:800 15px/1.3 Inter,sans-serif;color:#fff;max-width:250px} .ecN b{color:#ffd23f}
-  @media (min-width:640px){#endCard .card{flex-direction:row;gap:24px;max-width:660px;justify-content:center} #ecArt{width:min(230px,52vh);height:min(230px,52vh)}}
+  @media (min-width:640px),(min-width:500px) and (max-height:480px){#endCard .card{flex-direction:row;gap:24px;max-width:660px;justify-content:center} #ecArt{width:min(230px,52vh);height:min(230px,52vh)}}
   @media (max-height:440px){#endCard .card{padding:12px 18px 16px} .ecR{gap:7px} .ecR .bigStars{font-size:38px} .ecR .res{font-size:44px} .ecR h2{font-size:28px!important} #lvCard .card{gap:8px;padding:12px 18px 16px} .ov .lck{padding:5px 12px} .ov .res{font-size:46px}}
+  @media (max-height:340px) and (max-width:639px){#endCard .ecR .bigStars{font-size:28px} #endCard .ecR .res{font-size:34px} #endCard .ecR{gap:4px} #endCard .row .big{padding-top:8px;padding-bottom:7px}}
   @keyframes cardIn{from{transform:scale(.7);opacity:0}}
   .card h2{font:400 clamp(30px,6vw,42px)/1 "Lilita One",sans-serif;color:#fff;text-shadow:0 3px 0 #b8392c}
   .card .goal{font:800 16px/1.4 Inter,sans-serif;color:#e2f1f4}
@@ -150,7 +153,7 @@
   #gbar b.on{filter:none}
   #gbar[data-k="1"] i{background:linear-gradient(90deg,#c97a08,#ffe27a)} #gbar[data-k="2"] i,#gbar[data-k="3"] i{background:linear-gradient(90deg,#ff4d6d,#ff9a2e,#ffd93b,#4fdc7c,#3fc4ff,#a878ff)}
 </style>
-<script src="/share.js?v=3" defer></script>
+<script src="/share.js?v=4" defer></script>
 <style>/* pixel logo like the site header (v1.239.5) */.ssLogo b{font:400 21px/1 "Press Start 2P","Lilita One",monospace!important;letter-spacing:0!important;color:#ffd23f!important;text-shadow:3px 3px 0 #e8405f!important}.ssLogo b i{font-style:normal;font-size:11px;color:#3fd2ff;text-shadow:2px 2px 0 #2a2370;margin-left:2px}.ssLogo small{font:400 7px/1 "Press Start 2P",monospace!important;letter-spacing:.06em!important;color:#b9b4e6!important;margin-top:7px!important}@media (max-width:440px){.ssLogo b{font-size:17px!important}}</style><script>if(!document.documentElement.classList.contains("inFrame")){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap";document.head.appendChild(l)}</script></head>
 <body>
 <header id="siteHdr">
@@ -196,13 +199,13 @@
     <div class="lck" id="lcK"></div><div class="goal" id="lcG"></div><div class="stars3" id="lcS"></div><div class="goal" id="lcB"></div>
     <div class="row"><button class="big" id="lcPlay">▶ PLAY</button></div></div></div>
   <div id="endCard"><div class="card"><div class="ecL"><canvas id="ecArt" width="320" height="320"></canvas><div class="ecN" id="ecN"></div></div><div class="ecR"><h2 id="ecT">LEVEL COMPLETE!</h2><div class="bigStars" id="ecStars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-    <div class="res" id="ecS">0</div><div class="goal" id="ecG"></div>
-    <div class="row"><button class="big" id="ecNext">NEXT ▶</button><button class="big b2" id="ecRetry">↻ RETRY</button><button class="big b4" id="ecBrag" style="display:none">📣 SHOW OFF</button></div>
-    <div class="row"><button class="big b2" id="ecMap" style="min-width:104px;font-size:18px">🗺 MAP</button><button class="big b3" id="ecQuilt" style="min-width:104px;font-size:18px">🧶 BLANKET</button></div></div></div></div>
+    <div class="res" id="ecS">0</div><div class="ecH" id="ecH" aria-label="Where every needle went"></div><div class="goal" id="ecG"></div>
+    <div class="row"><button class="big" id="ecNext">NEXT ▶</button><button class="big b4" id="ecBrag" style="display:none">📣 SHARE</button></div>
+    <div class="row ecS2"><button class="big b2" id="ecRetry">↻ RETRY</button><button class="big b2" id="ecMap">🗺 MAP</button><button class="big b3" id="ecQuilt">🧶 BLANKET</button></div></div></div></div>
 </div>
 <script>
 /* ================= NEEDLE DROP (test, v1.140.0) =================
-   One canvas. A needle hangs on a thread from a little wheel and swings like a pendulum; from level 2 the wheel also slides
+   One canvas. A needle hangs on a thread from Granny's hand and swings like a pendulum; from level 2 the wheel also slides
    along its rail, from level 4 the holes slide, from level 6 there is wind. Tap = the thread snaps and the needle flies off
    with the speed it had, then falls. The needle's TIP decides: inside a hole = points (10/25/50/100 by hole size),
    middle of the hole = PERFECT ×2, hits in a row = combo ×2…×5, a rim = it bounces (and can still fall into another hole).
@@ -302,7 +305,7 @@ function drop(){
   G.thread = {x: px + L*Math.sin(th), y: PY + L*Math.cos(th), t:0};
   G.state = "fall"; G.stT = 0; G.thrown++;
   if(G.mode==="ten" || G.mode==="level") G.left--;
-  snd("snap"); updHud(); $("tap").classList.remove("on");
+  gran("throw"); snd("snap"); updHud(); $("tap").classList.remove("on");
 }
 app.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; drop(); });
 addEventListener("keydown", e => {
@@ -318,22 +321,24 @@ function hit(h, nd){
   const mult = Math.min(5, 1 + Math.floor(G.streak/2));
   const pts = h.p * (perfect?2:1) * mult;
   G.score += pts; G.hits++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); if(perfect) G.perfects++;
-  if(G.mode==="level") G.hue = G.hue===null || G.hue===h.p ? h.p : 0;
+  if(G.mode==="level") G.hue = G.hue===null || G.hue===h.p ? h.p : 0; G.log.push(h.p);
   h.glow = 1; nd.into = h; fxHit(h, nd, perfect, pts); knitHit(h, pts, perfect);
   burst(nd.x, GY, perfect?54:28, [h.c, "#ffffff", "#ffd23f"], perfect?640:430);
   pop(h.x, GY-46, "+"+pts, h.c, perfect?1.3:1.1);
   if(perfect) pop(h.x, GY-108, "PERFECT!", "#ffffff", 1.25);
   if(nd.bounces) pop(h.x, GY-(perfect?166:100), "LUCKY!", "#ff8ad8", 1);
   if(mult>1) pop(h.x, GY-(perfect?166:100)-(nd.bounces?46:0), "COMBO ×"+mult, "#ffc93c", 1);
+  gran(perfect||h.p>=50 ? "wow" : "hit", G.mode && (h.p===100 ? pick(["Wonderful!","My hero!"]) : perfect ? pick(["Lovely!","Well done!","Bravo!"]) : h.p>=50 ? "Ooh, nice!" : ""));
   G.shake = perfect ? 14 : 8;
   snd(perfect ? "perfect" : "hit");
   updHud();
 }
 function miss(why){
-  G.streak = 0; G.hue = 0;
+  G.streak = 0; G.hue = 0; G.log.push(1);
   if(G.mode==="lives") G.lives--;
   if(G.mode==="level") KT.moth = {t:0, m:KT.done>1 ? "ouch" : "grin"};      // he flies by and laughs (he can't bite gold)
   pop(G.needle ? Math.max(60, Math.min(W-60, G.needle.x)) : W/2, GY-50, why, "#ff6b6b", 1);
+  gran("miss", G.mode && pick(["Oopsie!","Oh dear!","Almost!"]));
   G.shake = 6; snd("miss"); updHud();
 }
 function finishThrow(){
@@ -663,7 +668,34 @@ function drawWind(){
   const wv = i => Math.sin(G.t*13-i*.9)*4*i/7; ctx.fillStyle = "#ff4d5e"; ctx.beginPath(); ctx.moveTo(fx,fy-th+4); for(let i=0;i<=7;i++) ctx.lineTo(fx+dir*i*8,fy-th+4+wv(i)); for(let i=7;i>=0;i--) ctx.lineTo(fx+dir*i*8,fy-th+30+wv(i)); ctx.fill();
   ctx.fillStyle = "#fff"; ctx.font = '400 14px "Lilita One","Arial Black",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("WIND",fx+dir*28,fy-th+18+wv(3.5));
 }
+/* GRANNY (v1.250.0, Dainis: "granny should be the one dropping the needle"): cut out of his title picture (granny.webp, 660×580 units), she sits in a basket and holds the thread;
+   her fist is at the old wheel's place, so nothing in the physics changed. GR = what she is doing. */
+const GRAN = new Image(); GRAN.src = "granny.webp?v=1";
+const GR = {k:"", t:9, say:""}, pick = a => a[Math.floor(G.t*7)%a.length];
+function gran(k, say){ GR.k = k; GR.t = 0; GR.say = say||""; }
+let BASK = null;
+function basket(){ const z = Math.max(1,DPR*S); if(BASK && BASK.z===z) return BASK; const c = mk(224*z,84*z), x = c.getContext("2d"); x.scale(z,z); c.z = z;
+  // the woven basket in front of her
+  const bx = 112, by = 14, w0 = 98, w1 = 80, h = 40; x.save(); x.beginPath(); x.moveTo(bx-w0,by); x.ellipse(bx,by,w0,11,0,Math.PI,0,true); x.lineTo(bx+w1,by+h); x.ellipse(bx,by+h,w1,9,0,0,Math.PI); x.closePath(); x.fillStyle = "#7a4716"; x.fill(); x.clip();
+  for(let r=0;r<5;r++) for(let i=-6;i<=6;i++){ const X = bx+i*17+(r%2?8.5:0), Y = by+4+r*10+11*Math.sqrt(Math.max(0,1-((X-bx)/w0)**2)); x.fillStyle = (i+r)%2 ? "#d99a4a" : "#c07f33"; x.beginPath(); x.ellipse(X,Y,9.4,4.6,0,0,7); x.fill(); x.fillStyle = "rgba(255,236,180,.45)"; x.beginPath(); x.ellipse(X-1,Y-1.8,6,1.3,0,0,7); x.fill(); }
+  x.restore(); x.lineCap = "round"; for(const [c,l,o] of [["#4a2a0c",11,0],["#d2923f",7.4,-.5],["#ffe0a0",2,-2.4]]){ x.strokeStyle = c; x.lineWidth = l; x.beginPath(); x.ellipse(bx,by+o,w0,11,0,0,Math.PI); x.stroke(); }
+  return BASK = c;
+}
+function drawGranny(x){
+  const k = .345, FX0 = 66, FY0 = 188, t = GR.t, mv = RM ? 0 : 1, hop = GR.k==="hit"||GR.k==="wow" ? Math.abs(Math.sin(t*9))*Math.max(0,1-t/1.1)*(GR.k==="wow"?20:12)*mv : 0, bx = x+113, by = PY+136;
+  const lean = Math.sin(G.ph)*(G.state==="swing"?.018:.006)*mv + (GR.k==="throw" ? -Math.sin(Math.min(1,t/.35)*Math.PI)*.1*mv : 0) + (GR.k==="miss" ? (Math.sin(t*26)*.03*Math.max(0,1-t/.6)+.05*Math.sin(Math.min(1,t/1.2)*Math.PI))*mv : 0);
+  const rail = G.railA>4, ty = rail ? 15 : -30;
+  if(rail){ const a = G.railA+96, c0 = W/2+113; ctx.lineCap = "round"; for(const [c,l,o] of [["#5d3506",9,0],["#e0a02a",6,-.4],["#fff0b0",1.8,-1.8]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(c0-a,ty+o); ctx.lineTo(c0+a,ty+o); ctx.stroke(); } }
+  const post = q => { for(const [c,l] of [["#4a2a0c",7],["#c98a3c",4.6],["#f3cf8a",1.4]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(bx+q*88,ty); ctx.lineTo(bx+q*88,by+8); ctx.stroke(); } if(rail){ ctx.fillStyle = "#5d3506"; ctx.beginPath(); ctx.arc(bx+q*88,ty,9,0,7); ctx.fill(); ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.arc(bx+q*88,ty,6.5,0,7); ctx.fill(); ctx.fillStyle = "#7a4a0a"; ctx.beginPath(); ctx.arc(bx+q*88,ty,2.2,0,7); ctx.fill(); } };
+  post(-1); post(1);
+  ctx.fillStyle = "#3a2008"; ctx.beginPath(); ctx.ellipse(bx,by,98,11,0,0,7); ctx.fill();                  // inside of the basket
+  ctx.save(); ctx.beginPath(); ctx.rect(x-60,-60,400,by+66); ctx.ellipse(bx,by+6,98,11,0,0,Math.PI); ctx.clip(); ctx.translate(x,PY+12-hop); ctx.rotate(lean); ctx.drawImage(GRAN,-FX0*k,-FY0*k,660*k,580*k); ctx.restore();
+  const B = basket(); ctx.drawImage(B,bx-112,by-14,224,84);
+  if(G.state==="lower"||G.state==="swing"||G.thread) rope(()=>{ ctx.ellipse(x+5,PY+2,17,6,-.35,Math.PI*.05,Math.PI*.95); }, 4.2);      // the thread round her fist
+  if(GR.say && t<1.5){ const q = Math.min(1,t/.16)*(t>1.3?(1.5-t)/.2:1); ctx.save(); ctx.font = '400 19px "Lilita One","Arial Black",sans-serif'; const w = ctx.measureText(GR.say).width+26; ctx.translate(x-6,PY+34); ctx.scale(q,q); ctx.translate(-w/2-14,0); ctx.fillStyle = "#fff8ea"; ctx.strokeStyle = "#7d1250"; ctx.lineWidth = 3; roundRect(-w/2,-17,w,34,15); ctx.stroke(); ctx.fill(); ctx.beginPath(); ctx.moveTo(w/2-4,-7); ctx.lineTo(w/2+14,-15); ctx.lineTo(w/2-4,6); ctx.fill(); ctx.fillStyle = "#8f1f62"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GR.say,0,1); ctx.restore(); }
+}
 function drawRail(){
+  if(GRAN.complete && GRAN.naturalWidth) return drawGranny(pivotX());
   const x = pivotX(), bar = (x0,y0,x1,y1,w) => { ctx.lineCap = "round"; for(const [c,l,o] of [["#5d3506",w,0],["#e0a02a",w*.68,-.4],["#fff0b0",w*.2,-w*.2]]){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(x0+(x0===x1?o:0),y0+(x0===x1?0:o)); ctx.lineTo(x1+(x0===x1?o:0),y1+(x0===x1?0:o)); ctx.stroke(); } };
   if(G.railA>4){ const a = G.railA+34; bar(W/2-a,PY,W/2+a,PY,9); for(const e of [W/2-a,W/2+a]){ glow("#ffd76a",e,PY,18,0,.5); ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.arc(e,PY,8,0,7); ctx.fill(); ctx.fillStyle = "#fff6cf"; ctx.beginPath(); ctx.arc(e-2,PY-2.5,2.4,0,7); ctx.fill(); } }
   else bar(x,-30,x,PY,7);
@@ -772,18 +804,25 @@ function motif(n){                                                        // emo
   return MOT[n] = {px:out, bg:wool[n%4], ed:light?"#ffd23f":"#e8344a", e2:light?"#fff4d8":"#ffffff"};
 }
 const mixTo = l => l<.5 ? shade("#ffb400",-.5+l) : shade("#ffb400",(l-.5)*.9);      // dark amber → bright gold
+/* WHERE EVERY NEEDLE WENT (v1.250.0, Dainis: "the picture after the game doesn't match where I hit"): G.log = one number per needle in order (the hole's points, 1 = a miss).
+   The picture is knitted in bands from the bottom up, one per needle, in the colour of its hole; a miss = a thin band of grey wool. Kept for the best run in save.lvH[n] ("50.25.1"). */
+const wCol = p => p===1 ? "#8d879b" : HOLE[p].c;
+function bandAt(lg, f){ const w = lg.map(p=>p===1?.45:1), T = w.reduce((a,b)=>a+b,0); let u = f*T; for(let i=0;i<w.length;i++){ if(u < w[i]) return lg[i]; u -= w[i]; } return lg[lg.length-1]; }      // f = 0 bottom … 1 top
+const logV = (kind, log, rows) => kind+"@"+rows+"@"+log;
 const TILE = {};
 function tile(n, s, v){                                                   // the whole knitted picture, s px per stitch; v = "g" golden, "a" the empty stage of a living one, "p" only the picture, cut out
   v = v||""; s = Math.max(3,Math.round(s)); const k = n+v+"_"+s; if(TILE[k]) return TILE[k];
   const M = motif(n), c = mk(KN*s,KN*s), x = c.getContext("2d"), g = Array.from({length:KN},(_,r)=>Array.from({length:KN},(_,q)=> r===0||r===KN-1||q===0||q===KN-1 ? ((r+q)%2 ? M.ed : M.e2) : M.bg));
-  if(v) for(let r=0;r<KN;r++) for(let q=0;q<KN;q++){ const e = Math.min(r,q,KN-1-r,KN-1-q); g[r][q] = v==="p" ? null : e<2 ? (v==="a" ? RAINBOW[Math.floor((r+q)/2)%6] : (r+q)%2 ? "#ffcf33" : "#fff0a8") : (r*7+q*11)%23===0 ? "#ffd86b" : "#4c2796"; }
-  const hp = +(/\d+$/.exec(v)||[0])[0], hc = hp && HOLE[hp].c, cut = v[0]==="p", lu = hex => { const z = parseInt(hex.slice(1),16); return ((z>>16)*.3+(z>>8&255)*.59+(z&255)*.11)/255; }, ls = hp ? M.px.map(p=>lu(p[2])).sort((a,b)=>a-b) : [], l0 = ls[Math.floor(ls.length*.04)], l1 = ls[Math.floor(ls.length*.96)], tone1 = hex => { const l = l1-l0 < .1 ? .62 : .12+.8*Math.max(0,Math.min(1,(lu(hex)-l0)/(l1-l0))); return hp===100 ? mixTo(l) : shade(hc, l*.75-.42); };      // v = "c25" all in one colour, "p25" the same, cut out
-  if(hp) for(let r=0;r<KN;r++) for(let q=0;q<KN;q++){ const e = Math.min(r,q,KN-1-r,KN-1-q); g[r][q] = cut ? null : e<2 ? ((r+q)%2 ? hc : shade(hc,.6)) : shade(hp===100?"#c26a00":hc, (r*7+q*11)%23===0 ? -.4 : -.66); }
-  if(v && v!=="a" && v[0]!=="b") for(const [r,q] of M.px) for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]) g[r+a][q+b] = hp ? shade(hc,.75) : "#fff6df";      // a light edge, so every picture stands out
-  if(v!=="a" && v[0]!=="b") for(const [r,q,col] of M.px) g[r][q] = hp ? tone1(col) : col;
-  if(!cut){ x.fillStyle = hp ? shade(hc,-.85) : v ? "#2a1258" : shade(M.bg,-.45); x.fillRect(0,0,c.width,c.height); }
+  if(v) for(let r=0;r<KN;r++) for(let q=0;q<KN;q++){ const e = Math.min(r,q,KN-1-r,KN-1-q); g[r][q] = v==="p" ? null : e<2 ? (v==="a" ? RAINBOW[Math.floor((r+q)/2)%6] : (r+q)%2 ? "#ffcf33" : "#fff0a8") : v==="f" ? null : (r*7+q*11)%23===0 ? "#ffd86b" : "#4c2796"; }
+  // v = "c25" all in one colour, "p25" the same, cut out; "c@20@50.25.1" bands by needle over the lowest 20 rows, "p@…" cut out; "f" only a golden edge
+  const at = v.split("@"), lg = at[2] ? at[2].split(".").map(Number) : null, hp = lg ? lg[0] : +(/\d+$/.exec(v)||[0])[0], cut = v[0]==="p" || v==="f", hr = Array.from({length:KN},(_,r)=> lg ? bandAt(lg, Math.min(.999,(KN-1-r+.5)/at[1])) : hp);
+  const lu = hex => { const z = parseInt(hex.slice(1),16); return ((z>>16)*.3+(z>>8&255)*.59+(z&255)*.11)/255; }, ls = hp ? M.px.map(p=>lu(p[2])).sort((a,b)=>a-b) : [], l0 = ls[Math.floor(ls.length*.04)], l1 = ls[Math.floor(ls.length*.96)], tone1 = (hex,h) => { const l = l1-l0 < .1 ? .62 : .12+.8*Math.max(0,Math.min(1,(lu(hex)-l0)/(l1-l0))); return h===100 ? mixTo(l) : shade(wCol(h), l*.75-.42); };
+  if(hp) for(let r=0;r<KN;r++) for(let q=0;q<KN;q++){ const e = Math.min(r,q,KN-1-r,KN-1-q), hc = wCol(hr[r]); g[r][q] = cut ? null : e<2 ? ((r+q)%2 ? hc : shade(hc,.6)) : shade(hr[r]===100?"#c26a00":hc, (r*7+q*11)%23===0 ? -.4 : -.66); }
+  if(v && v!=="a" && v!=="f" && v[0]!=="b") for(const [r,q] of M.px) for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]) g[r+a][q+b] = hp ? shade(wCol(hr[r+a]),.75) : "#fff6df";      // a light edge, so every picture stands out
+  if(v!=="a" && v!=="f" && v[0]!=="b") for(const [r,q,col] of M.px) g[r][q] = hp ? tone1(col,hr[r]) : col;
+  if(!cut){ x.fillStyle = lg ? "#1a1226" : hp ? shade(wCol(hp),-.85) : v ? "#2a1258" : shade(M.bg,-.45); x.fillRect(0,0,c.width,c.height); }
   for(let r=KN-1;r>=0;r--) for(let q=0;q<KN;q++) if(g[r][q]) stitch(x,q*s,r*s,s,g[r][q]);
-  const ks = Object.keys(TILE).filter(z=>+z.split("_")[1]>5); if(ks.length>8) delete TILE[ks[0]];
+  const ks = Object.keys(TILE).filter(z=>+z.split("_")[1]>5); if(ks.length>14) delete TILE[ks[0]];
   return TILE[k] = c;
 }
 const STRIPE = {};
@@ -802,8 +841,8 @@ function shine(x, w, t){                                                  // lig
 /* 👑 the picture jumps out of its patch: w = patch size, s = px per stitch of the tiles, t = time (0 = still) */
 const FACED = "❤⭐🍀☀🔔🎈🍓🍍🍋🍎🍄❄🍪🔥💎🌍🌵🌺🎂🍿🌹🌋🏆🎁🍉🌶🍦🍫🌟";
 function drawAlive(x, n, w, s, t, hue){
-  const M = motif(n), P = tile(n,s,"p"+(hue||"")), u = w/KN, hop = Math.abs(Math.sin(t*5)), sq = t ? 1+(.5-hop)*.09 : 1, top = Math.min(...M.px.map(p=>p[0])), row = M.px.filter(p=>p[0]===top).map(p=>p[1]), cx = (row[0]+row[row.length-1]+1)/2-KN/2;
-  x.drawImage(tile(n,s,hue?"b"+hue:"a"),0,0,w,w); x.save(); x.translate(w/2,w*.92); x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(0,0,w*(.33-hop*.08),w*.035,0,0,7); x.fill();
+  const M = motif(n), P = tile(n,s,typeof hue==="string" ? logV("p",hue,KN) : "p"+(hue||"")), u = w/KN, hop = Math.abs(Math.sin(t*5)), sq = t ? 1+(.5-hop)*.09 : 1, top = Math.min(...M.px.map(p=>p[0])), row = M.px.filter(p=>p[0]===top).map(p=>p[1]), cx = (row[0]+row[row.length-1]+1)/2-KN/2;
+  x.drawImage(tile(n,s,hue && typeof hue!=="string"?"b"+hue:"a"),0,0,w,w); x.save(); x.translate(w/2,w*.92); x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(0,0,w*(.33-hop*.08),w*.035,0,0,7); x.fill();
   x.translate(0,-hop*w*.085*(t?1:0)); x.rotate(Math.sin(t*5)*.09); x.scale(.94*sq,.94/sq); x.drawImage(P,-w/2,-w*.93,w,w); x.translate(0,-w*.93);
   if(FACED.includes([...MOTIFS[Math.floor((n-1)/10)][(n-1)%10][0]][0])){ const y = u*10.4, bl = t && (t*.45)%1>.94; for(const d of [-1,1]){ x.fillStyle = "#fff"; x.beginPath(); x.ellipse(d*u*2.1,y,u*1.55,bl?u*.2:u*1.8,0,0,7); x.fill(); x.lineWidth = u*.28; x.strokeStyle = "#1b1030"; x.stroke(); if(!bl){ x.fillStyle = "#1b1030"; x.beginPath(); x.arc(d*u*2.1+Math.sin(t*2)*u*.4,y+u*.2,u*.85,0,7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(d*u*2.1+Math.sin(t*2)*u*.4-u*.3,y-u*.15,u*.3,0,7); x.fill(); } }
     x.strokeStyle = "#1b1030"; x.lineWidth = u*.45; x.lineCap = "round"; x.fillStyle = "#c81f45"; x.beginPath(); x.arc(0,y+u*2.1,u*1.35,0,Math.PI); x.closePath(); x.fill(); x.stroke(); }
@@ -812,16 +851,20 @@ function drawAlive(x, n, w, s, t, hue){
 
 /* the soft toy, box ≈ 200×230 around (0,0); p = how much is repaired */
 function drawToy(x, kind, p, t, cape, king, hue){                             // cape 0..1 = the golden hero cape, king = crown
-  const K = hue ? {...TOYS[kind], c:shade(HOLE[hue].c,-.08), m:shade(HOLE[hue].c,.62)} : TOYS[kind], c = K.c, dk = shade(c,-.28), lt = shade(c,.25), fixed = i => p >= TOY_FIX[i], ok = p >= 1, E = (a,b,rx,ry,col,rot) => { x.fillStyle = col; x.beginPath(); x.ellipse(a,b,rx,ry,rot||0,0,7); x.fill(); };
-  const fur = (a,b,rx,ry,rot,col) => { const q = col||c; E(a,b,rx+2.5,ry+2.5,shade(q,-.5),rot); const g = x.createRadialGradient(a-rx*.35,b-ry*.4,2,a,b,Math.max(rx,ry)*1.15); g.addColorStop(0,shade(q,.3)); g.addColorStop(.6,q); g.addColorStop(1,shade(q,-.22)); E(a,b,rx,ry,g,rot); };
+  const lg = typeof hue==="string" ? hue.split(".").map(Number) : null, K = hue && !lg ? {...TOYS[kind], c:shade(HOLE[hue].c,-.08), m:shade(HOLE[hue].c,.62)} : TOYS[kind], c = K.c, dk = shade(c,-.28), lt = shade(c,.25), fixed = i => p >= TOY_FIX[i], ok = p >= 1, E = (a,b,rx,ry,col,rot) => { x.fillStyle = col; x.beginPath(); x.ellipse(a,b,rx,ry,rot||0,0,7); x.fill(); };
+  const fur = (a,b,rx,ry,rot,col,yo) => { const q = col||c;
+    if(lg && q===c && p>0){      // striped wool: one stripe per needle, as far up as it is sewn
+      const y0 = 122-(yo||0), top = b-Math.max(rx,ry)-3, bot = b+Math.max(rx,ry)+3, g = x.createLinearGradient(0,bot,0,top), N = 60; let old = null;
+      for(let i=0;i<=N;i++){ const f = (y0-(bot+(top-bot)*i/N))/244, k = f>p ? c : wCol(bandAt(lg,Math.max(0,Math.min(.999,f/p)))); if(k!==old){ if(old) g.addColorStop(i/N,old); g.addColorStop(i/N,k); old = k; } } g.addColorStop(1,old);
+      E(a,b,rx+2.5,ry+2.5,"#2a1a30",rot); x.save(); x.beginPath(); x.ellipse(a,b,rx,ry,rot||0,0,7); x.fillStyle = g; x.fill(); const h = x.createRadialGradient(a-rx*.35,b-ry*.4,2,a,b,Math.max(rx,ry)*1.15); h.addColorStop(0,"rgba(255,255,255,.34)"); h.addColorStop(.6,"rgba(255,255,255,0)"); h.addColorStop(1,"rgba(20,0,40,.3)"); x.fillStyle = h; x.fill(); x.restore(); return; } E(a,b,rx+2.5,ry+2.5,shade(q,-.5),rot); const g = x.createRadialGradient(a-rx*.35,b-ry*.4,2,a,b,Math.max(rx,ry)*1.15); g.addColorStop(0,shade(q,.3)); g.addColorStop(.6,q); g.addColorStop(1,shade(q,-.22)); E(a,b,rx,ry,g,rot); };
   const limb = K.ear==="panda" ? "#2d2a33" : c;
   x.save(); if(ok){ x.translate(0,-Math.abs(Math.sin(t*6))*9); x.rotate(Math.sin(t*6)*.05); } else x.rotate(Math.sin(t*1.6)*.02);
   if(cape){ const h = 20+cape*92, v = Math.sin(t*4)*7; x.beginPath(); x.moveTo(-34,2); x.quadraticCurveTo(-74,30,-84+v,h); for(let i=1;i<=6;i++) x.quadraticCurveTo(-84+v+(i-.5)*28,h+14*(i%2?1:-.3),-84+v+i*28,h); x.quadraticCurveTo(74,30,34,2); x.closePath(); x.lineWidth = 5; x.strokeStyle = "#7a3c06"; x.stroke(); const g = x.createLinearGradient(-84,0,84,h); g.addColorStop(0,"#ffe27a"); g.addColorStop(.35,"#f5a81c"); g.addColorStop(.6,"#fff0a8"); g.addColorStop(1,"#e88a10"); x.fillStyle = g; x.fill(); }
   fur(-34,92,24,20,.2,limb); fur(34,92,24,20,-.2,limb); E(-36,96,11,9,K.m); E(36,96,11,9,K.m);
   if(K.ear==="spike") for(const [a,b] of [[0,-108],[-20,-100],[20,-100]]){ x.fillStyle = "#ffb52e"; x.beginPath(); x.moveTo(a-11,b+12); x.lineTo(a,b-14); x.lineTo(a+11,b+12); x.fill(); }
   // arms: the left one hangs loose until tear 2 is sewn, waves when all is done
-  x.save(); x.translate(-46,22); if(!fixed(1)){ x.translate(-10,12); x.rotate(-.5+Math.sin(t*2.2)*.12); } else if(ok) x.rotate(1.5+Math.sin(t*9)*.35); fur(-14,20,16,30,.45,limb); if(!fixed(1)){ E(-1,-4,9,7,"#fff"); E(5,1,6,5,"#f1ece2"); } x.restore();
-  x.save(); x.translate(46,22); if(ok) x.rotate(-1.5-Math.sin(t*9)*.35); fur(14,20,16,30,-.45,limb); x.restore();
+  x.save(); x.translate(-46,22); if(!fixed(1)){ x.translate(-10,12); x.rotate(-.5+Math.sin(t*2.2)*.12); } else if(ok) x.rotate(1.5+Math.sin(t*9)*.35); fur(-14,20,16,30,.45,limb,22); if(!fixed(1)){ E(-1,-4,9,7,"#fff"); E(5,1,6,5,"#f1ece2"); } x.restore();
+  x.save(); x.translate(46,22); if(ok) x.rotate(-1.5-Math.sin(t*9)*.35); fur(14,20,16,30,-.45,limb,22); x.restore();
   fur(0,52,50,48,0); E(0,58,31,33,K.m);
   // ears
   if(K.ear==="round"||K.ear==="panda") for(const s of [-1,1]){ fur(s*42,-82,20,20,0,limb); E(s*42,-80,11,11,K.ear==="panda"?"#4a4652":K.m); }
@@ -855,8 +898,8 @@ function drawToy(x, kind, p, t, cape, king, hue){                             //
 }
 
 /* the thing being made during the game */
-const KT = {moth:null, rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, click:0, fx:0, pom:[], pure:0, pt:0};
-const knitReset = () => Object.assign(KT, {moth:null, rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, fx:0, pom:[], pure:0, pt:0});
+const KT = {moth:null, rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, click:0, fx:0, pom:[], pure:0, pt:0, tv:"", old:"", dy:1};
+const knitReset = () => Object.assign(KT, {moth:null, rows:0, gr:0, at:0, active:0, done:0, sc:[], len:0, yarn:null, fx:0, pom:[], pure:0, pt:0, tv:"", old:"", dy:1});
 const knitGoal = () => G.mode==="level" ? Math.min(1, Math.max(G.score/G.def.t[2], G.hue>0 ? G.hits/G.def.needles : 0)) : 0;      // one colour so far = one part of the picture per needle
 const goldGoal = () => G.mode==="level" ? Math.max(0, Math.min(1, (G.score-G.def.t[2])/(G.def.g[0]-G.def.t[2]))) : 0;      // after the picture is whole it turns golden, row by row
 const knitBusy = () => (pureNow() && KT.pt < (G.hue===100 ? 3.6 : 2)) || KT.rows < knitGoal()*KN-1 || KT.gr < goldGoal()*KN-1 || (G.score>=G.def.g[1] && (KT.done<3 || KT.at<1.6)) || KT.fx > .5;
@@ -883,12 +926,14 @@ function knitHit(h, pts, perfect){
   if(G.mode==="lives"){ const wk = woolOf(G.score); if(wk > woolOf(G.score-pts)) party(WOOL[wk-1][1]); const add = (perfect?3:2) + Math.min(3,Math.floor(G.streak/3)); for(let i=0;i<add;i++) KT.sc.push(perfect && i===0 ? "#fff4d8" : wool(i%2 && G.streak>=6 ? "#ff7a1f" : h.c, KT.sc.length)); if(KT.sc.length>400) { KT.len += 100; KT.sc.splice(0,100); KT.rows -= 100; } }
 }
 function knitStep(dt){
-  if(KT.moth && (KT.moth.t += dt) > 1.7) KT.moth = null;
+  GR.t += dt; if(KT.moth && (KT.moth.t += dt) > 1.7) KT.moth = null;
   if(KT.yarn){ KT.yarn.t += dt; if(KT.yarn.t>.8) KT.yarn = null; }
   const goal = G.mode==="level" ? (G.def.boss ? knitGoal()*KN : Math.floor(knitGoal()*KN+.001)) : KT.sc.length, d = goal-KT.rows;
   KT.active = Math.max(0, KT.active-dt*4); KT.fx = Math.max(0,KT.fx-dt); for(const o of KT.pom) o.t += dt;
   if(d>.001 && !(KT.yarn && KT.yarn.t<.28)){ KT.rows = Math.min(goal, KT.rows+dt*Math.max(9,d*3.2)); KT.active = 1; KT.click -= dt; if(KT.click<0){ KT.click = .085; tone(1500+Math.random()*500,.035,"square",.025); } }
   if(G.mode!=="level") return;
+  const tv = !G.log.length ? "" : G.hue>0 ? "c"+G.hue : logV("c", G.log.join("."), Math.max(2,Math.round(goal)));      // a new needle: the wool is dyed again from the bottom up
+  if(tv!==KT.tv && !(KT.yarn && KT.yarn.t<.28)){ KT.old = KT.tv; KT.tv = tv; KT.dy = 0; } KT.dy = Math.min(1, KT.dy+dt*2.2);
   if(d<-.5) KT.rows = Math.max(goal, KT.rows-dt*14);                        // the one-colour run broke: the extra rows come undone
   if(KT.pure) KT.pt += dt; else if(pureNow() && KT.done && KT.fx<.9){ KT.pure = G.hue; KT.pt = 0; const p = spot(); if(G.hue===100){ goldRain(); party("SOLID GOLD!!!",true); } else party("ALL "+HUE[G.hue].n+"!",true); burst(p.x,p.y+KN*KC*p.k*.5,40,[HOLE[G.hue].c,"#ffffff"],520); }
   if(!KT.done && KT.rows >= KN-.01){ KT.done = 1; party(G.def.boss ? "ALL FIXED!" : "KNITTED!"); }
@@ -917,13 +962,14 @@ function drawKnit(){
   ctx.scale(p.k,p.k); ctx.rotate(Math.sin(G.t*1.1)*.018);
   if(KT.pure){ const u = KT.pt, k = 1+Math.sin(Math.min(1,u*2)*Math.PI)*.12; ctx.translate(0,w/2); if(KT.pure===100){ ctx.save(); ctx.rotate(-G.t*.5); for(let i=0;i<14;i++){ ctx.globalAlpha = .55; ctx.fillStyle = i%2 ? "#ffcf33" : "#fff3b0"; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,w*.92*Math.min(1,u*3),i*.4488,i*.4488+.2); ctx.fill(); } ctx.restore(); } ctx.scale(k,k); ctx.translate(0,-w/2); }
   if(KT.done===3){ ctx.save(); ctx.translate(0,w/2); rays(ctx,w*.8*Math.min(1,KT.at*3),G.t); ctx.restore(); }
-  if(G.mode==="level" && G.def.boss){ ctx.save(); ctx.translate(0,118); ctx.scale(.92,.92); ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0,114,64,9,0,0,7); ctx.fill(); drawToy(ctx,G.level/10-1,KT.rows/KN,G.t,KT.pure===100?1:KT.gr/KN,KT.done===3||KT.pure===100,G.hue); ctx.restore(); if(KT.done>1||KT.pure){ ctx.save(); ctx.translate(-w/2,0); twinkle(ctx,w,G.t,6); ctx.restore(); } poms(w,218); }
-  else if(KT.done===3){ pins(w); ctx.save(); ctx.translate(-w/2,0); drawAlive(ctx,G.level,w,KC*p.k*DPR*S,Math.max(.01,G.t),G.hue); ctx.restore(); poms(w,w); }
+  if(G.mode==="level" && G.def.boss){ ctx.save(); ctx.translate(0,118); ctx.scale(.92,.92); ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0,114,64,9,0,0,7); ctx.fill(); drawToy(ctx,G.level/10-1,KT.rows/KN,G.t,KT.pure===100?1:KT.gr/KN,KT.done===3||KT.pure===100,G.hue||G.log.join(".")); ctx.restore(); if(KT.done>1||KT.pure){ ctx.save(); ctx.translate(-w/2,0); twinkle(ctx,w,G.t,6); ctx.restore(); } poms(w,218); }
+  else if(KT.done===3){ pins(w); ctx.save(); ctx.translate(-w/2,0); drawAlive(ctx,G.level,w,KC*p.k*DPR*S,Math.max(.01,G.t),G.hue||G.log.join(".")); ctx.restore(); poms(w,w); }
   else if(G.mode==="level"){
-    const n = Math.max(1.15,Math.min(KN,KT.rows)), T = tile(G.level, KC*p.k*DPR*S, G.hue>0 ? "c"+G.hue : ""), s = T.width/KN;
+    const n = Math.max(1.15,Math.min(KN,KT.rows)), px = KC*p.k*DPR*S, T = tile(G.level, px, KT.tv), s = T.width/KN;
     ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 2.5; ctx.setLineDash([7,8]); roundRect(-w/2,0,w,w,8); ctx.stroke(); ctx.setLineDash([]);      // how big it will be
-    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(-w/2+6,8,w,n*KC); ctx.drawImage(T, 0, T.height-n*s, T.width, n*s, -w/2, 0, w, n*KC);
-    if(KT.gr>.01){ const A = G.hue>0 ? T : tile(G.level, KC*p.k*DPR*S, "g"), q = KT.gr/KN, y = w*(1-q); ctx.drawImage(A,0,A.height*(1-q),A.width,A.height*q,-w/2,y,w,w*q);      // gold climbs up from below
+    ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(-w/2+6,8,w,n*KC); ctx.drawImage(KT.dy<1 ? tile(G.level,px,KT.old) : T, 0, T.height-n*s, T.width, n*s, -w/2, 0, w, n*KC);
+    if(KT.dy<1){ const m = n*KT.dy; if(m>.05){ ctx.drawImage(T, 0, T.height-m*s, T.width, m*s, -w/2, (n-m)*KC, w, m*KC); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(-w/2,(n-m)*KC-1.5,w,3); } }
+    if(KT.gr>.01){ const A = G.hue>0 ? T : tile(G.level, px, "f"), q = KT.gr/KN, y = w*(1-q); ctx.drawImage(A,0,A.height*(1-q),A.width,A.height*q,-w/2,y,w,w*q);      // gold climbs up from below
       ctx.save(); ctx.beginPath(); ctx.rect(-w/2,y,w,w*q); ctx.clip(); ctx.globalCompositeOperation = "lighter"; const u = (G.t*.45)%1*w*2.6-w*1.3, g = ctx.createLinearGradient(u,0,u+70,40); g.addColorStop(0,"rgba(255,230,140,0)"); g.addColorStop(.5,"rgba(255,230,140,.4)"); g.addColorStop(1,"rgba(255,230,140,0)"); ctx.fillStyle = g; ctx.fillRect(-w/2,y,w,w*q); ctx.translate(-w/2,0); twinkle(ctx,w,G.t,5); ctx.restore();
       if(q<1){ ctx.fillStyle = "#fff3b0"; ctx.fillRect(-w/2,y-2,w,4); } }
     if(n<KN-3){ ctx.fillStyle = "rgba(255,255,255,.34)"; ctx.font = '400 62px "Lilita One","Arial Black",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const y = n*KC+(w-n*KC)/2; if(w-n*KC>62) ctx.fillText("?",0,y+3); }
@@ -945,7 +991,8 @@ function drawKnit(){
 const scarf = pts => (pts/1000).toFixed(pts<10000?2:1)+" m";              // 1000 points = 1 metre
 /* one finished / half-finished patch into any 2D context (level end card + blanket) */
 function drawPatch(x, n, X, Y, s, part, t, tier, hue){
-  if(hue) part = 1;
+  const lg = typeof hue==="string" && hue; if(hue && !lg) part = 1;
+  if(lg && !isBoss(n) && tier<3){ const z = s*(x.__k||1)/KN, r = part>=1 ? KN : Math.max(1,Math.floor(part*KN+.001)), T = tile(n,z,logV("c",lg,Math.max(2,r))); x.drawImage(T,0,T.height*(1-r/KN),T.width,T.height*r/KN,X,Y+s*(1-r/KN),s,s*r/KN); if(tier===2){ x.save(); x.translate(X,Y); x.drawImage(tile(n,z,"f"),0,0,s,s); twinkle(x,s,(t||0)+n,5); x.restore(); } return; }
   if(hue && !isBoss(n) && tier<3){ x.drawImage(tile(n,s*(x.__k||1)/KN,"c"+hue),X,Y,s,s); if(t || hue===100){ x.save(); x.translate(X,Y); if(hue===100 && t) shine(x,s,t); twinkle(x,s,(t||0)+n,hue===100?9:4); x.restore(); } return; }
   if(tier>=2 && !isBoss(n)){ x.save(); x.translate(X,Y); if(tier===3) drawAlive(x,n,s,s*(x.__k||1)/KN,t||0,hue); else { x.drawImage(tile(n,s*(x.__k||1)/KN,"g"),0,0,s,s); if(t) twinkle(x,s,t,6); } x.restore(); return; }
   if(isBoss(n)){ x.fillStyle = THEMES[n/10-1].pl[1]; x.fillRect(X,Y,s,s); x.fillStyle = "rgba(255,255,255,.13)"; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if((i+j)%2) x.fillRect(X+i*s/4,Y+j*s/4,s/4,s/4); x.save(); x.beginPath(); x.rect(X,Y,s,s); x.clip(); x.translate(X+s/2,Y+s*.545); if(tier===3) rays(x,s*.8,t||0); const z = s/(tier===3?282:262); x.scale(z,z); drawToy(x,n/10-1,part,t||0,tier>=2||hue===100?1:0,tier===3||hue===100,hue); x.restore(); if(tier>=2){ x.save(); x.translate(X,Y); twinkle(x,s,(t||0)+n,5); x.restore(); } return; }
@@ -957,7 +1004,7 @@ function openQuilt(){
   let full = 0, any = 0, gold = 0, king = 0; const g = x.createLinearGradient(0,0,w,w); g.addColorStop(0,"#e8344a"); g.addColorStop(1,"#8f1230"); x.fillStyle = g; x.fillRect(0,0,w,w);
   for(let n=1;n<=LEVELS;n++){ const X = m+((n-1)%10)*s, Y = m+Math.floor((n-1)/10)*s, part = patchPart(n), T = THEMES[Math.floor((n-1)/10)];
     x.fillStyle = part ? shade(T.pl[1],-.35) : "#5f1024"; x.fillRect(X+1,Y+1,s-2,s-2);
-    if(part){ any++; const tr = tierOf(levelDef(n),save.lvB[n]||0); if(tr!==3 && safeGold(n)) gold++; if(tr===3) king++; drawPatch(x,n,X+2,Y+2,s-4,part,0,tr,hueOf(n)); } else { x.fillStyle = n<=save.lvU ? "#ffd23f" : "rgba(255,255,255,.34)"; x.font = `400 ${s*.36}px "Lilita One","Arial Black",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n<=save.lvU?"?":n,X+s/2,Y+s/2+1); }
+    if(part){ any++; const tr = tierOf(levelDef(n),save.lvB[n]||0); if(tr!==3 && safeGold(n)) gold++; if(tr===3) king++; drawPatch(x,n,X+2,Y+2,s-4,part,0,tr,hueOf(n)||(save.lvH&&save.lvH[n])||0); } else { x.fillStyle = n<=save.lvU ? "#ffd23f" : "rgba(255,255,255,.34)"; x.font = `400 ${s*.36}px "Lilita One","Arial Black",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n<=save.lvU?"?":n,X+s/2,Y+s/2+1); }
     x.setLineDash([s*.1,s*.08]); x.lineWidth = Math.max(1.4,s*.035); x.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.4)"; x.strokeRect(X+1.5,Y+1.5,s-3,s-3); x.setLineDash([]); if(part>=1) full++; }
   $("qN").textContent = `🧶 ${full} / ${LEVELS}`; $("qT").textContent = any ? (gold||king ? `🛡️ ${gold+king} safe from Nibbles · 👑 ${king} friends awake. Tap a patch to play it again.` : "Tap a patch to play that level again. 3 stars = the whole patch, ✨ golden = safe from Nibbles, 👑 = awake!") : "Every level you play becomes a patch of this blanket.";
   q.onclick = e => { const b = q.getBoundingClientRect(), c = Math.floor((e.clientX-b.left-m)/s), r = Math.floor((e.clientY-b.top-m)/s), n = r*10+c+1; if(c<0||c>9||r<0||r>9||n>save.lvU) return; openMap(); openCard(n); };
@@ -1063,7 +1110,7 @@ function updHud(){
 function start(mode, n){
   ac();
   const def = mode==="level" ? levelDef(n) : null;
-  Object.assign(G, {mode, level:n||0, def, hue:null, play:true, score:0, lives:3, left: def ? def.needles : 10, thrown:0, hits:0, streak:0, bestStreak:0, perfects:0, needle:null, thread:null, parts:[], pops:[]});
+  Object.assign(G, {mode, level:n||0, def, hue:null, log:[], play:true, score:0, lives:3, left: def ? def.needles : 10, thrown:0, hits:0, streak:0, bestStreak:0, perfects:0, needle:null, thread:null, parts:[], pops:[]});
   FX.orbs = []; FX.marks = []; FX.shown = 0; knitReset();
   ["menu","over","map","lvCard","endCard","quilt"].forEach(id=>$(id).classList.remove("on")); $("hud").classList.add("on");
   newNeedle();
@@ -1079,8 +1126,6 @@ function gameOver(){
   $("ovK").innerHTML = G.mode==="lives" ? `🧣 Your scarf is <b>${scarf(G.score)}</b> long!` : "";
   $("over").classList.add("on"); $("combo").classList.remove("on");
   snd("over");
-  /* v1.230.0 share pop-up: only for a new best score */
-  if(nb && G.score > 0 && window.jjShare) jjShare.pop({icon:'🪡', title:'New best score!', desc:`${G.score.toLocaleString("en")} points · ${G.perfects} perfect`, stat:`⭐ ${G.score.toLocaleString("en")} points`, text:`I scored ${G.score.toLocaleString("en")} points in Needle Drop and knitted a ${scarf(G.score)} scarf! Can you beat it?`});
 }
 function toMenu(){
   G.play = false; G.mode = null; G.streak = 0; G.wind = 0;
@@ -1111,7 +1156,7 @@ function newThing(n){
   if(n===1) return "Tip: let go a little BEFORE the needle is above the hole.";
   if(n===2) return "🎨 Hit only ONE colour and you knit it all in that colour!";
   if(n===3) return "🏆 Every needle in the 100 = SOLID GOLD!";
-  if(a < 2 && b >= 2) return "🆕 NEW: the wheel slides along a rail!";
+  if(a < 2 && b >= 2) return "🆕 NEW: Granny's basket slides along a rail!";
   if(a < 3 && b >= 3) return "🆕 NEW: the holes start to move!";
   if(a < 4.5 && b >= 4.5) return "🆕 NEW: the 100 hole runs on its own!";
   if(a < 5 && b >= 5) return "🆕 NEW: wind! Watch the flag.";
@@ -1152,15 +1197,25 @@ function openCard(n){
   $("lcPlay").onclick = () => goLevel(n);
   $("lvCard").classList.add("on");
 }
-function bragPic(n, hue, tier){                                            // what you made, on golden (or coloured) rays: the middle of the share picture
-  const c = mk(720,720), x = c.getContext("2d"), col = HOLE[hue].c; x.translate(360,360);
-  for(let i=0;i<16;i++){ x.fillStyle = rgba(i%2 ? col : shade(col,.6),.75); x.beginPath(); x.moveTo(0,0); x.arc(0,0,355,i*.3927,i*.3927+.2); x.fill(); }
-  x.rotate(-.05); x.fillStyle = "rgba(0,0,0,.4)"; x.fillRect(-222,-210,460,460); x.fillStyle = shade(col,.7); x.fillRect(-238,-238,476,476); x.translate(-225,-225); drawPatch(x,n,0,0,450,1,.6,tier,hue);
-  return c.toDataURL("image/png");
+const bragCol = hue => HOLE[hue>0 && HOLE[hue] ? hue : 100].c;
+function bragBg(x, col, turn){ x.save(); x.rotate(turn); for(let i=0;i<16;i++){ x.fillStyle = rgba(i%2 ? col : shade(col,.6),.75); x.beginPath(); x.moveTo(0,0); x.arc(0,0,355,i*.3927,i*.3927+.2); x.fill(); } x.restore(); }
+/* what you made, on golden (or coloured) rays: the middle of the share picture; hue = one colour (number) or every needle ("50.25.1"); t = seconds of the film, none = the still picture */
+function bragDraw(x, n, hue, tier, t, part){
+  const one = typeof hue==="string" ? 0 : hue, col = bragCol(one), KNIT = 2, u = t===undefined ? 1 : Math.min(1,t/KNIT), lt = t===undefined ? .6 : Math.max(.01,t-KNIT), done = u>=1;
+  if(done) bragBg(x, col, t===undefined ? 0 : lt*.4);
+  x.save(); x.rotate(-.05+(t===undefined?0:Math.sin(t*2)*.015)); if(t!==undefined && done){ const k = 1+Math.sin(Math.min(1,lt*2.5)*Math.PI)*.1; x.scale(k,k); }
+  x.fillStyle = "rgba(0,0,0,.4)"; x.fillRect(-222,-210,460,460); x.fillStyle = shade(col,.7); x.fillRect(-238,-238,476,476); x.translate(-225,-225);
+  if(done){ if(part<1){ x.fillStyle = "#1a1226"; x.fillRect(0,0,450,450); } drawPatch(x,n,0,0,450,part,lt,tier,hue); }
+  else if(isBoss(n)) drawPatch(x,n,0,0,450,Math.max(.01,u*.99*part),t,0,one ? String(one) : hue);
+  else { x.fillStyle = "#1a1226"; x.fillRect(0,0,450,450); const T = tile(n,22,one ? "c"+one : logV("c",hue,Math.max(2,Math.floor(part*KN+.001)))), r = Math.max(1,Math.floor(u*part*KN+.001)), h = T.height*r/KN; x.drawImage(T,0,T.height-h,T.width,h,0,450-450*r/KN,450,450*r/KN); x.fillStyle = "rgba(255,255,255,.8)"; x.fillRect(0,450-450*r/KN-2,450,4); }
+  x.restore();
 }
+function bragPic(n, hue, tier, part){ const c = mk(720,720), x = c.getContext("2d"); x.translate(360,360); bragDraw(x,n,hue,tier,undefined,part||1); return c.toDataURL("image/png"); }
+const bragFilm = (n, hue, tier, part) => (x, t, z) => { x.translate(z/2,z/2); x.scale(z/720,z/720); bragDraw(x,n,hue,tier,t,part||1); };
 function levelEnd(){
   G.play = false; G.state = "idle";
   const d = G.def, n = G.level, hue = pureNow() ? G.hue : 0, H = HUE[hue], k = Math.max(hue ? 1 : 0, d.t.filter(t => G.score >= t).length), pass = k > 0, tier = tierOf(d, G.score);
+  const log = G.log.join("."); save.lvH = save.lvH || {}; if(G.score > (save.lvB[n]||0) || (G.score && G.score===save.lvB[n])) save.lvH[n] = log;
   if(G.score > (save.lvB[n]||0)) save.lvB[n] = G.score;
   if(k > (save.lvS[n]||0)) save.lvS[n] = k;
   if(pass) save.lvU = Math.max(save.lvU, Math.min(LEVELS, n+1));
@@ -1171,17 +1226,24 @@ function levelEnd(){
   $("ecT").textContent = pass ? (hue===100 ? "SOLID GOLD!!!" : hue ? `ALL ${H.n}!` : tier===3 ? "LEGENDARY!" : tier===2 ? "GOLDEN LEVEL!" : k===3 ? "3 STARS!" : "LEVEL " + n + " COMPLETE!") : (G.score >= d.t[0]*.75 ? "SO CLOSE!" : "TRY AGAIN!");
   $("ecS").textContent = G.score.toLocaleString("en");
   $("ecG").innerHTML = pass ? `${G.hits}/${G.thrown} hits · ${G.perfects} perfect · best combo ${G.bestStreak}` : `You needed <b>${d.t[0]}</b> points`;
+  $("ecH").innerHTML = G.log.map((p,i)=>p===1 ? `<i class="no">✕</i>` : `<i style="--c:${HOLE[p].c}">${p}</i>`).join("");
   const sp = $("ecStars").children; [...sp].forEach(x=>x.classList.remove("on"));
   for(let i=0;i<k;i++) setTimeout(()=>{ sp[i].classList.add("on"); tone(620*Math.pow(1.26,i),.25,"triangle",.2); }, 450 + i*380);
   // what you made: knitted as far as this try got, and what the blanket gained
   const art = $("ecArt"), ax = art.getContext("2d"), part = hue ? 1 : Math.min(1, G.score/d.t[2]), nm = knitName(n), t0 = performance.now(); ax.setTransform(1,0,0,1,0,0);
-  const show = () => { if(!$("endCard").classList.contains("on") || G.play) return; ax.clearRect(0,0,320,320); const al = tier===3 && !d.boss; drawPatch(ax,n,al?16:4,al?28:4,al?288:312,part,.01+(performance.now()-t0)/1000,tier,hue); ax.setLineDash([14,10]); ax.lineWidth = 5; ax.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.45)"; if(!al) ax.strokeRect(5,5,310,310); ax.setLineDash([]); if(d.boss || tier>1 || hue) requestAnimationFrame(show); };
+  const show = () => { if(!$("endCard").classList.contains("on") || G.play) return; ax.clearRect(0,0,320,320); const al = tier===3 && !d.boss; drawPatch(ax,n,al?16:4,al?28:4,al?288:312,part,.01+(performance.now()-t0)/1000,tier,hue||log); ax.setLineDash([14,10]); ax.lineWidth = 5; ax.strokeStyle = part>=1 ? "#ffd23f" : "rgba(255,255,255,.45)"; if(!al) ax.strokeRect(5,5,310,310); ax.setLineDash([]); if(d.boss || tier>1 || hue) requestAnimationFrame(show); };
   setTimeout(show, 0);
-  const nx = tier===1 ? `<br>✨ ${d.g[0]} points = ${d.boss?"a golden cape":"golden: moths can't bite it"}` : tier===2 ? `<br>👑 ${d.g[1]} points = ${d.boss?"a crown":"it wakes up"}` : "";
-  $("ecN").innerHTML = tier===3 ? (d.boss ? `👑 The <b>${nm}</b> is king!` : `👑 You knitted <b>${aOf(nm)}</b> and it came <b>ALIVE!</b>`) : tier===2 ? (d.boss ? `✨ The <b>${nm}</b> is a super hero!` : `✨ You knitted <b>${aOf(nm)}</b> in <b>gold</b>!`)+nx : d.boss ? (part>=1 ? `🧸 You fixed the <b>${nm}</b>!`+nx : `🧸 ${Math.round(part*100)}% fixed`) : part>=1 ? `🧶 You knitted <b>${aOf(nm)}</b>!`+nx : `🧶 ${Math.round(part*100)}% knitted` + (part>.55 ? "" : " — what will it be?");
+  const nx = tier===1 ? `<br>✨ ${d.g[0]} points = ${d.boss?"a golden cape":"a golden edge: moths can't bite it"}` : tier===2 ? `<br>👑 ${d.g[1]} points = ${d.boss?"a crown":"it wakes up"}` : "";
+  $("ecN").innerHTML = tier===3 ? (d.boss ? `👑 The <b>${nm}</b> is king!` : `👑 You knitted <b>${aOf(nm)}</b> and it came <b>ALIVE!</b>`) : tier===2 ? (d.boss ? `✨ The <b>${nm}</b> is a super hero!` : `✨ You knitted <b>${aOf(nm)}</b> with a <b>golden edge</b>!`)+nx : d.boss ? (part>=1 ? `🧸 You fixed the <b>${nm}</b>!`+nx : `🧸 ${Math.round(part*100)}% fixed`) : part>=1 ? `🧶 You knitted <b>${aOf(nm)}</b>!`+nx : `🧶 ${Math.round(part*100)}% knitted` + (part>.55 ? "" : " — what will it be?");
   if(hue) $("ecN").innerHTML = hue===100 ? `🏆 Every needle in the 100! <b>${d.boss?"The "+nm:aOf(nm)}</b> in <b>SOLID GOLD</b>!` : `🎨 ${d.boss?`The <b>${nm}</b>`:`<b>${aOf(nm)}</b>`}, all in <b style="color:${HOLE[hue].c}">${H.w}</b>!${tier===3?" And it is <b>ALIVE</b>!":""}`;
-  const brag = hue && {tint:HOLE[hue].c, icon:hue===100?"🏆":"🎨", art:bragPic(n,hue,tier), title:hue===100?"SOLID GOLD!!!":`All ${H.n.toLowerCase()}!`, desc:hue===100?`${d.needles} of ${d.needles} needles in the smallest hole`:`${d.needles} of ${d.needles} needles in one colour`, stat:`Level ${n} · ${G.score.toLocaleString("en")} points`, text:hue===100?`🏆 SOLID GOLD! I dropped all ${d.needles} needles into the tiny 100 hole on level ${n} of Needle Drop. I bet you can't!`:`🎨 I knitted ${d.boss?"the "+nm:aOf(nm)} all in ${H.w} on level ${n} of Needle Drop: ${d.needles} of ${d.needles} needles in one colour! Can you?`};
-  $("ecBrag").style.display = brag && window.jjShare ? "" : "none"; $("ecRetry").style.display = brag && window.jjShare ? "none" : ""; $("ecBrag").onclick = () => jjShare.open(brag);
+  // 📣 SHARE after every level you pass: the picture + a short film of it being knitted (made only when the button is pressed)
+  const it = d.boss ? "the "+nm : aOf(nm), pts = G.score.toLocaleString("en"), hits = G.hits, all = d.needles;
+  const brag = pass && (() => ({tint:bragCol(hue), icon:hue===100?"🏆":tier===3?"👑":"🧶", art:bragPic(n,hue||log,tier,part), film:bragFilm(n,hue||log,tier,part), secs:5.5,
+    title: hue===100?"SOLID GOLD!!!" : hue?`All ${H.n.toLowerCase()}!` : tier===3?"LEGENDARY!" : tier===2?"Golden!" : k===3?"3 stars!" : `Level ${n} done!`,
+    desc: hue===100?`${all} of ${all} needles in the smallest hole` : hue?`${all} of ${all} needles in one colour` : `I ${d.boss?"fixed":"knitted"} ${it}: ${hits} of ${all} needles in`, stat:`Level ${n} · ${pts} points`,
+    text: hue===100?`🏆 SOLID GOLD! I dropped all ${all} needles into the tiny 100 hole on level ${n} of Needle Drop. I bet you can't!` : hue?`🎨 I knitted ${it} all in ${H.w} on level ${n} of Needle Drop: ${all} of ${all} needles in one colour! Can you?` : tier===3?`👑 I ${d.boss?"fixed":"knitted"} ${it} on level ${n} of Needle Drop and ${d.boss?"made it a king":"it came ALIVE"}! ${pts} points. Can you beat me?` : `🧶 I ${d.boss?"fixed":"knitted"} ${it} on level ${n} of Needle Drop: ${pts} points! Can you beat me?`}));
+  $("ecBrag").style.display = brag && window.jjShare ? "" : "none"; $("ecBrag").onclick = () => jjShare.open(brag());
+  const rt = $("ecRetry"), row2 = $("ecMap").parentNode; if(pass) row2.prepend(rt); else $("ecNext").after(rt);
   $("ecNext").style.display = pass && n < LEVELS ? "" : "none";
   $("ecNext").onclick = leave(() => goLevel(n+1));
   $("ecRetry").onclick = leave(() => start("level", n));

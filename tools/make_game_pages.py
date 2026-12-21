@@ -242,7 +242,7 @@ GAMES['needle-drop'] = dict(
   extra_title='It gets harder',
   extra_intro='The further you go on the level map, the more starts moving.',
   extra_cards=[('↔️ Faster swing', 'The needle swings faster and wider.'),
-               ('🛤️ Moving rail', 'The wheel the needle hangs from slides along a rail.'),
+               ('🛤️ Moving rail', 'Granny\'s basket slides along a rail, and the needle with it.'),
                ('🕳️ Moving holes', 'The holes slide from side to side — the 100 hole moves on its own.'),
                ('🚩 Wind', 'Wind pushes the falling needle. Watch the flag.')],
   tips=['Watch where the needle lands and adjust your timing a little each time.',

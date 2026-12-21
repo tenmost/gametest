@@ -2,6 +2,7 @@
    Loaded by every game.html: <script src="/share.js?v=1" defer></script>
    Use:  jjShare.pop({icon:'🏆', title:'You won!', desc:'…', stat:'3 – 1', text:'I just … Can you beat me?'})
          jjShare.open({...same})   (opens the share window at once, e.g. from a SHARE button on an end screen)
+   Extra (v1.250.0): art = own square picture, tint = its colour, film = function(ctx, seconds, size) that draws the moving picture → a video to share, secs = how long.
    Never forced: the pop-up hides by itself after a few seconds and has a ✕. */
 (function () {
   if (window.jjShare) return;
@@ -28,12 +29,13 @@
     + '#jjSw h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font:400 21px "Lilita One",system-ui,sans-serif;color:#ffcf3a}'
     + '#jjSw h3 button{margin-left:auto}'
     + '#jjSw img{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#120c22;object-fit:cover}'
+    + '#jjSw video,#jjSw canvas{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#120c22}'
     + '#jjSw .jg>div{min-width:0}#jjSw .jbt{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}'
     + '#jjSw button,#jjSw a{border:1px solid #6d5aa8;border-radius:10px;padding:9px 12px;cursor:pointer;background:#3a2c5c;color:#fff;font:700 14px system-ui,sans-serif;text-decoration:none}'
     + '#jjSw .jm{flex:1 1 100%;background:linear-gradient(#ff6fae,#ff3d8b);border-color:#ffb3d3;font:400 18px "Lilita One",system-ui,sans-serif;padding:11px}'
     + '#jjSw .jn{margin-top:8px;font-size:12.5px;color:#d7cdf5;min-height:1.2em}'
     + '@media (max-height:560px) and (min-width:560px){#jjSw .jw{width:min(780px,96vw)}#jjSw .jg{display:grid;grid-template-columns:min(calc(100vh - 100px),330px) 1fr;gap:12px;align-items:start}#jjSw .jbt{margin-top:0}}';
-  var st, pop, win, queue = [], cur = null, timer = 0, recent = {}, blobUrl = '', sh = null;
+  var st, pop, win, queue = [], cur = null, timer = 0, recent = {}, blobUrl = '', filmUrl = '', sh = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function init() {
     if (st) return;
@@ -71,14 +73,14 @@
   var imgs = {};
   function img(src) { return imgs[src] || (imgs[src] = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; })); }
   /** the square picture card: the game's own picture, its name, the medal, the moment */
-  function card(o) {
+  function card(o, raw) { /* raw = give the canvas back, without o.art (the still background of a film) */
     var W = 1080, c = document.createElement('canvas'); c.width = c.height = W;
     var g = c.getContext('2d'); if (!g) return Promise.resolve(null);
     var fonts = (document.fonts && document.fonts.load) ? document.fonts.load('80px "Lilita One"').catch(function () {}) : Promise.resolve();
-    return Promise.all([img(o.pic || ('/' + G.slug + '/thumb.jpg')), fonts, o.art ? img(o.art) : null]).then(function (r) {
+    return Promise.all([img(o.pic || ('/' + G.slug + '/thumb.jpg')), fonts, o.art && !raw ? img(o.art) : null]).then(function (r) {
       var bg = r[0], F = function (s) { return s + 'px "Lilita One", system-ui, sans-serif'; };
       g.fillStyle = '#1a1330'; g.fillRect(0, 0, W, W);
-      if (r[2]) { /* own picture: calm background in its colour (o.tint) */ var bgg = g.createRadialGradient(W / 2, 410, 60, W / 2, 410, 800); bgg.addColorStop(0, o.tint || '#ffb43a'); bgg.addColorStop(.45, '#4a2470'); bgg.addColorStop(1, '#150b28'); g.fillStyle = bgg; g.fillRect(0, 0, W, W); }
+      if (r[2] || raw) { /* own picture: calm background in its colour (o.tint) */ var bgg = g.createRadialGradient(W / 2, 410, 60, W / 2, 410, 800); bgg.addColorStop(0, o.tint || '#ffb43a'); bgg.addColorStop(.45, '#4a2470'); bgg.addColorStop(1, '#150b28'); g.fillStyle = bgg; g.fillRect(0, 0, W, W); }
       else if (bg) { var s = Math.max(W / bg.width, W / bg.height); g.drawImage(bg, (W - bg.width * s) / 2, (W - bg.height * s) / 2, bg.width * s, bg.height * s); }
       var gr = g.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, 'rgba(14,8,30,.72)'); gr.addColorStop(.3, 'rgba(14,8,30,.25)'); gr.addColorStop(.58, 'rgba(14,8,30,.55)'); gr.addColorStop(1, 'rgba(14,8,30,.95)');
       g.fillStyle = gr; g.fillRect(0, 0, W, W);
@@ -89,7 +91,8 @@
       var art = r[2];
       var cy = 470, glow = g.createRadialGradient(W / 2, cy, 30, W / 2, cy, 240); glow.addColorStop(0, 'rgba(255,210,110,.55)'); glow.addColorStop(1, 'rgba(255,210,110,0)');
       g.fillStyle = glow; g.fillRect(0, cy - 250, W, 500);
-      if (art) g.drawImage(art, W / 2 - 250, 156, 500, 500); /* o.art = a square picture of what the player made, instead of the medal */
+      if (raw) { /* the film draws here */ }
+      else if (art) g.drawImage(art, W / 2 - 250, 156, 500, 500); /* o.art = a square picture of what the player made, instead of the medal */
       else {
       var m = g.createRadialGradient(W / 2 - 40, cy - 45, 20, W / 2, cy, 130); m.addColorStop(0, '#fff0a8'); m.addColorStop(.55, '#ffb43a'); m.addColorStop(1, '#9c5614');
       g.beginPath(); g.arc(W / 2, cy, 122, 0, Math.PI * 2); g.fillStyle = m; g.fill(); g.lineWidth = 10; g.strokeStyle = '#fff6cf'; g.stroke();
@@ -103,7 +106,36 @@
       x = pixLogo(g, x, W - 62, 6);
       g.fillStyle = '#fff'; g.font = '700 30px system-ui, sans-serif'; if (NAMES[G.slug]) g.fillText('/' + G.slug, x + 6, W - 82);
       g.textAlign = 'center'; g.fillStyle = '#d7cdf5'; g.font = '800 26px system-ui, sans-serif'; g.fillText('FREE · PLAY IN YOUR BROWSER · NO DOWNLOAD', W / 2, W - 34);
+      if (raw) return c;
       return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, 'image/png'); });
+    }).catch(function () { return null; });
+  }
+  /** a short silent video of the card with o.film(ctx, seconds, size) moving in the middle (o.secs long); null where the browser can't record */
+  function film(o, alive, live) {
+    var type = '', T = ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    try { if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return Promise.resolve(null); type = T.filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0]; } catch (e) {}
+    if (!type) return Promise.resolve(null);
+    return card(o, true).then(function (base) {
+      if (!base || !alive()) return null;
+      var Z = 720, k = Z / 1080, c = document.createElement('canvas'), bg = document.createElement('canvas'); c.width = c.height = bg.width = bg.height = Z; bg.getContext('2d').drawImage(base, 0, 0, Z, Z);
+      var g = c.getContext('2d'), secs = o.secs || 5;
+      var paint = function (t) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(bg, 0, 0); g.save(); g.translate(Z / 2 - 250 * k, 156 * k); o.film(g, t, 500 * k); g.restore(); };
+      paint(0); live(c);
+      return new Promise(function (ok) {
+        var bits = [], rec, stream = c.captureStream(30), t0 = 0, done = false;
+        var end = function (b) { if (done) return; done = true; stream.getTracks().forEach(function (q) { q.stop(); }); ok(b); };
+        try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5000000 }); } catch (e) { return end(null); }
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) bits.push(e.data); };
+        rec.onerror = function () { end(null); };
+        rec.onstop = function () { end(bits.length && alive() ? new Blob(bits, { type: type.split(';')[0] }) : null); };
+        var last = 0, t = 0, step = function (now) {
+          if (!alive()) { try { rec.stop(); } catch (e) {} return end(null); }
+          if (last) t += Math.min(.1, (now - last) / 1000); last = now; /* a hidden tab only pauses the film */
+          try { paint(t); } catch (e) { try { rec.stop(); } catch (x) {} return end(null); }
+          if (t < secs) requestAnimationFrame(step); else rec.stop();
+        };
+        rec.start(); requestAnimationFrame(step);
+      });
     }).catch(function () { return null; });
   }
   function pixLogo(g, x, bottom, u) { /* joyjoy.gg pixel logo (same 7x7 glyphs as tools/make_logo_icons.py + the site header) */
@@ -132,10 +164,23 @@
       + '<a target="_blank" rel="noopener" style="background:#1877f2;border-color:#1877f2" href="https://www.facebook.com/sharer/sharer.php?u=' + enc(url) + '">Facebook</a>'
       + '<a target="_blank" rel="noopener" style="background:#25d366;border-color:#25d366" href="https://wa.me/?text=' + enc(text + ' ' + url) + '">WhatsApp</a>'
       + '<a target="_blank" rel="noopener" style="background:#111;border-color:#444" href="https://x.com/intent/post?text=' + enc(text) + '&url=' + enc(url) + '">X</a>'
-      + '<button data-a="text">📋 Copy text</button><button data-a="link">🔗 Copy link</button><button data-a="save">💾 Save picture</button>'
+      + '<button data-a="text">📋 Copy text</button><button data-a="link">🔗 Copy link</button><button data-a="save">💾 Save picture</button>' + (o.film ? '<button data-a="film" style="display:none">🎬 Save video</button>' : '')
       + '</div><div class="jn">For Discord and Instagram: save the picture or copy the text and post it there.</div></div></div></div>';
     win.classList.add('on');
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+    if (o.film) { /* the moving version: seen at once while it is being filmed, then it can be shared as a video */
+      note('🎬 Filming your animation…');
+      film(o, function () { return sh === mine; }, function (c) { if (sh !== mine) return; var im = win.querySelector('img'); if (im) { im.style.display = 'none'; im.parentNode.insertBefore(c, im); } }).then(function (b) {
+        if (sh !== mine) return;
+        var c = win.querySelector('.jg>canvas'); 
+        if (!b) { if (c) { c.remove(); if (blobUrl) win.querySelector('img').style.display = ''; } return note('Save the picture or copy the text and post it anywhere.'); }
+        mine.film = b; if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = URL.createObjectURL(b);
+        var v = document.createElement('video'); v.muted = v.loop = v.autoplay = v.playsInline = true; v.setAttribute('playsinline', ''); v.src = filmUrl; if (c) c.replaceWith(v);
+        var p = v.play(); if (p) p.catch(function () {});
+        win.querySelector('[data-a="film"]').style.display = ''; var n = win.querySelector('[data-a="native"]'); if (n) n.textContent = '📤 Share video…';
+        note('🎬 Video ready! Share it, or save it and post it on WhatsApp, Discord, TikTok…');
+      });
+    }
     card(o).then(function (b) {
       if (sh !== mine) return;
       mine.blob = b; if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = b ? URL.createObjectURL(b) : '';
@@ -153,13 +198,19 @@
     if (k === 'native') {
       var data = { title: G.name, text: s.text, url: s.url };
       try {
+        var v = s.film ? new File([s.film], G.slug + '-joyjoy.' + (/mp4/.test(s.film.type) ? 'mp4' : 'webm'), { type: s.film.type }) : null;
         var f = s.blob ? new File([s.blob], G.slug + '-joyjoy.png', { type: 'image/png' }) : null;
-        if (f && navigator.canShare && navigator.canShare({ files: [f] })) data.files = [f];
+        if (v && navigator.canShare && navigator.canShare({ files: [v] })) data.files = [v];
+        else if (f && navigator.canShare && navigator.canShare({ files: [f] })) data.files = [f];
       } catch (er) {}
       navigator.share(data).catch(function (er) { if (er && er.name !== 'AbortError') note('Sharing did not work here — copy the text or save the picture instead.'); });
     } else if (k === 'text') copy(s.text + ' ' + s.url, 'Text copied — paste it anywhere.');
     else if (k === 'link') copy(s.url, 'Link copied.');
-    else if (k === 'save') {
+    else if (k === 'film') {
+      if (!s.film) return;
+      var m = document.createElement('a'); m.href = filmUrl; m.download = G.slug + '-joyjoy.' + (/mp4/.test(s.film.type) ? 'mp4' : 'webm'); document.body.appendChild(m); m.click(); m.remove();
+      note('Video saved — send it to your friends or post it anywhere you like.');
+    } else if (k === 'save') {
       if (!blobUrl) return note('The picture is still being made — try again in a second.');
       var l = document.createElement('a'); l.href = blobUrl; l.download = G.slug + '-joyjoy.png'; document.body.appendChild(l); l.click(); l.remove();
       note('Picture saved — post it on Instagram, Discord or anywhere you like.');
